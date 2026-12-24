@@ -115,7 +115,7 @@
   var livesEl = document.getElementById("lives");
   var toastEl = document.getElementById("toast");
   var toastTimer = null;
-  function showToast(msg) { toastEl.textContent = msg; toastEl.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2600); }
+  function showToast(msg) { toastEl.textContent = msg; toastEl.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 3400); }
   var fuelFill = document.getElementById("fuelFill");
   var overlay = document.getElementById("overlay");
   var overlayTitle = document.getElementById("overlayTitle");
@@ -179,7 +179,43 @@
 
   var heli, dino, passenger, score, lives, fuel, state, delivered, particles, shake, lastTime;
   var basketPos = null; // smoothed rescue-basket position while a passenger is aboard
-  var wrongDestBubble = null; // {text, until, padId} while parked on the wrong pad
+  var wrongDestBubble = null; // {text, started, until, padId} while parked on the wrong pad
+  var waitingBubble = null; // {owner, count, current, previous, nextAt} front-of-queue speech
+  // Every speech bubble fades in, then holds fully visible for at least
+  // BUBBLE_HOLD_MS before cross-fading to the next one — phrases and mood
+  // tiers only ever change at a bubble boundary, never mid-bubble.
+  var BUBBLE_FADE_MS = 400, BUBBLE_HOLD_MS = 3000;
+  function bubbleAlpha(started, until, now) {
+    return Math.max(0, Math.min(1,
+      (now - started) / BUBBLE_FADE_MS, (until - now) / BUBBLE_FADE_MS));
+  }
+  function drawSpeechBubble(text, centerX, cy, tailX, tailY, alpha, minW, leftX) {
+    alpha = Math.max(0, Math.min(1, alpha));
+    if (alpha <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = "800 15px Rubik, sans-serif";
+    ctx.direction = "rtl";
+    var bw = Math.max(minW || 46, ctx.measureText(text).width + 24), bh = 30;
+    var bx = leftX != null ? leftX + bw / 2 : centerX;
+    bx = Math.max(bw / 2 + 6, Math.min(W - bw / 2 - 6, bx));
+    var tailBase = Math.max(bx - bw / 2 + 14, Math.min(bx + bw / 2 - 14, tailX));
+    ctx.fillStyle = "rgba(255,255,255,.97)";
+    ctx.strokeStyle = "rgba(100,116,139,.4)"; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(tailBase - 8, cy + bh / 2 - 2);
+    ctx.lineTo(tailX, tailY);
+    ctx.lineTo(tailBase + 8, cy + bh / 2 - 2);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.shadowColor = "rgba(15,23,42,.16)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
+    roundRect(bx - bw / 2, cy - bh / 2, bw, bh, 15); ctx.fill();
+    ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.stroke();
+    ctx.fillStyle = "#1e293b";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(text, bx, cy + 1);
+    ctx.restore();
+  }
   var deliveryFlag = null; // {x, surfY, started, until} celebration flag after a delivery
   var level = 1, deliveredInLevel = 0, wind = 0;
   var PASSENGERS_PER_LEVEL = 3;
@@ -264,7 +300,7 @@
     applyLayout();
     dino = { x: 260, dir: 1, speed: 28, rest: 0 };
     applyLevelDifficulty();
-    queue = []; passenger = null; wrongDestBubble = null; deliveryFlag = null;
+    queue = []; passenger = null; wrongDestBubble = null; waitingBubble = null; deliveryFlag = null;
     resetHeli(); startLevelQueue(); updateHud();
   }
   function updateStatus() { /* mission shown by bubbles/labels */ }
@@ -429,13 +465,18 @@
       if (heli.landed.kind === "dest" && passenger.state === "aboard") {
         if (heli.landed.id !== passenger.destId) {
           showToast("🏁 זה " + DEST_NAMES[heli.landed.id] + " — הנוסע רוצה ל" + DEST_NAMES[passenger.destId]);
-          if (!wrongDestBubble || wrongDestBubble.padId !== heli.landed.id) {
+          // A protest bubble always runs its full fade-in/hold/fade-out,
+          // even if the heli hops to another wrong pad meanwhile; a fresh
+          // one only starts once the previous has completely finished.
+          if (!wrongDestBubble || performance.now() >= wrongDestBubble.until) {
             var wantedPhrase = ["רוצה להר 🏔️", "רוצה ליער 🌲", "רוצה לחוף 🌴"][passenger.destId];
             var wrongPhrases = ["זה לא פה! 🙈", "לא כאן...", wantedPhrase,
                                 "טעית בכיוון 😅", "עוד קצת הלאה!"];
+            var bubbleNow = performance.now();
             wrongDestBubble = {
               text: wrongPhrases[Math.floor(Math.random() * wrongPhrases.length)],
-              until: performance.now() + 3400,
+              started: bubbleNow,
+              until: bubbleNow + BUBBLE_FADE_MS + BUBBLE_HOLD_MS + BUBBLE_FADE_MS,
               padId: heli.landed.id
             };
           }
@@ -474,7 +515,9 @@
           }
         }
       }
-      if (thrust && fuel > 0) { heli.landed = null; heli.vy = -70; wrongDestBubble = null; updateStatus(); }
+      // Taking off does not cut the protest bubble short; it fades out
+      // on its own schedule above the basket.
+      if (thrust && fuel > 0) { heli.landed = null; heli.vy = -70; updateStatus(); }
       else { heli.vx = 0; heli.vy = 0; heli.angle *= .8; return; }
     }
 
@@ -750,43 +793,55 @@
     });
     ctx.restore();
     if (passenger.state === "waiting" && queue[0]) {
-      // Speech bubble: 💬 at first, then rotating Hebrew phrases sized to text.
+      // Speech bubble: 💬 at first, then rotating Hebrew phrases. Each
+      // bubble is chosen once, fades in, holds fully visible for
+      // BUBBLE_HOLD_MS, then cross-fades into the next — the mood tier is
+      // read when a bubble starts, so a tier change at 10s/20s can never
+      // cut a phrase short or make the bubble flicker.
       var nowMs = performance.now();
       var front = queue[0];
       if (!front.frontSince) front.frontSince = nowMs;
-      var waitedMs = nowMs - front.frontSince;
-      var bobY = Math.sin(nowMs / 280) * 3;
-      if (waitedMs < 2200) {
-        emoji("💬", queueX(0) + 18, caveSurf - 44 + bobY, 17);
-      } else {
-        var tier = waitedMs < 10000 ? WAITING_PHRASES[0] :
-          waitedMs < 20000 ? WAITING_PHRASES[1] : WAITING_PHRASES[2];
-        var phraseIdx = (front.phraseOffset +
-          Math.floor((waitedMs - 2200) / 2800)) % tier.length;
-        var phrase = tier[phraseIdx];
-        ctx.save();
-        ctx.font = "800 15px Rubik, sans-serif";
-        ctx.direction = "rtl";
-        var bw = Math.max(46, ctx.measureText(phrase).width + 24), bh = 30;
-        var bx = Math.min(W - bw / 2 - 6, queueX(0) + bw / 2 + 10);
-        var by = caveSurf - 62 + bobY;
-        // tail pointing down-left to the passenger's head
-        ctx.fillStyle = "rgba(255,255,255,.96)";
-        ctx.strokeStyle = "rgba(100,116,139,.35)"; ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(bx - bw / 2 + 12, by + bh / 2 - 2);
-        ctx.lineTo(queueX(0) + 9, caveSurf - 37);
-        ctx.lineTo(bx - bw / 2 + 27, by + bh / 2 - 2);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.shadowColor = "rgba(15,23,42,.16)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
-        roundRect(bx - bw / 2, by - bh / 2, bw, bh, 15); ctx.fill();
-        ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-        ctx.stroke();
-        ctx.fillStyle = "#1e293b";
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(phrase, bx, by + 1);
-        ctx.restore();
+      if (!waitingBubble || waitingBubble.owner !== front) {
+        waitingBubble = { owner: front, count: 0, current: null, previous: null, nextAt: nowMs };
       }
+      if (!waitingBubble.current || nowMs >= waitingBubble.nextAt) {
+        var scheduled = waitingBubble.current ? waitingBubble.nextAt : nowMs;
+        if (nowMs - scheduled > BUBBLE_FADE_MS + BUBBLE_HOLD_MS) scheduled = nowMs; // tab was away
+        var bubbleText;
+        if (waitingBubble.count === 0) {
+          bubbleText = "💬";
+        } else {
+          var waitedAtStart = scheduled - front.frontSince;
+          var tier = waitedAtStart < 10000 ? WAITING_PHRASES[0] :
+            waitedAtStart < 20000 ? WAITING_PHRASES[1] : WAITING_PHRASES[2];
+          bubbleText = tier[(front.phraseOffset + waitingBubble.count - 1) % tier.length];
+        }
+        waitingBubble.previous = waitingBubble.current ?
+          { text: waitingBubble.current.text, fadeStart: scheduled } : null;
+        waitingBubble.current = { text: bubbleText, started: scheduled };
+        waitingBubble.count++;
+        waitingBubble.nextAt = scheduled + BUBBLE_FADE_MS + BUBBLE_HOLD_MS;
+      }
+      var bobY = Math.sin(nowMs / 280) * 3;
+      var drawWaitingBubble = function (item, alpha) {
+        alpha = Math.max(0, Math.min(1, alpha));
+        if (!item || alpha <= 0) return;
+        if (item.text === "💬") {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          emoji("💬", queueX(0) + 18, caveSurf - 44 + bobY, 17);
+          ctx.restore();
+        } else {
+          drawSpeechBubble(item.text, null, caveSurf - 62 + bobY,
+            queueX(0) + 9, caveSurf - 37, alpha, 46, queueX(0) + 10);
+        }
+      };
+      if (waitingBubble.previous) {
+        drawWaitingBubble(waitingBubble.previous,
+          1 - (nowMs - waitingBubble.previous.fadeStart) / BUBBLE_FADE_MS);
+      }
+      drawWaitingBubble(waitingBubble.current,
+        (nowMs - waitingBubble.current.started) / BUBBLE_FADE_MS);
     }
     // destination pads (the passenger's target is highlighted)
     dests.forEach(function (d) {
@@ -881,7 +936,9 @@
       var zzX = Math.max(52, Math.min(W - 52, dino.x + 26));
       var zzY = WATER_Y - 64 + zzBob;
       ctx.save();
-      ctx.globalAlpha = 1;
+      // fade in/out over the nap (3.4s) instead of popping
+      ctx.globalAlpha = Math.max(0, Math.min(1,
+        (3.4 - dino.rest) / (BUBBLE_FADE_MS / 1000), dino.rest / (BUBBLE_FADE_MS / 1000)));
       ctx.fillStyle = "rgba(255,255,255,.96)";
       ctx.strokeStyle = "rgba(100,116,139,.4)"; ctx.lineWidth = 1.5;
       // tail down to the dino's head
@@ -1006,43 +1063,29 @@
       ctx.fillStyle = "#92400e";
       roundRect(bx - 17, bb - 20, 34, 6, 3); ctx.fill(); // rim
       ctx.restore();
-      if (wrongDestBubble && performance.now() < wrongDestBubble.until &&
-          heli.landed && heli.landed.kind === "dest" && heli.landed.id !== passenger.destId) {
-        // Passenger protests from the basket when parked on the wrong pad.
-        ctx.save();
-        ctx.globalAlpha = 1;
-        ctx.font = "800 15px Rubik, sans-serif";
-        ctx.direction = "rtl";
-        var wbw = Math.max(58, ctx.measureText(wrongDestBubble.text).width + 24), wbh = 30;
-        var wbx = Math.max(wbw / 2 + 6, Math.min(W - wbw / 2 - 6, bx));
-        var wby = Math.max(24, bb - 62 + Math.sin(performance.now() / 280) * 2);
-        ctx.fillStyle = "rgba(255,255,255,.97)";
-        ctx.strokeStyle = "rgba(100,116,139,.4)"; ctx.lineWidth = 1.5;
-        // tail pointing down to the passenger's head in the basket
-        ctx.beginPath();
-        ctx.moveTo(wbx - 9, wby + wbh / 2 - 2);
-        ctx.lineTo(bx, bb - 38);
-        ctx.lineTo(wbx + 9, wby + wbh / 2 - 2);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.shadowColor = "rgba(15,23,42,.16)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
-        roundRect(wbx - wbw / 2, wby - wbh / 2, wbw, wbh, 15); ctx.fill();
-        ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-        ctx.stroke();
-        ctx.fillStyle = "#1e293b";
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(wrongDestBubble.text, wbx, wby + 1);
-        ctx.restore();
-      } else {
-        // destination bubble above the basket
+      // Destination icon bubble above the basket, cross-fading with the
+      // protest bubble so neither ever pops in or out.
+      var basketNow = performance.now();
+      var wrongAlpha = wrongDestBubble ?
+        bubbleAlpha(wrongDestBubble.started, wrongDestBubble.until, basketNow) : 0;
+      if (wrongAlpha < 1) {
         var destIcon = ["🏔️", "🌲", "🌴"][passenger.destId];
         ctx.save();
+        ctx.globalAlpha = 1 - wrongAlpha;
         ctx.fillStyle = "rgba(255,255,255,.9)";
         ctx.beginPath(); ctx.arc(bx + 24, bb - 42, 12, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath();
         ctx.moveTo(bx + 16, bb - 34); ctx.lineTo(bx + 12, bb - 26); ctx.lineTo(bx + 22, bb - 32);
         ctx.closePath(); ctx.fill();
-        ctx.restore();
         emoji(destIcon, bx + 24, bb - 42, 15);
+        ctx.restore();
+      }
+      if (wrongAlpha > 0) {
+        // Passenger protests from the basket when parked on the wrong pad;
+        // the bubble finishes its full duration even after takeoff.
+        drawSpeechBubble(wrongDestBubble.text, bx,
+          Math.max(24, bb - 62 + Math.sin(basketNow / 280) * 2),
+          bx, bb - 38, wrongAlpha, 58, null);
       }
     } else {
       basketPos = null;
