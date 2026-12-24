@@ -186,6 +186,7 @@
   var clouds = [ { x: 95, y: 54, s: .8 }, { x: 335, y: 38, s: .6 } ];
 
   var heli, dino, passenger, score, lives, fuel, state, delivered, particles, shake, lastTime;
+  var basketPos = null; // smoothed rescue-basket position while a passenger is aboard
   var level = 1, deliveredInLevel = 0, wind = 0;
   var PASSENGERS_PER_LEVEL = 3;
   var PASSENGER_POOL = ["🧍", "🧍‍♀️", "🧍‍♂️", "🚶", "🚶‍♀️", "🚶‍♂️", "🕺", "💃"];
@@ -219,7 +220,7 @@
 
   function resetHeli() {
     var c = activeCave();
-    heli = { x: c.x + c.w / 2, y: c.y - 16, vx: 0, vy: 0, angle: 0, landed: c, rotor: 0, bounceCd: 0, faceRight: true };
+    heli = { x: c.x + c.w / 2, y: c.y - 16, vx: 0, vy: 0, angle: 0, landed: c, bounceCd: 0, faceRight: true };
   }
   function randomPassengerEmoji() {
     var taken = queue.map(function (q) { return q.emoji; }).concat(passenger && passenger.state === "aboard" ? [passenger.emoji] : []);
@@ -441,7 +442,6 @@
     heli.angle = Math.max(-.35, Math.min(.35, heli.vx / 600));
     if (heli.vx > 12) heli.faceRight = true;
     else if (heli.vx < -12) heli.faceRight = false;
-    heli.rotor += dt * (thrust ? 40 : 14);
     if (fuel <= 0) statusEl.textContent = "⛽ נגמר הדלק! נחתו לתדלוק";
     updateHud();
 
@@ -722,17 +722,79 @@
       }
     }
 
+    // Carried passenger rides in a rescue basket hanging below the heli
+    // on ropes, swaying gently against the movement. The basket rests on
+    // the pad surface when landed (or when it touches down first).
+    if (passenger.state === "aboard") {
+      var anchorX = heli.x, anchorY = heli.y + 14; // heli belly
+      var sway = Math.max(-.38, Math.min(.38, -heli.vx * .0011)) +
+                 Math.sin(performance.now() / 650) * .045;
+      var ropeLen = 40;
+      var targetX, targetBottom;
+      if (heli.landed) {
+        var dirToPad = heli.x < heli.landed.x + heli.landed.w / 2 ? 1 : -1;
+        targetX = heli.x + dirToPad * 42;
+        targetBottom = heli.landed.y - 6; // basket sits on the pad
+      } else {
+        targetX = anchorX + Math.sin(sway) * ropeLen;
+        targetBottom = anchorY + Math.cos(sway) * ropeLen + 10;
+        // basket touches a pad surface before the heli does
+        platforms.forEach(function (p) {
+          if (targetX > p.x && targetX < p.x + p.w && heli.y < p.y - 6) {
+            targetBottom = Math.min(targetBottom, p.y - 6);
+          }
+        });
+        targetBottom = Math.min(targetBottom, WATER_Y - 2);
+      }
+      if (!basketPos) basketPos = { x: targetX, bottom: targetBottom };
+      basketPos.x += (targetX - basketPos.x) * .14;       // smooth follow
+      basketPos.bottom += (targetBottom - basketPos.bottom) * .14;
+      var bx = basketPos.x, bb = basketPos.bottom;
+      // ropes from the belly to the basket rim
+      ctx.save();
+      ctx.strokeStyle = "#92400e"; ctx.lineWidth = 2.5; ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(anchorX - 9, anchorY); ctx.lineTo(bx - 13, bb - 16);
+      ctx.moveTo(anchorX + 9, anchorY); ctx.lineTo(bx + 13, bb - 16);
+      ctx.stroke();
+      ctx.restore();
+      // passenger seated in the basket (basket front covers the legs)
+      emoji(passenger.emoji, bx, bb - 24, 27);
+      // wicker basket
+      ctx.save();
+      ctx.fillStyle = "#b45309";
+      ctx.beginPath();
+      ctx.moveTo(bx - 16, bb - 17);
+      ctx.lineTo(bx + 16, bb - 17);
+      ctx.lineTo(bx + 12, bb);
+      ctx.quadraticCurveTo(bx, bb + 4, bx - 12, bb);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(120,53,15,.55)"; ctx.lineWidth = 1.6;
+      [-11, -5].forEach(function (dy) {
+        ctx.beginPath(); ctx.moveTo(bx - 15, bb + dy); ctx.lineTo(bx + 15, bb + dy); ctx.stroke();
+      });
+      ctx.fillStyle = "#92400e";
+      roundRect(bx - 17, bb - 20, 34, 6, 3); ctx.fill(); // rim
+      ctx.restore();
+      // destination bubble above the basket
+      var destIcon = ["🏔️", "🌲", "🌴"][passenger.destId];
+      ctx.save();
+      ctx.fillStyle = "rgba(255,255,255,.9)";
+      ctx.beginPath(); ctx.arc(bx + 24, bb - 42, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(bx + 16, bb - 34); ctx.lineTo(bx + 12, bb - 26); ctx.lineTo(bx + 22, bb - 32);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+      emoji(destIcon, bx + 24, bb - 42, 15);
+    } else {
+      basketPos = null;
+    }
+
     // helicopter
     ctx.save();
     ctx.translate(heli.x, heli.y);
     ctx.rotate(heli.angle);
-    // rotor
-    ctx.strokeStyle = "rgba(15,23,42,.75)"; ctx.lineWidth = 4; ctx.lineCap = "round";
-    var rw = 34 * Math.abs(Math.cos(heli.rotor)) + 8;
-    ctx.beginPath(); ctx.moveTo(-rw, -24); ctx.lineTo(rw, -24); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(0, -14); ctx.stroke();
     emoji("🚁", 0, 0, 46, heli.faceRight);
-    if (passenger.state === "aboard") emoji(passenger.emoji, 16, -12, 20);
     ctx.restore();
 
     ctx.restore();
