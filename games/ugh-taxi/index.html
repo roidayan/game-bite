@@ -231,12 +231,15 @@
     var ids = dests.map(function (d) { return d.id; }).filter(function (id) { return id !== avoid; });
     return ids[Math.floor(Math.random() * ids.length)];
   }
-  function newPassenger() {
+  function fillQueue() {
     // Replenish the queue to 3 waiting; each wants a (different) destination.
     while (queue.length < 3) {
       var prev = queue.length ? queue[queue.length - 1].destId : -1;
       queue.push({ emoji: randomPassengerEmoji(), destId: randomDestId(prev) });
     }
+  }
+  function newPassenger() {
+    fillQueue();
     passenger = { state: "waiting", emoji: queue[0].emoji, destId: queue[0].destId };
     updateStatus();
   }
@@ -390,6 +393,7 @@
         } else if (Math.abs(heli.x - queueX(0)) <= 92) {
           var boarded = queue.shift();
           passenger.emoji = boarded.emoji; passenger.destId = boarded.destId; passenger.state = "aboard";
+          fillQueue(); // a new passenger joins the back of the queue right away
           sndPickup(); burst(queueX(0), activeCave().y - 40, "✨", 6); updateStatus();
         } else {
           statusEl.textContent = passenger.emoji + " נחתו קרוב לנוסע כדי לאסוף אותו";
@@ -401,13 +405,14 @@
         } else {
           delivered++; deliveredInLevel++; score += 100 + Math.round(fuel / 2);
           sndDrop(); burst(heli.x, heli.y - 30, "🎉", 10);
-          switchActiveCave(); // next passengers wait at a different cave
+          // queue stays at the same cave (switching caves made the waiting
+          // passengers appear to vanish); cave changes only on level up
           newPassenger(); updateHud();
           if (deliveredInLevel >= PASSENGERS_PER_LEVEL) {
             level++; deliveredInLevel = 0;
             score += 50 * level;
             fuel = Math.min(100, fuel + 30);
-            applyLayout(); applyLevelDifficulty(); sndLevel();
+            applyLayout(); switchActiveCave(); applyLevelDifficulty(); sndLevel();
             resetHeli(); updateHud(); updateStatus();
             state = "levelup";
             overlayTitle.textContent = "🎉 שלב " + level + "!";
@@ -681,7 +686,12 @@
       var qx = queueX(qi);
       ctx.fillStyle = "rgba(15,23,42,.22)";
       ctx.beginPath(); ctx.ellipse(qx, caveSurf + 3, 12, 4, 0, 0, Math.PI * 2); ctx.fill();
-      emojiOnGround(q.emoji, qx, caveSurf, qi === 0 ? 36 : 32);
+      // bright halo so the pale person emojis read vivid, not transparent
+      ctx.fillStyle = "rgba(255,255,255,.88)";
+      ctx.beginPath(); ctx.arc(qx, caveSurf - 19, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = qi === 0 ? "rgba(22,163,74,.9)" : "rgba(100,116,139,.45)";
+      ctx.lineWidth = 2; ctx.stroke();
+      emojiOnGround(q.emoji, qx, caveSurf, qi === 0 ? 38 : 34);
     });
     ctx.restore();
     if (passenger.state === "waiting") {
@@ -843,6 +853,18 @@
     ctx.translate(heli.x, heli.y);
     ctx.rotate(heli.angle);
     emoji("🚁", 0, 0, 46, heli.faceRight);
+    // spinning rotor drawn exactly over the emoji's own rotor (same
+    // position and width) so it looks like the emoji rotor is spinning
+    var spin = Math.abs(Math.cos(performance.now() / 28));
+    ctx.save();
+    ctx.translate(0, -20);
+    ctx.fillStyle = "rgba(30,41,59,.35)";
+    ctx.beginPath(); ctx.ellipse(0, 0, 23, 2.6, 0, 0, Math.PI * 2); ctx.fill(); // blur disc
+    ctx.strokeStyle = "rgba(15,23,42,.85)"; ctx.lineWidth = 3; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-23 * spin, 0); ctx.lineTo(23 * spin, 0); ctx.stroke();
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.arc(0, 0, 2.6, 0, Math.PI * 2); ctx.fill(); // hub
+    ctx.restore();
     ctx.restore();
 
     ctx.restore();
