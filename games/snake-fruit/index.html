@@ -29,7 +29,7 @@
         --overlay: rgba(16, 46, 27, .55);
         /* Board fills the width, but never pushes the page past one screen:
            reserve room for the HUD, controls, hint and legend below it. */
-        --board: min(94vw, 560px, max(220px, calc(100svh - 335px - var(--bottom-padding, 0px))));
+        --board: min(94vw, 560px, max(220px, calc(100svh - 385px - var(--bottom-padding, 0px))));
       }
       @media (prefers-color-scheme: dark) {
         :root {
@@ -72,6 +72,13 @@
         gap: 10px;
       }
 
+      .topbar { width: min(94vw, 560px); display: flex; }
+      .back {
+        text-decoration: none; color: var(--ink); font-weight: 800; font-size: .85rem;
+        background: var(--panel); border: 1.5px solid var(--line);
+        border-radius: 999px; padding: 7px 13px; white-space: nowrap;
+      }
+      .back:active { transform: scale(.96); }
       /* ---------- HUD ---------- */
       .hud {
         width: min(94vw, 560px);
@@ -377,6 +384,7 @@
   </head>
   <body>
     <main>
+      <div class="topbar"><a class="back" href="../../">🎮 כל המשחקים</a></div>
       <div class="hud" aria-label="Game stats">
         <div class="stat score">
           <div class="label">Score</div>
