@@ -696,17 +696,27 @@
     var rect = canvas.getBoundingClientRect();
     return (e.clientX - rect.left) / rect.width * W;
   }
+  var dragStartX = null, dragStartTarget = 0;
   canvas.addEventListener('pointerdown', function (e) {
     e.preventDefault();
     canvas.setPointerCapture && e.pointerId !== undefined && canvas.setPointerCapture(e.pointerId);
-    paddle.targetX = pointerToGameX(e);
+    // Relative drag: remember where the finger landed; the paddle only
+    // moves by how far the finger moves, it does not jump to the touch point.
+    dragStartX = pointerToGameX(e);
+    dragStartTarget = paddle.targetX;
     if (anyStuck() && (state === 'ready' || state === 'levelclear')) launch();
   });
   canvas.addEventListener('pointerup', function () {
+    dragStartX = null;
     if (state === 'playing' && anyStuck()) launch(); // tap / drag-end releases sticky ball
   });
+  canvas.addEventListener('pointercancel', function () { dragStartX = null; });
   canvas.addEventListener('pointermove', function (e) {
-    if (e.pointerType === 'mouse' || e.buttons > 0) paddle.targetX = pointerToGameX(e);
+    if (e.pointerType === 'mouse' && e.buttons === 0) {
+      paddle.targetX = pointerToGameX(e); // desktop hover follows the mouse
+    } else if (e.buttons > 0 && dragStartX !== null) {
+      paddle.targetX = dragStartTarget + (pointerToGameX(e) - dragStartX) * 1.15;
+    }
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'ArrowLeft') { keys.left = true; e.preventDefault(); }
