@@ -173,6 +173,7 @@
 
   var heli, dino, passenger, score, lives, fuel, state, delivered, particles, shake, lastTime;
   var basketPos = null; // smoothed rescue-basket position while a passenger is aboard
+  var wrongDestBubble = null; // {text, until, padId} while parked on the wrong pad
   var level = 1, deliveredInLevel = 0, wind = 0;
   var PASSENGERS_PER_LEVEL = 3;
   var PASSENGER_POOL = ["🧍", "🧍‍♀️", "🧍‍♂️", "🚶", "🚶‍♀️", "🚶‍♂️", "🕺", "💃"];
@@ -256,7 +257,7 @@
     applyLayout();
     dino = { x: 260, dir: 1, speed: 28, rest: 0 };
     applyLevelDifficulty();
-    queue = []; passenger = null;
+    queue = []; passenger = null; wrongDestBubble = null;
     resetHeli(); startLevelQueue(); updateHud();
   }
   function updateStatus() {
@@ -404,7 +405,18 @@
       if (heli.landed.kind === "dest" && passenger.state === "aboard") {
         if (heli.landed.id !== passenger.destId) {
           statusEl.textContent = "🏁 זה " + DEST_NAMES[heli.landed.id] + " — הנוסע רוצה ל" + DEST_NAMES[passenger.destId];
+          if (!wrongDestBubble || wrongDestBubble.padId !== heli.landed.id) {
+            var wantedPhrase = ["רוצה להר 🏔️", "רוצה ליער 🌲", "רוצה לחוף 🌴"][passenger.destId];
+            var wrongPhrases = ["זה לא פה! 🙈", "לא כאן...", wantedPhrase,
+                                "טעית בכיוון 😅", "עוד קצת הלאה!"];
+            wrongDestBubble = {
+              text: wrongPhrases[Math.floor(Math.random() * wrongPhrases.length)],
+              until: performance.now() + 3400,
+              padId: heli.landed.id
+            };
+          }
         } else {
+          wrongDestBubble = null;
           delivered++; deliveredInLevel++; score += 100 + Math.round(fuel / 2);
           sndDrop(); burst(heli.x, heli.y - 30, "🎉", 10);
           // The queue stays at the same cave and keeps depleting; it is only
@@ -430,7 +442,7 @@
           }
         }
       }
-      if (thrust && fuel > 0) { heli.landed = null; heli.vy = -70; updateStatus(); }
+      if (thrust && fuel > 0) { heli.landed = null; heli.vy = -70; wrongDestBubble = null; updateStatus(); }
       else { heli.vx = 0; heli.vy = 0; heli.angle *= .8; return; }
     }
 
@@ -918,16 +930,44 @@
       ctx.fillStyle = "#92400e";
       roundRect(bx - 17, bb - 20, 34, 6, 3); ctx.fill(); // rim
       ctx.restore();
-      // destination bubble above the basket
-      var destIcon = ["🏔️", "🌲", "🌴"][passenger.destId];
-      ctx.save();
-      ctx.fillStyle = "rgba(255,255,255,.9)";
-      ctx.beginPath(); ctx.arc(bx + 24, bb - 42, 12, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(bx + 16, bb - 34); ctx.lineTo(bx + 12, bb - 26); ctx.lineTo(bx + 22, bb - 32);
-      ctx.closePath(); ctx.fill();
-      ctx.restore();
-      emoji(destIcon, bx + 24, bb - 42, 15);
+      if (wrongDestBubble && performance.now() < wrongDestBubble.until &&
+          heli.landed && heli.landed.kind === "dest" && heli.landed.id !== passenger.destId) {
+        // Passenger protests from the basket when parked on the wrong pad.
+        ctx.save();
+        ctx.globalAlpha = 1;
+        ctx.font = "800 15px Rubik, sans-serif";
+        ctx.direction = "rtl";
+        var wbw = Math.max(58, ctx.measureText(wrongDestBubble.text).width + 24), wbh = 30;
+        var wbx = Math.max(wbw / 2 + 6, Math.min(W - wbw / 2 - 6, bx));
+        var wby = Math.max(24, bb - 62 + Math.sin(performance.now() / 280) * 2);
+        ctx.fillStyle = "rgba(255,255,255,.97)";
+        ctx.strokeStyle = "rgba(100,116,139,.4)"; ctx.lineWidth = 1.5;
+        // tail pointing down to the passenger's head in the basket
+        ctx.beginPath();
+        ctx.moveTo(wbx - 9, wby + wbh / 2 - 2);
+        ctx.lineTo(bx, bb - 38);
+        ctx.lineTo(wbx + 9, wby + wbh / 2 - 2);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.shadowColor = "rgba(15,23,42,.16)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
+        roundRect(wbx - wbw / 2, wby - wbh / 2, wbw, wbh, 15); ctx.fill();
+        ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+        ctx.stroke();
+        ctx.fillStyle = "#1e293b";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(wrongDestBubble.text, wbx, wby + 1);
+        ctx.restore();
+      } else {
+        // destination bubble above the basket
+        var destIcon = ["🏔️", "🌲", "🌴"][passenger.destId];
+        ctx.save();
+        ctx.fillStyle = "rgba(255,255,255,.9)";
+        ctx.beginPath(); ctx.arc(bx + 24, bb - 42, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(bx + 16, bb - 34); ctx.lineTo(bx + 12, bb - 26); ctx.lineTo(bx + 22, bb - 32);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+        emoji(destIcon, bx + 24, bb - 42, 15);
+      }
     } else {
       basketPos = null;
     }
