@@ -33,7 +33,7 @@
   .globe { width: 86px; height: 86px; display: block; border-radius: 50%; }
   .continents { animation: globedrift 26s linear infinite; will-change: transform; }
   @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
-  @keyframes globedrift { from { transform: translateX(0); } to { transform: translateX(-120px); } }
+  @keyframes globedrift { from { transform: translateX(-120px); } to { transform: translateX(0); } }
   @media (prefers-reduced-motion: reduce) { .continents, .globe-wrap { animation: none; } }
   h1 { font-size: 40px; font-weight: 900; margin: 4px 0 2px; color: #075985; letter-spacing: -.01em; }
   .sub { font-size: 15px; font-weight: 600; color: #475569; margin: 0 0 6px; }
