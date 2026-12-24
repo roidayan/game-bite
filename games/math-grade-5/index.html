@@ -72,57 +72,48 @@
 <body class="bg-slate-900 text-slate-100 min-h-screen min-h-[100dvh] flex flex-col justify-between selection:bg-indigo-500 selection:text-white">
 
     <header class="w-full bg-slate-800/90 backdrop-blur border-b border-slate-700/80 sticky top-0 z-30 px-3 sm:px-4 py-2 sm:py-3 transition-all">
-        <div class="max-w-4xl mx-auto mb-2"><a href="../../" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-700/70 hover:bg-slate-700 text-slate-100 rounded-full font-bold text-xs sm:text-sm border border-slate-600 shadow-sm transition active:scale-95" title="חזרה לכל המשחקים">🎮 כל המשחקים</a></div>
-        <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-            <!-- כותרת וגרסה -->
-            <div class="flex items-center gap-2 sm:gap-3">
-                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-500 flex items-center justify-center text-lg sm:text-xl shadow-lg shadow-indigo-500/20 shrink-0">
-                    📐
-                </div>
-                <div>
-                    <h1 class="font-bold text-base sm:text-lg leading-tight text-white flex items-center gap-1.5 flex-wrap">
-                        <span>אלופי החשבון</span>
-                        <span class="text-[11px] sm:text-xs bg-indigo-500/30 text-indigo-300 font-semibold px-2 py-0.5 rounded-full border border-indigo-500/40">כיתה ה'</span>
-                        <span id="appVersion" class="text-[10px] sm:text-[11px] font-mono bg-emerald-500/20 text-emerald-300 font-medium px-2 py-0.5 rounded-full border border-emerald-500/30 flex items-center gap-1">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse"></span>
-                            גרסה 1.9.2
-                        </span>
-                    </h1>
-                    <p class="text-[11px] sm:text-xs text-slate-400 hidden xs:block">חיבור, חיסור, כפל, חילוק ובעיות מילוליות</p>
+        <div class="max-w-4xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
+            <!-- Brand -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-11 h-11 rounded-[14px] bg-[#e0e7ff] flex items-center justify-center text-2xl leading-none shrink-0" aria-hidden="true">📐</div>
+                <div class="min-w-0">
+                    <h1 class="text-[19px] font-black text-white leading-tight">חשבון ה׳</h1>
+                    <p class="text-xs text-slate-400 leading-tight">שאלות מילוליות וגאומטריה!</p>
                 </div>
             </div>
 
-            <!-- סרגל סטטיסטיקה, מחוונים וכפתור מסך מלא -->
-            <div class="flex items-center gap-1.5 sm:gap-2.5 bg-slate-900/80 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-2xl border border-slate-700/60 shadow-inner text-xs sm:text-sm">
-                <!-- רצף הצלחות -->
-                <div class="flex items-center gap-1 text-amber-400" title="רצף תשובות נכונות">
-                    <span class="text-base sm:text-lg">🔥</span>
-                    <span id="streakCount" class="font-black math-font">0</span>
-                </div>
-                <div class="h-3.5 sm:h-4 w-px bg-slate-700"></div>
-                <!-- ניקוד מצטבר (נקודה לכל תרגיל) -->
-                <div class="flex items-center gap-1 text-indigo-400" title="ניקוד מצטבר: נקודה אחת לכל תרגיל">
-                    <span class="text-base sm:text-lg">⭐</span>
-                    <span id="scoreCount" class="font-black math-font">0</span>
-                    <span class="text-[10px] sm:text-[11px] text-slate-400 font-normal">נק'</span>
-                </div>
-                <div class="h-3.5 sm:h-4 w-px bg-slate-700"></div>
-                <!-- סה"כ נפתרו -->
-                <div class="flex items-center gap-1 text-emerald-400" title="סך הכל תרגילים שנפתרו">
-                    <span class="text-base sm:text-lg">🎯</span>
-                    <span id="solvedCount" class="font-black math-font">0</span>
-                </div>
-                <div class="h-3.5 sm:h-4 w-px bg-slate-700"></div>
-                <!-- מתג מסך מלא -->
-                <button id="toggleFullscreenBtn" class="hover:scale-110 active:scale-95 transition cursor-pointer p-1 text-slate-300 hover:text-white" title="החלף מצב מסך מלא">
-                    ⛶
-                </button>
-                <div class="h-3.5 sm:h-4 w-px bg-slate-700"></div>
-                <!-- מתג שמע -->
-                <button id="toggleSoundBtn" class="text-base sm:text-lg hover:scale-110 active:scale-95 transition cursor-pointer p-1" title="הפעל / השתק צלילים">
-                    🔊
-                </button>
+            <!-- Sound & home -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="toggleSoundBtn" class="w-10 h-10 rounded-full bg-slate-700/70 hover:bg-slate-700 border border-slate-600 shadow-sm flex items-center justify-center text-base transition active:scale-95 cursor-pointer" title="הפעל / השתק צלילים" aria-label="צליל">🔊</button>
+                <a href="../../" class="w-10 h-10 rounded-full bg-slate-950 hover:bg-slate-900 border border-slate-600 shadow-sm flex items-center justify-center text-base transition active:scale-95" aria-label="כל המשחקים" title="כל המשחקים">🏠</a>
             </div>
+        </div>
+
+        <!-- סרגל סטטיסטיקה ומסך מלא -->
+        <div class="max-w-4xl mx-auto mt-2 flex items-center justify-between gap-1.5 sm:gap-2.5 bg-slate-900/80 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-2xl border border-slate-700/60 shadow-inner text-xs sm:text-sm">
+            <!-- רצף הצלחות -->
+            <div class="flex items-center gap-1 text-amber-400" title="רצף תשובות נכונות">
+                <span class="text-base sm:text-lg">🔥</span>
+                <span id="streakCount" class="font-black math-font">0</span>
+            </div>
+            <div class="h-3.5 sm:h-4 w-px bg-slate-700"></div>
+            <!-- ניקוד מצטבר (נקודה לכל תרגיל) -->
+            <div class="flex items-center gap-1 text-indigo-400" title="ניקוד מצטבר: נקודה אחת לכל תרגיל">
+                <span class="text-base sm:text-lg">⭐</span>
+                <span id="scoreCount" class="font-black math-font">0</span>
+                <span class="text-[10px] sm:text-[11px] text-slate-400 font-normal">נק'</span>
+            </div>
+            <div class="h-3.5 sm:h-4 w-px bg-slate-700"></div>
+            <!-- סה"כ נפתרו -->
+            <div class="flex items-center gap-1 text-emerald-400" title="סך הכל תרגילים שנפתרו">
+                <span class="text-base sm:text-lg">🎯</span>
+                <span id="solvedCount" class="font-black math-font">0</span>
+            </div>
+            <div class="h-3.5 sm:h-4 w-px bg-slate-700"></div>
+            <!-- מתג מסך מלא -->
+            <button id="toggleFullscreenBtn" class="hover:scale-110 active:scale-95 transition cursor-pointer p-1 text-slate-300 hover:text-white" title="החלף מצב מסך מלא">
+                ⛶
+            </button>
         </div>
     </header>
 
