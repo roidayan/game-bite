@@ -29,7 +29,7 @@
         --overlay: rgba(16, 46, 27, .55);
         /* Board fills the width, but never pushes the page past one screen:
            reserve room for the HUD, controls, hint and legend below it. */
-        --board: min(calc(100vw - 28px), 560px, max(220px, calc(100svh - 428px - var(--bottom-padding, 0px))));
+        --board: min(calc(100vw - 28px), 560px, max(220px, calc(100svh - 380px - var(--bottom-padding, 0px))));
       }
       @media (prefers-color-scheme: dark) {
         :root {
@@ -84,9 +84,9 @@
       }
       .back:active, .sound-pill:active { transform: scale(.96); }
       .game-title {
-        margin: 0; font-size: 40px; font-weight: 900;
+        margin: 0; font-size: clamp(19px, 5.8vw, 24px); font-weight: 900;
         line-height: 1.1; text-align: center; color: var(--ink);
-        letter-spacing: -.01em; flex: none;
+        letter-spacing: -.02em; flex: none; white-space: nowrap;
       }
       /* ---------- HUD ---------- */
       .hud {
@@ -331,17 +331,17 @@
          so the board needs less reserved height. */
       @media (min-width: 721px) and (pointer: fine) {
         :root {
-          --board: min(calc(100vw - 28px), 560px, max(220px, calc(100svh - 283px - var(--bottom-padding, 0px))));
+          --board: min(calc(100vw - 28px), 560px, max(220px, calc(100svh - 235px - var(--bottom-padding, 0px))));
         }
       }
       /* Short screens (landscape phones): drop the hint and legend
          rather than shrink the board or scroll. */
       @media (max-height: 520px) {
         :root {
-          --board: min(calc(100vw - 28px), 560px, max(180px, calc(100svh - 227px - var(--bottom-padding, 0px))));
+          --board: min(calc(100vw - 28px), 560px, max(180px, calc(100svh - 190px - var(--bottom-padding, 0px))));
         }
         .hint, .fruit-legend { display: none; }
-        .game-title { font-size: 28px; }
+        .game-title { font-size: 19px; }
       }
 
       .hint {
@@ -395,9 +395,9 @@
     <main>
       <div class="topbar">
         <a class="back" href="../../">🎮 כל המשחקים</a>
+        <h1 class="game-title">נחש פירות 🐍</h1>
         <button class="sound-pill" id="soundBtn" type="button" aria-pressed="true" aria-label="צליל פועל">🔊</button>
       </div>
-      <h1 class="game-title">נחש פירות 🐍</h1>
       <div class="hud" aria-label="נתוני המשחק">
         <div class="stat score">
           <div class="label">ניקוד</div>
