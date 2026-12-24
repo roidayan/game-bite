@@ -16,12 +16,12 @@
   body {
     font-family: 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
     background: #f8fafc; color: #0f172a;
-    min-height: 100dvh; overflow: hidden;
+    height: 100svh; overflow: hidden;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     user-select: none; -webkit-user-select: none; touch-action: manipulation;
   }
   .wrap {
-    max-width: 520px; margin: 0 auto; height: 100dvh;
+    max-width: 520px; margin: 0 auto; height: 100%;
     display: flex; flex-direction: column; padding: 14px 16px 16px; gap: 10px;
   }
   header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -54,9 +54,9 @@
   .btn { margin-inline-start: auto; }
   .btn:active, .chip:active { transform: scale(.96); }
   .board-wrap { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; position: relative; }
-  .board { display: grid; gap: 9px; width: min(100%, calc((100dvh - 270px) * .72)); max-width: 460px; }
+  .board { display: grid; gap: 9px; width: min(100%, calc((100svh - 270px) * .72)); max-width: 460px; }
   .board.cols-4 { grid-template-columns: repeat(4, 1fr); }
-  .board.cols-5 { grid-template-columns: repeat(5, 1fr); width: min(100%, calc((100dvh - 270px) * .9)); }
+  .board.cols-5 { grid-template-columns: repeat(5, 1fr); width: min(100%, calc((100svh - 270px) * .9)); }
   .card {
     appearance: none; border: none; padding: 0; background: transparent; cursor: pointer;
     aspect-ratio: 3 / 4; perspective: 600px; font: inherit;
