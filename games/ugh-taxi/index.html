@@ -41,7 +41,7 @@
   .fuel-fill.low { background: linear-gradient(90deg,#ef4444,#f59e0b); }
   .stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
   canvas {
-    width: min(100%, calc((100svh - 258px) * .7647)); height: auto; aspect-ratio: 52 / 68;
+    width: min(100%, calc((100svh - 190px) * .7647)); height: auto; aspect-ratio: 52 / 68;
     display: block; border-radius: 20px;
     box-shadow: 0 12px 32px rgba(15,23,42,.14); touch-action: none; background: #bae6fd;
   }
@@ -59,17 +59,8 @@
     box-shadow: 0 10px 24px rgba(15,23,42,.25);
   }
   .play:active { transform: scale(.96); }
-  .controls { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; }
-  .ctl {
-    appearance: none; border: 1px solid #e2e8f0; background: #fff; color: #0f172a;
-    width: 72px; height: 58px; border-radius: 18px; font-size: 26px; cursor: pointer;
-    box-shadow: 0 6px 18px rgba(15,23,42,.08); touch-action: none;
-  }
-  .ctl.thrust { flex: 1; max-width: 260px; background: #0f172a; color: #fff; font-size: 16px; font-weight: 900; font-family: inherit; }
-  .ctl.active { transform: scale(.94); background: #dcfce7; }
-  .ctl.thrust.active { background: #16a34a; }
   .hint { text-align: center; font-size: 12px; color: #94a3b8; font-weight: 600; margin-top: 8px; }
-  @media (max-height: 560px) { .hint { display: none; } .ctl { height: 48px; } canvas { width: min(100%, calc((100svh - 223px) * .7647)); } }
+  @media (max-height: 560px) { .hint { font-size: 11px; margin-top: 6px; } }
 </style>
 </head>
 <body>
@@ -106,12 +97,7 @@
     </div>
   </div>
 
-  <div class="controls">
-    <button class="ctl" id="btnRight" type="button" aria-label="ימינה">▶</button>
-    <button class="ctl thrust" id="btnThrust" type="button">⬆ החזיקו לעלייה</button>
-    <button class="ctl" id="btnLeft" type="button" aria-label="שמאלה">◀</button>
-  </div>
-  <div class="hint">מגע: החזיקו על המסך כדי לעלות וגררו לצדדים · מקלדת: חצים או WASD</div>
+  <div class="hint">👆 החזיקו על המסך לעלייה · צד ימין/שמאל לכיוון</div>
 </div>
 
 <script>
@@ -222,7 +208,7 @@
   ];
   function theme() { return THEMES[(level - 1) % THEMES.length]; }
   var keys = { left: false, right: false, thrust: false };
-  var pointer = { down: false, x: 0 };
+  var pointers = {}; // pointerId -> canvas x; any touch = thrust, side = steer
 
   function resetHeli() {
     var c = activeCave();
@@ -286,29 +272,19 @@
   }
 
   /* ---------- input ---------- */
-  function bindHold(el, prop) {
-    function on(e) { e.preventDefault(); keys[prop] = true; el.classList.add("active"); }
-    function off(e) { e.preventDefault(); keys[prop] = false; el.classList.remove("active"); }
-    el.addEventListener("pointerdown", on);
-    el.addEventListener("pointerup", off);
-    el.addEventListener("pointerleave", off);
-    el.addEventListener("pointercancel", off);
-    el.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-  }
-  bindHold(document.getElementById("btnLeft"), "left");
-  bindHold(document.getElementById("btnRight"), "right");
-  bindHold(document.getElementById("btnThrust"), "thrust");
-
   function canvasX(e) {
     var r = canvas.getBoundingClientRect();
     return (e.clientX - r.left) / r.width * W;
   }
   canvas.addEventListener("pointerdown", function (e) {
-    e.preventDefault(); pointer.down = true; pointer.x = canvasX(e);
+    e.preventDefault();
+    pointers[e.pointerId] = canvasX(e);
     canvas.setPointerCapture(e.pointerId);
   });
-  canvas.addEventListener("pointermove", function (e) { if (pointer.down) pointer.x = canvasX(e); });
-  function pointerOff() { pointer.down = false; }
+  canvas.addEventListener("pointermove", function (e) {
+    if (e.pointerId in pointers) pointers[e.pointerId] = canvasX(e);
+  });
+  function pointerOff(e) { delete pointers[e.pointerId]; }
   canvas.addEventListener("pointerup", pointerOff);
   canvas.addEventListener("pointercancel", pointerOff);
 
@@ -397,11 +373,13 @@
     if (shake > 0) shake = Math.max(0, shake - dt * 30);
     if (state !== "playing") return;
 
-    var thrust = keys.thrust || pointer.down;
+    var touchXs = Object.keys(pointers).map(function (id) { return pointers[id]; });
+    var thrust = keys.thrust || touchXs.length > 0;
     var steer = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-    if (pointer.down) {
-      var dx = pointer.x - heli.x;
-      if (Math.abs(dx) > 24) steer = dx > 0 ? 1 : -1;
+    if (touchXs.length) {
+      // Hold anywhere to climb; the touched half of the screen steers.
+      var touchX = touchXs[touchXs.length - 1];
+      steer = touchX < W / 2 ? -1 : 1;
     }
 
     if (heli.landed) {
