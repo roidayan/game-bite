@@ -22,8 +22,8 @@
   }
   .wrap {
     max-width: 460px; margin: 0 auto; height: 100%;
-    display: flex; flex-direction: column; justify-content: center;
-    padding: 12px 16px; gap: 12px;
+    display: flex; flex-direction: column; justify-content: flex-start;
+    padding: 14px 16px 16px; gap: 10px;
   }
   /* Option-A header: icon tile + title/subtitle (right), round sound + home (left) */
   .gh { display: flex; align-items: center; gap: 10px; flex: none; }
@@ -55,16 +55,16 @@
   button:active { transform: scale(.96); }
   .primary { background: #8f7a66; color: #f9f6f2; }
   .ghost { background: #eee4da; color: #776e65; padding: 9px 13px; }
-  .board-wrap { position: relative; width: min(100%, calc(100svh - 215px)); margin: 0 auto; }
-  @media (max-height: 560px) { .board-wrap { width: min(100%, calc(100svh - 185px)); } footer { display: none; } }
+  .board-wrap { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+  @media (max-height: 560px) { .board { width: min(100%, calc(100svh - 185px)); } footer { display: none; } }
   @media (max-width: 430px) {
-    .wrap { padding: 10px 12px; }
+    .wrap { padding: 12px 12px 14px; }
     .scores { gap: 6px; }
     .score-box { min-width: 62px; padding: 4px 8px 5px; }
     .score-box .value { font-size: 16px; }
   }
   .board {
-    position: relative; width: 100%; aspect-ratio: 1; direction: ltr;
+    position: relative; width: min(100%, calc(100svh - 205px)); aspect-ratio: 1; direction: ltr;
     background: #bbada0; border-radius: 14px; padding: 3%;
     touch-action: none; box-shadow: 0 14px 34px rgba(119,110,101,.22);
   }
