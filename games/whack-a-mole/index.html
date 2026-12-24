@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>חפרפרות 🐹 Game Bite</title>
-<meta name="description" content="משחק חפרפרות: הכו בחפרפרות, תפסו את חפרפרת הזהב והיזהרו מהפצצה!">
+<meta name="description" content="משחק חפרפרות: הכו בחפרפרות, תפסו את חפרפרת הזהב והמהירה, שברו קסדות והיזהרו מהפצצה!">
 <meta name="theme-color" content="#f0fdf4">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐹</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -69,7 +69,21 @@
   }
   .hole.up .mole { transform: translateY(6%); }
   .hole.golden { background: radial-gradient(ellipse at 50% 42%, #713f12 0%, #a16207 45%, #eab308 80%, #facc15 100%); }
-  .hole.golden .mole { filter: drop-shadow(0 0 14px rgba(250, 204, 21, .95)); }
+  .mole .face { display: block; line-height: 1; }
+  .mole .badge { position: absolute; top: 2%; inset-inline-end: 12%; font-size: .42em; line-height: 1; pointer-events: none; }
+  .hole.golden .mole { filter: drop-shadow(0 0 16px rgba(250, 204, 21, 1)); }
+  .hole.golden .face { filter: sepia(1) saturate(3.2) hue-rotate(2deg) brightness(1.18); animation: goldPulse .45s ease-in-out infinite alternate; }
+  @keyframes goldPulse { from { transform: scale(1); } to { transform: scale(1.09) rotate(-3deg); } }
+  .hole.helmet { background: radial-gradient(ellipse at 50% 42%, #1e293b 0%, #475569 55%, #94a3b8 85%, #cbd5e1 100%); }
+  .hole.helmet .badge { top: -2%; inset-inline-end: auto; inset-inline-start: 50%; transform: translateX(50%) rotate(-6deg); font-size: .62em; filter: drop-shadow(0 3px 3px rgba(0,0,0,.35)); }
+  .hole.helmet.cracked .badge { transform: translateX(50%) rotate(14deg) translateY(4%); filter: grayscale(.5) drop-shadow(0 3px 3px rgba(0,0,0,.4)); }
+  .hole.helmet.cracked .face { animation: dizzy .3s ease-in-out 2; }
+  @keyframes dizzy { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
+  .hole.speedy { background: radial-gradient(ellipse at 50% 42%, #164e63 0%, #0e7490 55%, #22d3ee 85%, #a5f3fc 100%); }
+  .hole.speedy .mole { font-size: clamp(30px, 10vw, 50px); }
+  .hole.speedy.up .mole { animation: speedyWiggle .16s ease-in-out infinite alternate; }
+  @keyframes speedyWiggle { from { margin-inline-start: -7px; } to { margin-inline-start: 7px; } }
+  .hole.speedy .badge { top: 16%; inset-inline-end: 6%; font-size: .55em; opacity: .95; }
   .hole.hit .mole { transform: translateY(30%) scale(.85) rotate(-10deg); }
   .hole.boom { animation: shake .35s ease; }
   @keyframes shake {
@@ -78,7 +92,7 @@
   }
   .float-score {
     position: absolute; top: 6%; inset-inline-start: 50%; transform: translateX(50%);
-    font-size: 22px; font-weight: 900; pointer-events: none; z-index: 3;
+    font-size: 19px; font-weight: 900; white-space: nowrap; pointer-events: none; z-index: 3;
     animation: floatUp .7s ease-out forwards; text-shadow: 0 2px 6px rgba(255,255,255,.8);
   }
   [dir="rtl"] .float-score { transform: translateX(50%); }
@@ -104,7 +118,7 @@
     box-shadow: 0 10px 24px rgba(22, 163, 74, .35); margin-top: 6px;
   }
   .start-btn:active { transform: scale(.96); }
-  .legend { display: flex; justify-content: center; gap: 14px; margin-top: 12px; font-size: 13px; font-weight: 700; color: #3f6212; flex-wrap: wrap; }
+  .legend { display: flex; justify-content: center; gap: 8px 12px; margin-top: 12px; font-size: 12.5px; font-weight: 700; color: #3f6212; flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -135,7 +149,9 @@
 
   <div class="legend">
     <span>🐹 חפרפרת = ‎+10</span>
-    <span>🌟 זהב = ‎+50</span>
+    <span>👑 זהב = ‎+50</span>
+    <span>⛑️ קסדה ×2 = ‎+25</span>
+    <span>💨 מהירה = ‎+20</span>
     <span>💣 פצצה = ‎−30</span>
   </div>
 </div>
@@ -167,7 +183,13 @@
     hole.setAttribute("aria-label", "חור " + (i + 1));
     var mole = document.createElement("span");
     mole.className = "mole";
-    mole.textContent = "🐹";
+    var face = document.createElement("span");
+    face.className = "face";
+    face.textContent = "🐹";
+    var badge = document.createElement("span");
+    badge.className = "badge";
+    mole.appendChild(face);
+    mole.appendChild(badge);
     hole.appendChild(mole);
     (function (idx) {
       hole.addEventListener("pointerdown", function (e) {
@@ -176,7 +198,7 @@
       });
     })(i);
     board.appendChild(hole);
-    holes.push({ el: hole, moleEl: mole, type: null, hideTimer: null });
+    holes.push({ el: hole, moleEl: mole, faceEl: face, badgeEl: badge, type: null, hp: 0, hideTimer: null });
   }
 
   var best = 0;
@@ -213,6 +235,8 @@
   function sndHit()   { beep(700, 0.09, "square", 0.1); beep(1050, 0.12, "sine", 0.12, 0.05); }
   function sndGold()  { [880, 1175, 1568].forEach(function (f, i) { beep(f, 0.16, "triangle", 0.14, i * 0.07); }); }
   function sndBomb()  { beep(160, 0.35, "sawtooth", 0.16); beep(90, 0.45, "sawtooth", 0.14, 0.08); }
+  function sndClang() { beep(1250, 0.14, "square", 0.09); beep(830, 0.2, "triangle", 0.1, 0.03); }
+  function sndZip()   { beep(900, 0.07, "sine", 0.1); beep(1500, 0.11, "sine", 0.12, 0.05); }
   function sndMiss()  { beep(220, 0.08, "sine", 0.05); }
   function sndEnd()   { [523, 659, 784, 1047].forEach(function (f, i) { beep(f, 0.22, "triangle", 0.13, i * 0.11); }); }
 
@@ -230,10 +254,19 @@
   function spawnInterval() { return 850 - progress() * 500; }  // 850ms -> 350ms
   function visibleTime() { return 1150 - progress() * 600; }   // 1150ms -> 550ms
 
+  var TYPES = {
+    mole:   { face: "🐹", badge: "",    label: "חפרפרת",        vis: 1 },
+    golden: { face: "🐹", badge: "👑",  label: "חפרפרת זהב",    vis: 0.75 },
+    helmet: { face: "🐹", badge: "⛑️",  label: "חפרפרת עם קסדה, שתי מכות", vis: 1.5 },
+    speedy: { face: "🐭", badge: "💨",  label: "חפרפרת מהירה",  vis: 0.55 },
+    bomb:   { face: "💣", badge: "",    label: "פצצה",          vis: 1 }
+  };
   function randomType() {
     var r = Math.random();
-    if (r < 0.08) return "golden";
-    if (r < 0.20) return "bomb";
+    if (r < 0.07) return "golden";
+    if (r < 0.18) return "bomb";
+    if (r < 0.30) return "helmet";
+    if (r < 0.44) return "speedy";
     return "mole";
   }
 
@@ -249,14 +282,17 @@
       lastHole = idx;
       var hole = holes[idx];
       hole.type = randomType();
-      hole.moleEl.textContent = hole.type === "golden" ? "🌟" : hole.type === "bomb" ? "💣" : "🐹";
-      hole.el.classList.toggle("golden", hole.type === "golden");
-      hole.el.classList.remove("hit");
+      hole.hp = hole.type === "helmet" ? 2 : 1;
+      hole.faceEl.textContent = TYPES[hole.type].face;
+      hole.badgeEl.textContent = TYPES[hole.type].badge;
+      hole.el.setAttribute("aria-label", TYPES[hole.type].label);
+      hole.el.classList.remove("golden", "helmet", "speedy", "cracked", "hit");
+      if (hole.type !== "mole" && hole.type !== "bomb") hole.el.classList.add(hole.type);
       // Force reflow so the pop-up transition runs.
       void hole.el.offsetWidth;
       hole.el.classList.add("up");
       if (hole.type !== "bomb") sndPop();
-      var vis = visibleTime() * (hole.type === "golden" ? 0.75 : 1);
+      var vis = visibleTime() * TYPES[hole.type].vis;
       hole.hideTimer = setTimeout(function () { hide(idx); }, vis);
     }
     spawnTimer = setTimeout(spawn, spawnInterval() * (0.75 + Math.random() * 0.5));
@@ -265,7 +301,8 @@
   function hide(idx) {
     var hole = holes[idx];
     hole.type = null;
-    hole.el.classList.remove("up", "golden");
+    hole.hp = 0;
+    hole.el.classList.remove("up", "golden", "helmet", "speedy", "cracked");
     if (hole.hideTimer) { clearTimeout(hole.hideTimer); hole.hideTimer = null; }
   }
 
@@ -288,16 +325,34 @@
     var hole = holes[idx];
     if (!hole.type) { sndMiss(); return; }
     var type = hole.type;
+    if (type === "helmet" && hole.hp > 1) {
+      hole.hp = 1;
+      hole.el.classList.add("cracked");
+      hole.badgeEl.textContent = "💥";
+      setScore(5); floatScore(idx, "נסדקה! ‎+5", "#475569"); sndClang();
+      if (navigator.vibrate) navigator.vibrate(30);
+      // A little extra time to land the second hit.
+      clearTimeout(hole.hideTimer);
+      hole.hideTimer = setTimeout(function () { hide(idx); }, 650);
+      return;
+    }
     hole.type = null;
+    hole.hp = 0;
     if (hole.hideTimer) { clearTimeout(hole.hideTimer); hole.hideTimer = null; }
     hole.el.classList.add("hit");
-    setTimeout(function () { hole.el.classList.remove("up", "golden", "hit"); }, 160);
+    setTimeout(function () { hole.el.classList.remove("up", "golden", "helmet", "speedy", "cracked", "hit"); }, 160);
 
     if (type === "golden") {
-      setScore(50); floatScore(idx, "+50", "#ca8a04"); sndGold();
+      setScore(50); floatScore(idx, "זהב! ‎+50", "#ca8a04"); sndGold();
       if (navigator.vibrate) navigator.vibrate(40);
+    } else if (type === "helmet") {
+      setScore(20); floatScore(idx, "קסדה נשברה! ‎+20", "#334155"); sndClang(); sndHit();
+      if (navigator.vibrate) navigator.vibrate([30, 30, 30]);
+    } else if (type === "speedy") {
+      setScore(20); floatScore(idx, "מהירה! ‎+20", "#0e7490"); sndZip();
+      if (navigator.vibrate) navigator.vibrate(25);
     } else if (type === "bomb") {
-      setScore(-30); floatScore(idx, "−30", "#dc2626"); sndBomb();
+      setScore(-30); floatScore(idx, "בום! ‎−30", "#dc2626"); sndBomb();
       hole.el.classList.add("boom");
       setTimeout(function () { hole.el.classList.remove("boom"); }, 380);
       if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
