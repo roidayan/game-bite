@@ -16,12 +16,12 @@
   body {
     font-family: 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
     background: #f8fafc; color: #0f172a;
-    min-height: 100dvh; overflow: hidden;
+    height: 100svh; overflow: hidden;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     touch-action: manipulation; user-select: none; -webkit-user-select: none;
   }
   .wrap {
-    max-width: 480px; margin: 0 auto; height: 100dvh;
+    max-width: 480px; margin: 0 auto; height: 100%;
     display: flex; flex-direction: column; padding: 14px 16px 16px; gap: 10px;
   }
   header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -52,7 +52,7 @@
   .board-wrap { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
   .board {
     display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
-    width: min(100%, calc(100dvh - 300px), 400px); aspect-ratio: 1;
+    width: min(100%, calc(100svh - 300px), 400px); aspect-ratio: 1;
   }
   .pad {
     appearance: none; border: none; cursor: pointer; border-radius: 28px;
