@@ -33,9 +33,9 @@
     }
     .wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 32px; }
     header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
     .logo {
-      width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, #22c55e, #15803d); color: #fff;
+      width: 52px; height: 52px; flex: none; aspect-ratio: 1; border-radius: 16px; background: linear-gradient(135deg, #22c55e, #15803d); color: #fff;
       display: flex; align-items: center; justify-content: center; font-size: 26px;
       box-shadow: 0 8px 20px rgba(22, 163, 74, .35);
     }
@@ -52,6 +52,13 @@
       cursor: pointer; box-shadow: 0 4px 14px rgba(15, 23, 42, .05);
     }
     .share:active { transform: scale(.96); }
+    .install-banner {
+      display: flex; align-items: center; gap: 10px; margin-top: 12px;
+      background: #dcfce7; border: 1px solid #bbf7d0; border-radius: 999px;
+      padding: 6px 6px 6px 14px;
+    }
+    .install-banner[hidden] { display: none; }
+    .install-banner span { flex: 1; font-size: 13px; font-weight: 700; color: #14532d; white-space: nowrap; overflow: hidden; }
     .header-actions { display: flex; gap: 7px; flex-shrink: 0; }
     .install {
       appearance: none; border: 0; background: #16a34a; color: #fff;
@@ -84,7 +91,7 @@
     .tile:active { transform: scale(.97); }
     .tile[hidden] { display: none; }
     .icon {
-      width: 52px; height: 52px; border-radius: 16px; display: flex; align-items: center;
+      width: 52px; height: 52px; flex: none; aspect-ratio: 1; border-radius: 16px; display: flex; align-items: center;
       justify-content: center; font-size: 28px; position: relative;
     }
     .ext {
@@ -114,10 +121,14 @@
         </div>
       </div>
       <div class="header-actions">
-        <button class="install" id="installBtn" type="button" hidden>⬇️ התקנה</button>
         <button class="share" id="shareBtn" type="button">🔗 שיתוף</button>
       </div>
     </header>
+
+    <div class="install-banner" id="installBanner" hidden>
+      <span>כמו אפליקציה, גם בלי רשת</span>
+      <button class="install" id="installBtn" type="button">⬇️ התקנה</button>
+    </div>
 
     <nav class="chips" aria-label="קטגוריות">
       <button class="chip" type="button" data-filter="all" aria-pressed="true">הכל</button>
@@ -194,7 +205,7 @@
     <footer>
       <div>משחקים קטנים, כיף גדול ✨</div>
       <a class="repo-link" href="https://github.com/roidayan/game-bite" target="_blank" rel="noopener noreferrer">🤖 נוצר בעזרת AI · הקוד פתוח ב־GitHub ↗</a>
-      <div style="margin-top:10px">Game Bite · עודכן 24.12.2026 · <span dir="ltr">10:23:21</span></div>
+      <div style="margin-top:10px">Game Bite · עודכן 24.12.2026 · <span dir="ltr">10:27:52</span></div>
     </footer>
   </div>
 
@@ -230,22 +241,23 @@
     }
     let deferredInstall = null;
     const installBtn = document.getElementById('installBtn');
+    const installBanner = document.getElementById('installBanner');
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstall = e;
-      if (!isStandalone) installBtn.hidden = false;
+      if (!isStandalone) installBanner.hidden = false;
     });
     installBtn.addEventListener('click', async () => {
       if (!deferredInstall) return;
       deferredInstall.prompt();
       try { await deferredInstall.userChoice; } catch (e) { /* dismissed */ }
       deferredInstall = null;
-      installBtn.hidden = true;
+      installBanner.hidden = true;
     });
     window.addEventListener('appinstalled', () => {
       deferredInstall = null;
-      installBtn.hidden = true;
+      installBanner.hidden = true;
     });
   </script>
 </body>
