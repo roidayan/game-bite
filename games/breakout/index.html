@@ -108,7 +108,7 @@
       <div class="card">
         <div class="big" id="overlayIcon">🧱</div>
         <h2 id="overlayTitle">מוכנים?</h2>
-        <p id="overlayText">גררו את האצבע או העכבר כדי להזיז את המחבט.<br>תפסו בונוסים נופלים 🍔🔫🪩🔥 — והיזהרו מהפצצות 💣!</p>
+        <p id="overlayText">גררו את האצבע כדי להזיז את המחבט, או החזיקו את צד ימין/שמאל של המסך כדי לזוז.<br>תפסו בונוסים נופלים 🍔🔫🪩🔥 — והיזהרו מהפצצות 💣!</p>
         <button class="primary" id="overlayBtn" type="button" style="width:100%">▶️ התחילו לשחק</button>
       </div>
     </div>
@@ -118,7 +118,7 @@
     <button class="primary" id="actionBtn" type="button">▶️ התחלה</button>
     <button class="ghost" id="restartBtn" type="button">↻ מחדש</button>
   </div>
-  <div class="hint">מגע / עכבר / חצים · תפסו בונוסים 🪩🔥🛡️, הימנעו מפצצות 💣</div>
+  <div class="hint">גרירה או החזקת צד ימין/שמאל · חצים · תפסו בונוסים 🪩🔥🛡️, הימנעו מפצצות 💣</div>
 </div>
 
 <script>
@@ -161,6 +161,9 @@
   function speedFactor() { return (slowT > 0 ? 0.65 : 1) * (fastT > 0 ? 1.35 : 1); }
   function scaleBalls(f) { balls.forEach(function (b) { if (!b.stuck) { b.vx *= f; b.vy *= f; } }); }
   var keys = { left: false, right: false };
+  // Side-touch hold: -1 left half, +1 right half, 0 off. holdT lets a
+  // drag start before side movement kicks in.
+  var sideDir = 0, sideHoldT = 0;
   var lastTime = 0, rafId = null;
 
   /* ---------- sound (Web Audio, generated) ---------- */
@@ -380,7 +383,7 @@
     paddle.x = W / 2 - paddle.w / 2; paddle.targetX = W / 2;
     buildLevel(level);
     state = 'ready';
-    updateHud(); showOverlay('🧱', 'מוכנים?', 'גררו את האצבע או העכבר כדי להזיז את המחבט.<br>תפסו בונוסים נופלים 🍔🔫🪩🔥 — והיזהרו מהפצצות 💣!', '▶️ התחילו לשחק');
+    updateHud(); showOverlay('🧱', 'מוכנים?', 'גררו את האצבע כדי להזיז את המחבט, או החזיקו את צד ימין/שמאל של המסך כדי לזוז.<br>תפסו בונוסים נופלים 🍔🔫🪩🔥 — והיזהרו מהפצצות 💣!', '▶️ התחילו לשחק');
     draw();
   }
   function updateHud() {
@@ -439,8 +442,10 @@
   }
 
   function step(dt) {
-    // Paddle: keyboard velocity, otherwise ease toward pointer target.
+    // Paddle: keyboard / side-hold velocity, otherwise ease toward drag target.
+    if (sideDir !== 0) sideHoldT += dt;
     var kb = (keys.left ? -1 : 0) + (keys.right ? 1 : 0);
+    if (kb === 0 && sideDir !== 0 && sideHoldT > 0.15) kb = sideDir;
     if (kb !== 0) {
       paddle.x = clamp(paddle.x + kb * 520 * dt, 0, W - paddle.w);
       paddle.targetX = paddle.x + paddle.w / 2;
@@ -695,26 +700,47 @@
     var rect = canvas.getBoundingClientRect();
     return (e.clientX - rect.left) / rect.width * W;
   }
-  var dragStartX = null, dragStartTarget = 0;
+  var dragStartX = null, dragStartTarget = 0, activePointerId = null, dragging = false;
+  function endPointer() {
+    dragStartX = null; activePointerId = null; dragging = false;
+    sideDir = 0; sideHoldT = 0;
+  }
   canvas.addEventListener('pointerdown', function (e) {
     e.preventDefault();
+    if (activePointerId !== null) return; // one finger controls the paddle
+    activePointerId = e.pointerId;
     canvas.setPointerCapture && e.pointerId !== undefined && canvas.setPointerCapture(e.pointerId);
     // Relative drag: remember where the finger landed; the paddle only
     // moves by how far the finger moves, it does not jump to the touch point.
+    // Holding still instead moves toward the touched side (see step()).
     dragStartX = pointerToGameX(e);
     dragStartTarget = paddle.targetX;
+    dragging = false;
+    sideDir = dragStartX > W / 2 ? 1 : -1;
+    sideHoldT = 0;
     if (anyStuck() && (state === 'ready' || state === 'levelclear')) launch();
   });
-  canvas.addEventListener('pointerup', function () {
-    dragStartX = null;
+  canvas.addEventListener('pointerup', function (e) {
+    if (e.pointerId !== activePointerId) return;
+    endPointer();
     if (state === 'playing' && anyStuck()) launch(); // tap / drag-end releases sticky ball
   });
-  canvas.addEventListener('pointercancel', function () { dragStartX = null; });
+  canvas.addEventListener('pointercancel', function (e) {
+    if (e.pointerId === activePointerId) endPointer();
+  });
   canvas.addEventListener('pointermove', function (e) {
     // Relative movement only, for touch and mouse alike: the paddle moves
     // by the drag distance and never jumps to the pointer position.
-    if (e.buttons > 0 && dragStartX !== null) {
-      paddle.targetX = dragStartTarget + (pointerToGameX(e) - dragStartX) * 1.15;
+    // Movement past a small threshold switches from side-hold to drag.
+    if (e.buttons > 0 && dragStartX !== null && e.pointerId === activePointerId) {
+      var x = pointerToGameX(e);
+      if (!dragging && Math.abs(x - dragStartX) > 14) {
+        dragging = true;
+        sideDir = 0; sideHoldT = 0;
+        dragStartX = x; // re-anchor so side movement does not snap back
+        dragStartTarget = paddle.targetX;
+      }
+      if (dragging) paddle.targetX = dragStartTarget + (x - dragStartX) * 1.15;
     }
   });
   document.addEventListener('keydown', function (e) {
