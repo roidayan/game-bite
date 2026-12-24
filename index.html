@@ -9,7 +9,13 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="Game Bite 🎮 משחקים קטנים לנייד">
   <meta property="og:description" content="אוסף משחקים קטנים לנייד: חשבון, מילים, ארקייד ויצירה. בחרו משחק והתחילו לשחק!">
-  <meta name="theme-color" content="#f8fafc">
+  <meta name="theme-color" content="#16a34a">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Game Bite">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎮</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,9 +34,9 @@
     header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .brand { display: flex; align-items: center; gap: 11px; }
     .logo {
-      width: 52px; height: 52px; border-radius: 16px; background: #0f172a; color: #fff;
+      width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, #22c55e, #15803d); color: #fff;
       display: flex; align-items: center; justify-content: center; font-size: 26px;
-      box-shadow: 0 8px 20px rgba(15, 23, 42, .16);
+      box-shadow: 0 8px 20px rgba(22, 163, 74, .35);
     }
     .brand h1 {
       font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -45,6 +51,18 @@
       cursor: pointer; box-shadow: 0 4px 14px rgba(15, 23, 42, .05);
     }
     .share:active { transform: scale(.96); }
+    .header-actions { display: flex; gap: 7px; flex-shrink: 0; }
+    .install {
+      appearance: none; border: 0; background: #16a34a; color: #fff;
+      border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 800;
+      cursor: pointer; box-shadow: 0 4px 14px rgba(22, 163, 74, .35);
+    }
+    .install:active { transform: scale(.96); }
+    .install[hidden] { display: none; }
+    @media (max-width: 430px) {
+      .share, .install { padding: 7px 10px; font-size: 12px; }
+      .brand p { font-size: 12px; }
+    }
     .chips { display: flex; gap: 7px; flex-wrap: wrap; margin: 20px 0 16px; }
     .chip {
       appearance: none; border: 1px solid #e2e8f0; background: #fff; color: #475569;
@@ -94,7 +112,10 @@
           <p>משחקים קטנים לנייד — בחרו משחק והתחילו לשחק</p>
         </div>
       </div>
-      <button class="share" id="shareBtn" type="button">🔗 שיתוף</button>
+      <div class="header-actions">
+        <button class="install" id="installBtn" type="button" hidden>⬇️ התקנה</button>
+        <button class="share" id="shareBtn" type="button">🔗 שיתוף</button>
+      </div>
     </header>
 
     <nav class="chips" aria-label="קטגוריות">
@@ -172,7 +193,7 @@
     <footer>
       <div>משחקים קטנים, כיף גדול ✨</div>
       <a class="repo-link" href="https://github.com/roidayan/game-bite" target="_blank" rel="noopener noreferrer">🤖 נוצר בעזרת AI · הקוד פתוח ב־GitHub ↗</a>
-      <div style="margin-top:10px">Game Bite · עודכן 24.12.2026 · <span dir="ltr">09:59:25</span></div>
+      <div style="margin-top:10px">Game Bite · עודכן 24.12.2026 · <span dir="ltr">10:12:47</span></div>
     </footer>
   </div>
 
@@ -198,6 +219,32 @@
           setTimeout(() => { btn.textContent = '🔗 שיתוף'; }, 2000);
         }
       } catch (e) { /* user cancelled */ }
+    });
+
+    // PWA: offline support + install button
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => { /* offline is a bonus */ });
+      });
+    }
+    let deferredInstall = null;
+    const installBtn = document.getElementById('installBtn');
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstall = e;
+      if (!isStandalone) installBtn.hidden = false;
+    });
+    installBtn.addEventListener('click', async () => {
+      if (!deferredInstall) return;
+      deferredInstall.prompt();
+      try { await deferredInstall.userChoice; } catch (e) { /* dismissed */ }
+      deferredInstall = null;
+      installBtn.hidden = true;
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredInstall = null;
+      installBtn.hidden = true;
     });
   </script>
 </body>
