@@ -72,9 +72,8 @@ h1.logo{font-size:44px;font-weight:900;color:#14532d;margin:2px 0}
 .plank{height:10px;background:linear-gradient(180deg,#b45309,#92400e);border-radius:4px;margin-top:6px;box-shadow:0 4px 6px rgba(0,0,0,.18)}
 .floor{flex:none;height:104px;background:repeating-linear-gradient(90deg,#e7e5e4 0 58px,#d6d3d1 58px 60px),linear-gradient(180deg,#e7e5e4,#d6d3d1);position:relative;border-top:3px solid #cbd5e1}
 .actor{position:absolute;bottom:14px;inset-inline-start:16%;display:flex;align-items:flex-end;gap:2px;transition:transform .45s ease}
-.actor .kidwrap{position:relative;display:inline-flex;flex-direction:column;align-items:center;padding-bottom:7px}
+.actor .kidwrap{position:relative;display:inline-flex;align-items:center;justify-content:center;width:62px;height:62px;border-radius:16px;border:3px solid #fff;box-shadow:0 4px 12px rgba(15,23,42,.18);overflow:hidden}
 .actor .kid{font-size:46px;line-height:1;position:relative;z-index:1}
-.actor .shirtbadge{position:absolute;bottom:0;inset-inline-start:50%;transform:translateX(50%);width:46px;height:11px;border-radius:50%;border:2px solid #fff;opacity:.92;z-index:0}
 .actor .cart{font-size:48px;line-height:1;position:relative}
 .actor .cartitems{position:absolute;top:-14px;inset-inline-start:8px;font-size:15px;letter-spacing:-4px;white-space:nowrap}
 .actor.walk{animation:walk .45s ease}
@@ -165,8 +164,8 @@ function home(){
   <div style="font-size:58px">🛒</div><h1 class="logo">המכולת</h1>
   <div class="sub">קונים, משלמים, מחשבים עודף!</div>
   <div class="pickrow">
-    <button class="pick ${save.char==='🧒'?'sel':''}" data-char="🧒">🧒</button>
-    <button class="pick ${save.char==='👧'?'sel':''}" data-char="👧">👧</button>
+    <button class="pick ${save.char==='🧒'?'sel':''}" data-char="🧒" ${save.char==='🧒'?`style="background:${save.shirt}"`:''}>🧒</button>
+    <button class="pick ${save.char==='👧'?'sel':''}" data-char="👧" ${save.char==='👧'?`style="background:${save.shirt}"`:''}>👧</button>
   </div>
   <div class="sub" style="font-size:12.5px">בחרו דמות וצבע חולצה</div>
   <div class="shirts">${SHIRTS.map(c=>`<button class="shirt ${save.shirt===c?'sel':''}" data-shirt="${c}" style="background:${c}" aria-label="חולצה"></button>`).join('')}</div>
@@ -269,7 +268,7 @@ function storeScreen(){
       </div>
     </div>
     <div class="floor"><div class="shadow"></div>
-      <div class="actor" id="actor"><span class="kidwrap"><span class="kid">${save.char}</span><span class="shirtbadge" style="background:${save.shirt}"></span></span>
+      <div class="actor" id="actor"><span class="kidwrap" style="background:${save.shirt}"><span class="kid">${save.char}</span></span>
       <span class="cart">🛒<span class="cartitems">${G.cart.map(c=>c.em).join('')}</span></span></div>
     </div>
   </div>
