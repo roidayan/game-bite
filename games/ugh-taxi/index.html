@@ -461,7 +461,12 @@
     if (thrust && fuel > 0) {
       heli.vy -= 560 * dt;                     // lift
       fuel = Math.max(0, fuel - (4.2 + (level - 1) * 0.35) * dt); // burn fuel, faster each level
-      if (Math.random() < .5) particles.push({ x: heli.x - 18, y: heli.y + 12, vx: -30, vy: 60, life: .35, emoji: "💨" });
+      if (Math.random() < .5) {
+        // Trail leaves from the tail rotor: mirror the emitter (and its
+        // drift) with the facing, so it stays at the tail after the flip.
+        var tailDir = heli.faceRight ? -1 : 1;
+        particles.push({ x: heli.x + tailDir * 18, y: heli.y + 12, vx: tailDir * 30, vy: 60, life: .35, emoji: "💨" });
+      }
     }
     wind = Math.sin(performance.now() / 2400) * Math.min(52, (level - 1) * 14); // side wind from level 2
     heli.vx += (steer * 340 + wind) * dt;
