@@ -511,47 +511,237 @@
           left: { x: -1, y: 0 }, right: { x: 1, y: 0 }
         };
 
-        /* Levels cycle; difficulty (target, monster speed) keeps rising. */
-        function wallCells(list) {
-          var out = [];
-          list.forEach(function (w) {
-            for (var x = w[0]; x <= w[2]; x++)
-              for (var y = w[1]; y <= w[3]; y++) out.push({ x: x, y: y });
-          });
-          return out;
-        }
+        /* Level themes cycle; the actual layout is generated fresh every
+           run (random wall shapes / monster lanes), with difficulty rising
+           by absolute level: more walls, narrower passes, more and faster
+           monsters. Generation guarantees solvability: a flood fill from
+           the spawn must reach EVERY free cell, so fruit and the portal
+           are always reachable, and the spawn corridor is kept clear. */
         var LEVELS = [
-          { name: "המטע", target: 5, spawn: { x: 6, y: 10 }, a: "#b5e3ba", b: "#a3d9ab", wall: "#8a5a33", wallTop: "#b07a45", walls: [], monsters: [] },
-          { name: "המעבר הצר", target: 6, spawn: { x: 6, y: 6 }, a: "#f7e3ae", b: "#f0d48f", wall: "#9a6a35", wallTop: "#c08b4a",
-            walls: wallCells([[2,9,8,9],[11,9,17,9],[2,10,8,10],[11,10,17,10]]), monsters: [] },
-          { name: "הפינות", target: 6, spawn: { x: 9, y: 10 }, a: "#bfe0f7", b: "#a5d0f2", wall: "#5b7a99", wallTop: "#7fa3c4",
-            walls: wallCells([[2,2,6,2],[2,2,2,6],[13,2,17,2],[17,2,17,6],[2,17,6,17],[2,13,2,17],[13,17,17,17],[17,13,17,17]]), monsters: [] },
-          { name: "שני הקירות", target: 7, spawn: { x: 9, y: 10 }, a: "#e3d4f7", b: "#d3bdf2", wall: "#7a5ba6", wallTop: "#9d7fc9",
-            walls: wallCells([[6,2,6,8],[6,11,6,17],[13,2,13,8],[13,11,13,17]]),
-            monsters: [{ type: "h", y: 4, min: 8, max: 11, speed: .55, emoji: "👾" }] },
-          { name: "המבוך הקטן", target: 7, spawn: { x: 12, y: 9 }, a: "#f9dcc4", b: "#f5c9a3", wall: "#a65b3a", wallTop: "#c97e57",
-            walls: wallCells([[3,4,12,4],[3,4,3,9],[16,7,16,15],[7,15,16,15],[7,10,7,15],[10,7,13,7]]),
-            monsters: [{ type: "v", x: 18, min: 2, max: 8, speed: .6, emoji: "👹" }] },
-          { name: "הצלב", target: 8, spawn: { x: 9, y: 1 }, a: "#c8f0e4", b: "#a8e6d2", wall: "#3a8a72", wallTop: "#57ad92",
-            walls: wallCells([[9,3,10,7],[9,12,10,16],[3,9,7,10],[12,9,16,10]]),
-            monsters: [{ type: "circle", cx: 9.5, cy: 9.5, r: 3.4, speed: .8, emoji: "👾" }] },
-          { name: "הזיגזג", target: 8, spawn: { x: 8, y: 2 }, a: "#fbd3e0", b: "#f7b8cf", wall: "#a64d72", wallTop: "#c96f95",
-            walls: wallCells([[2,5,11,5],[8,10,17,10],[2,15,11,15]]),
-            monsters: [
-              { type: "h", y: 7, min: 2, max: 17, speed: .7, emoji: "👾" },
-              { type: "h", y: 12, min: 2, max: 17, speed: .7, emoji: "👹", phase: .5 }
-            ] },
-          { name: "ליל המפלצות", target: 9, spawn: { x: 8, y: 18 }, a: "#3b4470", b: "#323a63", wall: "#232946", wallTop: "#454f7d",
-            walls: wallCells([[4,4,8,4],[11,4,15,4],[4,15,8,15],[11,15,15,15],[9,8,10,11]]),
-            monsters: [
-              { type: "circle", cx: 5, cy: 9.5, r: 2.6, speed: 1, emoji: "👾" },
-              { type: "circle", cx: 14, cy: 9.5, r: 2.6, speed: -1, emoji: "🦖" },
-              { type: "v", x: 9, min: 1, max: 6, speed: .8, emoji: "👹" }
-            ] }
+          { name: "המטע", target: 5, a: "#b5e3ba", b: "#a3d9ab", wall: "#8a5a33", wallTop: "#b07a45" },
+          { name: "המעבר הצר", target: 6, a: "#f7e3ae", b: "#f0d48f", wall: "#9a6a35", wallTop: "#c08b4a" },
+          { name: "הפינות", target: 6, a: "#bfe0f7", b: "#a5d0f2", wall: "#5b7a99", wallTop: "#7fa3c4" },
+          { name: "שני הקירות", target: 7, a: "#e3d4f7", b: "#d3bdf2", wall: "#7a5ba6", wallTop: "#9d7fc9" },
+          { name: "המבוך הקטן", target: 7, a: "#f9dcc4", b: "#f5c9a3", wall: "#a65b3a", wallTop: "#c97e57" },
+          { name: "הצלב", target: 8, a: "#c8f0e4", b: "#a8e6d2", wall: "#3a8a72", wallTop: "#57ad92" },
+          { name: "הזיגזג", target: 8, a: "#fbd3e0", b: "#f7b8cf", wall: "#a64d72", wallTop: "#c96f95" },
+          { name: "ליל המפלצות", target: 9, a: "#3b4470", b: "#323a63", wall: "#232946", wallTop: "#454f7d" }
         ];
+        var currentLevel = null; // generated layout for the level in play
+
+        function randInt(lo, hi) { return lo + Math.floor(Math.random() * (hi - lo + 1)); }
+        function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+        /* Spawn corridor: the snake body (to the left) plus a clear lane
+           ahead, so the player always starts safe with room to turn. */
+        function inReserve(x, y, spawn) {
+          return x >= spawn.x - 9 && x <= spawn.x + 3 &&
+                 y >= spawn.y - 1 && y <= spawn.y + 1;
+        }
+        function addSeg(set, x1, y1, x2, y2, spawn) {
+          var dx = Math.sign(x2 - x1), dy = Math.sign(y2 - y1);
+          var x = x1, y = y1;
+          while (true) {
+            if (x >= 0 && y >= 0 && x < GRID && y < GRID && !inReserve(x, y, spawn))
+              set[x + "," + y] = { x: x, y: y };
+            if (x === x2 && y === y2) break;
+            x += dx; y += dy;
+          }
+        }
+        function addRect(set, x1, y1, x2, y2, spawn) {
+          for (var y = y1; y <= y2; y++) addSeg(set, x1, y, x2, y, spawn);
+        }
+        /* Flood fill: true only if every non-wall cell is reachable. */
+        function allReachable(set, spawn) {
+          var seen = {}, stack = [spawn], reached = 0;
+          seen[spawn.x + "," + spawn.y] = true;
+          while (stack.length) {
+            var c = stack.pop(); reached++;
+            var nb = [[1,0],[-1,0],[0,1],[0,-1]];
+            for (var i = 0; i < 4; i++) {
+              var nx = c.x + nb[i][0], ny = c.y + nb[i][1], k = nx + "," + ny;
+              if (nx < 0 || ny < 0 || nx >= GRID || ny >= GRID) continue;
+              if (seen[k] || set[k]) continue;
+              seen[k] = true; stack.push({ x: nx, y: ny });
+            }
+          }
+          return reached === GRID * GRID - Object.keys(set).length;
+        }
+
+        /* One random layout in the spirit of the theme. `cycle` is how many
+           times we have looped past level 8 — passes narrow, walls grow. */
+        function genWalls(idx, cycle, spawn) {
+          var set = {}, i, gap, gapW, y, x;
+          if (idx === 0) {                       // המטע — a few orchard rows
+            var rows = Math.min(1 + cycle, 4);
+            for (i = 0; i < rows; i++) {
+              y = randInt(2, 17); x = randInt(1, 12);
+              addSeg(set, x, y, x + randInt(2, 5), y, spawn);
+            }
+          } else if (idx === 1) {                // המעבר הצר — one narrow pass
+            y = randInt(7, 12);
+            gapW = cycle === 0 ? randInt(2, 4) : 2;
+            gap = randInt(2, GRID - 2 - gapW);
+            addRect(set, 1, y, gap - 1, y + 1, spawn);
+            addRect(set, gap + gapW, y, GRID - 2, y + 1, spawn);
+            if (cycle > 0) {                     // later: a second offset pass
+              var y2 = y < 10 ? y + randInt(4, 6) : y - randInt(4, 6);
+              var gap2 = randInt(2, GRID - 4);
+              addSeg(set, 1, y2, gap2 - 1, y2, spawn);
+              addSeg(set, gap2 + 2, y2, GRID - 2, y2, spawn);
+            }
+          } else if (idx === 2) {                // הפינות — random corner Ls
+            var corners = [[2,2,1,1],[17,2,-1,1],[2,17,1,-1],[17,17,-1,-1]];
+            corners.forEach(function (c) {
+              if (Math.random() < .12) return;   // occasionally skip a corner
+              var lx = randInt(3, 6 + cycle), ly = randInt(3, 6 + cycle);
+              addSeg(set, c[0], c[1], c[0] + c[2] * (lx - 1), c[1], spawn);
+              addSeg(set, c[0], c[1], c[0], c[1] + c[3] * (ly - 1), spawn);
+            });
+          } else if (idx === 3) {                // שני הקירות — two gapped walls
+            var xs = [randInt(4, 7), randInt(12, 15)];
+            xs.forEach(function (wx) {
+              gapW = cycle === 0 ? randInt(2, 3) : 2;
+              gap = randInt(3, GRID - 3 - gapW);
+              addSeg(set, wx, 1, wx, gap - 1, spawn);
+              addSeg(set, wx, gap + gapW, wx, GRID - 2, spawn);
+            });
+          } else if (idx === 4) {                // המבוך הקטן — random L walls
+            var n = 5 + Math.min(cycle, 3);
+            for (i = 0; i < n; i++) {
+              x = randInt(2, 15); y = randInt(2, 15);
+              var horizFirst = Math.random() < .5;
+              var l1 = randInt(3, 7), l2 = randInt(2, 5);
+              var sx = Math.random() < .5 ? 1 : -1, sy = Math.random() < .5 ? 1 : -1;
+              if (horizFirst) {
+                addSeg(set, x, y, x + sx * l1, y, spawn);
+                addSeg(set, x + sx * l1, y, x + sx * l1, y + sy * l2, spawn);
+              } else {
+                addSeg(set, x, y, x, y + sy * l1, spawn);
+                addSeg(set, x, y + sy * l1, x + sx * l2, y + sy * l1, spawn);
+              }
+            }
+          } else if (idx === 5) {                // הצלב — offset cross, 4 arms
+            var cx = randInt(8, 11), cy = randInt(8, 11);
+            var arm = function () { return randInt(3, 6 + Math.min(cycle, 2)); };
+            addRect(set, cx, cy - 2 - arm(), cx + 1, cy - 3, spawn);
+            addRect(set, cx, cy + 3, cx + 1, cy + 2 + arm(), spawn);
+            addRect(set, cx - 2 - arm(), cy, cx - 3, cy + 1, spawn);
+            addRect(set, cx + 3, cy, cx + 2 + arm(), cy + 1, spawn);
+          } else if (idx === 6) {                // הזיגזג — staggered bars
+            var ys = [randInt(3, 5), randInt(8, 11), randInt(14, 16)];
+            var fromLeft = Math.random() < .5;
+            ys.forEach(function (ry, ri) {
+              var len = randInt(10, 13 + Math.min(cycle, 3));
+              var left = (ri % 2 === 0) === fromLeft;
+              if (left) addSeg(set, 1, ry, len, ry, spawn);
+              else addSeg(set, GRID - 1 - len, ry, GRID - 2, ry, spawn);
+            });
+          } else {                               // ליל המפלצות — scattered blocks
+            var blocks = 4 + Math.min(cycle, 3);
+            for (i = 0; i < blocks; i++) {
+              x = randInt(2, 16); y = randInt(2, 16);
+              if (Math.random() < .5) addRect(set, x, y, x + 1, y + 1, spawn);
+              else addSeg(set, x, y, x + randInt(2, 4), y, spawn);
+            }
+            addRect(set, randInt(8, 10), randInt(8, 10), randInt(10, 11), randInt(10, 11), spawn);
+          }
+          return set;
+        }
+
+        /* Top up with extra short walls until the difficulty target,
+           keeping only additions that preserve full connectivity. */
+        function addExtraWalls(set, spawn, target) {
+          var tries = 0;
+          while (Object.keys(set).length < target && tries < 80) {
+            tries++;
+            var before = {};
+            Object.keys(set).forEach(function (k) { before[k] = set[k]; });
+            var x = randInt(1, 17), y = randInt(1, 17), len = randInt(2, 4);
+            if (Math.random() < .5) addSeg(set, x, y, x + len, y, spawn);
+            else addSeg(set, x, y, x, y + len, spawn);
+            if (!allReachable(set, spawn)) {
+              Object.keys(set).forEach(function (k) { if (!before[k]) delete set[k]; });
+            }
+          }
+        }
+
+        var MONSTER_EMOJI = ["👾", "👹", "🦖", "👺"];
+        function monsterPathCells(m) {
+          var cells = [], i;
+          if (m.type === "circle") {
+            for (i = 0; i < 24; i++) {
+              var a = i / 24 * Math.PI * 2;
+              cells.push({ x: Math.round(m.cx + Math.cos(a) * m.r),
+                           y: Math.round(m.cy + Math.sin(a) * m.r) });
+            }
+          } else if (m.type === "h") {
+            for (i = m.min; i <= m.max; i++) cells.push({ x: i, y: m.y });
+          } else {
+            for (i = m.min; i <= m.max; i++) cells.push({ x: m.x, y: i });
+          }
+          return cells;
+        }
+        function genMonsters(idx, cycle, set, spawn) {
+          var count = Math.min([0,0,0,1,1,1,2,3][idx] + cycle, 4);
+          var monsters = [];
+          for (var n = 0; n < count; n++) {
+            var placed = null;
+            for (var t = 0; t < 60 && !placed; t++) {
+              var type = pick(["h", "v", "circle"]);
+              var m = { type: type, emoji: MONSTER_EMOJI[n % MONSTER_EMOJI.length],
+                        phase: Math.random(),
+                        speed: Math.min(.5 + idx * .06 + cycle * .15 + Math.random() * .15, 1.3) };
+              if (type === "h") {
+                m.y = randInt(1, 18); m.min = randInt(1, 6); m.max = randInt(13, 18);
+              } else if (type === "v") {
+                m.x = randInt(1, 18); m.min = randInt(1, 6); m.max = randInt(13, 18);
+              } else {
+                m.cx = randInt(4, 15); m.cy = randInt(4, 15);
+                m.r = 2.2 + Math.random() * 1.6;
+                if (Math.random() < .5) m.speed = -m.speed;
+              }
+              var cells = monsterPathCells(m);
+              var wallHits = 0, nearSpawn = false;
+              cells.forEach(function (c) {
+                if (set[c.x + "," + c.y]) wallHits++;
+                if (Math.abs(c.x - spawn.x) <= 4 && Math.abs(c.y - spawn.y) <= 2) nearSpawn = true;
+              });
+              if (!nearSpawn && wallHits <= 1) placed = m;
+            }
+            if (placed) monsters.push(placed);
+          }
+          return monsters;
+        }
+
+        function generateLevel(lvl) {
+          var idx = (lvl - 1) % LEVELS.length;
+          var cycle = Math.floor((lvl - 1) / LEVELS.length);
+          var theme = LEVELS[idx];
+          var wallTarget = [4, 30, 24, 26, 30, 28, 32, 26][idx] + cycle * 6;
+          for (var attempt = 0; attempt < 60; attempt++) {
+            var spawn = { x: randInt(9, 12), y: randInt(3, 16) };
+            var set = genWalls(idx, cycle, spawn);
+            if (!allReachable(set, spawn)) continue;
+            addExtraWalls(set, spawn, wallTarget);
+            if (!allReachable(set, spawn)) continue;
+            var walls = Object.keys(set).map(function (k) { return set[k]; });
+            return {
+              name: theme.name,
+              target: theme.target + Math.min(cycle, 3),
+              a: theme.a, b: theme.b, wall: theme.wall, wallTop: theme.wallTop,
+              spawn: spawn, walls: walls,
+              monsters: genMonsters(idx, cycle, set, spawn)
+            };
+          }
+          /* Fallback (practically unreachable): open board, still playable. */
+          return { name: theme.name, target: theme.target, a: theme.a, b: theme.b,
+                   wall: theme.wall, wallTop: theme.wallTop,
+                   spawn: { x: 9, y: 10 }, walls: [], monsters: [] };
+        }
 
         var darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
-        function levelDef() { return LEVELS[(level - 1) % LEVELS.length]; }
+        function levelDef() { if (!currentLevel) currentLevel = generateLevel(level); return currentLevel; }
         function palette() {
           var t = levelDef();
           return darkQuery.matches && level % LEVELS.length !== 0
@@ -582,7 +772,7 @@
           return set;
         }
         function monsterPos(m, t) {
-          var sp = m.speed * (1 + Math.floor((level - 1) / LEVELS.length) * .25);
+          var sp = m.speed * (1 + Math.floor((level - 1) / LEVELS.length) * .15);
           if (m.type === "circle") {
             var a = t * sp + (m.phase || 0) * Math.PI * 2;
             return { x: m.cx + Math.cos(a) * m.r, y: m.cy + Math.sin(a) * m.r };
@@ -594,7 +784,8 @@
         }
 
         function setupLevel(keepScore) {
-          var sp = levelDef().spawn;
+          currentLevel = generateLevel(level);
+          var sp = currentLevel.spawn;
           var len = Math.min(6 + Math.floor(level / 2), 9, sp.x + 1);
           snake = [];
           for (var i = 0; i < len; i++) snake.push({ x: sp.x - i, y: sp.y });
@@ -942,7 +1133,7 @@
             if (d > bestD) { bestD = d; cell = c; }
             if (d >= 7) break;
           }
-          portal = cell || { x: 15, y: 10 };
+          portal = cell || freeCell() || { x: 15, y: 10 };
           food = null; bonus = null; power = null;
           sndPortal();
           celebrate("הפורטל נפתח! 🌀", "היכנסו לפורטל לשלב " + (level + 1) + "!", 3, now);
