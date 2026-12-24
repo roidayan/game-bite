@@ -896,7 +896,7 @@
     // position and width) so it looks like the emoji rotor is spinning
     var spin = Math.abs(Math.cos(performance.now() / 28));
     ctx.save();
-    ctx.translate(0, -20);
+    ctx.translate(0, -15);
     ctx.fillStyle = "rgba(30,41,59,.35)";
     ctx.beginPath(); ctx.ellipse(0, 0, 23, 2.6, 0, 0, Math.PI * 2); ctx.fill(); // blur disc
     ctx.strokeStyle = "rgba(15,23,42,.85)"; ctx.lineWidth = 3; ctx.lineCap = "round";
