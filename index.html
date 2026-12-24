@@ -28,12 +28,17 @@
     header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .brand { display: flex; align-items: center; gap: 11px; }
     .logo {
-      width: 46px; height: 46px; border-radius: 15px; background: #0f172a; color: #fff;
-      display: flex; align-items: center; justify-content: center; font-size: 23px;
+      width: 52px; height: 52px; border-radius: 16px; background: #0f172a; color: #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 26px;
       box-shadow: 0 8px 20px rgba(15, 23, 42, .16);
     }
-    .brand h1 { font-size: 23px; font-weight: 900; letter-spacing: -.02em; margin: 0; line-height: 1.1; }
-    .brand p { font-size: 13px; color: #64748b; margin: 2px 0 0; }
+    .brand h1 {
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      font-size: 30px; font-weight: 900; letter-spacing: -.03em; color: #020617;
+      margin: 0; line-height: 1;
+    }
+    .brand h1 .dot { color: #22c55e; }
+    .brand p { font-size: 14px; font-weight: 600; color: #475569; margin: 4px 0 0; }
     .share {
       appearance: none; border: 1px solid #e2e8f0; background: #fff; color: #334155;
       border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 700;
@@ -79,7 +84,7 @@
       <div class="brand">
         <div class="logo">🎮</div>
         <div>
-          <h1>Game Bite</h1>
+          <h1 dir="ltr">Game Bite<span class="dot">.</span></h1>
           <p>משחקים קטנים לנייד — בחרו משחק והתחילו לשחק</p>
         </div>
       </div>
