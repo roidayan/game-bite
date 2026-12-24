@@ -17,7 +17,7 @@
     font-family: 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
     background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 55%, #bbf7d0 100%);
     color: #14532d;
-    height: 100dvh;
+    height: 100svh;
     display: flex; flex-direction: column;
     padding: calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 12px);
     touch-action: manipulation;
@@ -52,7 +52,7 @@
   .board-wrap { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
   .board {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
-    width: min(100%, calc(100dvh - 300px), 440px);
+    width: min(100%, calc(100svh - 300px), 440px);
     aspect-ratio: 1;
   }
   .hole {
