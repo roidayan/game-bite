@@ -151,7 +151,7 @@
   var BASE_PADDLE_W = 86;
   var paddle = { w: BASE_PADDLE_W, h: 14, x: W / 2 - 43, y: H - 34, targetX: W / 2 };
   var enlargeT = [], shrinkT = [], laserT = 0, laserCd = 0, slowT = 0, shakeT = 0;
-  var fireT = 0, stickyT = 0, fastT = 0, shield = false, giantT = 0;
+  var fireT = 0, stickyT = 0, fastT = 0, shieldT = 0, giantT = 0;
   var BASE_BALL_R = 9, GIANT_BALL_R = 27;
   var baseSpeed = 330;
   function makeBall(x, y, vx, vy, stuck) {
@@ -255,7 +255,7 @@
     enlargeT = []; shrinkT = []; laserT = 0; laserCd = 0;
     if (slowT > 0) scaleBalls(1 / 0.65);
     if (fastT > 0) scaleBalls(1 / 1.35);
-    slowT = 0; fastT = 0; fireT = 0; stickyT = 0; shield = false; giantT = 0; setBallRadius();
+    slowT = 0; fastT = 0; fireT = 0; stickyT = 0; shieldT = 0; giantT = 0; setBallRadius();
     powerups = []; bullets = [];
     setPaddleWidth();
   }
@@ -300,7 +300,7 @@
     else if (type === 'fire') { fireT = 8; sndFire(); }
     else if (type === 'giant') { giantT = 12; setBallRadius(); shakeT = Math.max(shakeT, 0.25); sndGiant(); if (navigator.vibrate) navigator.vibrate(60); }
     else if (type === 'sticky') { stickyT = 12; sndSticky(); }
-    else if (type === 'shield') { shield = true; sndShield(); }
+    else if (type === 'shield') { shieldT = 15; sndShield(); }
     else if (type === 'multi') { spawnMultiBall(); }
     else if (type === 'star') { score += 100; sndStar(); updateHud(); }
     else if (type === 'life') { lives = Math.min(5, lives + 1); sndLife(); updateHud(); }
@@ -342,6 +342,7 @@
     if (fireT > 0) fireT -= dt;
     if (giantT > 0) { giantT -= dt; if (giantT <= 0) { giantT = 0; setBallRadius(); } }
     if (stickyT > 0) stickyT -= dt;
+    if (shieldT > 0) shieldT -= dt;
     if (laserT > 0) {
       laserT -= dt; laserCd -= dt;
       if (laserCd <= 0) {
@@ -511,9 +512,8 @@
         if (ball.x > W - ball.r) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx); sndWall(); }
         if (ball.y < ball.r) { ball.y = ball.r; ball.vy = Math.abs(ball.vy); sndWall(); }
 
-        // Shield: one-time floor save for every ball already below the paddle.
-        if (shield && ball.vy > 0 && ball.y + ball.r >= H - 10) {
-          shield = false;
+        // Shield: timed floor save (~15s, multiple saves) for balls below the paddle.
+        if (shieldT > 0 && ball.vy > 0 && ball.y + ball.r >= H - 10) {
           balls.forEach(function (b) {
             if (!b.stuck && b.y > paddle.y) { b.y = H - 10 - b.r; b.vy = -Math.abs(b.vy) || -spd * 0.8; }
           });
@@ -698,11 +698,12 @@
       roundRect(paddle.x + paddle.w - 14, paddle.y - 9, 10, 11, 3); ctx.fill();
     }
     // Shield line
-    if (shield) {
+    if (shieldT > 0) {
+      ctx.globalAlpha = shieldT < 3 ? (Math.sin(performance.now() / 120) > 0 ? 1 : 0.35) : 1;
       ctx.strokeStyle = '#06b6d4'; ctx.lineWidth = 5; ctx.lineCap = 'round';
       ctx.shadowColor = '#22d3ee'; ctx.shadowBlur = 12;
       ctx.beginPath(); ctx.moveTo(8, H - 10); ctx.lineTo(W - 8, H - 10); ctx.stroke();
-      ctx.shadowBlur = 0;
+      ctx.shadowBlur = 0; ctx.globalAlpha = 1;
     }
     // Sticky paddle marker
     if (stickyT > 0) {
@@ -729,7 +730,7 @@
     if (fireT > 0) fx.push('🔥 ' + Math.ceil(fireT));
     if (giantT > 0) fx.push('⚽ ' + Math.ceil(giantT));
     if (stickyT > 0) fx.push('🧲 ' + Math.ceil(stickyT));
-    if (shield) fx.push('🛡️');
+    if (shieldT > 0) fx.push('🛡️ ' + Math.ceil(shieldT));
     if (balls.length > 1) fx.push('⚪×' + balls.length);
     if (fx.length) {
       ctx.font = '800 14px Rubik, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
