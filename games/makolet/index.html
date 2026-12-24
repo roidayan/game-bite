@@ -97,7 +97,7 @@ body{font-family:'Rubik',system-ui,-apple-system,'Segoe UI',sans-serif;backgroun
 .actor .kidwrap{position:relative;display:inline-flex;align-items:center;justify-content:center;width:62px;height:62px;border-radius:16px;border:3px solid #fff;box-shadow:0 4px 12px rgba(15,23,42,.18);overflow:hidden}
 .actor .kid{font-size:46px;line-height:1;position:relative;z-index:1}
 .actor .cart{font-size:48px;line-height:1;position:relative}
-.actor .cartitems{position:absolute;top:-14px;inset-inline-start:8px;font-size:15px;letter-spacing:-4px;white-space:nowrap}
+.actor .cartitems{position:absolute;top:4px;left:1px;width:37px;height:27px;display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;overflow:hidden;font-size:11px;line-height:1.12;letter-spacing:0;pointer-events:none;z-index:1}.actor .cartitems span{flex:0 0 11.5px;min-width:0;overflow:visible;text-align:center}
 .actor .cartbadge{position:absolute;top:-9px;inset-inline-end:-7px;min-width:21px;height:21px;padding:0 5px;border-radius:999px;background:#16a34a;color:#fff;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 7px rgba(15,23,42,.25);z-index:2}
 .actor .cart.drop{filter:drop-shadow(0 0 7px rgba(34,197,94,.95))}
 .actor.bounce .cart{animation:cartBounce .5s ease}
@@ -176,7 +176,8 @@ const DEPTS=[
  {name:'פירות וירקות',em:'🍎',wall:'linear-gradient(180deg,#ecfdf5,#d1fae5)',sign:'#059669',items:[['תפוחים ירוקים','🍏',12],['אגסים','🍐',11],['תפוזים','🍊',11],['אבטיח','🍉',18],['תותים','🍓',16],['גזר','🥕',6],['מלפפון','🥒',5],['עגבניות','🍅',9],['תפוחי אדמה','🥔',8],['בצל','🧅',4],['אננס','🍍',17],['מנגו','🥭',15],['אפרסק','🍑',13],['קיווי','🥝',14],['פלפל','🫑',8]]},
  {name:'ממתקים',em:'🍫',wall:'linear-gradient(180deg,#fdf2f8,#fce7f3)',sign:'#db2777',items:[['שוקולד','🍫',6],['סוכריות','🍬',5],['גלידה','🍨',12],['צמר גפן מתוק','☁️',7],['מרשמלו','🍡',7],['קרמל','🍯',8],['מסטיק מנטה','🍃',4],['סוכריית ספירלה','🍥',6],['סוכרייה על מקל','🍭',5],['סוכריות גומי דובי','🧸',7],['מאפה מתוק','🥮',9],['ברד','🍧',8],['אגוזים מסוכרים','🌰',10],['עוגיית מזל','🥠',6],['פופקורן','🍿',10]]},
  {name:'שתייה',em:'🧃',wall:'linear-gradient(180deg,#ecfeff,#cffafe)',sign:'#0891b2',items:[['מיץ','🧃',8],['מים','💧',4],['סודה','🥤',7],['קפה','☕',18],['תה','🍵',13],['משקה אלוורה','🌵',11],['לימונדה','🍋',9],['תה פירות','🍹',13],['קפה קר','🧊',14],['בקבוק מים','🫗',7],['קנקן תה','🫖',15],['מיץ ענבים','🍇',12],['סודה פירות יער','🫐',11],['חלב בננה','🍌',9],['מי קוקוס','🥥',13]]},
- {name:'גבינות',em:'🧀',wall:'linear-gradient(180deg,#fefce8,#fef9c3)',sign:'#ca8a04',items:[['גבינה צהובה','🧀',16],['קוטג׳','🍚',8],['גבינה לבנה','🥄',7],['בולגרית עם זיתים','🫒',15],['פרמזן','🧂',22],['מוצרלה לפיצה','🍕',18],['גבינת בקר','🐄',20],['פסטה צ׳דר','🍝',19],['סלט פטה','🥗',17],['כריך גבינה','🥪',14],['גבינת עיזים','🐐',21],['עוגת גבינה','🎂',24],['גבינת כמהין','🍄',23],['שיפודי חלומי','🍢',22],['לבנה עם זעתר','🌿',11]]}
+ {name:'גבינות',em:'🧀',wall:'linear-gradient(180deg,#fefce8,#fef9c3)',sign:'#ca8a04',items:[['גבינה צהובה','🧀',16],['קוטג׳','🍚',8],['גבינה לבנה','🥄',7],['בולגרית עם זיתים','🫒',15],['פרמזן','🧂',22],['מוצרלה לפיצה','🍕',18],['גבינת בקר','🐄',20],['פסטה צ׳דר','🍝',19],['סלט פטה','🥗',17],['כריך גבינה','🥪',14],['גבינת עיזים','🐐',21],['עוגת גבינה','🎂',24],['גבינת כמהין','🍄',23],['שיפודי חלומי','🍢',22],['לבנה עם זעתר','🌿',11]]},
+ {name:'כלים וחד־פעמי',em:'🍽️',wall:'linear-gradient(180deg,#f5f3ff,#ede9fe)',sign:'#7c3aed',items:[['צלחות חד־פעמיות','🍽️',12],['סכו״ם חד־פעמי','🍴',9],['קופסאות אוכל','🥡',11],['ממחטות נייר','🤧',7],['נייר טואלט','🧻',15],['סבון','🧼',8],['שקיות','🛍️',6],['נרות','🕯️',10],['גפרורים','🔥',4],['סוללות','🔋',18],['מברשת שיניים','🪥',9],['שמפו','🧴',16],['ספוג','🧽',5],['פנס','🔦',20],['כפפות','🧤',11]]}
 ];
 const LEVELS=[
  {name:'קניות ראשונות',em:'🥛',desc:'רשימה קצרה, בלי לחץ'},
@@ -352,7 +353,7 @@ function storeScreen(){
     <button class="sidehint next" id="sideNext" aria-label="מחלקה הבאה" ${G.dept===DEPTS.length-1?'disabled':''}>‹</button>
     <div class="floor"><div class="shadow"></div>
       <div class="actor" id="actor"><span class="kidwrap" style="background:${save.shirt}"><span class="kid">${save.char}</span></span>
-      <span class="cart" id="cartTap" role="button" aria-label="פתיחת העגלה" title="העגלה שלי">🛒<span class="cartitems">${G.cart.map(c=>c.em).join('')}</span>${G.cart.length?`<span class="cartbadge">${G.cart.length}</span>`:''}</span></div>
+      <span class="cart" id="cartTap" role="button" aria-label="פתיחת העגלה" title="העגלה שלי">🛒<span class="cartitems">${G.cart.slice(-6).map(c=>`<span>${c.em}</span>`).join('')}</span>${G.cart.length?`<span class="cartbadge">${G.cart.length}</span>`:''}</span></div>
     </div>
   </div>
   <div class="msg" id="msg">${G.msg||''}</div>
