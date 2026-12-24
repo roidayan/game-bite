@@ -96,7 +96,7 @@
     <div class="toast" id="toast"></div>
     <div class="overlay" id="overlay">
       <div class="big" id="overlayTitle">🚁 מונית מערות</div>
-      <div class="msg" id="overlayMsg">נחתו ליד המערה הפעילה כדי לאסוף נוסע, הטיסו אותו ליעד המסומן 🏁, תדלקו בתחנה ⛽ — והיזהרו מהדינוזאור ומהמים! המערה והיעד משתנים, וכל 3 נוסעים עולים שלב ועונה 🏆</div>
+      <div class="msg" id="overlayMsg">נחתו ליד המערה הפעילה כדי לאסוף נוסע, הטיסו אותו ליעד המסומן ⬇️, תדלקו בתחנה ⛽ — והיזהרו מהדינוזאור ומהמים! המערה והיעד משתנים, וכל 3 נוסעים עולים שלב ועונה 🏆</div>
       <button class="play" id="playBtn" type="button">▶ שחקו</button>
     </div>
   </div>
@@ -180,6 +180,7 @@
   var heli, dino, passenger, score, lives, fuel, state, delivered, particles, shake, lastTime;
   var basketPos = null; // smoothed rescue-basket position while a passenger is aboard
   var wrongDestBubble = null; // {text, until, padId} while parked on the wrong pad
+  var deliveryFlag = null; // {x, surfY, started, until} celebration flag after a delivery
   var level = 1, deliveredInLevel = 0, wind = 0;
   var PASSENGERS_PER_LEVEL = 3;
   var PASSENGER_POOL = ["🧍", "🧍‍♀️", "🧍‍♂️", "🚶", "🚶‍♀️", "🚶‍♂️", "🕺", "💃"];
@@ -263,7 +264,7 @@
     applyLayout();
     dino = { x: 260, dir: 1, speed: 28, rest: 0 };
     applyLevelDifficulty();
-    queue = []; passenger = null; wrongDestBubble = null;
+    queue = []; passenger = null; wrongDestBubble = null; deliveryFlag = null;
     resetHeli(); startLevelQueue(); updateHud();
   }
   function updateStatus() { /* mission shown by bubbles/labels */ }
@@ -334,6 +335,17 @@
                        life: .8 + Math.random() * .5, emoji: emoji });
     }
   }
+  var CONFETTI_COLORS = ["#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#ec4899", "#a855f7"];
+  function confettiBurst(x, y, n) {
+    for (var i = 0; i < n; i++) {
+      particles.push({ x: x + (Math.random() - .5) * 70, y: y,
+                       vx: (Math.random() - .5) * 190, vy: -Math.random() * 230 - 90,
+                       life: 1.7 + Math.random() * 1.1, confetti: true,
+                       color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+                       rot: Math.random() * Math.PI, vr: (Math.random() - .5) * 14,
+                       phase: Math.random() * Math.PI * 2 });
+    }
+  }
   function crash(reason) {
     sndCrash(); shake = 14;
     burst(heli.x, heli.y, "💥", 8);
@@ -371,7 +383,16 @@
     }
     clouds.forEach(function (c) { c.x += 6 * c.s * dt; if (c.x > W + 60) c.x = -60; });
     particles = particles.filter(function (p) {
-      p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt;
+      p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.confetti) {
+        // flutter down: light gravity, air drag, sideways sway, tumbling
+        p.vy = Math.min(p.vy + 150 * dt, 95);
+        p.vx *= Math.pow(.4, dt);
+        p.x += Math.sin(performance.now() / 160 + p.phase) * 42 * dt;
+        p.rot += p.vr * dt;
+      } else {
+        p.vy += 260 * dt;
+      }
       return p.life > 0;
     });
     if (shake > 0) shake = Math.max(0, shake - dt * 30);
@@ -422,6 +443,14 @@
           wrongDestBubble = null;
           delivered++; deliveredInLevel++; score += 100 + Math.round(fuel / 2);
           sndDrop(); burst(heli.x, heli.y - 30, "🎉", 10);
+          // Celebration only: a waving checkered flag above the pad for
+          // ~3 seconds with confetti, then it disappears (no permanent
+          // flags by the pads). Absolute coords, so it stays put even
+          // when the level-up layout shuffles the pads.
+          var pad = heli.landed, nowMs = performance.now();
+          deliveryFlag = { x: pad.x + pad.w - 24, surfY: pad.y - 6,
+                           started: nowMs, until: nowMs + 3000 };
+          confettiBurst(pad.x + pad.w / 2, pad.y - 46, 42);
           // The queue stays at the same cave and keeps depleting; it is only
           // recreated, with 3 fresh passengers, when the next level starts.
           updateHud();
@@ -771,16 +800,49 @@
         ctx.strokeStyle = "rgba(100,116,139,.8)"; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.ellipse(d.x + d.w / 2, surf + 3, 54, 10, 0, 0, Math.PI * 2); ctx.stroke();
       }
-      ctx.fillStyle = "rgba(15,23,42,.18)";
-      ctx.beginPath(); ctx.ellipse(d.x + d.w - 24, surf + 3, 12, 4, 0, 0, Math.PI * 2); ctx.fill();
-      emojiOnGround("🏁", d.x + d.w - 24, surf, wanted ? 36 : 28);
       ctx.restore();
-      label(DEST_NAMES[d.id], d.x + d.w / 2 - 10, surf - 32);
+      label(DEST_NAMES[d.id], d.x + d.w / 2, surf - 32);
       if (target) {
         pulseRing(d.x + d.w / 2, surf + 3, 56, .18);
         emoji("⬇️", d.x + d.w / 2, surf - 66 + Math.sin(performance.now() / 240) * 4, 22);
       }
     });
+    // delivery celebration flag: waving checkered flag above the pad,
+    // pops up on delivery and fades out after ~3 seconds
+    if (deliveryFlag) {
+      var fNow = performance.now();
+      if (fNow >= deliveryFlag.until) {
+        deliveryFlag = null;
+      } else {
+        var fAge = fNow - deliveryFlag.started;
+        var rise = Math.min(1, fAge / 220);               // pop-up
+        var fade = Math.min(1, (deliveryFlag.until - fNow) / 500);
+        var poleH = 66 * (0.55 + 0.45 * rise);
+        var fx = deliveryFlag.x, fBase = deliveryFlag.surfY;
+        ctx.save();
+        ctx.globalAlpha = fade;
+        // soft shadow where the pole meets the pad
+        ctx.fillStyle = "rgba(15,23,42,.18)";
+        ctx.beginPath(); ctx.ellipse(fx, fBase + 3, 12, 4, 0, 0, Math.PI * 2); ctx.fill();
+        // pole + golden finial
+        ctx.strokeStyle = "#78716c"; ctx.lineWidth = 3.5; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(fx, fBase); ctx.lineTo(fx, fBase - poleH); ctx.stroke();
+        ctx.fillStyle = "#f59e0b";
+        ctx.beginPath(); ctx.arc(fx, fBase - poleH - 2, 4, 0, Math.PI * 2); ctx.fill();
+        // checkered cloth waving to the left of the pole: each column
+        // rides a sine wave so the flag ripples in the wind
+        var cols = 4, rows = 3, cw = 10, ch = 9;
+        var topY = fBase - poleH + 3;
+        for (var c = 0; c < cols; c++) {
+          var wave = Math.sin(fNow / 130 + c * 1.15) * (1.6 + c * 1.5);
+          for (var r = 0; r < rows; r++) {
+            ctx.fillStyle = (c + r) % 2 ? "#0f172a" : "#ffffff";
+            ctx.fillRect(fx - (c + 1) * cw, topY + r * ch + wave, cw + .5, ch + .5);
+          }
+        }
+        ctx.restore();
+      }
+    }
     // fuel station: fully opaque, vivid pump on a bright backing card so
     // the pale ⛽ emoji never looks transparent against the sky
     var fSurf = fuelPlatform.y - 6, fCx = fuelPlatform.x + fuelPlatform.w / 2;
@@ -843,8 +905,19 @@
       ctx.font = "700 15px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#0369a1";
       ctx.fillText("💨 רוח " + (wind > 0 ? "➡️" : "⬅️"), W / 2, 30);
     }
-    // particles
-    particles.forEach(function (p) { emoji(p.emoji, p.x, p.y, 18); });
+    // particles (emoji bursts + tumbling confetti rectangles)
+    particles.forEach(function (p) {
+      if (p.confetti) {
+        ctx.save();
+        ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.globalAlpha = Math.min(1, p.life / .5);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-4, -2.5, 8, 5);
+        ctx.restore();
+      } else {
+        emoji(p.emoji, p.x, p.y, 18);
+      }
+    });
 
     // Landing guide: when descending near a pad, show the green landing
     // zone plus a speed readout (green = gentle, yellow = bouncy, red = crash).
