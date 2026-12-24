@@ -20,19 +20,19 @@
     user-select: none; -webkit-user-select: none; overflow: hidden;
   }
   .wrap { flex: 1; display: flex; flex-direction: column; max-width: 560px; width: 100%; margin: 0 auto; padding: 10px 12px; min-height: 0; }
-  header { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
-  .title { display: flex; align-items: center; gap: 9px; min-width: 0; }
-  .logo { width: 42px; height: 42px; border-radius: 14px; background: #fef3c7; display: flex; align-items: center; justify-content: center; font-size: 23px; flex-shrink: 0; }
-  h1 { font-size: 20px; font-weight: 900; margin: 0; line-height: 1.1; white-space: nowrap; }
-  .sub { font-size: 12px; color: #64748b; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .actions { display: flex; gap: 6px; flex-wrap: wrap; }
-  .btn {
-    appearance: none; border: 1px solid #e2e8f0; background: #fff; color: #334155;
-    border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 13px; font-weight: 700;
-    cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
-    box-shadow: 0 4px 14px rgba(15,23,42,.05);
-  }
-  .btn:active { transform: scale(.95); }
+  /* Option-A header: icon tile + title/subtitle (right, RTL), round sound + home (left). */
+  .gb-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; }
+  .gb-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .gb-icon { width: 44px; height: 44px; border-radius: 14px; background: #fef3c7; flex: none; display: flex; align-items: center; justify-content: center; font-size: 23px; }
+  .gb-text { min-width: 0; }
+  .gb-title { margin: 0; font-size: 19px; font-weight: 900; line-height: 1.1; white-space: nowrap; }
+  .gb-sub { font-size: 12px; font-weight: 600; color: #64748b; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gb-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+  .gb-round { width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid #e2e8f0; background: #fff; color: #0f172a; font: inherit; font-size: 17px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; box-shadow: 0 4px 14px rgba(15,23,42,.06); }
+  .gb-round:active { transform: scale(.94); }
+  .gb-home { background: #0f172a; border-color: #0f172a; color: #fff; }
+  .restart-pill { font: inherit; color: #334155; cursor: pointer; }
+  .restart-pill:active { transform: scale(.95); }
   .hud { display: flex; align-items: center; gap: 8px; margin: 10px 0 8px; flex-wrap: wrap; }
   .pill { background: #fff; border: 1px solid #eef2f7; border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 800; box-shadow: 0 4px 14px rgba(15,23,42,.05); }
   .fuel { flex: 1; min-width: 110px; background: #fff; border: 1px solid #eef2f7; border-radius: 999px; padding: 5px 12px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; box-shadow: 0 4px 14px rgba(15,23,42,.05); }
@@ -41,7 +41,7 @@
   .fuel-fill.low { background: linear-gradient(90deg,#ef4444,#f59e0b); }
   .stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
   canvas {
-    width: min(100%, calc((100svh - 275px) * .7647)); height: auto; aspect-ratio: 52 / 68;
+    width: min(100%, calc((100svh - 258px) * .7647)); height: auto; aspect-ratio: 52 / 68;
     display: block; border-radius: 20px;
     box-shadow: 0 12px 32px rgba(15,23,42,.14); touch-action: none; background: #bae6fd;
   }
@@ -69,23 +69,22 @@
   .ctl.active { transform: scale(.94); background: #dcfce7; }
   .ctl.thrust.active { background: #16a34a; }
   .hint { text-align: center; font-size: 12px; color: #94a3b8; font-weight: 600; margin-top: 8px; }
-  @media (max-height: 560px) { .hint { display: none; } .ctl { height: 48px; } canvas { width: min(100%, calc((100svh - 240px) * .7647)); } }
+  @media (max-height: 560px) { .hint { display: none; } .ctl { height: 48px; } canvas { width: min(100%, calc((100svh - 223px) * .7647)); } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div class="title">
-      <div class="logo">🚁</div>
-      <div>
-        <h1>מונית מערות</h1>
-        <div class="sub">אוספים נוסעים, נזהרים מהדינו 🦖</div>
+  <header class="gb-header">
+    <div class="gb-brand">
+      <div class="gb-icon" aria-hidden="true">🚁</div>
+      <div class="gb-text">
+        <h1 class="gb-title">מונית מערות</h1>
+        <div class="gb-sub">אספו נוסעים, היזהרו מהדינו!</div>
       </div>
     </div>
-    <div class="actions">
-      <button class="btn" id="soundBtn" type="button" aria-pressed="true">🔊</button>
-      <button class="btn" id="restartBtn" type="button">↻ מחדש</button>
-      <a class="btn" href="../../">🎮 כל המשחקים</a>
+    <div class="gb-actions">
+      <button class="gb-round" id="soundBtn" type="button" aria-pressed="true" aria-label="צליל">🔊</button>
+      <a class="gb-round gb-home" href="../../" aria-label="כל המשחקים">🏠</a>
     </div>
   </header>
 
@@ -95,6 +94,7 @@
     <span class="pill" id="lives">❤️❤️❤️</span>
     <span class="pill" id="status">🧍 נוסע מחכה במערה</span>
     <div class="fuel">⛽<div class="fuel-bar"><div class="fuel-fill" id="fuelFill"></div></div></div>
+    <button class="pill restart-pill" id="restartBtn" type="button">↻ מחדש</button>
   </div>
 
   <div class="stage">
