@@ -630,12 +630,15 @@
     });
     // queue of waiting passengers at the active cave, feet on the surface
     var caveSurf = activeCave().y - 6;
+    ctx.save();
+    ctx.globalAlpha = 1; // waiting passengers are fully opaque
     queue.forEach(function (q, qi) {
       var qx = queueX(qi);
       ctx.fillStyle = "rgba(15,23,42,.22)";
       ctx.beginPath(); ctx.ellipse(qx, caveSurf + 3, 12, 4, 0, 0, Math.PI * 2); ctx.fill();
-      emojiOnGround(q.emoji, qx, caveSurf, qi === 0 ? 34 : 29);
+      emojiOnGround(q.emoji, qx, caveSurf, qi === 0 ? 36 : 32);
     });
+    ctx.restore();
     if (passenger.state === "waiting") {
       emoji("💬", queueX(0) + 18, caveSurf - 44 + Math.sin(performance.now() / 280) * 3, 17);
     }
