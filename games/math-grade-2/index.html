@@ -96,52 +96,44 @@
 
   <!-- Header גולל עם הדף -->
   <header class="bg-white/95 backdrop-blur-md border-b-4 border-indigo-400 px-2.5 sm:px-4 py-2 sm:py-3 shadow-sm">
-    <div class="max-w-5xl mx-auto mb-2"><a href="../../" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-100 hover:bg-indigo-200 text-indigo-800 rounded-full font-bold text-xs sm:text-sm border border-indigo-300 shadow-sm transition active:scale-95" title="חזרה לכל המשחקים">🎮 כל המשחקים</a></div>
-    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-      
-      <!-- Brand & Mascot -->
-      <div class="flex items-center gap-2 sm:gap-3 cursor-pointer min-w-0" onclick="showView('home')">
-        <div class="w-9 h-9 sm:w-11 sm:h-11 md:w-12 md:h-12 bg-gradient-to-tr from-amber-400 to-yellow-300 rounded-xl sm:rounded-2xl flex items-center justify-center text-xl sm:text-2xl shadow-md border-2 border-amber-500 animate-bounce-gentle shrink-0">
-          🦁
-        </div>
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
+
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 cursor-pointer min-w-0" onclick="showView('home')">
+        <div class="w-11 h-11 rounded-[14px] bg-[#fef9c3] flex items-center justify-center text-2xl leading-none shrink-0" aria-hidden="true">🦁</div>
         <div class="min-w-0">
-          <div class="flex items-center gap-1 sm:gap-1.5 flex-wrap">
-            <h1 class="text-base sm:text-xl md:text-2xl font-black text-indigo-700 tracking-wide flex items-center gap-1 shrink-0">
-              אלופי החשבון
-            </h1>
-            <span class="tag-badge text-[10px] sm:text-xs bg-indigo-100 text-indigo-800 font-bold px-1.5 sm:px-2 py-0.5 rounded-full">כיתה ב'</span>
-            <span class="tag-badge text-[10px] sm:text-[11px] font-extrabold bg-emerald-100 text-emerald-800 px-1.5 sm:px-2 py-0.5 rounded-full border border-emerald-300 shadow-sm">גרסה 2.0</span>
-          </div>
-          <p class="text-[11px] text-slate-500 font-semibold hidden md:block">לומדים, נהנים ומצליחים במספרים!</p>
+          <h1 class="text-[19px] font-black text-slate-900 leading-tight">חשבון ב׳</h1>
+          <p class="text-xs text-slate-500 leading-tight">חיבור וחיסור בכיף!</p>
         </div>
       </div>
 
-      <!-- Stats Bar & Quick Tools -->
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <div class="bg-orange-50 border-2 border-orange-200 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-xl sm:rounded-2xl flex items-center gap-1 shadow-sm">
-          <span class="text-sm sm:text-base">🔥</span>
-          <span id="streakCount" class="font-black text-orange-600 text-xs sm:text-sm md:text-base">0</span>
-          <span class="text-[11px] text-orange-500 hidden sm:inline font-bold">רצף</span>
-        </div>
-
-        <div class="bg-amber-50 border-2 border-amber-300 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-xl sm:rounded-2xl flex items-center gap-1 shadow-sm">
-          <span class="text-sm sm:text-base animate-wiggle">⭐</span>
-          <span id="starsCount" class="font-black text-amber-600 text-xs sm:text-sm md:text-base">0</span>
-        </div>
-
-        <button id="soundToggle" onclick="toggleAudio()" class="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-xl sm:rounded-2xl bg-slate-100 hover:bg-slate-200 border border-slate-300 flex items-center justify-center text-sm sm:text-base transition shrink-0" title="צלילים">
-          🔊
-        </button>
-
-        <button onclick="toggleScratchpad()" class="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-xl sm:rounded-2xl bg-indigo-100 hover:bg-indigo-200 border-2 border-indigo-300 text-indigo-700 flex items-center justify-center text-sm sm:text-base transition shrink-0" title="לוח טיוטה">
-          ✏️
-        </button>
-
-        <button onclick="shareApp()" class="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-xl sm:rounded-2xl bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-300 text-emerald-800 flex items-center justify-center text-sm sm:text-base transition shrink-0" title="שיתוף קישור">
-          🔗
-        </button>
-
+      <!-- Sound & home -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="soundToggle" onclick="toggleAudio()" class="w-10 h-10 rounded-full bg-white hover:bg-slate-100 border border-slate-200 shadow-sm flex items-center justify-center text-base transition active:scale-95" title="צלילים" aria-label="צליל">🔊</button>
+        <a href="../../" class="w-10 h-10 rounded-full bg-slate-900 hover:bg-slate-700 shadow-sm flex items-center justify-center text-base transition active:scale-95" aria-label="כל המשחקים" title="כל המשחקים">🏠</a>
       </div>
+    </div>
+
+    <!-- Stats Bar & Quick Tools -->
+    <div class="max-w-5xl mx-auto flex items-center gap-1.5 sm:gap-2 mt-2">
+      <div class="bg-orange-50 border-2 border-orange-200 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-xl sm:rounded-2xl flex items-center gap-1 shadow-sm">
+        <span class="text-sm sm:text-base">🔥</span>
+        <span id="streakCount" class="font-black text-orange-600 text-xs sm:text-sm md:text-base">0</span>
+        <span class="text-[11px] text-orange-500 hidden sm:inline font-bold">רצף</span>
+      </div>
+
+      <div class="bg-amber-50 border-2 border-amber-300 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-xl sm:rounded-2xl flex items-center gap-1 shadow-sm">
+        <span class="text-sm sm:text-base animate-wiggle">⭐</span>
+        <span id="starsCount" class="font-black text-amber-600 text-xs sm:text-sm md:text-base">0</span>
+      </div>
+
+      <button onclick="toggleScratchpad()" class="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-xl sm:rounded-2xl bg-indigo-100 hover:bg-indigo-200 border-2 border-indigo-300 text-indigo-700 flex items-center justify-center text-sm sm:text-base transition shrink-0" title="לוח טיוטה">
+        ✏️
+      </button>
+
+      <button onclick="shareApp()" class="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-xl sm:rounded-2xl bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-300 text-emerald-800 flex items-center justify-center text-sm sm:text-base transition shrink-0" title="שיתוף קישור">
+        🔗
+      </button>
     </div>
   </header>
 
