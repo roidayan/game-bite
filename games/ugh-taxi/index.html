@@ -190,9 +190,12 @@
   var level = 1, deliveredInLevel = 0, wind = 0;
   var PASSENGERS_PER_LEVEL = 3;
   var PASSENGER_POOL = ["🧍", "🧍‍♀️", "🧍‍♂️", "🚶", "🚶‍♀️", "🚶‍♂️", "🕺", "💃"];
-  var WAITING_PHRASES = ["...", "שלום! 👋", "היי!", "מחכה...", "אוף חם 🥵",
-    "מתי מגיעים?", "יאללה!", "נו כבר...", "איזה יום ☀️", "רעב 🍔",
-    "צמא 🥤", "בואו נטוס! 🚁", "איזה כיף! 😄", "רוצה הביתה 🏠"];
+  // speech-bubble mood tiers by wait time: happy -> impatient -> annoyed
+  var WAITING_PHRASES = [
+    ["איזה יום יפה ☀️", "שלום! 👋", "היי!", "איזה כיף! 😄", "בואו נטוס! 🚁"],
+    ["מחכה...", "מתי מגיעים?", "יאללה!", "...", "רוצה הביתה 🏠"],
+    ["נו כבר!", "מה יהיה?", "כמה זמן?!", "רעב 🍔", "צמא 🥤", "אוף חם 🥵"]
+  ];
   var queue = []; // waiting passengers {emoji, destId, phraseOffset, frontSince}, front first
   var THEMES = [
     { name: "אביב", icon: "🌸", sky: ["#7dd3fc", "#e0f2fe", "#fdf2f8"], body: "🌤️", bodyX: 468, bodyY: 52, bodySize: 38,
@@ -248,7 +251,7 @@
     while (queue.length < PASSENGERS_PER_LEVEL) {
       var prev = queue.length ? queue[queue.length - 1].destId : -1;
       queue.push({ emoji: randomPassengerEmoji(), destId: randomDestId(prev),
-        phraseOffset: Math.floor(Math.random() * WAITING_PHRASES.length), frontSince: 0 });
+        phraseOffset: Math.floor(Math.random() * 6), frontSince: 0 });
     }
     setWaitingPassenger();
   }
@@ -359,7 +362,7 @@
       // The carried passenger returns to the front of the queue, preserving
       // the level's remaining deliveries (including when the queue is empty).
       queue.unshift({ emoji: passenger.emoji, destId: passenger.destId,
-        phraseOffset: Math.floor(Math.random() * WAITING_PHRASES.length), frontSince: 0 });
+        phraseOffset: Math.floor(Math.random() * 6), frontSince: 0 });
       setWaitingPassenger();
     }
     if (lives <= 0) { gameOver(); return; }
@@ -722,9 +725,11 @@
       if (waitedMs < 2200) {
         emoji("💬", queueX(0) + 18, caveSurf - 44 + bobY, 17);
       } else {
+        var tier = waitedMs < 10000 ? WAITING_PHRASES[0] :
+          waitedMs < 20000 ? WAITING_PHRASES[1] : WAITING_PHRASES[2];
         var phraseIdx = (front.phraseOffset +
-          Math.floor((waitedMs - 2200) / 2800)) % WAITING_PHRASES.length;
-        var phrase = WAITING_PHRASES[phraseIdx];
+          Math.floor((waitedMs - 2200) / 2800)) % tier.length;
+        var phrase = tier[phraseIdx];
         ctx.save();
         ctx.font = "800 15px Rubik, sans-serif";
         ctx.direction = "rtl";
