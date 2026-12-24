@@ -268,7 +268,7 @@
     score = 0; lives = 3; fuel = 100; delivered = 0; particles = []; shake = 0;
     level = 1; deliveredInLevel = 0; wind = 0; activeCaveId = 0;
     applyLayout();
-    dino = { x: 260, dir: 1, speed: 28 };
+    dino = { x: 260, dir: 1, speed: 28, rest: 0 };
     applyLevelDifficulty();
     queue = []; passenger = null;
     resetHeli(); startLevelQueue(); updateHud();
@@ -379,10 +379,16 @@
   }
 
   function step(dt) {
-    // dinosaur patrols the middle ground
-    dino.x += dino.dir * dino.speed * dt;
-    if (dino.x > 318) { dino.x = 318; dino.dir = -1; }
-    if (dino.x < 204) { dino.x = 204; dino.dir = 1; }
+    // Dinosaur wanders a wide stretch of shore instead of guarding the
+    // fuel station, and naps at each far end — leaving clear, regular
+    // windows to land and refuel while it is away or asleep.
+    if (dino.rest > 0) {
+      dino.rest -= dt;
+    } else {
+      dino.x += dino.dir * dino.speed * dt;
+      if (dino.x > 438) { dino.x = 438; dino.dir = -1; dino.rest = 3.4; }
+      if (dino.x < 82) { dino.x = 82; dino.dir = 1; dino.rest = 3.4; }
+    }
     clouds.forEach(function (c) { c.x += 6 * c.s * dt; if (c.x > W + 60) c.x = -60; });
     particles = particles.filter(function (p) {
       p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt;
@@ -514,8 +520,9 @@
       var r = rocks[j];
       if (Math.hypot(heli.x - r.x, heli.y - r.y) < r.r + 5) { crash("🪨 פגעתם בסלע!"); return; }
     }
-    // dinosaur — only catches you right down at water level
-    if (Math.abs(heli.x - dino.x) < 30 && heli.y > 612) { crash("🦖 הדינוזאור תפס אתכם!"); return; }
+    // dinosaur — only catches you right down at water level, and not
+    // while it is napping at the far end of its patrol
+    if (dino.rest <= 0 && Math.abs(heli.x - dino.x) < 30 && heli.y > 612) { crash("🦖 הדינוזאור תפס אתכם!"); return; }
   }
 
   /* ---------- drawing ---------- */
@@ -776,17 +783,28 @@
         emoji("⬇️", d.x + d.w / 2, surf - 66 + Math.sin(performance.now() / 240) * 4, 22);
       }
     });
-    // fuel station: pump base stands exactly on the platform surface
+    // fuel station: fully opaque, vivid pump on a bright backing card so
+    // the pale ⛽ emoji never looks transparent against the sky
     var fSurf = fuelPlatform.y - 6, fCx = fuelPlatform.x + fuelPlatform.w / 2;
-    ctx.fillStyle = "#e2e8f0";
-    roundRect(fCx - 34, fSurf - 4, 68, 8, 4); ctx.fill(); // concrete base on the surface
-    ctx.fillStyle = "rgba(15,23,42,.22)";
-    ctx.beginPath(); ctx.ellipse(fCx, fSurf + 3, 20, 5, 0, 0, Math.PI * 2); ctx.fill();
-    emojiOnGround("⛽", fCx, fSurf - 2, 34);
-    label("תדלוק", fCx, fSurf - 48);
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#cbd5e1";
+    roundRect(fCx - 38, fSurf - 5, 76, 9, 4); ctx.fill(); // concrete base on the surface
+    ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = "rgba(15,23,42,.28)";
+    ctx.beginPath(); ctx.ellipse(fCx, fSurf + 3, 22, 5, 0, 0, Math.PI * 2); ctx.fill();
+    // white card with a bold orange frame behind the pump
+    ctx.shadowColor = "rgba(15,23,42,.25)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
+    ctx.fillStyle = "#ffffff";
+    roundRect(fCx - 27, fSurf - 56, 54, 54, 12); ctx.fill();
+    ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = "#f97316"; ctx.lineWidth = 3.5; ctx.stroke();
+    emojiOnGround("⛽", fCx, fSurf - 4, 44);
+    ctx.restore();
+    label("תדלוק", fCx, fSurf - 70);
 
-    // ground strip where the dino walks + water
-    ctx.fillStyle = th.ground; ctx.fillRect(178, WATER_Y - 8, 166, 8);
+    // wide shore strip where the dino wanders + water
+    ctx.fillStyle = th.ground; ctx.fillRect(48, WATER_Y - 8, 424, 8);
     var water = ctx.createLinearGradient(0, WATER_Y, 0, H);
     water.addColorStop(0, th.water[0]); water.addColorStop(1, th.water[1]);
     ctx.fillStyle = water; ctx.fillRect(-20, WATER_Y, W + 40, H - WATER_Y + 20);
@@ -796,6 +814,32 @@
     }
     rocks.forEach(function (r) { emoji("🪨", r.x, r.y, r.r * 1.7); });
     emojiOnGround("🦖", dino.x, WATER_Y, 44, dino.dir > 0);
+    if (dino.rest > 0) {
+      // napping at the far end of the patrol — safe to refuel now.
+      // White sleep bubble with 💤 Zzz bobbing gently above its head.
+      var zzBob = Math.sin(performance.now() / 420) * 3;
+      var zzX = Math.max(52, Math.min(W - 52, dino.x + 26));
+      var zzY = WATER_Y - 64 + zzBob;
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "rgba(255,255,255,.96)";
+      ctx.strokeStyle = "rgba(100,116,139,.4)"; ctx.lineWidth = 1.5;
+      // tail down to the dino's head
+      ctx.beginPath();
+      ctx.moveTo(zzX - 14, zzY + 13);
+      ctx.lineTo(dino.x + 8, WATER_Y - 40);
+      ctx.lineTo(zzX + 2, zzY + 15);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.shadowColor = "rgba(15,23,42,.16)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
+      roundRect(zzX - 38, zzY - 17, 76, 34, 17); ctx.fill();
+      ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      ctx.stroke();
+      ctx.font = "800 16px Rubik, sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "#334155";
+      ctx.fillText("💤 Zzz", zzX, zzY + 1);
+      ctx.restore();
+    }
 
     if (level >= 2 && Math.abs(wind) > 12 && state === "playing") {
       ctx.font = "700 15px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#0369a1";
