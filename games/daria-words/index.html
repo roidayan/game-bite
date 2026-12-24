@@ -15,7 +15,7 @@
     
     <!-- תגיות לשיתוף -->
     <meta property="og:title" content="משחק מילים דריה | Game Bite">
-    <meta property="og:description" content="משחק הקלדה ואיות כיפי בעברית לילדים עם בחירת ערכת צבעים ורוד או כחול-לבן">
+    <meta property="og:description" content="משחק הקלדה ואיות כיפי בעברית לילדים עם בחירת ערכת צבעים ורוד או כחול">
     <meta property="og:site_name" content="Game Bite">
 
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔤</text></svg>">
@@ -45,7 +45,7 @@
             --theme-glow: rgba(236, 72, 153, 0.2);
         }
 
-        /* ערכת כחול-לבן לבנים */
+        /* ערכת כחול לבנים */
         body.theme-blue {
             --primary: #2563eb;
             --primary-hover: #1d4ed8;
@@ -192,21 +192,33 @@
 <body class="flex flex-col items-center justify-between min-h-screen p-2 sm:p-4">
 
     <!-- סרגל עליון קבוע -->
-    <header class="w-full max-w-xl flex items-center justify-between py-2 px-1 mb-2">
-        <a href="../../" class="flex items-center gap-1.5 px-3 py-1.5 bg-white/80 hover:bg-white text-slate-700 rounded-full font-bold text-xs sm:text-sm border border-slate-200/80 shadow-sm transition active:scale-95" title="חזרה לכל המשחקים">
-            <span>🎮</span>
-            <span>כל המשחקים</span>
-        </a>
+    <header class="w-full max-w-xl py-2 px-1 mb-2">
+        <div class="flex items-center justify-between gap-2">
+            <!-- Brand -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-11 h-11 rounded-[14px] bg-[#fce7f3] text-[#be185d] flex items-center justify-center text-[15px] font-black leading-none shrink-0" aria-hidden="true">אבג</div>
+                <div class="min-w-0">
+                    <h1 class="text-[19px] font-black text-slate-900 leading-tight">מילים דריה</h1>
+                    <p class="text-xs text-slate-500 leading-tight">איות והקלדה בעברית!</p>
+                </div>
+            </div>
 
-        <!-- מחליף ערכת צבעים מהיר -->
-        <div class="flex items-center bg-white/90 p-1 rounded-2xl border border-slate-200 shadow-sm">
-            <button onclick="setTheme('pink')" id="quick-theme-pink" class="px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1" title="ערכת ורוד (בנות)">
-                <span>🌸</span>
-                <span class="hidden sm:inline">ורוד</span>
+            <!-- Sound & home -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="soundToggle" onclick="toggleSound()" class="w-10 h-10 rounded-full bg-white/90 hover:bg-white border border-slate-200 shadow-sm flex items-center justify-center text-base transition active:scale-95" title="צלילים" aria-label="צליל" aria-pressed="true">🔊</button>
+                <a href="../../" class="w-10 h-10 rounded-full bg-slate-900 hover:bg-slate-700 shadow-sm flex items-center justify-center text-base transition active:scale-95" aria-label="כל המשחקים" title="כל המשחקים">🏠</a>
+            </div>
+        </div>
+
+        <!-- בורר ערכת צבעים: שורה שנייה מתחת להדר -->
+        <div class="flex justify-center gap-2 mt-2.5">
+            <button onclick="setTheme('pink')" id="quick-theme-pink" class="rounded-full px-4 py-1.5 text-[13px] font-extrabold transition flex items-center gap-1.5 active:scale-95 bg-pink-500 text-white shadow-sm" title="ערכת ורוד">
+                <span>🎀</span>
+                <span>ורוד</span>
             </button>
-            <button onclick="setTheme('blue')" id="quick-theme-blue" class="px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1" title="ערכת כחול-לבן (בנים)">
-                <span>🌊</span>
-                <span class="hidden sm:inline">כחול-לבן</span>
+            <button onclick="setTheme('blue')" id="quick-theme-blue" class="rounded-full px-4 py-1.5 text-[13px] font-extrabold transition flex items-center gap-1.5 active:scale-95 bg-blue-50 text-blue-600 border border-blue-200" title="ערכת כחול">
+                <span>💙</span>
+                <span>כחול</span>
             </button>
         </div>
     </header>
@@ -234,7 +246,7 @@
                 </button>
                 <button type="button" onclick="setTheme('blue')" id="setup-theme-blue" class="py-2.5 px-3 rounded-xl border-2 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-sm">
                     <span class="text-base">🌊</span>
-                    <span>כחול-לבן (בן)</span>
+                    <span>כחול (בן)</span>
                 </button>
             </div>
         </div>
@@ -400,7 +412,8 @@
         let currentTyped = "";
         let isWaiting = false;
         let stars = 0;
-        let audioCtx = null; 
+        let audioCtx = null;
+        let soundEnabled = true;
 
         // ערכות צבעים והגדרות טקסט
         const themes = {
@@ -418,7 +431,7 @@
             },
             blue: {
                 id: 'blue',
-                name: 'כחול-לבן',
+                name: 'כחול',
                 themeColor: '#2563eb',
                 title: 'משחק מילים ⚽',
                 subtitle: 'איזה כיף ללמוד להקליד ולשחק במילים!',
@@ -475,11 +488,11 @@
             const quickPink = document.getElementById('quick-theme-pink');
             const quickBlue = document.getElementById('quick-theme-blue');
             if (currentTheme === 'pink') {
-                quickPink.className = "px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 bg-pink-500 text-white shadow-sm";
-                quickBlue.className = "px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 text-gray-600 hover:text-blue-600";
+                quickPink.className = "rounded-full px-4 py-1.5 text-[13px] font-extrabold transition flex items-center gap-1.5 active:scale-95 bg-pink-500 text-white shadow-sm";
+                quickBlue.className = "rounded-full px-4 py-1.5 text-[13px] font-extrabold transition flex items-center gap-1.5 active:scale-95 bg-blue-50 text-blue-600 border border-blue-200";
             } else {
-                quickPink.className = "px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 text-gray-600 hover:text-pink-600";
-                quickBlue.className = "px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 bg-blue-600 text-white shadow-sm";
+                quickPink.className = "rounded-full px-4 py-1.5 text-[13px] font-extrabold transition flex items-center gap-1.5 active:scale-95 bg-pink-50 text-pink-600 border border-pink-200";
+                quickBlue.className = "rounded-full px-4 py-1.5 text-[13px] font-extrabold transition flex items-center gap-1.5 active:scale-95 bg-blue-600 text-white shadow-sm";
             }
 
             // עדכון תיבות מילה אם המשחק פעיל
@@ -502,8 +515,20 @@
             }
         }
 
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('soundToggle');
+            if (btn) {
+                btn.innerText = soundEnabled ? '🔊' : '🔇';
+                btn.setAttribute('aria-pressed', String(soundEnabled));
+            }
+            if (!soundEnabled && 'speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+        }
+
         function playTone(freq, type, duration) {
-            if (!audioCtx) return; 
+            if (!audioCtx || !soundEnabled) return;
             try {
                 const osc = audioCtx.createOscillator();
                 const gain = audioCtx.createGain();
@@ -521,6 +546,7 @@
         }
 
         function speak(text) {
+            if (!soundEnabled) return;
             if ('speechSynthesis' in window) {
                 const utterance = new SpeechSynthesisUtterance(text);
                 utterance.lang = 'he-IL';
@@ -534,6 +560,7 @@
         }
 
         function playNetworkAudio(text) {
+            if (!soundEnabled) return;
             try {
                 const encodedText = encodeURIComponent(text);
                 const audioUrl = `https://translate.google.com/translate_tts?ie=UTF-8&tl=he&client=tw-ob&q=${encodedText}`;
