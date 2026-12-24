@@ -72,10 +72,11 @@
   .mole .face { display: block; line-height: 1; }
   .mole .badge { position: absolute; top: 2%; inset-inline-end: 12%; font-size: .42em; line-height: 1; pointer-events: none; }
   .hole.golden .mole { filter: drop-shadow(0 0 16px rgba(250, 204, 21, 1)); }
+  .hole.golden .badge { top: 7%; inset-inline-end: auto; inset-inline-start: 50%; transform: translateX(50%) rotate(-8deg); font-size: .5em; }
   .hole.golden .face { filter: sepia(1) saturate(3.2) hue-rotate(2deg) brightness(1.18); animation: goldPulse .45s ease-in-out infinite alternate; }
   @keyframes goldPulse { from { transform: scale(1); } to { transform: scale(1.09) rotate(-3deg); } }
   .hole.helmet { background: radial-gradient(ellipse at 50% 42%, #1e293b 0%, #475569 55%, #94a3b8 85%, #cbd5e1 100%); }
-  .hole.helmet .badge { top: -2%; inset-inline-end: auto; inset-inline-start: 50%; transform: translateX(50%) rotate(-6deg); font-size: .62em; filter: drop-shadow(0 3px 3px rgba(0,0,0,.35)); }
+  .hole.helmet .badge { top: 9%; inset-inline-end: auto; inset-inline-start: 50%; transform: translateX(50%) rotate(-6deg); font-size: .62em; filter: drop-shadow(0 3px 3px rgba(0,0,0,.35)); }
   .hole.helmet.cracked .badge { transform: translateX(50%) rotate(14deg) translateY(4%); filter: grayscale(.5) drop-shadow(0 3px 3px rgba(0,0,0,.4)); }
   .hole.helmet.cracked .face { animation: dizzy .3s ease-in-out 2; }
   @keyframes dizzy { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
@@ -83,7 +84,15 @@
   .hole.speedy .mole { font-size: clamp(30px, 10vw, 50px); }
   .hole.speedy.up .mole { animation: speedyWiggle .16s ease-in-out infinite alternate; }
   @keyframes speedyWiggle { from { margin-inline-start: -7px; } to { margin-inline-start: 7px; } }
-  .hole.speedy .badge { top: 16%; inset-inline-end: 6%; font-size: .55em; opacity: .95; }
+  .hole.speedy .badge { top: 15%; inset-inline-end: auto; inset-inline-start: 50%; transform: translateX(50%); font-size: .5em; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+  .hole.speedy .mole::before, .hole.speedy .mole::after {
+    content: ""; position: absolute; top: 38%; width: 26%; height: 5px; border-radius: 99px;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,.95) 0 10px, transparent 10px 16px);
+    opacity: .9; pointer-events: none;
+  }
+  .hole.speedy .mole::before { inset-inline-start: 2%; }
+  .hole.speedy .mole::after { inset-inline-end: 2%; top: 58%; }
+  .hole.speedy .face { transform: rotate(-4deg); }
   .hole.hit .mole { transform: translateY(30%) scale(.85) rotate(-10deg); }
   .hole.boom { animation: shake .35s ease; }
   @keyframes shake {
@@ -125,7 +134,7 @@
 <div class="wrap">
   <header class="gh">
     <div class="gh-icon" aria-hidden="true">🐹</div>
-    <div class="gh-text"><h1 class="gh-title">חפרפרות</h1><p class="gh-sub">הכו בחפרפרות, היזהרו מהפצצה!</p><div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 24.12.2026 · 19:53</div></div>
+    <div class="gh-text"><h1 class="gh-title">חפרפרות</h1><p class="gh-sub">הכו בחפרפרות, היזהרו מהפצצה!</p><div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 24.12.2026 · 20:02</div></div>
     <button class="gh-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="צליל פועל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
   </header>
@@ -151,7 +160,7 @@
     <span>🐹 חפרפרת = ‎+10</span>
     <span>👑 זהב = ‎+50</span>
     <span>⛑️ קסדה ×2 = ‎+25</span>
-    <span>💨 מהירה = ‎+20</span>
+    <span>⚡ מהירה = ‎+20</span>
     <span>💣 פצצה = ‎−30</span>
   </div>
 </div>
@@ -258,16 +267,23 @@
     mole:   { face: "🐹", badge: "",    label: "חפרפרת",        vis: 1 },
     golden: { face: "🐹", badge: "👑",  label: "חפרפרת זהב",    vis: 0.75 },
     helmet: { face: "🐹", badge: "⛑️",  label: "חפרפרת עם קסדה, שתי מכות", vis: 1.5 },
-    speedy: { face: "🐭", badge: "💨",  label: "חפרפרת מהירה",  vis: 0.55 },
+    speedy: { face: "🐹", badge: "⚡",  label: "חפרפרת מהירה",  vis: 0.55 },
     bomb:   { face: "💣", badge: "",    label: "פצצה",          vis: 1 }
   };
+  // Shuffle bag: every 20 spawns guarantee all variants appear.
+  var typeBag = [];
+  function refillBag() {
+    typeBag = ["mole","mole","mole","mole","mole","mole","mole","mole","mole","mole",
+               "speedy","speedy","speedy","helmet","helmet","helmet",
+               "bomb","bomb","golden","golden"];
+    for (var i = typeBag.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = typeBag[i]; typeBag[i] = typeBag[j]; typeBag[j] = t;
+    }
+  }
   function randomType() {
-    var r = Math.random();
-    if (r < 0.07) return "golden";
-    if (r < 0.18) return "bomb";
-    if (r < 0.30) return "helmet";
-    if (r < 0.44) return "speedy";
-    return "mole";
+    if (!typeBag.length) refillBag();
+    return typeBag.pop();
   }
 
   function spawn() {
