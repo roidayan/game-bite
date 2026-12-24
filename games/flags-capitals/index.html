@@ -120,9 +120,9 @@
     </div>
     <div class="label">🎯 מה משחקים?</div>
     <div class="choices" id="modeChoices">
-      <button class="choice sel" data-mode="flag"><span class="ic">🚩</span>מה הדגל?</button>
+      <button class="choice" data-mode="flag"><span class="ic">🚩</span>מה הדגל?</button>
       <button class="choice" data-mode="capital"><span class="ic">🏛️</span>מה הבירה?</button>
-      <button class="choice" data-mode="mix"><span class="ic">🎲</span>מעורב</button>
+      <button class="choice sel" data-mode="mix"><span class="ic">🎲</span>מעורב</button>
     </div>
     <div class="label">🎚️ רמה</div>
     <div class="choices" id="diffChoices">
@@ -236,7 +236,7 @@ var DATA = [
 ];
 
 var $ = function(id){ return document.getElementById(id); };
-var mode = "flag", diff = "easy";
+var mode = "mix", diff = "easy";
 var questions = [], qi = 0, score = 0, streak = 0, correctCount = 0, answered = false;
 var timerId = null, timeLeft = 0;
 var muted = localStorage.getItem("flagsCapitalsMuted") === "1";
