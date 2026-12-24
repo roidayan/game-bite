@@ -25,13 +25,15 @@
     display: flex; flex-direction: column; justify-content: center;
     padding: 12px 16px; gap: 12px;
   }
-  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .back {
-    text-decoration: none; color: #776e65; font-weight: 700; font-size: 14px;
-    background: #eee4da; border-radius: 999px; padding: 7px 13px; white-space: nowrap;
-  }
-  .back:active { transform: scale(.96); }
-  h1 { font-size: 40px; font-weight: 900; margin: 0; line-height: 1; letter-spacing: -.02em; }
+  /* Option-A header: icon tile + title/subtitle (right), round sound + home (left) */
+  .gh { display: flex; align-items: center; gap: 10px; flex: none; }
+  .gh-icon { width: 44px; height: 44px; border-radius: 13px; background: #ffedd5; display: flex; align-items: center; justify-content: center; font-size: 24px; line-height: 1; flex: none; box-shadow: 0 4px 12px rgba(15,23,42,.08); }
+  .gh-text { flex: 1; min-width: 0; }
+  .gh-title { font-size: 19px; font-weight: 900; line-height: 1.15; margin: 0; color: #5f574e; letter-spacing: -.01em; }
+  .gh-sub { font-size: 12px; font-weight: 600; color: #a89a8a; line-height: 1.3; margin: 1px 0 0; }
+  .gh-btn { width: 40px; height: 40px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1; padding: 0; background: #fff; color: #334155; border: 1px solid #eee4da; box-shadow: 0 4px 12px rgba(15,23,42,.07); cursor: pointer; font-family: inherit; text-decoration: none; }
+  .gh-btn:active { transform: scale(.94); }
+  .gh-home { background: #0f172a; color: #fff; border-color: #0f172a; }
   .scores { display: flex; gap: 8px; }
   .score-box {
     background: #bbada0; color: #fff; border-radius: 10px; padding: 5px 14px 7px;
@@ -45,8 +47,6 @@
   }
   @keyframes gainFloat { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-26px); } }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .how { font-size: 13.5px; margin: 0; line-height: 1.45; }
-  .how strong { color: #5f574e; }
   .btns { display: flex; gap: 8px; flex-shrink: 0; }
   button {
     font: inherit; cursor: pointer; border: 0; border-radius: 999px;
@@ -55,16 +55,13 @@
   button:active { transform: scale(.96); }
   .primary { background: #8f7a66; color: #f9f6f2; }
   .ghost { background: #eee4da; color: #776e65; padding: 9px 13px; }
-  .board-wrap { position: relative; width: min(100%, calc(100svh - 250px)); margin: 0 auto; }
-  @media (max-height: 560px) { .how { display: none; } .board-wrap { width: min(100%, calc(100svh - 190px)); } }
+  .board-wrap { position: relative; width: min(100%, calc(100svh - 215px)); margin: 0 auto; }
+  @media (max-height: 560px) { .board-wrap { width: min(100%, calc(100svh - 185px)); } footer { display: none; } }
   @media (max-width: 430px) {
     .wrap { padding: 10px 12px; }
-    h1 { font-size: 28px; }
-    .back { font-size: 12px; padding: 6px 9px; }
     .scores { gap: 6px; }
-    .score-box { min-width: 52px; padding: 4px 8px 5px; }
+    .score-box { min-width: 62px; padding: 4px 8px 5px; }
     .score-box .value { font-size: 16px; }
-    .how { font-size: 12.5px; }
   }
   .board {
     position: relative; width: 100%; aspect-ratio: 1; direction: ltr;
@@ -104,21 +101,19 @@
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <a class="back" href="../../">🎮 כל המשחקים</a>
-    <h1 dir="ltr">2048</h1>
+  <header class="gh">
+    <div class="gh-icon" aria-hidden="true">🔢</div>
+    <div class="gh-text"><h1 class="gh-title">2048</h1><p class="gh-sub">מזגו מספרים והגיעו ל־2048!</p></div>
+    <button class="gh-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="כיבוי צליל">🔊</button>
+    <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
+  </header>
+
+  <div class="row">
     <div class="scores">
       <div class="score-box" id="scoreBox"><div class="label">ניקוד</div><div class="value" id="score">0</div></div>
       <div class="score-box"><div class="label">שיא</div><div class="value" id="best">0</div></div>
     </div>
-  </header>
-
-  <div class="row">
-    <p class="how">החליקו כדי להזיז את האריחים. שני אריחים זהים <strong>מתמזגים לאחד כפול</strong> — הגיעו ל־<strong>2048!</strong></p>
-    <div class="btns">
-      <button class="ghost" id="soundBtn" type="button" aria-label="כיבוי צליל">🔊</button>
-      <button class="primary" id="restartBtn" type="button">משחק חדש</button>
-    </div>
+    <button class="primary" id="restartBtn" type="button">משחק חדש</button>
   </div>
 
   <div class="board-wrap">
@@ -214,6 +209,7 @@
     soundOn = !soundOn;
     soundBtn.textContent = soundOn ? '🔊' : '🔇';
     soundBtn.setAttribute('aria-label', soundOn ? 'כיבוי צליל' : 'הפעלת צליל');
+    soundBtn.setAttribute('aria-pressed', String(soundOn));
     if (soundOn) beep(880, 0.09, 'sine', 0.07);
   });
 
