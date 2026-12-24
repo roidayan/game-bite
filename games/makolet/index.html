@@ -32,7 +32,7 @@ h1.logo{font-size:44px;font-weight:900;color:#14532d;margin:2px 0}
 .menu{display:flex;flex-direction:column;gap:9px;max-width:280px;margin:14px auto 0;width:100%}
 .pickrow{display:flex;gap:10px;justify-content:center;margin:12px 0 6px}
 .pick{font-size:40px;background:#fff;border:3px solid transparent;border-radius:18px;padding:8px 16px;cursor:pointer;box-shadow:0 4px 14px rgba(15,23,42,.07)}
-.pick.sel{border-color:#22c55e;background:#dcfce7}
+.pick.sel{border-color:#fff;box-shadow:0 6px 18px rgba(15,23,42,.18)}
 .shirts{display:flex;gap:8px;justify-content:center;margin:6px 0}
 .shirt{width:30px;height:30px;border-radius:50%;border:3px solid #fff;cursor:pointer;box-shadow:0 2px 6px rgba(15,23,42,.2)}
 .shirt.sel{outline:3px solid #0f172a}
@@ -137,6 +137,7 @@ const DIFF={easy:{label:'קל',items:3,budgetMul:1.5,highlight:true,time:0,half:
 /* ---------- state ---------- */
 let save={stars:{},unlocked:1,char:'🧒',shirt:SHIRTS[1],diff:'easy',muted:false};
 try{const s=JSON.parse(localStorage.getItem('makolet-save'));if(s)save=Object.assign(save,s);}catch(e){}
+if(!SHIRTS.includes(save.shirt))save.shirt=SHIRTS[1];
 function persist(){try{localStorage.setItem('makolet-save',JSON.stringify(save));}catch(e){}}
 let G=null,timerInt=null;
 const app=document.getElementById('app');
@@ -174,8 +175,17 @@ function home(){
     <button class="btn ghost" id="levelsBtn">🗺️ שלבים</button>
     <button class="btn ghost">⭐ הכוכבים שלי: ${totalStars()} / 18</button>
   </div></div>`);
- app.querySelectorAll('[data-char]').forEach(b=>b.onclick=()=>{save.char=b.dataset.char;persist();sPop();home();});
- app.querySelectorAll('[data-shirt]').forEach(b=>b.onclick=()=>{save.shirt=b.dataset.shirt;persist();sPop();home();});
+ const preview=()=>{
+   app.querySelectorAll('[data-char]').forEach(b=>{
+     const sel=b.dataset.char===save.char;
+     b.classList.toggle('sel',sel);
+     b.style.background=sel?save.shirt:'#fff';
+   });
+   app.querySelectorAll('[data-shirt]').forEach(b=>b.classList.toggle('sel',b.dataset.shirt===save.shirt));
+ };
+ preview();
+ app.querySelectorAll('[data-char]').forEach(b=>b.onclick=()=>{save.char=b.dataset.char;persist();sPop();preview();});
+ app.querySelectorAll('[data-shirt]').forEach(b=>b.onclick=()=>{save.shirt=b.dataset.shirt;persist();sPop();preview();});
  $('#playBtn').onclick=()=>{sPop();diffScreen();};
  $('#levelsBtn').onclick=()=>{sPop();levelsScreen();};
 }
