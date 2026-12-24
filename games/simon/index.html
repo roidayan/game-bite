@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>סיימון 🎨 Game Bite</title>
+<meta name="description" content="משחק זיכרון צבעים וצלילים: צפו ברצף, זכרו אותו וחזרו עליו.">
+<meta name="theme-color" content="#f8fafc">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎨</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; height: 100%; overscroll-behavior: none; }
+  body {
+    font-family: 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background: #f8fafc; color: #0f172a;
+    min-height: 100dvh; overflow: hidden;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  }
+  .wrap {
+    max-width: 480px; margin: 0 auto; height: 100dvh;
+    display: flex; flex-direction: column; padding: 14px 16px 16px; gap: 10px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .back {
+    text-decoration: none; color: #334155; font-weight: 700; font-size: 14px;
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; padding: 7px 13px;
+    box-shadow: 0 4px 14px rgba(15,23,42,.05); white-space: nowrap;
+  }
+  .back:active { transform: scale(.96); }
+  h1 { font-size: 24px; font-weight: 900; margin: 0; letter-spacing: -.02em; }
+  .mute {
+    appearance: none; border: 1px solid #e2e8f0; background: #fff; color: #334155;
+    border-radius: 999px; padding: 7px 13px; font: inherit; font-size: 14px; font-weight: 700;
+    cursor: pointer; box-shadow: 0 4px 14px rgba(15,23,42,.05); white-space: nowrap;
+  }
+  .mute:active { transform: scale(.96); }
+  .stats { display: flex; gap: 8px; }
+  .stat {
+    flex: 1; background: #fff; border: 1px solid #eef2f7; border-radius: 16px;
+    padding: 8px 6px; text-align: center; box-shadow: 0 6px 18px rgba(15,23,42,.05);
+  }
+  .stat .label { font-size: 11px; font-weight: 700; color: #94a3b8; }
+  .stat .value { font-size: 20px; font-weight: 900; line-height: 1.15; }
+  .status {
+    text-align: center; font-size: 16px; font-weight: 800; min-height: 24px; color: #334155;
+  }
+  .status .dots { color: #94a3b8; font-weight: 700; font-size: 13px; display: block; min-height: 16px; }
+  .board-wrap { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
+  .board {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+    width: min(100%, calc(100dvh - 300px), 400px); aspect-ratio: 1;
+  }
+  .pad {
+    appearance: none; border: none; cursor: pointer; border-radius: 28px;
+    font-size: 44px; display: flex; align-items: center; justify-content: center;
+    opacity: .55; transform: scale(1);
+    transition: opacity .12s ease, transform .12s ease, box-shadow .12s ease;
+    box-shadow: 0 10px 24px rgba(15,23,42,.10), inset 0 -6px 0 rgba(0,0,0,.12);
+    touch-action: manipulation;
+  }
+  .pad.green  { background: #22c55e; }
+  .pad.red    { background: #ef4444; }
+  .pad.yellow { background: #eab308; }
+  .pad.blue   { background: #3b82f6; }
+  .pad.lit { opacity: 1; transform: scale(1.045); }
+  .pad.green.lit  { box-shadow: 0 0 42px rgba(34,197,94,.75), inset 0 -6px 0 rgba(0,0,0,.12); }
+  .pad.red.lit    { box-shadow: 0 0 42px rgba(239,68,68,.75), inset 0 -6px 0 rgba(0,0,0,.12); }
+  .pad.yellow.lit { box-shadow: 0 0 42px rgba(234,179,8,.8), inset 0 -6px 0 rgba(0,0,0,.12); }
+  .pad.blue.lit   { box-shadow: 0 0 42px rgba(59,130,246,.75), inset 0 -6px 0 rgba(0,0,0,.12); }
+  .pad:disabled { cursor: default; }
+  .pad.shake { animation: shake .4s ease; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-7px); }
+    50% { transform: translateX(7px); }
+    75% { transform: translateX(-4px); }
+  }
+  .controls { display: flex; gap: 10px; }
+  .btn {
+    flex: 1; appearance: none; border: none; cursor: pointer; font: inherit;
+    font-size: 17px; font-weight: 900; border-radius: 999px; padding: 14px 10px;
+    background: #0f172a; color: #fff; box-shadow: 0 10px 24px rgba(15,23,42,.18);
+    transition: transform .12s ease, opacity .12s ease;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .hint { text-align: center; font-size: 12px; color: #94a3b8; margin: 0; }
+  .overlay {
+    position: fixed; inset: 0; background: rgba(248,250,252,.82); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; padding: 20px; z-index: 10;
+  }
+  .overlay.show { display: flex; }
+  .card {
+    background: #fff; border: 1px solid #eef2f7; border-radius: 26px; padding: 26px 22px;
+    text-align: center; max-width: 340px; width: 100%;
+    box-shadow: 0 24px 60px rgba(15,23,42,.16);
+  }
+  .card .big { font-size: 52px; line-height: 1; }
+  .card h2 { margin: 10px 0 4px; font-size: 24px; font-weight: 900; }
+  .card p { margin: 0 0 18px; color: #64748b; font-size: 15px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="../../">→ חזרה למשחקים</a>
+    <h1>סיימון 🎨</h1>
+    <button class="mute" id="muteBtn" type="button" aria-pressed="true">🔊 קול</button>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div class="label">שלב</div><div class="value" id="levelVal">–</div></div>
+    <div class="stat"><div class="label">ניקוד</div><div class="value" id="scoreVal">0</div></div>
+    <div class="stat"><div class="label">שיא</div><div class="value" id="bestVal">0</div></div>
+  </div>
+
+  <div class="status" id="status">צפו ברצף הצבעים והצלילים, וזכרו אותו!
+    <span class="dots" id="dots"></span>
+  </div>
+
+  <div class="board-wrap">
+    <div class="board" id="board">
+      <button class="pad green"  type="button" data-pad="0" aria-label="ירוק">🟢</button>
+      <button class="pad red"    type="button" data-pad="1" aria-label="אדום">🔴</button>
+      <button class="pad yellow" type="button" data-pad="2" aria-label="צהוב">🟡</button>
+      <button class="pad blue"   type="button" data-pad="3" aria-label="כחול">🔵</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn" id="startBtn" type="button">▶️ התחילו משחק</button>
+  </div>
+  <p class="hint">בכל שלב מתווסף צבע אחד לרצף. טעות אחת — והמשחק נגמר!</p>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="card">
+    <div class="big" id="overEmoji">🎨</div>
+    <h2 id="overTitle">המשחק נגמר!</h2>
+    <p id="overText"></p>
+    <button class="btn" id="againBtn" type="button" style="width:100%">🔁 שחקו שוב</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var FREQS = [392, 494, 587, 784]; // G4 B4 D5 G5 — distinct tone per pad
+  var pads = Array.prototype.slice.call(document.querySelectorAll(".pad"));
+  var statusEl = document.getElementById("status");
+  var dotsEl = document.getElementById("dots");
+  var levelVal = document.getElementById("levelVal");
+  var scoreVal = document.getElementById("scoreVal");
+  var bestVal = document.getElementById("bestVal");
+  var startBtn = document.getElementById("startBtn");
+  var muteBtn = document.getElementById("muteBtn");
+  var overlay = document.getElementById("overlay");
+  var overEmoji = document.getElementById("overEmoji");
+  var overTitle = document.getElementById("overTitle");
+  var overText = document.getElementById("overText");
+  var againBtn = document.getElementById("againBtn");
+
+  var sequence = [];
+  var playerIndex = 0;
+  var score = 0;
+  var best = 0;
+  try { best = parseInt(localStorage.getItem("simon-best") || "0", 10) || 0; } catch (e) {}
+  var accepting = false;   // player may tap pads
+  var playing = false;     // a game is in progress
+  var soundOn = true;
+  var audioCtx = null;
+  var timers = [];
+
+  bestVal.textContent = best;
+  setPadsEnabled(false);
+
+  function later(fn, ms) {
+    var id = setTimeout(fn, ms);
+    timers.push(id);
+    return id;
+  }
+  function clearTimers() {
+    timers.forEach(clearTimeout);
+    timers = [];
+  }
+
+  /* ---------- sound (Web Audio, generated — no files) ---------- */
+  function tone(freq, dur, type, vol, when) {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      var t = audioCtx.currentTime + (when || 0);
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(vol || 0.16, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.05);
+    } catch (e) { /* sound is a bonus, never a blocker */ }
+  }
+  function padTone(i, dur) { tone(FREQS[i], dur || 0.35, "sine", 0.18); }
+  function sndWrong() { tone(160, 0.45, "sawtooth", 0.09); tone(110, 0.55, "sawtooth", 0.09, 0.12); }
+  function sndLevelUp() { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.2, "triangle", 0.13, i * 0.08); }); }
+
+  /* ---------- UI helpers ---------- */
+  function setStatus(text, dots) {
+    statusEl.childNodes[0].nodeValue = text;
+    dotsEl.textContent = dots || "";
+  }
+  function setPadsEnabled(on) {
+    pads.forEach(function (p) { p.disabled = !on; });
+  }
+  function updateStats() {
+    levelVal.textContent = sequence.length ? sequence.length : "–";
+    scoreVal.textContent = score;
+    bestVal.textContent = best;
+  }
+  function flash(i, dur) {
+    var pad = pads[i];
+    pad.classList.add("lit");
+    padTone(i, Math.max(0.25, dur / 1000));
+    later(function () { pad.classList.remove("lit"); }, dur);
+  }
+  function progressDots() {
+    var s = "";
+    for (var i = 0; i < sequence.length; i++) s += i < playerIndex ? "● " : "○ ";
+    return s.trim();
+  }
+
+  /* ---------- game flow ---------- */
+  function startGame() {
+    clearTimers();
+    overlay.classList.remove("show");
+    sequence = [];
+    score = 0;
+    playing = true;
+    startBtn.disabled = true;
+    startBtn.textContent = "🎮 משחקים…";
+    nextRound();
+  }
+
+  function nextRound() {
+    sequence.push(Math.floor(Math.random() * 4));
+    playerIndex = 0;
+    accepting = false;
+    setPadsEnabled(false);
+    updateStats();
+    setStatus("👀 צפו ברצף…", "");
+    // Playback speeds up slightly as the sequence grows.
+    var step = Math.max(340, 640 - sequence.length * 22);
+    var litDur = Math.round(step * 0.62);
+    later(function () {
+      sequence.forEach(function (padIdx, i) {
+        later(function () { flash(padIdx, litDur); }, i * step);
+      });
+      later(function () {
+        accepting = true;
+        setPadsEnabled(true);
+        setStatus("👉 תורכם! חזרו על הרצף", progressDots());
+      }, sequence.length * step + 120);
+    }, 650);
+  }
+
+  function onPad(i) {
+    if (!accepting || !playing) return;
+    flash(i, 260);
+    if (i === sequence[playerIndex]) {
+      playerIndex++;
+      score += 10;
+      updateStats();
+      if (playerIndex === sequence.length) {
+        accepting = false;
+        setPadsEnabled(false);
+        score += sequence.length * 5; // round bonus
+        updateStats();
+        sndLevelUp();
+        setStatus("🎉 כל הכבוד! שלב " + (sequence.length + 1) + " בדרך…", "");
+        later(nextRound, 1100);
+      } else {
+        setStatus("👉 תורכם! חזרו על הרצף", progressDots());
+      }
+    } else {
+      gameOver(i);
+    }
+  }
+
+  function gameOver(wrongPad) {
+    accepting = false;
+    playing = false;
+    setPadsEnabled(false);
+    clearTimers();
+    sndWrong();
+    var pad = pads[wrongPad];
+    pad.classList.add("lit", "shake");
+    later(function () { pad.classList.remove("lit", "shake"); }, 650);
+    if (navigator.vibrate) { try { navigator.vibrate(180); } catch (e) {} }
+
+    var isRecord = score > best;
+    if (isRecord) {
+      best = score;
+      try { localStorage.setItem("simon-best", String(best)); } catch (e) {}
+    }
+    updateStats();
+    setStatus("💥 אופס! זה לא הצבע הנכון", "");
+
+    var reached = sequence.length;
+    overEmoji.textContent = isRecord ? "🏆" : reached >= 8 ? "🌟" : reached >= 5 ? "🎨" : "💪";
+    overTitle.textContent = isRecord ? "שיא חדש!" : "המשחק נגמר!";
+    overText.textContent =
+      "הגעתם לשלב " + reached + " עם " + score + " נקודות" +
+      (isRecord ? " — הכי טוב עד היום! 🎉" : ". השיא שלכם: " + best + " נקודות.");
+    later(function () {
+      overlay.classList.add("show");
+      startBtn.disabled = false;
+      startBtn.textContent = "▶️ משחק חדש";
+    }, 800);
+  }
+
+  /* ---------- events ---------- */
+  pads.forEach(function (pad, i) {
+    pad.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      onPad(i);
+    });
+  });
+  startBtn.addEventListener("click", startGame);
+  againBtn.addEventListener("click", startGame);
+  muteBtn.addEventListener("click", function () {
+    soundOn = !soundOn;
+    muteBtn.textContent = soundOn ? "🔊 קול" : "🔇 שקט";
+    muteBtn.setAttribute("aria-pressed", String(soundOn));
+    if (soundOn) tone(880, 0.12, "sine", 0.12);
+  });
+  document.addEventListener("keydown", function (e) {
+    var map = { "1": 0, "2": 1, "3": 2, "4": 3 };
+    if (e.key in map) onPad(map[e.key]);
+    if ((e.key === " " || e.key === "Enter") && !playing) { e.preventDefault(); startGame(); }
+  });
+
+  updateStats();
+})();
+</script>
+</body>
+</html>
