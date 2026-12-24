@@ -110,6 +110,18 @@ body{font-family:'Rubik',system-ui,-apple-system,'Segoe UI',sans-serif;backgroun
 @keyframes walk{0%,100%{transform:translateY(0)}25%{transform:translateY(-5px)}50%{transform:translateY(0)}75%{transform:translateY(-5px)}}
 .actor.wobble .cart{animation:wob .4s ease}
 @keyframes wob{0%,100%{transform:rotate(0)}30%{transform:rotate(-6deg)}65%{transform:rotate(5deg)}}
+.actor.exit-left{animation:exitLeft 1s cubic-bezier(.5,.05,.75,.45) forwards;will-change:transform}
+@keyframes exitLeft{0%{transform:translateX(0)}10%{transform:translateX(10px)}60%{transform:translateX(calc(var(--exit-x,-120vw)*.55))}100%{transform:translateX(var(--exit-x,-120vw))}}
+.actor.exit-left .cart{animation:cartRoll .16s ease-in-out infinite alternate;transform-origin:50% 92%}
+@keyframes cartRoll{from{transform:translateY(0) rotate(-3.5deg)}to{transform:translateY(-2.5px) rotate(3.5deg)}}
+.actor.exit-left .kidwrap{animation:kidBob .2s ease-in-out infinite alternate}
+@keyframes kidBob{from{transform:translateY(0) rotate(-1.5deg)}to{transform:translateY(-4px) rotate(1.5deg)}}
+.shadow.exit-left{animation:shadowExit 1s cubic-bezier(.5,.05,.75,.45) forwards}
+@keyframes shadowExit{0%{transform:translateX(0);opacity:1}10%{transform:translateX(10px);opacity:1}60%{transform:translateX(calc(var(--exit-x,-120vw)*.55));opacity:.7}100%{transform:translateX(var(--exit-x,-120vw)) scaleX(.75);opacity:.35}}
+@media (prefers-reduced-motion:reduce){.actor.exit-left,.shadow.exit-left{animation-duration:.01s}}
+.hintbubble{position:absolute;bottom:calc(100% + 12px);right:6px;width:max-content;max-width:195px;background:#fff;color:#14532d;font-size:12.5px;font-weight:800;line-height:1.35;border-radius:14px;padding:8px 11px;box-shadow:0 8px 20px rgba(15,23,42,.2);opacity:0;transform:translateY(7px) scale(.96);transform-origin:85% 100%;transition:opacity .45s ease,transform .45s ease;pointer-events:none;z-index:6;text-align:center}
+.hintbubble::after{content:'';position:absolute;top:100%;right:34px;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
+.hintbubble.show{opacity:1;transform:translateY(0) scale(1)}
 .shadow{position:absolute;bottom:8px;inset-inline-start:15%;width:120px;height:12px;background:rgba(0,0,0,.13);border-radius:50%}
 .deptnav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
 #checkoutBtn{flex:none;padding:11px 22px}
@@ -198,6 +210,7 @@ try{const s=JSON.parse(localStorage.getItem('makolet-save'));if(s)save=Object.as
 if(!SHIRTS.includes(save.shirt))save.shirt=SHIRTS[1];
 function persist(){try{localStorage.setItem('makolet-save',JSON.stringify(save));}catch(e){}}
 let G=null,timerInt=null;
+let hintTimer=null,hintHideTimer=null,hintText='',hintUntil=0,lastHint='';
 const app=document.getElementById('app');
 const $=s=>app.querySelector(s);
 const fmt=n=>'₪'+(Math.round(n*2)/2).toString().replace('.5','½');
@@ -352,7 +365,7 @@ function storeScreen(){
     <button class="sidehint prev" id="sidePrev" aria-label="מחלקה קודמת" ${G.dept===0?'disabled':''}>›</button>
     <button class="sidehint next" id="sideNext" aria-label="מחלקה הבאה" ${G.dept===DEPTS.length-1?'disabled':''}>‹</button>
     <div class="floor"><div class="shadow"></div>
-      <div class="actor" id="actor"><span class="kidwrap" style="background:${save.shirt}"><span class="kid">${save.char}</span></span>
+      <div class="actor" id="actor">${hintText&&hintUntil>Date.now()?`<div class="hintbubble show" id="hintBubble">${hintText}</div>`:''}<span class="kidwrap" style="background:${save.shirt}"><span class="kid">${save.char}</span></span>
       <span class="cart" id="cartTap" role="button" aria-label="פתיחת העגלה" title="העגלה שלי">🛒<span class="cartitems">${G.cart.slice(-6).map(c=>`<span>${c.em}</span>`).join('')}</span>${G.cart.length?`<span class="cartbadge">${G.cart.length}</span>`:''}</span></div>
     </div>
   </div>
@@ -370,13 +383,81 @@ function storeScreen(){
  const ct=$('#cartTap');if(ct)ct.onclick=()=>{sPop();openCart();};
  $('#prevDept').onclick=()=>moveDept(-1);
  $('#nextDept').onclick=()=>moveDept(1);
- $('#checkoutBtn').onclick=()=>{sBeep();checkoutScreen();};
+ $('#checkoutBtn').onclick=()=>{sBeep();goCheckout();};
  attachSceneGestures($('#scene'));
+ scheduleHint();
  if(G.lv===5&&!G.timeUp){clearInterval(timerInt);
    timerInt=setInterval(()=>{G.time--;const t=$('#timerPill');if(t)t.textContent='⏱️ '+Math.max(0,G.time);
      if(G.time<=10&&G.time>0)sBeep();
      if(G.time<=0){clearInterval(timerInt);G.timeUp=true;checkoutScreen();}},1000);}
- if(G.memorize&&!G.hidden){setTimeout(()=>{if(G&&G.memorize){G.hidden=true;if($('#scene'))storeScreen();}},6000);}
+ if(G.memorize&&!G.hidden){setTimeout(()=>{if(G&&G.memorize&&!G.leaving){G.hidden=true;if($('#scene'))storeScreen();}},6000);}
+}
+/* ---------- gentle hint bubble while shopping ---------- */
+function pickHint(){
+ const remaining=G.list.filter(p=>!inCart(p.name));
+ const hidden=G.memorize&&G.hidden;
+ const opts=[];
+ if(listDone())opts.push('🎉 סיימנו את הרשימה! אפשר ללחוץ לקופה 🧾');
+ if(G.total>G.budget)opts.push('⚠️ עברנו את התקציב… אפשר להוציא משהו מהעגלה');
+ else if(G.total>G.budget*.85)opts.push(`💰 נשארו לנו רק ${fmt(G.budget-G.total)} מהתקציב`);
+ if(hidden)opts.push('🧠 נסו להיזכר ברשימה של סבתא…');
+ else if(remaining.length){
+   const here=remaining.find(p=>p.dept===G.dept);
+   if(here)opts.push(`👀 ${here.em} ${here.name} נמצא כאן במחלקה!`);
+   const elsewhere=remaining.find(p=>p.dept!==G.dept);
+   if(elsewhere)opts.push(`🧭 את ${elsewhere.em} ${elsewhere.name} נמצא במחלקת ${DEPTS[elsewhere.dept].name}`);
+   opts.push(remaining.length===1?'📋 נשאר עוד דבר אחד ברשימה!':`📋 נשארו עוד ${remaining.length} דברים ברשימה`);
+ }
+ if(G.lv>=4)opts.push('🏷️ שימו לב למבצעים על המדפים!');
+ const fresh=opts.filter(o=>o!==lastHint);
+ return (fresh.length?fresh:opts)[Math.floor(Math.random()*(fresh.length?fresh.length:opts.length))]||'';
+}
+function scheduleHint(){
+ if(hintTimer||hintUntil>Date.now())return;
+ hintTimer=setTimeout(showHint,12000+Math.random()*6000);
+}
+function showHint(){
+ hintTimer=null;
+ if(!G||G.leaving||!$('#scene'))return;
+ if(document.getElementById('modalOverlay')){hintTimer=setTimeout(showHint,4000);return;}
+ hintText=pickHint();if(!hintText){scheduleHint();return;}
+ lastHint=hintText;hintUntil=Date.now()+4200;
+ const actor=$('#actor');
+ if(actor){const b=document.createElement('div');b.className='hintbubble';b.id='hintBubble';b.textContent=hintText;
+   actor.prepend(b);requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.add('show')));}
+ hintTimer=setTimeout(showHint,12000+Math.random()*6000);
+ clearTimeout(hintHideTimer);
+ hintHideTimer=setTimeout(()=>{
+   const b=$('#hintBubble');if(b)b.classList.remove('show');
+   setTimeout(()=>{hintText='';hintUntil=0;const b2=$('#hintBubble');if(b2)b2.remove();},500);
+ },4200);
+}
+function stopHints(){clearTimeout(hintTimer);clearTimeout(hintHideTimer);hintTimer=null;hintText='';hintUntil=0;const b=$('#hintBubble');if(b)b.remove();}
+/* ---------- drive to checkout ---------- */
+function goCheckout(){
+ if(!G||G.leaving)return;
+ G.leaving=true;stopHints();clearInterval(timerInt);
+ const actor=$('#actor'),scene=$('#scene'),btn=$('#checkoutBtn');
+ const reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(!actor||!scene||reduced){checkoutScreen();return;}
+ if(btn){btn.disabled=true;btn.textContent='🛒 נוסעים לקופה…';}
+ const r=actor.getBoundingClientRect();
+ scene.style.setProperty('--exit-x',(-(r.left+r.width+28))+'px');
+ const shadow=scene.querySelector('.shadow');
+ actor.classList.add('exit-left');if(shadow)shadow.classList.add('exit-left');
+ buzz(20);
+ let done=false;
+ const finish=()=>{if(done)return;done=true;
+   document.removeEventListener('pointerdown',skip,true);
+   checkoutScreen();};
+ const skip=e=>{e.preventDefault();e.stopPropagation();
+   /* swallow the tap's click so it can't press a checkout button */
+   const block=ev=>{ev.preventDefault();ev.stopPropagation();};
+   document.addEventListener('click',block,true);
+   setTimeout(()=>document.removeEventListener('click',block,true),400);
+   finish();};
+ document.addEventListener('pointerdown',skip,true);
+ setTimeout(finish,1050);
 }
 function moveDept(dir){const n=G.dept+dir;if(n<0||n>=DEPTS.length)return;G.dept=n;G.msg='';G.slideDir=dir;sPop();buzz(15);storeScreen();G.slideDir=0;
  const a=$('#actor');if(a){a.classList.add('walk',dir>0?'walk-next':'walk-prev');}}
