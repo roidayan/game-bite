@@ -29,7 +29,7 @@
         --overlay: rgba(16, 46, 27, .55);
         /* Board fills the width, but never pushes the page past one screen:
            reserve room for the HUD, controls, hint and legend below it. */
-        --board: min(calc(100vw - 28px), 560px, max(220px, calc(100svh - 380px - var(--bottom-padding, 0px))));
+        --board: min(calc(100vw - 28px), 560px, max(220px, calc(100svh - 394px - var(--bottom-padding, 0px))));
       }
       @media (prefers-color-scheme: dark) {
         :root {
@@ -74,20 +74,17 @@
         gap: 8px;
       }
 
-      .topbar { width: min(100%, 560px); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; }
-      .back, .sound-pill {
-        text-decoration: none; color: var(--ink); font-weight: 800; font-size: 13.5px;
-        background: var(--panel); border: 0;
-        box-shadow: 0 2px 8px rgba(23, 80, 42, .12);
-        border-radius: 999px; padding: 7px 13px; white-space: nowrap;
-        font-family: inherit; cursor: pointer; min-height: 0; line-height: 1.2;
-      }
-      .back:active, .sound-pill:active { transform: scale(.96); }
-      .game-title {
-        margin: 0; font-size: clamp(19px, 5.8vw, 24px); font-weight: 900;
-        line-height: 1.1; text-align: center; color: var(--ink);
-        letter-spacing: -.02em; flex: none; white-space: nowrap;
-      }
+      /* Option-A header: icon tile + title/subtitle (right, RTL), round sound + home (left). */
+      .gb-header { width: min(100%, 560px); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; }
+      .gb-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+      .gb-icon { width: 44px; height: 44px; border-radius: 14px; background: #dcfce7; flex: none; display: flex; align-items: center; justify-content: center; font-size: 23px; }
+      .gb-text { min-width: 0; }
+      .gb-title { margin: 0; font-size: 19px; font-weight: 900; line-height: 1.1; white-space: nowrap; }
+      .gb-sub { font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .gb-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+      .gb-round { width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 17px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; box-shadow: 0 4px 14px rgba(23,80,42,.12); }
+      .gb-round:active { transform: scale(.94); }
+      .gb-home { background: #0f172a; border-color: #0f172a; color: #fff; }
       /* ---------- HUD ---------- */
       .hud {
         width: min(100%, 560px);
@@ -331,17 +328,17 @@
          so the board needs less reserved height. */
       @media (min-width: 721px) and (pointer: fine) {
         :root {
-          --board: min(calc(100vw - 28px), 560px, max(220px, calc(100svh - 235px - var(--bottom-padding, 0px))));
+          --board: min(calc(100vw - 28px), 560px, max(220px, calc(100svh - 249px - var(--bottom-padding, 0px))));
         }
       }
       /* Short screens (landscape phones): drop the hint and legend
          rather than shrink the board or scroll. */
       @media (max-height: 520px) {
         :root {
-          --board: min(calc(100vw - 28px), 560px, max(180px, calc(100svh - 190px - var(--bottom-padding, 0px))));
+          --board: min(calc(100vw - 28px), 560px, max(180px, calc(100svh - 204px - var(--bottom-padding, 0px))));
         }
         .hint, .fruit-legend { display: none; }
-        .game-title { font-size: 19px; }
+        .gb-title { font-size: 18px; }
       }
 
       .hint {
@@ -393,11 +390,19 @@
   </head>
   <body>
     <main>
-      <div class="topbar">
-        <a class="back" href="../../">🎮 כל המשחקים</a>
-        <h1 class="game-title">נחש פירות 🐍</h1>
-        <button class="sound-pill" id="soundBtn" type="button" aria-pressed="true" aria-label="צליל פועל">🔊</button>
-      </div>
+      <header class="gb-header">
+        <div class="gb-brand">
+          <div class="gb-icon" aria-hidden="true">🐍</div>
+          <div class="gb-text">
+            <h1 class="gb-title">נחש פירות</h1>
+            <div class="gb-sub">אכלו פירות וגדלו!</div>
+          </div>
+        </div>
+        <div class="gb-actions">
+          <button class="gb-round" id="soundBtn" type="button" aria-pressed="true" aria-label="צליל פועל">🔊</button>
+          <a class="gb-round gb-home" href="../../" aria-label="כל המשחקים">🏠</a>
+        </div>
+      </header>
       <div class="hud" aria-label="נתוני המשחק">
         <div class="stat score">
           <div class="label">ניקוד</div>
