@@ -529,15 +529,18 @@
       }
       // Taking off does not cut the protest bubble short; it fades out
       // on its own schedule above the basket.
-      if (thrust && fuel > 0) { heli.landed = null; heli.vy = -70; updateStatus(); }
+      if (thrust && fuel > 0) { heli.landed = null; heli.vy = passenger.state === "aboard" ? -58 : -70; updateStatus(); }
       else { heli.vx = 0; heli.vy = 0; heli.angle *= .8; return; }
     }
 
-    // flight physics
-    heli.vy += 300 * dt;                       // gravity
+    // flight physics — with a passenger aboard the heli feels a bit
+    // heavier: more gravity, slightly weaker lift/steering, and more
+    // inertia (less drag), but still forgiving and fun.
+    var loaded = passenger.state === "aboard";
+    heli.vy += (loaded ? 335 : 300) * dt;      // gravity
     if (thrust && fuel > 0) {
-      heli.vy -= 560 * dt;                     // lift
-      fuel = Math.max(0, fuel - (4.2 + (level - 1) * 0.35) * dt); // burn fuel, faster each level
+      heli.vy -= (loaded ? 525 : 560) * dt;    // lift
+      fuel = Math.max(0, fuel - (4.2 + (level - 1) * 0.35) * (loaded ? 1.08 : 1) * dt); // burn fuel, faster each level
       if (Math.random() < .5) {
         // Trail leaves from the tail rotor: mirror the emitter (and its
         // drift) with the facing, so it stays at the tail after the flip.
@@ -546,11 +549,12 @@
       }
     }
     wind = Math.sin(performance.now() / 2400) * Math.min(52, (level - 1) * 14); // side wind from level 2
-    heli.vx += (steer * 340 + wind) * dt;
-    heli.vx *= Math.pow(.35, dt);              // air drag
-    heli.vy *= Math.pow(.55, dt);
-    heli.vx = Math.max(-210, Math.min(210, heli.vx));
-    heli.vy = Math.max(-230, Math.min(260, heli.vy));
+    heli.vx += (steer * (loaded ? 305 : 340) + wind) * dt;
+    heli.vx *= Math.pow(loaded ? .48 : .35, dt); // air drag (less when loaded = more inertia)
+    heli.vy *= Math.pow(loaded ? .62 : .55, dt);
+    var maxVx = loaded ? 195 : 210;
+    heli.vx = Math.max(-maxVx, Math.min(maxVx, heli.vx));
+    heli.vy = Math.max(loaded ? -210 : -230, Math.min(260, heli.vy));
     heli.x += heli.vx * dt;
     heli.y += heli.vy * dt;
     heli.angle = Math.max(-.35, Math.min(.35, heli.vx / 600));
@@ -1026,7 +1030,7 @@
     // the pad surface when landed (or when it touches down first).
     if (passenger.state === "aboard") {
       var anchorX = heli.x, anchorY = heli.y + 14; // heli belly
-      var sway = Math.max(-.38, Math.min(.38, -heli.vx * .0011)) +
+      var sway = Math.max(-.42, Math.min(.42, -heli.vx * .00135)) +
                  Math.sin(performance.now() / 650) * .045;
       var ropeLen = 40;
       var targetX, targetBottom;
@@ -1046,8 +1050,8 @@
         targetBottom = Math.min(targetBottom, WATER_Y - 2);
       }
       if (!basketPos) basketPos = { x: targetX, bottom: targetBottom };
-      basketPos.x += (targetX - basketPos.x) * .14;       // smooth follow
-      basketPos.bottom += (targetBottom - basketPos.bottom) * .14;
+      basketPos.x += (targetX - basketPos.x) * .11;       // smooth follow, slight lag = weight
+      basketPos.bottom += (targetBottom - basketPos.bottom) * .11;
       var bx = basketPos.x, bb = basketPos.bottom;
       // ropes from the belly to the basket rim
       ctx.save();
