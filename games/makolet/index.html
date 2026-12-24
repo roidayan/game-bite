@@ -15,9 +15,15 @@
 html,body{margin:0;padding:0;height:100%;overscroll-behavior:none}
 body{font-family:'Rubik',system-ui,-apple-system,'Segoe UI',sans-serif;background:linear-gradient(180deg,#fef9c3,#dcfce7);color:#0f172a;height:100svh;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none}
 .wrap{max-width:480px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding:10px 12px calc(12px + env(safe-area-inset-bottom));gap:8px}
-.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
-.back{text-decoration:none;color:#14532d;font-weight:800;font-size:13px;background:#fff;border-radius:999px;padding:7px 13px;box-shadow:0 2px 8px rgba(15,23,42,.08);white-space:nowrap}
-.iconbtn{font:inherit;border:0;cursor:pointer;background:#fff;border-radius:999px;padding:7px 12px;font-size:15px;box-shadow:0 2px 8px rgba(15,23,42,.08)}
+  /* Option-A header: icon tile + title/subtitle (right), round sound + home (left) */
+  .gh { display: flex; align-items: center; gap: 10px; flex: none; }
+  .gh-icon { width: 44px; height: 44px; border-radius: 13px; background: #fef3c7; display: flex; align-items: center; justify-content: center; font-size: 24px; line-height: 1; flex: none; box-shadow: 0 4px 12px rgba(15,23,42,.08); }
+  .gh-text { flex: 1; min-width: 0; }
+  .gh-title { font-size: 19px; font-weight: 900; line-height: 1.15; margin: 0; color: #0f172a; letter-spacing: -.01em; }
+  .gh-sub { font-size: 12px; font-weight: 600; color: #64748b; line-height: 1.3; margin: 1px 0 0; }
+  .gh-btn { width: 40px; height: 40px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1; padding: 0; background: #fff; color: #334155; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(15,23,42,.07); cursor: pointer; font-family: inherit; text-decoration: none; }
+  .gh-btn:active { transform: scale(.94); }
+  .gh-home { background: #0f172a; color: #fff; border-color: #0f172a; }
 .screen{display:none;flex:1;min-height:0;flex-direction:column;overflow:hidden;gap:8px}
 .screen.on{display:flex}
 .card{background:#fff;border-radius:20px;padding:16px;box-shadow:0 8px 24px rgba(15,23,42,.07)}
@@ -27,7 +33,6 @@ body{font-family:'Rubik',system-ui,-apple-system,'Segoe UI',sans-serif;backgroun
 .btn.ghost{background:#fff;color:#334155;box-shadow:0 2px 8px rgba(15,23,42,.08)}
 .btn.yellow{background:#facc15;color:#0f172a}
 .center{text-align:center}
-h1.logo{font-size:44px;font-weight:900;color:#14532d;margin:2px 0}
 .sub{color:#475569;font-weight:600;font-size:14px}
 .menu{display:flex;flex-direction:column;gap:9px;max-width:280px;margin:14px auto 0;width:100%}
 .pickrow{display:flex;gap:10px;justify-content:center;margin:12px 0 6px}
@@ -147,15 +152,17 @@ button.pill:active{transform:scale(.94)}
 .listrow.done{color:#166534}
 .listrow .tick{margin-inline-start:auto;font-weight:900}
 @media (max-height:700px){.floor{height:88px}.prod{padding:6px 1px 5px}.prod .em{font-size:clamp(22px,6.5vw,30px)}}
-@media (max-height:640px){.floor{height:76px}.actor .kid{font-size:38px}.actor .cart{font-size:40px}h1.logo{font-size:36px}.btn{padding:10px 20px}.navbtn{padding:8px 14px}.screen{gap:6px}}
+@media (max-height:640px){.floor{height:76px}.actor .kid{font-size:38px}.actor .cart{font-size:40px}.btn{padding:10px 20px}.navbtn{padding:8px 14px}.screen{gap:6px}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="topbar">
-    <a class="back" href="../../">🎮 כל המשחקים</a>
-    <button class="iconbtn" id="muteBtn" aria-label="צליל">🔊</button>
-  </div>
+  <header class="gh">
+    <div class="gh-icon" aria-hidden="true">🛒</div>
+    <div class="gh-text"><h1 class="gh-title">המכולת</h1><p class="gh-sub">קונים, משלמים, מחשבים עודף!</p></div>
+    <button class="gh-btn" id="muteBtn" type="button" aria-pressed="true" aria-label="צליל">🔊</button>
+    <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
+  </header>
   <div id="app" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>
 </div>
 <script>
@@ -201,8 +208,9 @@ const sBad=()=>tone(180,.25,'sawtooth',0,.07);
 const sWin=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.22,'sine',i*.13,.13));
 const sBeep=()=>tone(880,.07,'square',0,.06);
 const buzz=ms=>{try{if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}};
-document.getElementById('muteBtn').textContent=save.muted?'🔇':'🔊';
-document.getElementById('muteBtn').onclick=e=>{save.muted=!save.muted;e.target.textContent=save.muted?'🔇':'🔊';persist();if(!save.muted)sPop();};
+const muteBtnEl=document.getElementById('muteBtn');
+muteBtnEl.textContent=save.muted?'🔇':'🔊';muteBtnEl.setAttribute('aria-pressed',String(!save.muted));
+muteBtnEl.onclick=e=>{save.muted=!save.muted;e.currentTarget.textContent=save.muted?'🔇':'🔊';e.currentTarget.setAttribute('aria-pressed',String(!save.muted));persist();if(!save.muted)sPop();};
 /* ---------- helpers ---------- */
 function screen(html){clearInterval(timerInt);closeModal();app.innerHTML='<div class="screen on">'+html+'</div>';}
 function closeModal(){const o=document.getElementById('modalOverlay');if(o)o.remove();}
@@ -221,9 +229,7 @@ function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor
 function allProducts(){const out=[];DEPTS.forEach((d,di)=>d.items.forEach(it=>out.push({name:it[0],em:it[1],price:it[2],dept:di})));return out;}
 /* ---------- home ---------- */
 function home(){
- screen(`<div class="center" style="overflow-y:auto">
-  <div style="font-size:58px">🛒</div><h1 class="logo">המכולת</h1>
-  <div class="sub">קונים, משלמים, מחשבים עודף!</div>
+ screen(`<div class="center" style="overflow-y:auto;padding-top:7vh">
   <div class="pickrow">
     <button class="pick ${save.char==='🧒'?'sel':''}" data-char="🧒" ${save.char==='🧒'?`style="background:${save.shirt}"`:''}>🧒</button>
     <button class="pick ${save.char==='👧'?'sel':''}" data-char="👧" ${save.char==='👧'?`style="background:${save.shirt}"`:''}>👧</button>
