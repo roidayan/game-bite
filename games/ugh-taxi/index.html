@@ -589,10 +589,10 @@
       roundRect(x - w / 2, y - 11, w, 22, 11); ctx.fill();
       ctx.fillStyle = "#1e293b"; ctx.fillText(text, x, y + 1);
     }
-    function pulseRing(x, y, r) {
+    function pulseRing(x, y, r, yRatio) {
       var pr = r + Math.sin(performance.now() / 260) * 4;
       ctx.strokeStyle = "rgba(22,163,74,.9)"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(x, y, pr, pr * .32, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(x, y, pr, pr * (yRatio || .32), 0, 0, Math.PI * 2); ctx.stroke();
     }
     // cave openings (active one highlighted, others dimmed); each cave
     // has a subtle character of its own: arch shape, rock shade, decor
@@ -693,16 +693,19 @@
       var wanted = passenger.destId === d.id;
       ctx.save();
       if (!wanted) ctx.globalAlpha = .6;
-      // landing pad marking on the surface
-      ctx.strokeStyle = target ? "#16a34a" : "rgba(100,116,139,.8)"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(d.x + d.w / 2, surf + 3, 54, 10, 0, 0, Math.PI * 2); ctx.stroke();
+      // landing pad marking on the surface (target pad gets only the
+      // pulsing ring below — no extra static green ring)
+      if (!target) {
+        ctx.strokeStyle = "rgba(100,116,139,.8)"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(d.x + d.w / 2, surf + 3, 54, 10, 0, 0, Math.PI * 2); ctx.stroke();
+      }
       ctx.fillStyle = "rgba(15,23,42,.18)";
       ctx.beginPath(); ctx.ellipse(d.x + d.w - 24, surf + 3, 12, 4, 0, 0, Math.PI * 2); ctx.fill();
       emojiOnGround("🏁", d.x + d.w - 24, surf, wanted ? 36 : 28);
       ctx.restore();
       label(DEST_NAMES[d.id], d.x + d.w / 2 - 10, surf - 32);
       if (target) {
-        pulseRing(d.x + d.w / 2, surf + 3, 56);
+        pulseRing(d.x + d.w / 2, surf + 3, 56, .18);
         emoji("⬇️", d.x + d.w / 2, surf - 66 + Math.sin(performance.now() / 240) * 4, 22);
       }
     });
