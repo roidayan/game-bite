@@ -100,7 +100,7 @@
     <canvas id="game" width="800" height="500"></canvas>
     <div class="overlay" id="overlay">
       <div class="big" id="overlayTitle">🚁 מונית מערות</div>
-      <div class="msg" id="overlayMsg">נחתו בעדינות ליד המערה כדי לאסוף נוסע, הטיסו אותו לדגל 🏁, תדלקו בתחנה ⛽ — והיזהרו מהדינוזאור ומהמים! כל 3 נוסעים עולים שלב 🏆</div>
+      <div class="msg" id="overlayMsg">נחתו ליד המערה הפעילה כדי לאסוף נוסע, הטיסו אותו ליעד המסומן 🏁, תדלקו בתחנה ⛽ — והיזהרו מהדינוזאור ומהמים! המערה והיעד משתנים, וכל 3 נוסעים עולים שלב ועונה 🏆</div>
       <button class="play" id="playBtn" type="button">▶ שחקו</button>
     </div>
   </div>
@@ -154,12 +154,43 @@
   function sndOver() { [392, 330, 262, 196].forEach(function (f, i) { beep(f, .28, "triangle", .13, i * .16); }); }
 
   /* ---------- world ---------- */
-  // Platforms: x, y (top surface), w, kind
-  var platforms = [
-    { x: 30,  y: 300, w: 150, kind: "cave" },   // pickup (left cliff)
-    { x: 620, y: 240, w: 150, kind: "dest" },   // destination (right cliff)
-    { x: 330, y: 392, w: 140, kind: "fuel" }    // fuel station (middle)
+  // Island slots across the screen; each level shuffles heights and which
+  // slot is a cave / destination / fuel station, so the layout changes.
+  var SLOTS = [
+    { x: 25,  w: 150 }, { x: 25,  w: 140 }, { x: 215, w: 130 }, { x: 340, w: 140 },
+    { x: 345, w: 140 }, { x: 530, w: 130 }, { x: 640, w: 140 }, { x: 635, w: 145 }
   ];
+  var LAYOUTS = [
+    { y: [330, 205, 270, 360, 185, 285, 195, 345],
+      kinds: ["cave", "dest", "cave", "fuel", "dest", "cave", "dest", "empty"] },
+    { y: [210, 340, 190, 285, 360, 200, 330, 255],
+      kinds: ["dest", "cave", "dest", "cave", "fuel", "dest", "cave", "empty"] },
+    { y: [350, 230, 330, 200, 285, 360, 215, 300],
+      kinds: ["cave", "dest", "empty", "cave", "dest", "fuel", "cave", "dest"] },
+    { y: [240, 355, 205, 340, 225, 300, 360, 190],
+      kinds: ["dest", "cave", "cave", "fuel", "dest", "empty", "dest", "cave"] }
+  ];
+  var CAVE_NAMES = ["מערה א׳", "מערה ב׳", "מערה ג׳"];
+  var DEST_NAMES = ["יעד הר 🏔️", "יעד יער 🌲", "יעד חוף 🌴"];
+  var platforms = [], caves = [], dests = [], fuelPlatform = null;
+  var activeCaveId = 0;
+  function applyLayout() {
+    var lay = LAYOUTS[(level - 1) % LAYOUTS.length];
+    var caveId = 0, destId = 0;
+    platforms = SLOTS.map(function (slot, i) {
+      var kind = lay.kinds[i];
+      var plat = { x: slot.x, y: lay.y[i], w: slot.w, kind: kind };
+      if (kind === "cave") plat.id = caveId++;
+      if (kind === "dest") plat.id = destId++;
+      return plat;
+    });
+    caves = platforms.filter(function (p) { return p.kind === "cave"; });
+    dests = platforms.filter(function (p) { return p.kind === "dest"; });
+    fuelPlatform = platforms.filter(function (p) { return p.kind === "fuel"; })[0];
+    if (activeCaveId >= caves.length) activeCaveId = 0;
+  }
+  function activeCave() { return caves[activeCaveId]; }
+  function queueX(qi) { var c = activeCave(); return c.x + c.w - 22 - qi * 24; }
   var WATER_Y = 452;
   var rocks = [ { x: 250, y: 430, r: 26 }, { x: 545, y: 436, r: 20 } ];
   var clouds = [ { x: 120, y: 60, s: 1 }, { x: 420, y: 42, s: .7 }, { x: 660, y: 84, s: 1.2 } ];
@@ -167,14 +198,21 @@
   var heli, dino, passenger, score, lives, fuel, state, delivered, particles, shake, lastTime;
   var level = 1, deliveredInLevel = 0, wind = 0;
   var PASSENGERS_PER_LEVEL = 3;
-  var PASSENGER_X = 146; // front of the passenger queue on the cave platform
-  var QUEUE_X = [146, 120, 94]; // queue spots, front first, feet on the platform
   var PASSENGER_POOL = ["🧍", "🧍‍♀️", "🧍‍♂️", "🚶", "🚶‍♀️", "🚶‍♂️", "🕺", "💃"];
-  var queue = []; // emojis of waiting passengers, front first
+  var queue = []; // waiting passengers {emoji, destId}, front first
   var THEMES = [
-    { name: "יום שמשי", icon: "☀️", sky: ["#7dd3fc", "#e0f2fe", "#fef9c3"], body: "☀️", bodyX: 736, bodyY: 52, bodySize: 44,
+    { name: "אביב", icon: "🌸", sky: ["#7dd3fc", "#e0f2fe", "#fdf2f8"], body: "🌤️", bodyX: 736, bodyY: 52, bodySize: 44,
+      mountains: "#bbf7d0", cliff: "#a16207", cliffDark: "#713f12", top: "#4ade80", ground: "#86efac",
+      water: ["#38bdf8", "#0369a1"], label: "#334155", decor: "🌸", fall: "🌸" },
+    { name: "קיץ", icon: "☀️", sky: ["#38bdf8", "#bae6fd", "#fef9c3"], body: "☀️", bodyX: 736, bodyY: 52, bodySize: 48,
       mountains: "#a7f3d0", cliff: "#b45309", cliffDark: "#92400e", top: "#22c55e", ground: "#86efac",
-      water: ["#38bdf8", "#0369a1"], label: "#334155", decor: "🌲" },
+      water: ["#22d3ee", "#0369a1"], label: "#334155", decor: "🌴" },
+    { name: "סתיו", icon: "🍂", sky: ["#f59e0b", "#fed7aa", "#fef3c7"], body: "🌤️", bodyX: 736, bodyY: 56, bodySize: 44,
+      mountains: "#fdba74", cliff: "#9a3412", cliffDark: "#7c2d12", top: "#ea580c", ground: "#d97706",
+      water: ["#0ea5e9", "#075985"], label: "#431407", decor: "🍂", fall: "🍂" },
+    { name: "חורף", icon: "❄️", sky: ["#93c5fd", "#dbeafe", "#f8fafc"], body: "🌤️", bodyX: 736, bodyY: 52, bodySize: 44,
+      mountains: "#e0f2fe", cliff: "#78716c", cliffDark: "#44403c", top: "#ffffff", ground: "#f8fafc",
+      water: ["#7dd3fc", "#0369a1"], label: "#334155", decor: "🌲", fall: "❄️" },
     { name: "שקיעה", icon: "🌅", sky: ["#7c2d12", "#f97316", "#fda4af"], body: "🌇", bodyX: 720, bodyY: 120, bodySize: 54,
       mountains: "#9a3412", cliff: "#7c2d12", cliffDark: "#5b2108", top: "#65a30d", ground: "#a16207",
       water: ["#0369a1", "#172554"], label: "#fff7ed", decor: "🌴" },
@@ -183,43 +221,55 @@
       water: ["#075985", "#082f49"], label: "#e2e8f0", decor: "🌲", stars: true },
     { name: "מדבר", icon: "🏜️", sky: ["#f59e0b", "#fde68a", "#fef3c7"], body: "☀️", bodyX: 736, bodyY: 52, bodySize: 50,
       mountains: "#fbbf24", cliff: "#d97706", cliffDark: "#92400e", top: "#fde68a", ground: "#fcd34d",
-      water: ["#2dd4bf", "#0f766e"], label: "#451a03", decor: "🌵" },
-    { name: "שלג", icon: "❄️", sky: ["#93c5fd", "#dbeafe", "#f8fafc"], body: "🌤️", bodyX: 736, bodyY: 52, bodySize: 44,
-      mountains: "#e0f2fe", cliff: "#78716c", cliffDark: "#44403c", top: "#ffffff", ground: "#f8fafc",
-      water: ["#7dd3fc", "#0369a1"], label: "#334155", decor: "🌲", snow: true }
+      water: ["#2dd4bf", "#0f766e"], label: "#451a03", decor: "🌵" }
   ];
   function theme() { return THEMES[(level - 1) % THEMES.length]; }
   var keys = { left: false, right: false, thrust: false };
   var pointer = { down: false, x: 0 };
 
   function resetHeli() {
-    heli = { x: 105, y: 272, vx: 0, vy: 0, angle: 0, landed: platforms[0], rotor: 0 };
+    var c = activeCave();
+    heli = { x: c.x + c.w / 2, y: c.y - 16, vx: 0, vy: 0, angle: 0, landed: c, rotor: 0 };
   }
   function randomPassengerEmoji() {
-    var taken = queue.concat(passenger && passenger.state === "aboard" ? [passenger.emoji] : []);
+    var taken = queue.map(function (q) { return q.emoji; }).concat(passenger && passenger.state === "aboard" ? [passenger.emoji] : []);
     var free = PASSENGER_POOL.filter(function (e) { return taken.indexOf(e) === -1; });
     return free[Math.floor(Math.random() * free.length)];
   }
+  function randomDestId(avoid) {
+    var ids = dests.map(function (d) { return d.id; }).filter(function (id) { return id !== avoid; });
+    return ids[Math.floor(Math.random() * ids.length)];
+  }
   function newPassenger() {
-    // Replenish the queue to 3 waiting; front of queue is next to board.
-    while (queue.length < 3) queue.push(randomPassengerEmoji());
-    passenger = { state: "waiting", emoji: queue[0] };
+    // Replenish the queue to 3 waiting; each wants a (different) destination.
+    while (queue.length < 3) {
+      var prev = queue.length ? queue[queue.length - 1].destId : -1;
+      queue.push({ emoji: randomPassengerEmoji(), destId: randomDestId(prev) });
+    }
+    passenger = { state: "waiting", emoji: queue[0].emoji, destId: queue[0].destId };
     updateStatus();
+  }
+  function switchActiveCave() {
+    if (caves.length < 2) return;
+    var next;
+    do { next = Math.floor(Math.random() * caves.length); } while (next === activeCaveId);
+    activeCaveId = next;
   }
   function applyLevelDifficulty() {
     dino.speed = Math.min(78, 34 + (level - 1) * 8); // faster dino each level
   }
   function resetGame() {
     score = 0; lives = 3; fuel = 100; delivered = 0; particles = []; shake = 0;
-    level = 1; deliveredInLevel = 0; wind = 0;
+    level = 1; deliveredInLevel = 0; wind = 0; activeCaveId = 0;
+    applyLayout();
     dino = { x: 400, dir: 1, speed: 34 };
     applyLevelDifficulty();
     queue = []; passenger = null;
     resetHeli(); newPassenger(); updateHud();
   }
   function updateStatus() {
-    if (passenger.state === "waiting") statusEl.textContent = passenger.emoji + " נוסע מחכה במערה · עוד " + (queue.length - 1) + " בתור";
-    else if (passenger.state === "aboard") statusEl.textContent = passenger.emoji + " על הסיפון — ליעד 🏁";
+    if (passenger.state === "waiting") statusEl.textContent = passenger.emoji + " מחכה ב" + CAVE_NAMES[activeCaveId] + " · רוצה ל" + DEST_NAMES[passenger.destId] + " 🏁";
+    else if (passenger.state === "aboard") statusEl.textContent = passenger.emoji + " על הסיפון — טוסו ל" + DEST_NAMES[passenger.destId] + " 🏁";
   }
   function updateHud() {
     scoreEl.textContent = score;
@@ -344,29 +394,39 @@
         updateHud();
       }
       if (heli.landed.kind === "cave" && passenger.state === "waiting") {
-        if (Math.abs(heli.x - PASSENGER_X) <= 48) {
-          passenger.emoji = queue.shift(); passenger.state = "aboard"; sndPickup(); burst(PASSENGER_X, platforms[0].y - 40, "✨", 6); updateStatus();
+        if (heli.landed.id !== activeCaveId) {
+          statusEl.textContent = "🕳️ זו לא המערה הפעילה — הנוסעים ב" + CAVE_NAMES[activeCaveId];
+        } else if (Math.abs(heli.x - queueX(0)) <= 56) {
+          var boarded = queue.shift();
+          passenger.emoji = boarded.emoji; passenger.destId = boarded.destId; passenger.state = "aboard";
+          sndPickup(); burst(queueX(0), activeCave().y - 40, "✨", 6); updateStatus();
         } else {
           statusEl.textContent = passenger.emoji + " נחתו קרוב לנוסע כדי לאסוף אותו";
         }
       }
       if (heli.landed.kind === "dest" && passenger.state === "aboard") {
-        delivered++; deliveredInLevel++; score += 100 + Math.round(fuel / 2);
-        sndDrop(); burst(heli.x, heli.y - 30, "🎉", 10);
-        newPassenger(); updateHud();
-        if (deliveredInLevel >= PASSENGERS_PER_LEVEL) {
-          level++; deliveredInLevel = 0;
-          score += 50 * level;
-          fuel = Math.min(100, fuel + 30);
-          applyLevelDifficulty(); sndLevel(); updateHud();
-          state = "levelup";
-          overlayTitle.textContent = "🎉 שלב " + level + "!";
-          overlayMsg.textContent = "הנוף משתנה: " + theme().name + " " + theme().icon + "! הדינוזאור מהיר יותר" +
-            (level >= 2 ? ", יש רוחות צד 💨" : "") +
-            " והדלק נגמר מהר יותר. קיבלתם בונוס נקודות ותדלוק חלקי ⛽";
-          playBtn.textContent = "▶ המשיכו לשלב " + level;
-          overlay.hidden = false;
-          return;
+        if (heli.landed.id !== passenger.destId) {
+          statusEl.textContent = "🏁 זה " + DEST_NAMES[heli.landed.id] + " — הנוסע רוצה ל" + DEST_NAMES[passenger.destId];
+        } else {
+          delivered++; deliveredInLevel++; score += 100 + Math.round(fuel / 2);
+          sndDrop(); burst(heli.x, heli.y - 30, "🎉", 10);
+          switchActiveCave(); // next passengers wait at a different cave
+          newPassenger(); updateHud();
+          if (deliveredInLevel >= PASSENGERS_PER_LEVEL) {
+            level++; deliveredInLevel = 0;
+            score += 50 * level;
+            fuel = Math.min(100, fuel + 30);
+            applyLayout(); applyLevelDifficulty(); sndLevel();
+            resetHeli(); updateHud(); updateStatus();
+            state = "levelup";
+            overlayTitle.textContent = "🎉 שלב " + level + "!";
+            overlayMsg.textContent = "העונה והנוף משתנים: " + theme().name + " " + theme().icon + "! גם מיקומי המערות והיעדים התערבבו. הדינוזאור מהיר יותר" +
+              (level >= 2 ? ", יש רוחות צד 💨" : "") +
+              " והדלק נגמר מהר יותר. קיבלתם בונוס נקודות ותדלוק חלקי ⛽";
+            playBtn.textContent = "▶ המשיכו לשלב " + level;
+            overlay.hidden = false;
+            return;
+          }
         }
       }
       if (thrust && fuel > 0) { heli.landed = null; heli.vy = -70; updateStatus(); }
@@ -409,7 +469,7 @@
     // hitting a platform side / cliff body
     for (var i = 0; i < platforms.length; i++) {
       var pl = platforms[i];
-      if (heli.x > pl.x - 8 && heli.x < pl.x + pl.w + 8 && heli.y > pl.y - 6 && heli.y < pl.y + 90) {
+      if (heli.x > pl.x - 8 && heli.x < pl.x + pl.w + 8 && heli.y > pl.y - 6 && heli.y < pl.y + 38) {
         crash("💥 התרסקתם בצוק!"); return;
       }
     }
@@ -472,13 +532,20 @@
     }
     emoji(th.body, th.bodyX, th.bodyY, th.bodySize);
     if (!th.stars) clouds.forEach(function (c) { emoji("☁️", c.x, c.y, 40 * c.s); });
-    if (th.snow) {
-      ctx.fillStyle = "rgba(255,255,255,.9)";
-      for (var ni = 0; ni < 60; ni++) {
-        var nx = (ni * 173 + performance.now() / 60) % W;
-        var ny = (ni * 97 + performance.now() / 28) % 440;
-        ctx.beginPath(); ctx.arc(nx, ny, 2.2, 0, Math.PI * 2); ctx.fill();
+    if (th.fall) {
+      // gentle falling petals / leaves / snowflakes for the season
+      for (var ni = 0; ni < 34; ni++) {
+        var nx = (ni * 173 + performance.now() / 90 + Math.sin(performance.now() / 700 + ni) * 18) % (W + 40) - 20;
+        var ny = (ni * 97 + performance.now() / 34) % 460;
+        ctx.save();
+        ctx.translate(nx, ny);
+        ctx.rotate(Math.sin(performance.now() / 600 + ni * 1.7) * .7);
+        ctx.font = (13 + (ni % 3) * 4) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.globalAlpha = .85;
+        ctx.fillText(th.fall, 0, 0);
+        ctx.restore();
       }
+      ctx.globalAlpha = 1;
     }
     // distant mountains
     ctx.fillStyle = th.mountains;
@@ -489,61 +556,113 @@
     emojiOnGround(th.decor, 560, 452, 28);
     emojiOnGround(th.decor, 700, 452, 38);
 
-    // platforms / cliffs
+    // platforms as floating islands (layout changes per level)
     platforms.forEach(function (p) {
       ctx.fillStyle = th.cliff;
-      roundRect(p.x, p.y, p.w, 452 - p.y, 10); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y + 6);
+      ctx.lineTo(p.x + p.w, p.y + 6);
+      ctx.lineTo(p.x + p.w - 22, p.y + 36);
+      ctx.lineTo(p.x + 22, p.y + 36);
+      ctx.closePath(); ctx.fill();
       ctx.fillStyle = th.cliffDark;
-      roundRect(p.x, p.y + 26, p.w, 452 - p.y - 26, 10); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(p.x + 10, p.y + 20);
+      ctx.lineTo(p.x + p.w - 10, p.y + 20);
+      ctx.lineTo(p.x + p.w - 22, p.y + 36);
+      ctx.lineTo(p.x + 22, p.y + 36);
+      ctx.closePath(); ctx.fill();
       ctx.fillStyle = th.top;
       roundRect(p.x - 4, p.y - 6, p.w + 8, 14, 7); ctx.fill();
     });
-    // cave door: rock mound with a clear arched opening on the pickup platform
-    var caveSurface = platforms[0].y - 6;
-    ctx.fillStyle = th.cliffDark;
-    ctx.beginPath();
-    ctx.moveTo(24, caveSurface);
-    ctx.quadraticCurveTo(28, caveSurface - 78, 62, caveSurface - 84);
-    ctx.quadraticCurveTo(96, caveSurface - 78, 100, caveSurface);
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,.14)";
-    ctx.beginPath(); ctx.ellipse(48, caveSurface - 58, 16, 9, -.5, 0, Math.PI * 2); ctx.fill();
-    // dark arched doorway with a stone frame
-    ctx.fillStyle = "#d6d3d1";
-    ctx.beginPath();
-    ctx.moveTo(40, caveSurface);
-    ctx.lineTo(40, caveSurface - 42);
-    ctx.quadraticCurveTo(40, caveSurface - 68, 62, caveSurface - 68);
-    ctx.quadraticCurveTo(84, caveSurface - 68, 84, caveSurface - 42);
-    ctx.lineTo(84, caveSurface);
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#0c0a09";
-    ctx.beginPath();
-    ctx.moveTo(46, caveSurface);
-    ctx.lineTo(46, caveSurface - 40);
-    ctx.quadraticCurveTo(46, caveSurface - 62, 62, caveSurface - 62);
-    ctx.quadraticCurveTo(78, caveSurface - 62, 78, caveSurface - 40);
-    ctx.lineTo(78, caveSurface);
-    ctx.closePath(); ctx.fill();
-    ctx.font = "800 13px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = th.label;
-    ctx.fillText("מערה", 62, caveSurface - 92);
-    // queue of waiting passengers, feet exactly on the platform
-    queue.forEach(function (e, qi) {
-      var qx = QUEUE_X[qi];
+    function label(text, x, y) {
+      ctx.font = "800 13px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      var w = ctx.measureText(text).width + 16;
+      ctx.fillStyle = "rgba(255,255,255,.82)";
+      roundRect(x - w / 2, y - 11, w, 22, 11); ctx.fill();
+      ctx.fillStyle = "#1e293b"; ctx.fillText(text, x, y + 1);
+    }
+    function pulseRing(x, y, r) {
+      var pr = r + Math.sin(performance.now() / 260) * 4;
+      ctx.strokeStyle = "rgba(22,163,74,.9)"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(x, y, pr, pr * .32, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    // cave openings (active one highlighted, others dimmed)
+    caves.forEach(function (c) {
+      var surf = c.y - 6, active = c.id === activeCaveId;
+      ctx.save();
+      if (!active) ctx.globalAlpha = .55;
+      // rock mound
+      ctx.fillStyle = th.cliffDark;
+      ctx.beginPath();
+      ctx.moveTo(c.x + 2, surf);
+      ctx.quadraticCurveTo(c.x + 6, surf - 74, c.x + 32, surf - 80);
+      ctx.quadraticCurveTo(c.x + 58, surf - 74, c.x + 62, surf);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.14)";
+      ctx.beginPath(); ctx.ellipse(c.x + 22, surf - 56, 13, 8, -.5, 0, Math.PI * 2); ctx.fill();
+      // stone frame + dark arched doorway, base exactly on the surface
+      ctx.fillStyle = active ? "#d6d3d1" : "#a8a29e";
+      ctx.beginPath();
+      ctx.moveTo(c.x + 13, surf); ctx.lineTo(c.x + 13, surf - 40);
+      ctx.quadraticCurveTo(c.x + 13, surf - 64, c.x + 32, surf - 64);
+      ctx.quadraticCurveTo(c.x + 51, surf - 64, c.x + 51, surf - 40);
+      ctx.lineTo(c.x + 51, surf); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#0c0a09";
+      ctx.beginPath();
+      ctx.moveTo(c.x + 19, surf); ctx.lineTo(c.x + 19, surf - 38);
+      ctx.quadraticCurveTo(c.x + 19, surf - 58, c.x + 32, surf - 58);
+      ctx.quadraticCurveTo(c.x + 45, surf - 58, c.x + 45, surf - 38);
+      ctx.lineTo(c.x + 45, surf); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      label(CAVE_NAMES[c.id] + (active ? " ▼" : ""), c.x + 32, surf - 92);
+      if (active && passenger.state === "waiting") {
+        pulseRing(queueX(0), surf + 3, 30);
+        emoji("⬇️", queueX(0), surf - 64 + Math.sin(performance.now() / 240) * 4, 20);
+      }
+    });
+    // queue of waiting passengers at the active cave, feet on the surface
+    var caveSurf = activeCave().y - 6;
+    queue.forEach(function (q, qi) {
+      var qx = queueX(qi);
       ctx.fillStyle = "rgba(15,23,42,.22)";
-      ctx.beginPath(); ctx.ellipse(qx, caveSurface + 3, 13, 4, 0, 0, Math.PI * 2); ctx.fill();
-      emojiOnGround(e, qx, caveSurface, qi === 0 ? 34 : 30);
+      ctx.beginPath(); ctx.ellipse(qx, caveSurf + 3, 12, 4, 0, 0, Math.PI * 2); ctx.fill();
+      emojiOnGround(q.emoji, qx, caveSurf, qi === 0 ? 34 : 29);
     });
     if (passenger.state === "waiting") {
-      emoji("💬", PASSENGER_X + 20, caveSurface - 46 + Math.sin(performance.now() / 280) * 3, 18);
+      emoji("💬", queueX(0) + 18, caveSurf - 44 + Math.sin(performance.now() / 280) * 3, 17);
     }
-    // destination
-    emojiOnGround("🏁", 742, platforms[1].y - 6, 36);
-    ctx.fillStyle = th.label; ctx.fillText("יעד", 695, 262);
-    if (passenger.state === "aboard") emoji("⬇️", 695, 196 + Math.sin(performance.now() / 240) * 4, 22);
-    // fuel station
-    emojiOnGround("⛽", 400, platforms[2].y - 6, 34);
-    ctx.fillStyle = th.label; ctx.fillText("תדלוק", 400, 414);
+    // destination pads (the passenger's target is highlighted)
+    dests.forEach(function (d) {
+      var surf = d.y - 6, target = passenger.state === "aboard" && passenger.destId === d.id;
+      var wanted = passenger.destId === d.id;
+      ctx.save();
+      if (!wanted) ctx.globalAlpha = .6;
+      // landing pad marking on the surface
+      ctx.strokeStyle = target ? "#16a34a" : "rgba(100,116,139,.8)"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(d.x + d.w / 2, surf + 3, 42, 9, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "rgba(15,23,42,.18)";
+      ctx.beginPath(); ctx.ellipse(d.x + d.w - 24, surf + 3, 12, 4, 0, 0, Math.PI * 2); ctx.fill();
+      emojiOnGround("🏁", d.x + d.w - 24, surf, wanted ? 36 : 28);
+      ctx.restore();
+      label(DEST_NAMES[d.id], d.x + d.w / 2 - 14, surf - 34);
+      if (target) {
+        pulseRing(d.x + d.w / 2, surf + 3, 48);
+        emoji("⬇️", d.x + d.w / 2, surf - 66 + Math.sin(performance.now() / 240) * 4, 22);
+      }
+    });
+    // fuel station: pump base stands exactly on the platform surface
+    var fSurf = fuelPlatform.y - 6, fCx = fuelPlatform.x + fuelPlatform.w / 2;
+    ctx.fillStyle = "#e2e8f0";
+    roundRect(fCx - 34, fSurf - 4, 68, 8, 4); ctx.fill(); // concrete base on the surface
+    ctx.fillStyle = "rgba(15,23,42,.22)";
+    ctx.beginPath(); ctx.ellipse(fCx, fSurf + 3, 20, 5, 0, 0, Math.PI * 2); ctx.fill();
+    emojiOnGround("⛽", fCx, fSurf - 2, 38);
+    label("תדלוק", fCx, fSurf - 52);
+    // empty island decor
+    platforms.forEach(function (p) {
+      if (p.kind === "empty") emojiOnGround(th.decor, p.x + p.w / 2, p.y - 6, 34);
+    });
 
     // ground strip where the dino walks + water
     ctx.fillStyle = th.ground; ctx.fillRect(210, 404, 390, 10);
