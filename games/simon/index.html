@@ -24,20 +24,15 @@
     max-width: 480px; margin: 0 auto; height: 100%;
     display: flex; flex-direction: column; padding: 14px 16px 16px; gap: 10px;
   }
-  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .back {
-    text-decoration: none; color: #334155; font-weight: 700; font-size: 14px;
-    background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; padding: 7px 13px;
-    box-shadow: 0 4px 14px rgba(15,23,42,.05); white-space: nowrap;
-  }
-  .back:active { transform: scale(.96); }
-  h1 { font-size: 24px; font-weight: 900; margin: 0; letter-spacing: -.02em; }
-  .mute {
-    appearance: none; border: 1px solid #e2e8f0; background: #fff; color: #334155;
-    border-radius: 999px; padding: 7px 13px; font: inherit; font-size: 14px; font-weight: 700;
-    cursor: pointer; box-shadow: 0 4px 14px rgba(15,23,42,.05); white-space: nowrap;
-  }
-  .mute:active { transform: scale(.96); }
+  /* Option-A header: icon tile + title/subtitle (right), round sound + home (left) */
+  .gh { display: flex; align-items: center; gap: 10px; flex: none; }
+  .gh-icon { width: 44px; height: 44px; border-radius: 13px; background: #e0e7ff; display: flex; align-items: center; justify-content: center; font-size: 24px; line-height: 1; flex: none; box-shadow: 0 4px 12px rgba(15,23,42,.08); }
+  .gh-text { flex: 1; min-width: 0; }
+  .gh-title { font-size: 19px; font-weight: 900; line-height: 1.15; margin: 0; color: #0f172a; letter-spacing: -.01em; }
+  .gh-sub { font-size: 12px; font-weight: 600; color: #64748b; line-height: 1.3; margin: 1px 0 0; }
+  .gh-btn { width: 40px; height: 40px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1; padding: 0; background: #fff; color: #334155; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(15,23,42,.07); cursor: pointer; font-family: inherit; text-decoration: none; }
+  .gh-btn:active { transform: scale(.94); }
+  .gh-home { background: #0f172a; color: #fff; border-color: #0f172a; }
   .stats { display: flex; gap: 8px; }
   .stat {
     flex: 1; background: #fff; border: 1px solid #eef2f7; border-radius: 16px;
@@ -52,7 +47,7 @@
   .board-wrap { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
   .board {
     display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
-    width: min(100%, calc(100svh - 300px), 400px); aspect-ratio: 1;
+    width: min(100%, calc(100svh - 310px), 400px); aspect-ratio: 1;
   }
   .pad {
     appearance: none; border: none; cursor: pointer; border-radius: 28px;
@@ -106,10 +101,11 @@
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <a class="back" href="../../">🎮 כל המשחקים</a>
-    <h1>סיימון 🎨</h1>
-    <button class="mute" id="muteBtn" type="button" aria-pressed="true">🔊 קול</button>
+  <header class="gh">
+    <div class="gh-icon" aria-hidden="true">🎨</div>
+    <div class="gh-text"><h1 class="gh-title">סיימון</h1><p class="gh-sub">זכרו את הרצף וחזרו עליו!</p></div>
+    <button class="gh-btn" id="muteBtn" type="button" aria-pressed="true" aria-label="צליל פועל">🔊</button>
+    <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
   </header>
 
   <div class="stats">
@@ -337,8 +333,9 @@
   againBtn.addEventListener("click", startGame);
   muteBtn.addEventListener("click", function () {
     soundOn = !soundOn;
-    muteBtn.textContent = soundOn ? "🔊 קול" : "🔇 שקט";
+    muteBtn.textContent = soundOn ? "🔊" : "🔇";
     muteBtn.setAttribute("aria-pressed", String(soundOn));
+    muteBtn.setAttribute("aria-label", soundOn ? "צליל פועל" : "צליל כבוי");
     if (soundOn) tone(880, 0.12, "sine", 0.12);
   });
   document.addEventListener("keydown", function (e) {
