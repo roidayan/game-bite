@@ -108,7 +108,7 @@
       <div class="card">
         <div class="big" id="overlayIcon">🧱</div>
         <h2 id="overlayTitle">מוכנים?</h2>
-        <p id="overlayText">גררו את האצבע או העכבר כדי להזיז את המחבט.<br>אפשר גם עם החצים במקלדת.</p>
+        <p id="overlayText">גררו את האצבע או העכבר כדי להזיז את המחבט.<br>תפסו בונוסים נופלים 🍔🔫⭐ — והיזהרו מהפצצות 💣!</p>
         <button class="primary" id="overlayBtn" type="button" style="width:100%">▶️ התחילו לשחק</button>
       </div>
     </div>
@@ -119,7 +119,7 @@
     <button class="ghost" id="soundBtn" type="button" aria-pressed="true">🔊 קול</button>
     <button class="ghost" id="restartBtn" type="button">↻ מחדש</button>
   </div>
-  <div class="hint">מגע / עכבר / חצים ⬅️➡️ להזזת המחבט · רווח להשהיה</div>
+  <div class="hint">מגע / עכבר / חצים להזזת המחבט · תפסו בונוסים, הימנעו מפצצות 💣</div>
 </div>
 
 <script>
@@ -148,8 +148,10 @@
 
   var state = 'ready'; // ready | playing | paused | levelclear | gameover | win
   var score = 0, level = 1, lives = 3;
-  var bricks = [], particles = [];
-  var paddle = { w: 86, h: 14, x: W / 2 - 43, y: H - 34, targetX: W / 2 };
+  var bricks = [], particles = [], powerups = [], bullets = [], floaters = [];
+  var BASE_PADDLE_W = 86;
+  var paddle = { w: BASE_PADDLE_W, h: 14, x: W / 2 - 43, y: H - 34, targetX: W / 2 };
+  var enlargeT = [], shrinkT = [], laserT = 0, laserCd = 0, slowT = 0, shakeT = 0;
   var ball = { x: W / 2, y: paddle.y - 12, r: 9, vx: 0, vy: 0, speed: 330, stuck: true };
   var keys = { left: false, right: false };
   var lastTime = 0, rafId = null;
@@ -178,6 +180,12 @@
   function sndLose() { beep(320, 0.22, 'sawtooth', 0.06); beep(200, 0.34, 'sawtooth', 0.06, 0.16); }
   function sndWin() { [523, 659, 784, 1047, 1319].forEach(function (f, i) { beep(f, 0.2, 'triangle', 0.11, i * 0.1); }); }
   function sndLaunch() { beep(660, 0.08, 'sine', 0.09); beep(990, 0.1, 'sine', 0.09, 0.06); }
+  function sndPower() { [659, 880, 1175].forEach(function (f, i) { beep(f, 0.12, 'triangle', 0.12, i * 0.06); }); }
+  function sndShrink() { beep(700, 0.14, 'sine', 0.1); beep(420, 0.2, 'sine', 0.1, 0.1); }
+  function sndStar() { beep(1319, 0.12, 'sine', 0.12); beep(1760, 0.18, 'sine', 0.12, 0.07); }
+  function sndLife() { [523, 659, 784, 1047].forEach(function (f, i) { beep(f, 0.16, 'triangle', 0.12, i * 0.09); }); }
+  function sndLaser() { beep(1500, 0.07, 'square', 0.035); beep(900, 0.07, 'square', 0.03, 0.03); }
+  function sndBomb() { beep(140, 0.45, 'sawtooth', 0.16); beep(80, 0.55, 'square', 0.12, 0.05); }
 
   /* ---------- layout ---------- */
   function resize() {
@@ -195,6 +203,98 @@
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', function () { setTimeout(resize, 60); });
 
+  /* ---------- power-ups ---------- */
+  var POWER_TYPES = [
+    { type: 'enlarge', emoji: '🍔', weight: 22, color: '#fef3c7', label: 'מחבט גדול! ↔️' },
+    { type: 'star',    emoji: '⭐', weight: 20, color: '#fef9c3', label: '+100 נקודות!' },
+    { type: 'laser',   emoji: '🔫', weight: 16, color: '#fee2e2', label: 'לייזר! 🔫' },
+    { type: 'shrink',  emoji: '🤏', weight: 12, color: '#e0e7ff', label: 'מחבט קטן! 🤏' },
+    { type: 'slow',    emoji: '🐢', weight: 12, color: '#dcfce7', label: 'כדור איטי 🐢' },
+    { type: 'bomb',    emoji: '💣', weight: 12, color: '#450a0a', label: 'בום! 💣' },
+    { type: 'life',    emoji: '❤️', weight: 6,  color: '#fce7f3', label: 'חיים נוספים! ❤️' }
+  ];
+  function setPaddleWidth() {
+    var center = paddle.x + paddle.w / 2;
+    paddle.w = clamp(BASE_PADDLE_W + enlargeT.length * 28 - shrinkT.length * 24, 44, 172);
+    paddle.x = clamp(center - paddle.w / 2, 0, W - paddle.w);
+  }
+  function resetEffects() {
+    enlargeT = []; shrinkT = []; laserT = 0; laserCd = 0;
+    if (slowT > 0 && !ball.stuck) { ball.vx /= 0.65; ball.vy /= 0.65; }
+    slowT = 0; powerups = []; bullets = [];
+    setPaddleWidth();
+  }
+  function floater(x, y, text, color) { floaters.push({ x: x, y: y, text: text, color: color || '#0f172a', life: 1.15 }); }
+  function maybeDrop(x, y) {
+    if (Math.random() > 0.22) return;
+    var total = POWER_TYPES.reduce(function (a, t) { return a + t.weight; }, 0);
+    var roll = Math.random() * total, chosen = POWER_TYPES[0];
+    for (var i = 0; i < POWER_TYPES.length; i++) { roll -= POWER_TYPES[i].weight; if (roll <= 0) { chosen = POWER_TYPES[i]; break; } }
+    powerups.push({ x: x, y: y, vy: 145, type: chosen.type, emoji: chosen.emoji, color: chosen.color, label: chosen.label, r: 17 });
+  }
+  function applyPower(p) {
+    floater(paddle.x + paddle.w / 2, paddle.y - 26, p.label, p.type === 'bomb' ? '#dc2626' : '#15803d');
+    if (p.type === 'enlarge') { if (enlargeT.length < 3) enlargeT.push(12); else enlargeT[0] = 12; setPaddleWidth(); sndPower(); }
+    else if (p.type === 'shrink') { if (shrinkT.length < 2) shrinkT.push(10); else shrinkT[0] = 10; setPaddleWidth(); sndShrink(); }
+    else if (p.type === 'laser') { laserT = 10; laserCd = 0; sndPower(); }
+    else if (p.type === 'slow') { if (slowT <= 0 && !ball.stuck) { ball.vx *= 0.65; ball.vy *= 0.65; } slowT = 8; sndPower(); }
+    else if (p.type === 'star') { score += 100; sndStar(); updateHud(); }
+    else if (p.type === 'life') { lives = Math.min(5, lives + 1); sndLife(); updateHud(); }
+    else if (p.type === 'bomb') {
+      sndBomb(); shakeT = 0.55;
+      for (var i = 0; i < 3; i++) burst(p.x, paddle.y, ['#ef4444', '#f97316', '#111827'][i]);
+      if (navigator.vibrate) navigator.vibrate([80, 40, 120]);
+      score = Math.max(0, score - 100);
+      loseLife();
+    }
+  }
+  function destroyBrick(b, hitX, hitY) {
+    b.alive = false;
+    score += (8 - b.row) * 10;
+    burst(hitX, hitY, ROW_COLORS[b.row % ROW_COLORS.length]);
+    sndBrick(b.row);
+    maybeDrop(b.x + b.w / 2, b.y + b.h / 2);
+    updateHud();
+    if (bricks.every(function (x) { return !x.alive; })) levelCleared();
+  }
+  function updatePowerups(dt) {
+    // Effect timers
+    var beforeW = paddle.w;
+    enlargeT = enlargeT.map(function (t) { return t - dt; }).filter(function (t) { return t > 0; });
+    shrinkT = shrinkT.map(function (t) { return t - dt; }).filter(function (t) { return t > 0; });
+    if (paddle.w !== clamp(BASE_PADDLE_W + enlargeT.length * 28 - shrinkT.length * 24, 44, 172)) setPaddleWidth();
+    if (laserT > 0) {
+      laserT -= dt; laserCd -= dt;
+      if (laserCd <= 0 && !ball.stuck) {
+        laserCd = 0.28;
+        bullets.push({ x: paddle.x + 9, y: paddle.y - 4, vy: -520 });
+        bullets.push({ x: paddle.x + paddle.w - 9, y: paddle.y - 4, vy: -520 });
+        sndLaser();
+      }
+    }
+    if (slowT > 0) { slowT -= dt; if (slowT <= 0 && !ball.stuck) { ball.vx /= 0.65; ball.vy /= 0.65; } }
+    // Falling capsules
+    powerups = powerups.filter(function (p) {
+      p.y += p.vy * dt;
+      if (p.y + p.r >= paddle.y && p.y - p.r <= paddle.y + paddle.h &&
+          p.x >= paddle.x - p.r && p.x <= paddle.x + paddle.w + p.r) { applyPower(p); return false; }
+      return p.y - p.r <= H;
+    });
+    // Bullets
+    bullets = bullets.filter(function (bl) {
+      bl.y += bl.vy * dt;
+      if (bl.y < -10) return false;
+      for (var i = 0; i < bricks.length; i++) {
+        var b = bricks[i];
+        if (b.alive && bl.x >= b.x && bl.x <= b.x + b.w && bl.y >= b.y && bl.y <= b.y + b.h) {
+          destroyBrick(b, bl.x, bl.y);
+          return false;
+        }
+      }
+      return state === 'playing';
+    });
+  }
+
   /* ---------- game setup ---------- */
   function buildLevel(lv) {
     bricks = [];
@@ -211,6 +311,7 @@
       }
     }
     ball.speed = 320 + (lv - 1) * 38;
+    resetEffects();
     resetBall();
   }
   function resetBall() {
@@ -219,11 +320,11 @@
     ball.y = paddle.y - ball.r - 1;
   }
   function newGame() {
-    score = 0; level = 1; lives = 3; particles = [];
+    score = 0; level = 1; lives = 3; particles = []; floaters = []; shakeT = 0; resetEffects();
     paddle.x = W / 2 - paddle.w / 2; paddle.targetX = W / 2;
     buildLevel(level);
     state = 'ready';
-    updateHud(); showOverlay('🧱', 'מוכנים?', 'גררו את האצבע או העכבר כדי להזיז את המחבט.<br>אפשר גם עם החצים במקלדת.', '▶️ התחילו לשחק');
+    updateHud(); showOverlay('🧱', 'מוכנים?', 'גררו את האצבע או העכבר כדי להזיז את המחבט.<br>תפסו בונוסים נופלים 🍔🔫⭐ — והיזהרו מהפצצות 💣!', '▶️ התחילו לשחק');
     draw();
   }
   function updateHud() {
@@ -284,6 +385,8 @@
       paddle.x += (want - paddle.x) * Math.min(1, dt * 28);
     }
 
+    if (state === 'playing') updatePowerups(dt);
+    if (state !== 'playing' && state !== 'ready' && state !== 'levelclear') return;
     if (ball.stuck) {
       ball.x = paddle.x + paddle.w / 2;
       ball.y = paddle.y - ball.r - 1;
@@ -308,8 +411,9 @@
           ball.x >= paddle.x - ball.r && ball.x <= paddle.x + paddle.w + ball.r) {
         var rel = clamp((ball.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2), -1, 1);
         var ang = rel * (Math.PI / 3); // up to 60° from vertical
-        ball.vx = Math.sin(ang) * ball.speed;
-        ball.vy = -Math.cos(ang) * ball.speed;
+        var spd = ball.speed * (slowT > 0 ? 0.65 : 1);
+        ball.vx = Math.sin(ang) * spd;
+        ball.vy = -Math.cos(ang) * spd;
         ball.y = paddle.y - ball.r - 0.5;
         sndPaddle();
       }
@@ -320,24 +424,20 @@
         if (!b.alive) continue;
         if (ball.x + ball.r > b.x && ball.x - ball.r < b.x + b.w &&
             ball.y + ball.r > b.y && ball.y - ball.r < b.y + b.h) {
-          b.alive = false;
-          score += (8 - b.row) * 10;
-          burst(ball.x, ball.y, ROW_COLORS[b.row % ROW_COLORS.length]);
-          sndBrick(b.row);
+          destroyBrick(b, ball.x, ball.y);
           var fromSide = prevX + ball.r <= b.x || prevX - ball.r >= b.x + b.w;
           var fromTopBottom = prevY + ball.r <= b.y || prevY - ball.r >= b.y + b.h;
           if (fromSide && !fromTopBottom) ball.vx = -ball.vx;
           else ball.vy = -ball.vy;
           // Keep speed constant and avoid near-horizontal stalls.
-          var sp = Math.hypot(ball.vx, ball.vy) || ball.speed;
-          ball.vx = ball.vx / sp * ball.speed;
-          ball.vy = ball.vy / sp * ball.speed;
-          if (Math.abs(ball.vy) < ball.speed * 0.28) {
-            ball.vy = (ball.vy < 0 ? -1 : 1) * ball.speed * 0.28;
-            ball.vx = (ball.vx < 0 ? -1 : 1) * Math.sqrt(ball.speed * ball.speed - ball.vy * ball.vy);
+          var targetSp = ball.speed * (slowT > 0 ? 0.65 : 1);
+          var sp = Math.hypot(ball.vx, ball.vy) || targetSp;
+          ball.vx = ball.vx / sp * targetSp;
+          ball.vy = ball.vy / sp * targetSp;
+          if (Math.abs(ball.vy) < targetSp * 0.28) {
+            ball.vy = (ball.vy < 0 ? -1 : 1) * targetSp * 0.28;
+            ball.vx = (ball.vx < 0 ? -1 : 1) * Math.sqrt(targetSp * targetSp - ball.vy * ball.vy);
           }
-          updateHud();
-          if (bricks.every(function (x) { return !x.alive; })) { levelCleared(); }
           break;
         }
       }
@@ -347,6 +447,7 @@
   }
 
   function loseLife() {
+    resetEffects();
     lives--;
     sndLose();
     updateHud();
@@ -388,6 +489,8 @@
   }
   function draw() {
     ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    if (shakeT > 0) ctx.translate((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 10);
     // Bricks
     bricks.forEach(function (b) {
       if (!b.alive) return;
@@ -396,6 +499,18 @@
       ctx.fillStyle = 'rgba(255,255,255,.35)';
       roundRect(b.x + 3, b.y + 3, b.w - 6, 6, 3); ctx.fill();
     });
+    // Falling power-ups
+    powerups.forEach(function (p) {
+      ctx.fillStyle = p.color;
+      ctx.strokeStyle = p.type === 'bomb' ? '#ef4444' : 'rgba(15,23,42,.18)';
+      ctx.lineWidth = p.type === 'bomb' ? 3 : 1.5;
+      roundRect(p.x - 19, p.y - 15, 38, 30, 15); ctx.fill(); ctx.stroke();
+      ctx.font = '19px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(p.emoji, p.x, p.y + 1);
+    });
+    // Laser bullets
+    ctx.fillStyle = '#ef4444';
+    bullets.forEach(function (bl) { roundRect(bl.x - 2.5, bl.y - 9, 5, 13, 2.5); ctx.fill(); });
     // Particles
     particles.forEach(function (p) {
       ctx.globalAlpha = Math.max(0, p.life / 0.45);
@@ -410,11 +525,38 @@
     roundRect(paddle.x, paddle.y, paddle.w, paddle.h, 7); ctx.fill();
     ctx.fillStyle = '#22c55e';
     roundRect(paddle.x + paddle.w / 2 - 12, paddle.y + 3, 24, 4, 2); ctx.fill();
+    if (laserT > 0) {
+      ctx.fillStyle = '#ef4444';
+      roundRect(paddle.x + 4, paddle.y - 9, 10, 11, 3); ctx.fill();
+      roundRect(paddle.x + paddle.w - 14, paddle.y - 9, 10, 11, 3); ctx.fill();
+    }
     // Ball
     ctx.fillStyle = '#f97316';
     ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.75)';
     ctx.beginPath(); ctx.arc(ball.x - 3, ball.y - 3, 3, 0, Math.PI * 2); ctx.fill();
+    // Active effect labels
+    var fx = [];
+    if (enlargeT.length) fx.push('🍔 ' + Math.ceil(Math.max.apply(null, enlargeT)));
+    if (shrinkT.length) fx.push('🤏 ' + Math.ceil(Math.max.apply(null, shrinkT)));
+    if (laserT > 0) fx.push('🔫 ' + Math.ceil(laserT));
+    if (slowT > 0) fx.push('🐢 ' + Math.ceil(slowT));
+    if (fx.length) {
+      ctx.font = '800 14px Rubik, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      var label = fx.join('   ');
+      var tw = ctx.measureText(label).width + 24;
+      ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+      roundRect(W / 2 - tw / 2, 8, tw, 28, 14); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#0f172a'; ctx.fillText(label, W / 2, 23);
+    }
+    // Floating popups
+    floaters.forEach(function (f) {
+      ctx.globalAlpha = Math.max(0, Math.min(1, f.life));
+      ctx.font = '900 17px Rubik, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
+    });
+    ctx.globalAlpha = 1;
+    ctx.restore();
   }
 
   function frame(ts) {
@@ -423,6 +565,8 @@
     var dt = Math.min((ts - lastTime) / 1000, 0.033);
     lastTime = ts;
     if (state === 'playing' || state === 'ready' || state === 'levelclear') step(dt);
+    if (shakeT > 0) shakeT -= dt;
+    floaters = floaters.filter(function (f) { f.life -= dt; f.y -= 34 * dt; return f.life > 0; });
     particles = particles.filter(function (p) {
       p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt;
       return p.life > 0;
