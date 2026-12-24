@@ -219,7 +219,7 @@
 
   function resetHeli() {
     var c = activeCave();
-    heli = { x: c.x + c.w / 2, y: c.y - 16, vx: 0, vy: 0, angle: 0, landed: c, rotor: 0, bounceCd: 0 };
+    heli = { x: c.x + c.w / 2, y: c.y - 16, vx: 0, vy: 0, angle: 0, landed: c, rotor: 0, bounceCd: 0, faceRight: true };
   }
   function randomPassengerEmoji() {
     var taken = queue.map(function (q) { return q.emoji; }).concat(passenger && passenger.state === "aboard" ? [passenger.emoji] : []);
@@ -439,6 +439,8 @@
     heli.x += heli.vx * dt;
     heli.y += heli.vy * dt;
     heli.angle = Math.max(-.35, Math.min(.35, heli.vx / 600));
+    if (heli.vx > 12) heli.faceRight = true;
+    else if (heli.vx < -12) heli.faceRight = false;
     heli.rotor += dt * (thrust ? 40 : 14);
     if (fuel <= 0) statusEl.textContent = "⛽ נגמר הדלק! נחתו לתדלוק";
     updateHud();
@@ -726,7 +728,7 @@
     var rw = 34 * Math.abs(Math.cos(heli.rotor)) + 8;
     ctx.beginPath(); ctx.moveTo(-rw, -24); ctx.lineTo(rw, -24); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(0, -14); ctx.stroke();
-    emoji("🚁", 0, 0, 46, heli.vx < -12);
+    emoji("🚁", 0, 0, 46, heli.faceRight);
     if (passenger.state === "aboard") emoji(passenger.emoji, 16, -12, 20);
     ctx.restore();
 
