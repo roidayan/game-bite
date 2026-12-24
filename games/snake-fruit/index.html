@@ -29,7 +29,7 @@
         --overlay: rgba(16, 46, 27, .55);
         /* Board fills the width, but never pushes the page past one screen:
            reserve room for the HUD, controls, hint and legend below it. */
-        --board: min(94vw, 560px, max(220px, calc(100svh - 385px - var(--bottom-padding, 0px))));
+        --board: min(94vw, 560px, max(220px, calc(100svh - 435px - var(--bottom-padding, 0px))));
       }
       @media (prefers-color-scheme: dark) {
         :root {
@@ -72,13 +72,18 @@
         gap: 10px;
       }
 
-      .topbar { width: min(94vw, 560px); display: flex; }
-      .back {
+      .topbar { width: min(94vw, 560px); display: flex; align-items: center; justify-content: space-between; }
+      .back, .sound-pill {
         text-decoration: none; color: var(--ink); font-weight: 800; font-size: .85rem;
         background: var(--panel); border: 1.5px solid var(--line);
         border-radius: 999px; padding: 7px 13px; white-space: nowrap;
+        font-family: inherit; cursor: pointer; min-height: 0; line-height: 1.2;
       }
-      .back:active { transform: scale(.96); }
+      .back:active, .sound-pill:active { transform: scale(.96); }
+      .game-title {
+        margin: 0; font-size: clamp(1.55rem, 6vw, 2rem); font-weight: 900;
+        line-height: 1.1; text-align: center; color: var(--ink);
+      }
       /* ---------- HUD ---------- */
       .hud {
         width: min(94vw, 560px);
@@ -322,16 +327,17 @@
          so the board needs less reserved height. */
       @media (min-width: 721px) and (pointer: fine) {
         :root {
-          --board: min(94vw, 560px, max(220px, calc(100svh - 240px - var(--bottom-padding, 0px))));
+          --board: min(94vw, 560px, max(220px, calc(100svh - 290px - var(--bottom-padding, 0px))));
         }
       }
       /* Short screens (landscape phones): drop the hint and legend
          rather than shrink the board or scroll. */
       @media (max-height: 520px) {
         :root {
-          --board: min(94vw, 560px, max(180px, calc(100svh - 185px - var(--bottom-padding, 0px))));
+          --board: min(94vw, 560px, max(180px, calc(100svh - 235px - var(--bottom-padding, 0px))));
         }
         .hint, .fruit-legend { display: none; }
+        .game-title { font-size: 1.3rem; }
       }
 
       .hint {
@@ -383,7 +389,11 @@
   </head>
   <body>
     <main>
-      <div class="topbar"><a class="back" href="../../">🎮 כל המשחקים</a></div>
+      <div class="topbar">
+        <a class="back" href="../../">🎮 כל המשחקים</a>
+        <button class="sound-pill" id="soundBtn" type="button" aria-pressed="true" aria-label="צליל פועל">🔊</button>
+      </div>
+      <h1 class="game-title">נחש פירות 🐍</h1>
       <div class="hud" aria-label="נתוני המשחק">
         <div class="stat score">
           <div class="label">ניקוד</div>
@@ -423,10 +433,6 @@
           <button class="ctl-btn" id="restartBtn" type="button">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.7 1.6v3h-3"/></svg>
             מחדש
-          </button>
-          <button class="ctl-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="צליל פועל">
-            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 6v4h2.6L9 13.4V2.6L4.6 6H2z"/><path id="soundWaves" d="M11 5.2a4 4 0 0 1 0 5.6M12.6 3.6a6.4 6.4 0 0 1 0 8.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-            <span id="soundLabel">צליל פועל</span>
           </button>
         </div>
         <div class="speed" role="group" aria-label="מהירות המשחק">
@@ -473,7 +479,6 @@
         var pauseBtn = document.getElementById("pauseBtn");
         var pauseLabel = document.getElementById("pauseLabel");
         var soundBtn = document.getElementById("soundBtn");
-        var soundLabel = document.getElementById("soundLabel");
 
         var FRUITS = [
           { type: "apple", points: 10, weight: 30 },
@@ -1165,8 +1170,7 @@
           soundOn = !soundOn;
           soundBtn.setAttribute("aria-pressed", String(soundOn));
           soundBtn.setAttribute("aria-label", soundOn ? "צליל פועל" : "צליל כבוי");
-          soundLabel.textContent = soundOn ? "צליל פועל" : "צליל כבוי";
-          document.getElementById("soundWaves").style.opacity = soundOn ? "1" : "0.25";
+          soundBtn.textContent = soundOn ? "🔊" : "🔇";
           if (soundOn) beep(880, 0.09, "sine", 0.1);
         });
 
