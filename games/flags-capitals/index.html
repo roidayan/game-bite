@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>דגלים ובירות 🌍</title>
+<meta name="description" content="משחק דגלים ובירות — נחשו את המדינה לפי הדגל ואת עיר הבירה!">
+<meta name="theme-color" content="#0ea5e9">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌍</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; height: 100%; overscroll-behavior: none; }
+  body {
+    font-family: 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 45%, #fef9c3 100%);
+    color: #0f172a; height: 100svh; overflow: hidden;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    user-select: none; -webkit-user-select: none;
+  }
+  .wrap { max-width: 520px; margin: 0 auto; height: 100%; display: flex; flex-direction: column; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); gap: 8px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; }
+  .pill { text-decoration: none; color: #075985; font-weight: 800; font-size: 13.5px; background: rgba(255,255,255,.9); border-radius: 999px; padding: 7px 13px; box-shadow: 0 3px 10px rgba(2,132,199,.15); border: 0; font-family: inherit; cursor: pointer; white-space: nowrap; }
+  .pill:active { transform: scale(.95); }
+  .screen { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+  .hidden { display: none !important; }
+
+  /* Home */
+  .hero { text-align: center; margin-top: 2vh; }
+  .globe { font-size: 64px; line-height: 1; display: inline-block; animation: bob 2.4s ease-in-out infinite; }
+  @keyframes bob { 0%,100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-9px) rotate(3deg); } }
+  h1 { font-size: 40px; font-weight: 900; margin: 4px 0 2px; color: #075985; letter-spacing: -.01em; }
+  .sub { font-size: 15px; font-weight: 600; color: #475569; margin: 0 0 6px; }
+  .label { font-size: 13px; font-weight: 800; color: #0369a1; margin: 6px 2px 0; }
+  .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .choice { font-family: inherit; cursor: pointer; border: 3px solid transparent; background: rgba(255,255,255,.92); border-radius: 18px; padding: 12px 4px 10px; font-size: 15px; font-weight: 800; color: #334155; box-shadow: 0 5px 14px rgba(2,132,199,.12); transition: transform .12s, border-color .12s, background .12s; }
+  .choice .ic { display: block; font-size: 28px; margin-bottom: 3px; }
+  .choice:active { transform: scale(.96); }
+  .choice.sel { border-color: #0284c7; background: #e0f2fe; color: #075985; }
+  .choice.sel.easy { border-color: #22c55e; background: #dcfce7; color: #166534; }
+  .choice.sel.mid { border-color: #f59e0b; background: #fef3c7; color: #92400e; }
+  .choice.sel.hard { border-color: #ef4444; background: #fee2e2; color: #991b1b; }
+  .start { font-family: inherit; cursor: pointer; border: 0; margin-top: auto; background: linear-gradient(135deg, #0284c7, #0ea5e9); color: #fff; font-size: 20px; font-weight: 900; border-radius: 999px; padding: 15px; box-shadow: 0 10px 24px rgba(2,132,199,.35); }
+  .start:active { transform: scale(.97); }
+  .best { text-align: center; font-size: 13.5px; font-weight: 700; color: #64748b; }
+
+  /* Game */
+  .hud { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; }
+  .hud .box { background: rgba(255,255,255,.92); border-radius: 999px; padding: 6px 13px; font-size: 14px; font-weight: 800; color: #075985; box-shadow: 0 3px 10px rgba(2,132,199,.12); white-space: nowrap; }
+  .progress { height: 10px; background: rgba(255,255,255,.7); border-radius: 999px; overflow: hidden; flex: none; }
+  .progress > div { height: 100%; width: 0; background: linear-gradient(90deg, #22c55e, #0ea5e9); border-radius: 999px; transition: width .4s ease; }
+  .timerbar { height: 7px; background: rgba(255,255,255,.7); border-radius: 999px; overflow: hidden; flex: none; }
+  .timerbar > div { height: 100%; width: 100%; background: #f59e0b; border-radius: 999px; }
+  .card { background: rgba(255,255,255,.95); border-radius: 24px; padding: 14px 14px 12px; box-shadow: 0 12px 30px rgba(2,132,199,.16); text-align: center; flex: none; }
+  .prompt { font-size: 19px; font-weight: 900; color: #0f172a; margin: 0 0 6px; }
+  .prompt .cname { color: #0284c7; }
+  .stage { display: flex; align-items: flex-end; justify-content: center; gap: 14px; }
+  .flagwrap { position: relative; }
+  .flag { font-size: 96px; line-height: 1.05; display: inline-block; transform-origin: 20% 90%; animation: wave 1.8s ease-in-out infinite; filter: drop-shadow(0 8px 10px rgba(15,23,42,.18)); }
+  @keyframes wave { 0%,100% { transform: rotate(-2.5deg) skewY(-1.5deg); } 50% { transform: rotate(2.5deg) skewY(1.5deg); } }
+  .charwrap { text-align: center; }
+  .char { width: 76px; height: 76px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #fef9c3, #fde68a); border: 3px solid #fff; box-shadow: 0 8px 18px rgba(217,119,6,.25); display: flex; align-items: center; justify-content: center; font-size: 44px; animation: charbob 1.6s ease-in-out infinite; }
+  @keyframes charbob { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
+  .landmark { font-size: 34px; margin-top: 2px; display: block; }
+  .hintnote { font-size: 12.5px; font-weight: 700; color: #94a3b8; margin-top: 6px; }
+  .concealed .char, .concealed .landmark { filter: blur(9px) grayscale(.4); }
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; flex: none; }
+  .opt { font-family: inherit; cursor: pointer; border: 3px solid #e2e8f0; background: #fff; border-radius: 18px; padding: 14px 6px; font-size: 17px; font-weight: 800; color: #1e293b; box-shadow: 0 5px 14px rgba(15,23,42,.07); transition: transform .1s, background .15s, border-color .15s; }
+  .opt:active { transform: scale(.96); }
+  .opt.correct { background: #dcfce7; border-color: #22c55e; color: #166534; }
+  .opt.wrong { background: #fee2e2; border-color: #ef4444; color: #991b1b; animation: shake .35s; }
+  .opt:disabled { cursor: default; opacity: .92; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+  .learn { background: #fffbeb; border: 2px dashed #f59e0b; border-radius: 20px; padding: 11px 14px; font-size: 14.5px; font-weight: 600; color: #451a03; line-height: 1.55; flex: none; animation: pop .3s ease; }
+  .learn b { color: #92400e; }
+  @keyframes pop { from { transform: scale(.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .next { font-family: inherit; cursor: pointer; border: 0; margin-top: auto; background: #16a34a; color: #fff; font-size: 18px; font-weight: 900; border-radius: 999px; padding: 14px; box-shadow: 0 9px 22px rgba(22,163,74,.32); flex: none; }
+  .next:active { transform: scale(.97); }
+
+  /* End */
+  .endcard { margin-top: 4vh; background: rgba(255,255,255,.96); border-radius: 26px; padding: 24px 18px; text-align: center; box-shadow: 0 14px 34px rgba(2,132,199,.18); }
+  .trophy { font-size: 62px; line-height: 1; }
+  .stars { font-size: 40px; letter-spacing: 6px; margin: 8px 0 2px; }
+  .endtitle { font-size: 25px; font-weight: 900; color: #075985; margin: 4px 0; }
+  .endstats { font-size: 15.5px; font-weight: 700; color: #475569; line-height: 1.7; }
+  .endbtns { display: flex; gap: 9px; margin-top: auto; }
+  .endbtns button { flex: 1; font-family: inherit; cursor: pointer; border: 0; border-radius: 999px; padding: 14px 6px; font-size: 16.5px; font-weight: 900; }
+  .again { background: #16a34a; color: #fff; box-shadow: 0 9px 22px rgba(22,163,74,.3); }
+  .homebtn { background: #fff; color: #075985; box-shadow: 0 5px 14px rgba(2,132,199,.15); }
+  .confetti { position: fixed; top: -14px; width: 10px; height: 15px; border-radius: 3px; z-index: 50; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(108svh) rotate(680deg); opacity: .85; } }
+  @media (max-height: 680px) {
+    .flag { font-size: 72px; } .char { width: 60px; height: 60px; font-size: 35px; }
+    .globe { font-size: 46px; } h1 { font-size: 32px; } .opt { padding: 11px 6px; font-size: 15.5px; }
+    .choice { padding: 9px 4px 8px; } .choice .ic { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="pill" href="../../">🎮 כל המשחקים</a>
+    <button class="pill" id="muteBtn" aria-label="צליל">🔊</button>
+  </div>
+
+  <!-- Home -->
+  <section class="screen" id="homeScreen">
+    <div class="hero">
+      <span class="globe">🌍</span>
+      <h1>דגלים ובירות</h1>
+      <p class="sub">נחשו את המדינה לפי הדגל ואת עיר הבירה שלה!</p>
+    </div>
+    <div class="label">🎯 מה משחקים?</div>
+    <div class="choices" id="modeChoices">
+      <button class="choice sel" data-mode="flag"><span class="ic">🚩</span>מה הדגל?</button>
+      <button class="choice" data-mode="capital"><span class="ic">🏛️</span>מה הבירה?</button>
+      <button class="choice" data-mode="mix"><span class="ic">🎲</span>מעורב</button>
+    </div>
+    <div class="label">🎚️ רמה</div>
+    <div class="choices" id="diffChoices">
+      <button class="choice easy sel" data-diff="easy"><span class="ic">🟢</span>קל</button>
+      <button class="choice mid" data-diff="mid"><span class="ic">🟡</span>בינוני</button>
+      <button class="choice hard" data-diff="hard"><span class="ic">🔴</span>קשה</button>
+    </div>
+    <p class="best" id="bestLine"></p>
+    <button class="start" id="startBtn">▶ שחק</button>
+  </section>
+
+  <!-- Game -->
+  <section class="screen hidden" id="gameScreen">
+    <div class="hud">
+      <span class="box" id="qBox">שאלה 1/10</span>
+      <span class="box" id="streakBox">🔥 0</span>
+      <span class="box" id="scoreBox">⭐ 0</span>
+    </div>
+    <div class="progress"><div id="progFill"></div></div>
+    <div class="timerbar hidden" id="timerWrap"><div id="timerFill"></div></div>
+    <div class="card">
+      <p class="prompt" id="prompt"></p>
+      <div class="stage" id="stage">
+        <div class="flagwrap"><span class="flag" id="flagEl">🇮🇱</span></div>
+        <div class="charwrap">
+          <div class="char" id="charEl">🧑</div>
+          <span class="landmark" id="landmarkEl">🗼</span>
+        </div>
+      </div>
+      <div class="hintnote hidden" id="hintNote">🙈 הרמזים מוסתרים — יתגלו אם תטעו</div>
+    </div>
+    <div class="options" id="options"></div>
+    <div class="learn hidden" id="learnCard"></div>
+    <button class="next hidden" id="nextBtn">הבא ←</button>
+  </section>
+
+  <!-- End -->
+  <section class="screen hidden" id="endScreen">
+    <div class="endcard">
+      <div class="trophy" id="trophyEl">🏆</div>
+      <div class="stars" id="starsEl">⭐⭐⭐</div>
+      <div class="endtitle" id="endTitle">כל הכבוד!</div>
+      <div class="endstats" id="endStats"></div>
+    </div>
+    <div class="endbtns">
+      <button class="again" id="againBtn">↻ שחק שוב</button>
+      <button class="homebtn" id="homeBtn">🏠 למסך הראשי</button>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+/* country, capital, flag, character, landmark/food, fun fact, tier (1 easy, 2 medium, 3 hard) */
+var DATA = [
+["ישראל","ירושלים","🇮🇱","🧑‍🌾","🧆","בירושלים נמצא הכותל המערבי, והפלאפל הוא מאכל אהוב במיוחד.",1],
+["צרפת","פריז","🇫🇷","🧑‍🎨","🗼","מגדל אייפל בפריז גבוה כמו בניין של כ־80 קומות!",1],
+["איטליה","רומא","🇮🇹","👨‍🍳","🍕","הפיצה נולדה בנאפולי שבאיטליה, לפני יותר מ־200 שנה.",1],
+["ספרד","מדריד","🇪🇸","💃","🥘","בספרד רוקדים פלמנקו וזורקים עגבניות בפסטיבל מיוחד.",1],
+["בריטניה","לונדון","🇬🇧","💂","🎡","בלונדון נמצא שעון הביג בן המפורסם.",1],
+["גרמניה","ברלין","🇩🇪","🧔","🥨","בגרמניה יש יותר מ־1,500 סוגי נקניקיות וגם בייגלה ענק.",1],
+["יוון","אתונה","🇬🇷","👴","🏛️","האקרופוליס באתונה נבנה לפני כ־2,500 שנה.",1],
+["הולנד","אמסטרדם","🇳🇱","👩‍🌾","🌷","בהולנד רוכבים על אופניים כמעט לכל מקום, ויש המון צבעונים.",2],
+["ארצות הברית","וושינגטון","🇺🇸","🤠","🗽","פסל החירות בניו יורק ניתן במתנה מצרפת.",2],
+["קנדה","אוטווה","🇨🇦","🧣","🍁","הבירה של קנדה היא אוטווה, לא טורונטו! ויש שם סירופ מייפל.",3],
+["מקסיקו","מקסיקו סיטי","🇲🇽","🤠","🌮","הכובע הרחב של מקסיקו נקרא סומבררו.",1],
+["ברזיל","ברזיליה","🇧🇷","🕺","⚽","הבירה של ברזיל היא ברזיליה, לא ריו! שם חוגגים קרנבל ענק.",3],
+["ארגנטינה","בואנוס איירס","🇦🇷","💃","🥩","בארגנטינה רוקדים טנגו ואוהבים כדורגל.",2],
+["יפן","טוקיו","🇯🇵","👘","🗻","ביפן לובשים קימונו בחגים, והר פוג'י הוא הר געש יפהפה.",1],
+["סין","בייג'ינג","🇨🇳","🧧","🐼","החומה הגדולה של סין ארוכה יותר מ־21,000 קילומטרים.",1],
+["הודו","ניו דלהי","🇮🇳","🥻","🕌","בהודו נמצא הטאג' מאהל, ארמון שיש לבן ומרשים.",2],
+["תאילנד","בנגקוק","🇹🇭","🙏","🐘","בתאילנד הפיל הוא חיה אהובה ומכובדת.",2],
+["מצרים","קהיר","🇪🇬","👳","🐪","הפירמידות במצרים נבנו לפני יותר מ־4,500 שנה.",1],
+["מרוקו","רבאט","🇲🇦","🧕","🍵","הבירה של מרוקו היא רבאט, ושותים שם תה נענע מתוק.",3],
+["קניה","ניירובי","🇰🇪","🏃","🦁","בקניה חיים אריות, ג'ירפות וזברות בסוואנה.",2],
+["אוסטרליה","קנברה","🇦🇺","🏄","🦘","הבירה של אוסטרליה היא קנברה, לא סידני! שם חיים קנגורו.",3],
+["ניו זילנד","ולינגטון","🇳🇿","🧑‍🌾","🥝","בניו זילנד יש יותר כבשים מאנשים, וגם ציפור קיווי.",3],
+["רוסיה","מוסקבה","🇷🇺","🧥","🪆","ברוסיה מכינים בובות מטריושקה שנכנסות אחת בתוך השנייה.",1],
+["טורקיה","אנקרה","🇹🇷","🧔","☕","הבירה של טורקיה היא אנקרה, לא איסטנבול!",3],
+["שוודיה","סטוקהולם","🇸🇪","👱‍♀️","🫎","בשוודיה מחלקים את פרס נובל, ויש שם איילים גדולים.",2],
+["נורווגיה","אוסלו","🇳🇴","🧶","⛷️","בנורווגיה יש פיורדים — מפרצי ים בין הרים גבוהים.",2],
+["פינלנד","הלסינקי","🇫🇮","🧖","🎅","פינלנד היא הבית של סנטה קלאוס, ויש בה המון סאונות.",2],
+["דנמרק","קופנהגן","🇩🇰","🚴","🧜‍♀️","בדנמרק נולדו אבני הלגו, ויש פסל של בת הים הקטנה.",2],
+["פורטוגל","ליסבון","🇵🇹","🎣","🚋","בליסבון נוסעות חשמליות צהובות בעליות תלולות.",2],
+["אירלנד","דבלין","🇮🇪","🧑‍🦰","☘️","הסמל של אירלנד הוא עלה תלתן ירוק.",2],
+["איסלנד","רייקיאוויק","🇮🇸","🧣","🌋","באיסלנד יש הרי געש וגם קרחונים — אש וקרח יחד!",3],
+["דרום קוריאה","סיאול","🇰🇷","🥋","🍜","בקוריאה אוכלים קימצ'י חריף ומתאמנים בטאקוונדו.",2],
+["וייטנאם","האנוי","🇻🇳","👒","🍜","בווייטנאם חובשים כובע קש מחודד ואוכלים מרק פו.",3],
+["אתיופיה","אדיס אבבה","🇪🇹","☕","🏃","הקפה התגלה באתיופיה, ויש שם רצים מהירים במיוחד.",3],
+["דרום אפריקה","פרטוריה","🇿🇦","🦁","⛰️","בדרום אפריקה נמצא הר השולחן השטוח מעל קייפטאון.",3],
+["פרו","לימה","🇵🇪","🧕","🦙","בפרו נמצאת מאצ'ו פיצ'ו, עיר עתיקה בהרים, וחיות לאמה.",3],
+["צ'ילה","סנטיאגו","🇨🇱","🍇","🗿","צ'ילה היא המדינה הארוכה והצרה בעולם.",3],
+["קולומביה","בוגוטה","🇨🇴","💃","☕","קולומביה מפורסמת בקפה הטעים שלה.",3],
+["קובה","הוואנה","🇨🇺","🎺","🚗","בהוואנה נוסעות מכוניות ישנות וצבעוניות כמו פעם.",3],
+["ג'מייקה","קינגסטון","🇯🇲","🎶","🏝️","מג'מייקה באה מוזיקת הרגאיי והרץ המהיר אוסיין בולט.",3],
+["הפיליפינים","מנילה","🇵🇭","🏝️","🥭","הפיליפינים מורכבים מיותר מ־7,000 איים!",3],
+["אינדונזיה","ג'קרטה","🇮🇩","🌋","🦧","באינדונזיה חיים אורנגאוטנים ויש המון הרי געש.",3],
+["מלזיה","קואלה לומפור","🇲🇾","🧕","🏙️","בקואלה לומפור עומדים מגדלי פטרונאס התאומים.",3],
+["סינגפור","סינגפור","🇸🇬","🧑‍💼","🦁","סינגפור היא גם מדינה וגם עיר, עם פסל של אריה־דג.",2],
+["איחוד האמירויות","אבו דאבי","🇦🇪","🧕","🏙️","הבירה היא אבו דאבי, ובדובאי נמצא הבניין הגבוה בעולם.",3],
+["ירדן","עמאן","🇯🇴","🧕","🏛️","בירדן נמצאת פטרה, עיר עתיקה חצובה בסלע ורוד.",2],
+["לבנון","ביירות","🇱🇧","🧔","🌲","הסמל של לבנון הוא עץ הארז שעל הדגל.",2],
+["שווייץ","ברן","🇨🇭","🧀","🏔️","הבירה של שווייץ היא ברן, ויש שם גבינות ושוקולד מעולים.",3],
+["אוסטריה","וינה","🇦🇹","🎻","🎼","בווינה חיו מלחינים מפורסמים כמו מוצרט.",2],
+["פולין","ורשה","🇵🇱","👵","🥟","בפולין אוכלים פירוגי — כיסונים ממולאים טעימים.",2],
+["הונגריה","בודפשט","🇭🇺","🌶️","🌉","בודפשט מחולקת לשניים על ידי נהר הדנובה.",2],
+["צ'כיה","פראג","🇨🇿","🧑‍🎨","🕰️","בפראג יש שעון אסטרונומי עתיק ומיוחד.",2],
+["בלגיה","בריסל","🇧🇪","👨‍🍳","🍫","בלגיה מפורסמת בשוקולד ובוופלים שלה.",2],
+["אוקראינה","קייב","🇺🇦","👩‍🌾","🌻","באוקראינה גדלים שדות חמניות צהובים ענקיים.",2],
+["קרואטיה","זאגרב","🇭🇷","⚽","🏖️","לקרואטיה יש חוף ים יפהפה עם המון איים.",3]
+];
+
+var $ = function(id){ return document.getElementById(id); };
+var mode = "flag", diff = "easy";
+var questions = [], qi = 0, score = 0, streak = 0, correctCount = 0, answered = false;
+var timerId = null, timeLeft = 0;
+var muted = localStorage.getItem("flagsCapitalsMuted") === "1";
+var audioCtx = null;
+
+function shuffle(a){ a = a.slice(); for (var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function beep(freq, dur, delay, type){
+  if (muted) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    var t = audioCtx.currentTime + (delay || 0);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  } catch(e){}
+}
+function sndGood(){ beep(660,.14,0); beep(880,.16,.1); beep(1320,.22,.2); }
+function sndBad(){ beep(220,.25,0,"triangle"); beep(175,.3,.14,"triangle"); }
+function sndWin(){ [523,659,784,1047,784,1047].forEach(function(f,i){ beep(f,.22,i*.13); }); }
+function vibrate(ms){ if (navigator.vibrate) try { navigator.vibrate(ms); } catch(e){} }
+
+function updateMute(){ $("muteBtn").textContent = muted ? "🔇" : "🔊"; }
+$("muteBtn").addEventListener("click", function(){
+  muted = !muted; localStorage.setItem("flagsCapitalsMuted", muted ? "1" : "0"); updateMute();
+});
+updateMute();
+
+function bestScore(){ return parseInt(localStorage.getItem("flagsCapitalsBest") || "0", 10); }
+function showBest(){
+  var b = bestScore();
+  $("bestLine").textContent = b > 0 ? "🏅 השיא שלי: " + b + " נקודות" : "";
+}
+showBest();
+
+function bindChoices(id, attr, set){
+  var box = $(id);
+  box.addEventListener("click", function(e){
+    var btn = e.target.closest(".choice"); if (!btn) return;
+    box.querySelectorAll(".choice").forEach(function(c){ c.classList.remove("sel"); });
+    btn.classList.add("sel"); set(btn.getAttribute(attr)); beep(740,.07,0);
+  });
+}
+bindChoices("modeChoices", "data-mode", function(v){ mode = v; });
+bindChoices("diffChoices", "data-diff", function(v){ diff = v; });
+
+function poolForDiff(){
+  if (diff === "easy") return DATA.filter(function(d){ return d[6] === 1; });
+  if (diff === "mid") return DATA.filter(function(d){ return d[6] <= 2; });
+  return DATA.filter(function(d){ return d[6] >= 2; });
+}
+
+function startGame(){
+  var pool = shuffle(poolForDiff());
+  if (pool.length < 10) pool = pool.concat(shuffle(DATA.filter(function(d){ return pool.indexOf(d) === -1; })));
+  questions = pool.slice(0, 10).map(function(d){
+    var type = mode === "mix" ? (Math.random() < 0.5 ? "flag" : "capital") : mode;
+    return { d: d, type: type };
+  });
+  qi = 0; score = 0; streak = 0; correctCount = 0;
+  $("homeScreen").classList.add("hidden");
+  $("endScreen").classList.add("hidden");
+  $("gameScreen").classList.remove("hidden");
+  showQuestion();
+}
+$("startBtn").addEventListener("click", startGame);
+$("againBtn").addEventListener("click", startGame);
+$("homeBtn").addEventListener("click", function(){
+  $("endScreen").classList.add("hidden");
+  $("homeScreen").classList.remove("hidden");
+  showBest();
+});
+
+function stopTimer(){ if (timerId){ clearInterval(timerId); timerId = null; } }
+
+function showQuestion(){
+  answered = false;
+  var q = questions[qi], d = q.d;
+  $("qBox").textContent = "שאלה " + (qi + 1) + "/10";
+  $("streakBox").textContent = "🔥 " + streak;
+  $("scoreBox").textContent = "⭐ " + score;
+  $("progFill").style.width = (qi / 10 * 100) + "%";
+  $("flagEl").textContent = d[2];
+  $("charEl").textContent = d[3];
+  $("landmarkEl").textContent = d[4];
+  $("prompt").innerHTML = q.type === "flag"
+    ? "🚩 של איזו מדינה הדגל הזה?"
+    : "🏛️ מה עיר הבירה של <span class='cname'>" + d[0] + "</span>?";
+  var concealed = diff === "hard";
+  $("stage").classList.toggle("concealed", concealed);
+  $("hintNote").classList.toggle("hidden", !concealed);
+  $("learnCard").classList.add("hidden");
+  $("nextBtn").classList.add("hidden");
+
+  var correct = q.type === "flag" ? d[0] : d[1];
+  var seen = {}; seen[correct] = true;
+  var distract = [];
+  shuffle(DATA).forEach(function(x){
+    var v = q.type === "flag" ? x[0] : x[1];
+    if (!seen[v] && distract.length < 3){ seen[v] = true; distract.push(v); }
+  });
+  var opts = shuffle([correct].concat(distract));
+  var box = $("options"); box.innerHTML = "";
+  opts.forEach(function(v){
+    var b = document.createElement("button");
+    b.className = "opt"; b.textContent = v;
+    b.addEventListener("click", function(){ answer(b, v === correct); });
+    box.appendChild(b);
+  });
+
+  stopTimer();
+  if (diff === "hard"){
+    $("timerWrap").classList.remove("hidden");
+    timeLeft = 15;
+    $("timerFill").style.width = "100%";
+    timerId = setInterval(function(){
+      timeLeft -= 0.1;
+      $("timerFill").style.width = Math.max(0, timeLeft / 15 * 100) + "%";
+      $("timerFill").style.background = timeLeft < 5 ? "#ef4444" : "#f59e0b";
+      if (timeLeft <= 0){ stopTimer(); answer(null, false, true); }
+    }, 100);
+  } else {
+    $("timerWrap").classList.add("hidden");
+  }
+}
+
+function answer(btn, isCorrect, timedOut){
+  if (answered) return;
+  answered = true; stopTimer();
+  var q = questions[qi], d = q.d;
+  var correct = q.type === "flag" ? d[0] : d[1];
+  $("stage").classList.remove("concealed");
+  $("hintNote").classList.add("hidden");
+  document.querySelectorAll(".opt").forEach(function(b){
+    b.disabled = true;
+    if (b.textContent === correct) b.classList.add("correct");
+    else if (btn && b === btn) b.classList.add("wrong");
+  });
+  if (isCorrect){
+    streak++; correctCount++;
+    var gained = 100 + (streak - 1) * 10 + (diff === "hard" ? Math.max(0, Math.round(timeLeft)) * 2 : 0);
+    score += gained;
+    sndGood(); vibrate(30);
+    $("learnCard").innerHTML = "🎉 <b>נכון! +" + gained + " נקודות</b><br>" +
+      d[2] + " <b>" + d[0] + "</b> · הבירה: <b>" + d[1] + "</b> " + d[3] + d[4] + "<br>💡 " + d[5];
+  } else {
+    streak = 0; sndBad(); vibrate(70);
+    $("learnCard").innerHTML = (timedOut ? "⏰ <b>נגמר הזמן!</b> " : "💪 <b>לא נורא, לומדים!</b> ") +
+      "התשובה הנכונה: <b>" + correct + "</b><br>" +
+      d[2] + " <b>" + d[0] + "</b> · הבירה: <b>" + d[1] + "</b> " + d[3] + d[4] + "<br>💡 " + d[5];
+  }
+  $("streakBox").textContent = "🔥 " + streak;
+  $("scoreBox").textContent = "⭐ " + score;
+  $("progFill").style.width = ((qi + 1) / 10 * 100) + "%";
+  $("learnCard").classList.remove("hidden");
+  $("nextBtn").textContent = qi === 9 ? "🏁 לסיום" : "הבא ←";
+  $("nextBtn").classList.remove("hidden");
+}
+
+$("nextBtn").addEventListener("click", function(){
+  qi++;
+  if (qi >= 10) endGame(); else showQuestion();
+});
+
+function confetti(){
+  var colors = ["#0ea5e9","#22c55e","#f59e0b","#ec4899","#8b5cf6","#ef4444"];
+  for (var i = 0; i < 70; i++){
+    var p = document.createElement("div");
+    p.className = "confetti";
+    p.style.left = Math.random() * 100 + "vw";
+    p.style.background = colors[i % colors.length];
+    p.style.animationDuration = (1.8 + Math.random() * 1.6) + "s";
+    p.style.animationDelay = (Math.random() * 0.5) + "s";
+    document.body.appendChild(p);
+    (function(el){ setTimeout(function(){ el.remove(); }, 4200); })(p);
+  }
+}
+
+function endGame(){
+  $("gameScreen").classList.add("hidden");
+  $("endScreen").classList.remove("hidden");
+  var stars = correctCount >= 8 ? 3 : correctCount >= 6 ? 2 : correctCount >= 4 ? 1 : 0;
+  $("starsEl").textContent = "⭐".repeat(stars) + "☆".repeat(3 - stars);
+  $("trophyEl").textContent = stars === 3 ? "🏆" : stars === 2 ? "🥈" : stars === 1 ? "🥉" : "🌍";
+  $("endTitle").textContent = stars === 3 ? "אלוף/ת הדגלים!" : stars === 2 ? "כל הכבוד!" : stars === 1 ? "יפה מאוד!" : "ממשיכים להתאמן!";
+  var prevBest = bestScore(), isBest = score > prevBest;
+  if (isBest) localStorage.setItem("flagsCapitalsBest", String(score));
+  $("endStats").innerHTML =
+    "✅ תשובות נכונות: <b>" + correctCount + "/10</b><br>" +
+    "⭐ ניקוד: <b>" + score + "</b>" +
+    (isBest ? "<br>🏅 שיא חדש!" : "<br>🏅 השיא שלי: " + prevBest);
+  if (stars >= 2){ sndWin(); confetti(); vibrate([40,60,40]); }
+  else beep(660,.2,0);
+}
+</script>
+</body>
+</html>
