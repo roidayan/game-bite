@@ -88,7 +88,7 @@
       <div class="gb-text">
         <h1 class="gb-title">שובר הלבנים</h1>
         <div class="gb-sub">שברו את כל הלבנים ועלו שלבים!</div>
-<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 24.12.2026 · 15:55</div>
+<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 24.12.2026 · 20:06</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -151,7 +151,8 @@
   var bricks = [], particles = [], powerups = [], bullets = [], floaters = [];
   var BASE_PADDLE_W = 86;
   var paddle = { w: BASE_PADDLE_W, h: 14, x: W / 2 - 43, y: H - 34, targetX: W / 2 };
-  var enlargeT = [], shrinkT = [], laserT = 0, laserCd = 0, slowT = 0, shakeT = 0;
+  var enlargeT = [], shrinkT = [], laserT = 0, laserCd = 0, laserLevel = 0, slowT = 0, shakeT = 0;
+  var LASER_COLORS = ['#ef4444', '#f97316', '#a855f7']; // per upgrade level: red, orange, purple
   var fireT = 0, stickyT = 0, fastT = 0, shieldT = 0, giantT = 0;
   var BASE_BALL_R = 9, GIANT_BALL_R = 27;
   var baseSpeed = 330;
@@ -204,7 +205,7 @@
   function sndShrink() { beep(700, 0.14, 'sine', 0.1); beep(420, 0.2, 'sine', 0.1, 0.1); }
   function sndStar() { beep(1319, 0.12, 'sine', 0.12); beep(1760, 0.18, 'sine', 0.12, 0.07); }
   function sndLife() { [523, 659, 784, 1047].forEach(function (f, i) { beep(f, 0.16, 'triangle', 0.12, i * 0.09); }); }
-  function sndLaser() { beep(1500, 0.07, 'square', 0.035); beep(900, 0.07, 'square', 0.03, 0.03); }
+  function sndLaser(lv) { var f = 1300 + (lv || 1) * 220; beep(f, 0.07, 'square', 0.035); beep(f * 0.6, 0.07, 'square', 0.03, 0.03); }
   function sndMulti() { [523, 659, 784, 1047, 1319, 1568].forEach(function (f, i) { beep(f, 0.14, 'triangle', 0.12, i * 0.05); }); }
   function sndFire() { beep(220, 0.3, 'sawtooth', 0.08); beep(440, 0.25, 'square', 0.05, 0.08); }
   function sndShield() { beep(988, 0.18, 'sine', 0.12); beep(1319, 0.24, 'sine', 0.12, 0.09); }
@@ -253,7 +254,7 @@
     paddle.x = clamp(center - paddle.w / 2, 0, W - paddle.w);
   }
   function resetEffects() {
-    enlargeT = []; shrinkT = []; laserT = 0; laserCd = 0;
+    enlargeT = []; shrinkT = []; laserT = 0; laserCd = 0; laserLevel = 0;
     if (slowT > 0) scaleBalls(1 / 0.65);
     if (fastT > 0) scaleBalls(1 / 1.35);
     slowT = 0; fastT = 0; fireT = 0; stickyT = 0; shieldT = 0; giantT = 0; setBallRadius();
@@ -292,10 +293,19 @@
   }
   function applyType(type, label, p) {
     var bad = (type === 'bomb' || type === 'shrink' || type === 'fast');
+    if (type === 'laser') {
+      // Stacking: catching another 🔫 while active upgrades (cap level 3)
+      // and resets the timer to the new power-up's full duration.
+      laserLevel = laserT > 0 ? Math.min(3, laserLevel + 1) : 1;
+      laserT = 10; laserCd = 0;
+      var gift = label.indexOf('🎁') === 0 ? '🎁 ' : '';
+      label = gift + (laserLevel === 1 ? 'לייזר! 🔫' :
+                      laserLevel === 2 ? 'לייזר משודרג! 🔫🔫' : 'לייזר מקסימום! 🔫🔫🔫');
+    }
     floater(paddle.x + paddle.w / 2, paddle.y - 26, label, bad ? '#dc2626' : '#15803d');
     if (type === 'enlarge') { if (enlargeT.length < 3) enlargeT.push(12); else enlargeT[0] = 12; setPaddleWidth(); sndPower(); }
     else if (type === 'shrink') { if (shrinkT.length < 2) shrinkT.push(10); else shrinkT[0] = 10; setPaddleWidth(); sndShrink(); }
-    else if (type === 'laser') { laserT = 10; laserCd = 0; sndPower(); }
+    else if (type === 'laser') { sndPower(); if (navigator.vibrate) navigator.vibrate(30 + laserLevel * 20); }
     else if (type === 'slow') { if (slowT <= 0) scaleBalls(0.65); slowT = 8; sndPower(); }
     else if (type === 'fast') { if (fastT <= 0) scaleBalls(1.35); fastT = 7; sndFast(); }
     else if (type === 'fire') { fireT = 8; sndFire(); }
@@ -346,11 +356,24 @@
     if (shieldT > 0) shieldT -= dt;
     if (laserT > 0) {
       laserT -= dt; laserCd -= dt;
-      if (laserCd <= 0) {
-        laserCd = 0.28;
-        bullets.push({ x: paddle.x + 9, y: paddle.y - 4, vy: -520 });
-        bullets.push({ x: paddle.x + paddle.w - 9, y: paddle.y - 4, vy: -520 });
-        sndLaser();
+      if (laserT <= 0) { laserT = 0; laserLevel = 0; }
+      else if (laserCd <= 0) {
+        laserCd = 0.28 - (laserLevel - 1) * 0.02;
+        var cy = paddle.y - 4;
+        // Level 1: twin straight red shots from the paddle edges.
+        bullets.push({ x: paddle.x + 9, y: cy, vx: 0, vy: -520, color: LASER_COLORS[0] });
+        bullets.push({ x: paddle.x + paddle.w - 9, y: cy, vx: 0, vy: -520, color: LASER_COLORS[0] });
+        // Level 2: extra orange shots angled slightly outward.
+        if (laserLevel >= 2) {
+          bullets.push({ x: paddle.x + paddle.w * 0.3, y: cy, vx: -100, vy: -520, color: LASER_COLORS[1] });
+          bullets.push({ x: paddle.x + paddle.w * 0.7, y: cy, vx: 100, vy: -520, color: LASER_COLORS[1] });
+        }
+        // Level 3: extra purple shots at a wider angle from the centre.
+        if (laserLevel >= 3) {
+          bullets.push({ x: paddle.x + paddle.w / 2 - 7, y: cy, vx: -200, vy: -520, color: LASER_COLORS[2] });
+          bullets.push({ x: paddle.x + paddle.w / 2 + 7, y: cy, vx: 200, vy: -520, color: LASER_COLORS[2] });
+        }
+        sndLaser(laserLevel);
       }
     }
     if (slowT > 0) { slowT -= dt; if (slowT <= 0) scaleBalls(1 / 0.65); }
@@ -364,8 +387,9 @@
     });
     // Bullets
     bullets = bullets.filter(function (bl) {
+      bl.x += (bl.vx || 0) * dt;
       bl.y += bl.vy * dt;
-      if (bl.y < -10) return false;
+      if (bl.y < -10 || bl.x < -10 || bl.x > W + 10) return false;
       for (var i = 0; i < bricks.length; i++) {
         var b = bricks[i];
         if (b.alive && bl.x >= b.x && bl.x <= b.x + b.w && bl.y >= b.y && bl.y <= b.y + b.h) {
@@ -676,9 +700,16 @@
       ctx.font = '19px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(p.emoji, p.x, p.y + 1);
     });
-    // Laser bullets
-    ctx.fillStyle = '#ef4444';
-    bullets.forEach(function (bl) { roundRect(bl.x - 2.5, bl.y - 9, 5, 13, 2.5); ctx.fill(); });
+    // Laser bullets (colored per upgrade level, tilted along their angle)
+    bullets.forEach(function (bl) {
+      ctx.save();
+      ctx.translate(bl.x, bl.y);
+      ctx.rotate(Math.atan2(bl.vx || 0, -bl.vy));
+      ctx.fillStyle = bl.color || '#ef4444';
+      ctx.shadowColor = bl.color || '#ef4444'; ctx.shadowBlur = 6;
+      roundRect(-2.5, -9, 5, 13, 2.5); ctx.fill();
+      ctx.restore();
+    });
     // Particles
     particles.forEach(function (p) {
       ctx.globalAlpha = Math.max(0, p.life / 0.45);
@@ -694,9 +725,19 @@
     ctx.fillStyle = '#22c55e';
     roundRect(paddle.x + paddle.w / 2 - 12, paddle.y + 3, 24, 4, 2); ctx.fill();
     if (laserT > 0) {
-      ctx.fillStyle = '#ef4444';
+      ctx.fillStyle = LASER_COLORS[0];
       roundRect(paddle.x + 4, paddle.y - 9, 10, 11, 3); ctx.fill();
       roundRect(paddle.x + paddle.w - 14, paddle.y - 9, 10, 11, 3); ctx.fill();
+      if (laserLevel >= 2) {
+        ctx.fillStyle = LASER_COLORS[1];
+        roundRect(paddle.x + paddle.w * 0.3 - 4, paddle.y - 9, 8, 11, 3); ctx.fill();
+        roundRect(paddle.x + paddle.w * 0.7 - 4, paddle.y - 9, 8, 11, 3); ctx.fill();
+      }
+      if (laserLevel >= 3) {
+        ctx.fillStyle = LASER_COLORS[2];
+        roundRect(paddle.x + paddle.w / 2 - 11, paddle.y - 10, 8, 12, 3); ctx.fill();
+        roundRect(paddle.x + paddle.w / 2 + 3, paddle.y - 10, 8, 12, 3); ctx.fill();
+      }
     }
     // Shield line
     if (shieldT > 0) {
@@ -725,7 +766,7 @@
     var fx = [];
     if (enlargeT.length) fx.push('🍔 ' + Math.ceil(Math.max.apply(null, enlargeT)));
     if (shrinkT.length) fx.push('🤏 ' + Math.ceil(Math.max.apply(null, shrinkT)));
-    if (laserT > 0) fx.push('🔫 ' + Math.ceil(laserT));
+    if (laserT > 0) fx.push('🔫' + (laserLevel > 1 ? '×' + laserLevel : '') + ' ' + Math.ceil(laserT));
     if (slowT > 0) fx.push('🐢 ' + Math.ceil(slowT));
     if (fastT > 0) fx.push('⚡ ' + Math.ceil(fastT));
     if (fireT > 0) fx.push('🔥 ' + Math.ceil(fireT));
