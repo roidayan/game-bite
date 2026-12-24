@@ -47,6 +47,7 @@
   }
   @keyframes gainFloat { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-26px); } }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .howto { margin: 0; text-align: center; font-size: 13px; font-weight: 600; color: #a89a8a; line-height: 1.35; }
   .btns { display: flex; gap: 8px; flex-shrink: 0; }
   button {
     font: inherit; cursor: pointer; border: 0; border-radius: 999px;
@@ -56,7 +57,7 @@
   .primary { background: #8f7a66; color: #f9f6f2; }
   .ghost { background: #eee4da; color: #776e65; padding: 9px 13px; }
   .board-wrap { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
-  @media (max-height: 560px) { .board { width: min(100%, calc(100svh - 185px)); } footer { display: none; } }
+  @media (max-height: 560px) { .board { width: min(100%, calc(100svh - 213px)); } footer { display: none; } }
   @media (max-width: 430px) {
     .wrap { padding: 12px 12px 14px; }
     .scores { gap: 6px; }
@@ -64,7 +65,7 @@
     .score-box .value { font-size: 16px; }
   }
   .board {
-    position: relative; width: min(100%, calc(100svh - 205px)); aspect-ratio: 1; direction: ltr;
+    position: relative; width: min(100%, calc(100svh - 233px)); aspect-ratio: 1; direction: ltr;
     background: #bbada0; border-radius: 14px; padding: 3%;
     touch-action: none; box-shadow: 0 14px 34px rgba(119,110,101,.22);
   }
@@ -115,6 +116,8 @@
     </div>
     <button class="primary" id="restartBtn" type="button">משחק חדש</button>
   </div>
+
+  <p class="howto">החליקו או השתמשו בחצים — אריחים זהים מתמזגים!</p>
 
   <div class="board-wrap">
     <div class="board" id="board" dir="ltr">
