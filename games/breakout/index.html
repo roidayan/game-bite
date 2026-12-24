@@ -151,15 +151,24 @@
   var BASE_PADDLE_W = 86;
   var paddle = { w: BASE_PADDLE_W, h: 14, x: W / 2 - 43, y: H - 34, targetX: W / 2 };
   var enlargeT = [], shrinkT = [], laserT = 0, laserCd = 0, slowT = 0, shakeT = 0;
-  var fireT = 0, stickyT = 0, fastT = 0, shield = false;
+  var fireT = 0, stickyT = 0, fastT = 0, shield = false, giantT = 0;
+  var BASE_BALL_R = 9, GIANT_BALL_R = 27;
   var baseSpeed = 330;
   function makeBall(x, y, vx, vy, stuck) {
-    return { x: x, y: y, r: 9, vx: vx || 0, vy: vy || 0, stuck: !!stuck, stickOffset: paddle.w / 2 };
+    return { x: x, y: y, r: giantT > 0 ? GIANT_BALL_R : BASE_BALL_R, vx: vx || 0, vy: vy || 0, stuck: !!stuck, stickOffset: paddle.w / 2 };
   }
   var balls = [makeBall(W / 2, paddle.y - 12, 0, 0, true)];
   function anyStuck() { return balls.some(function (b) { return b.stuck; }); }
   function speedFactor() { return (slowT > 0 ? 0.65 : 1) * (fastT > 0 ? 1.35 : 1); }
   function scaleBalls(f) { balls.forEach(function (b) { if (!b.stuck) { b.vx *= f; b.vy *= f; } }); }
+  function setBallRadius() {
+    balls.forEach(function (b) {
+      b.r = giantT > 0 ? GIANT_BALL_R : BASE_BALL_R;
+      b.x = clamp(b.x, b.r, W - b.r);
+      if (b.y < b.r) b.y = b.r;
+      if (!b.stuck && b.y < paddle.y && b.y + b.r > paddle.y) b.y = paddle.y - b.r - 1;
+    });
+  }
   var keys = { left: false, right: false };
   // Side-touch hold: -1 left half, +1 right half, 0 off. holdT lets a
   // drag start before side movement kicks in.
@@ -201,6 +210,7 @@
   function sndSticky() { beep(392, 0.12, 'sine', 0.1); beep(523, 0.16, 'sine', 0.1, 0.08); }
   function sndFast() { [880, 1175, 1568].forEach(function (f, i) { beep(f, 0.1, 'square', 0.06, i * 0.05); }); }
   function sndMystery() { [659, 523, 784, 1047].forEach(function (f, i) { beep(f, 0.13, 'triangle', 0.11, i * 0.08); }); }
+  function sndGiant() { beep(180, 0.35, 'sine', 0.16); beep(360, 0.3, 'triangle', 0.14, 0.08); beep(720, 0.25, 'triangle', 0.12, 0.16); }
   function sndBomb() { beep(140, 0.45, 'sawtooth', 0.16); beep(80, 0.55, 'square', 0.12, 0.05); }
 
   /* ---------- layout ---------- */
@@ -226,6 +236,7 @@
     { type: 'star',    emoji: '⭐', weight: 12, color: '#fef9c3', label: '+100 נקודות!' },
     { type: 'laser',   emoji: '🔫', weight: 10, color: '#fee2e2', label: 'לייזר! 🔫' },
     { type: 'fire',    emoji: '🔥', weight: 8,  color: '#ffedd5', label: 'כדור אש! 🔥' },
+    { type: 'giant',   emoji: '⚽', weight: 7,  color: '#fee2e2', label: 'כדור ענקי! ⚽' },
     { type: 'bomb',    emoji: '💣', weight: 8,  color: '#450a0a', label: 'בום! 💣' },
     { type: 'shrink',  emoji: '🤏', weight: 7,  color: '#e0e7ff', label: 'מחבט קטן! 🤏' },
     { type: 'slow',    emoji: '🐢', weight: 7,  color: '#dcfce7', label: 'כדורים איטיים 🐢' },
@@ -244,7 +255,7 @@
     enlargeT = []; shrinkT = []; laserT = 0; laserCd = 0;
     if (slowT > 0) scaleBalls(1 / 0.65);
     if (fastT > 0) scaleBalls(1 / 1.35);
-    slowT = 0; fastT = 0; fireT = 0; stickyT = 0; shield = false;
+    slowT = 0; fastT = 0; fireT = 0; stickyT = 0; shield = false; giantT = 0; setBallRadius();
     powerups = []; bullets = [];
     setPaddleWidth();
   }
@@ -287,6 +298,7 @@
     else if (type === 'slow') { if (slowT <= 0) scaleBalls(0.65); slowT = 8; sndPower(); }
     else if (type === 'fast') { if (fastT <= 0) scaleBalls(1.35); fastT = 7; sndFast(); }
     else if (type === 'fire') { fireT = 8; sndFire(); }
+    else if (type === 'giant') { giantT = 12; setBallRadius(); shakeT = Math.max(shakeT, 0.25); sndGiant(); if (navigator.vibrate) navigator.vibrate(60); }
     else if (type === 'sticky') { stickyT = 12; sndSticky(); }
     else if (type === 'shield') { shield = true; sndShield(); }
     else if (type === 'multi') { spawnMultiBall(); }
@@ -328,6 +340,7 @@
     shrinkT = shrinkT.map(function (t) { return t - dt; }).filter(function (t) { return t > 0; });
     if (paddle.w !== clamp(BASE_PADDLE_W + enlargeT.length * 28 - shrinkT.length * 24, 44, 172)) setPaddleWidth();
     if (fireT > 0) fireT -= dt;
+    if (giantT > 0) { giantT -= dt; if (giantT <= 0) { giantT = 0; setBallRadius(); } }
     if (stickyT > 0) stickyT -= dt;
     if (laserT > 0) {
       laserT -= dt; laserCd -= dt;
@@ -529,12 +542,19 @@
           sndPaddle();
         }
 
-        // Bricks (fireball pierces without bouncing)
+        // Bricks (fireball pierces; giant ball smashes every brick it touches)
+        var giantHit = null;
         for (var i = 0; i < bricks.length; i++) {
           var b = bricks[i];
           if (!b.alive) continue;
           if (ball.x + ball.r > b.x && ball.x - ball.r < b.x + b.w &&
               ball.y + ball.r > b.y && ball.y - ball.r < b.y + b.h) {
+            if (giantT > 0) {
+              if (!giantHit) giantHit = b;
+              destroyBrick(b, b.x + b.w / 2, b.y + b.h / 2);
+              if (state !== 'playing') break;
+              continue;
+            }
             destroyBrick(b, ball.x, ball.y);
             if (state !== 'playing') break;
             if (fireT > 0) break;
@@ -554,6 +574,21 @@
         }
         if (state !== 'playing') break;
 
+        if (giantHit && state === 'playing') {
+          var gb = giantHit;
+          var gFromSide = prevX + ball.r <= gb.x || prevX - ball.r >= gb.x + gb.w;
+          var gFromTopBottom = prevY + ball.r <= gb.y || prevY - ball.r >= gb.y + gb.h;
+          if (gFromSide && !gFromTopBottom) ball.vx = -ball.vx;
+          else ball.vy = -ball.vy;
+          var gsp = Math.hypot(ball.vx, ball.vy) || spd;
+          ball.vx = ball.vx / gsp * spd;
+          ball.vy = ball.vy / gsp * spd;
+          if (Math.abs(ball.vy) < spd * 0.28) {
+            ball.vy = (ball.vy < 0 ? -1 : 1) * spd * 0.28;
+            ball.vx = (ball.vx < 0 ? -1 : 1) * Math.sqrt(spd * spd - ball.vy * ball.vy);
+          }
+          shakeT = Math.max(shakeT, 0.12);
+        }
         // A fallen ball just disappears; life lost only when none remain.
         if (ball.y - ball.r > H) {
           balls.splice(bi, 1);
@@ -678,10 +713,11 @@
     balls.forEach(function (ball) {
       ctx.fillStyle = fireT > 0 ? '#dc2626' : '#f97316';
       if (fireT > 0) { ctx.shadowColor = '#f97316'; ctx.shadowBlur = 16; }
+      else if (giantT > 0) { ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 18; }
       ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
       ctx.shadowBlur = 0;
       ctx.fillStyle = 'rgba(255,255,255,.75)';
-      ctx.beginPath(); ctx.arc(ball.x - 3, ball.y - 3, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ball.x - ball.r / 3, ball.y - ball.r / 3, Math.max(3, ball.r / 3), 0, Math.PI * 2); ctx.fill();
     });
     // Active effect labels
     var fx = [];
@@ -691,6 +727,7 @@
     if (slowT > 0) fx.push('🐢 ' + Math.ceil(slowT));
     if (fastT > 0) fx.push('⚡ ' + Math.ceil(fastT));
     if (fireT > 0) fx.push('🔥 ' + Math.ceil(fireT));
+    if (giantT > 0) fx.push('⚽ ' + Math.ceil(giantT));
     if (stickyT > 0) fx.push('🧲 ' + Math.ceil(stickyT));
     if (shield) fx.push('🛡️');
     if (balls.length > 1) fx.push('⚪×' + balls.length);
