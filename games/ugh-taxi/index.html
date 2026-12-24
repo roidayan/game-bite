@@ -190,7 +190,10 @@
   var level = 1, deliveredInLevel = 0, wind = 0;
   var PASSENGERS_PER_LEVEL = 3;
   var PASSENGER_POOL = ["🧍", "🧍‍♀️", "🧍‍♂️", "🚶", "🚶‍♀️", "🚶‍♂️", "🕺", "💃"];
-  var queue = []; // waiting passengers {emoji, destId}, front first
+  var WAITING_PHRASES = ["...", "שלום! 👋", "היי!", "מחכה...", "אוף חם 🥵",
+    "מתי מגיעים?", "יאללה!", "נו כבר...", "איזה יום ☀️", "רעב 🍔",
+    "צמא 🥤", "בואו נטוס! 🚁", "איזה כיף! 😄", "רוצה הביתה 🏠"];
+  var queue = []; // waiting passengers {emoji, destId, phraseOffset, frontSince}, front first
   var THEMES = [
     { name: "אביב", icon: "🌸", sky: ["#7dd3fc", "#e0f2fe", "#fdf2f8"], body: "🌤️", bodyX: 468, bodyY: 52, bodySize: 38,
       mountains: "#bbf7d0", cliff: "#a16207", cliffDark: "#713f12", top: "#4ade80", ground: "#86efac",
@@ -235,11 +238,13 @@
     // Replenish the queue to 3 waiting; each wants a (different) destination.
     while (queue.length < 3) {
       var prev = queue.length ? queue[queue.length - 1].destId : -1;
-      queue.push({ emoji: randomPassengerEmoji(), destId: randomDestId(prev) });
+      queue.push({ emoji: randomPassengerEmoji(), destId: randomDestId(prev),
+        phraseOffset: Math.floor(Math.random() * WAITING_PHRASES.length), frontSince: 0 });
     }
   }
   function newPassenger() {
     fillQueue();
+    queue[0].frontSince = performance.now(); // speech bubble starts after a few seconds at the front
     passenger = { state: "waiting", emoji: queue[0].emoji, destId: queue[0].destId };
     updateStatus();
   }
@@ -694,8 +699,42 @@
       emojiOnGround(q.emoji, qx, caveSurf, qi === 0 ? 38 : 34);
     });
     ctx.restore();
-    if (passenger.state === "waiting") {
-      emoji("💬", queueX(0) + 18, caveSurf - 44 + Math.sin(performance.now() / 280) * 3, 17);
+    if (passenger.state === "waiting" && queue[0]) {
+      // Speech bubble: 💬 at first, then rotating Hebrew phrases sized to text.
+      var nowMs = performance.now();
+      var front = queue[0];
+      if (!front.frontSince) front.frontSince = nowMs;
+      var waitedMs = nowMs - front.frontSince;
+      var bobY = Math.sin(nowMs / 280) * 3;
+      if (waitedMs < 2200) {
+        emoji("💬", queueX(0) + 18, caveSurf - 44 + bobY, 17);
+      } else {
+        var phraseIdx = (front.phraseOffset +
+          Math.floor((waitedMs - 2200) / 2800)) % WAITING_PHRASES.length;
+        var phrase = WAITING_PHRASES[phraseIdx];
+        ctx.save();
+        ctx.font = "800 15px Rubik, sans-serif";
+        ctx.direction = "rtl";
+        var bw = Math.max(46, ctx.measureText(phrase).width + 24), bh = 30;
+        var bx = Math.min(W - bw / 2 - 6, queueX(0) + bw / 2 + 10);
+        var by = caveSurf - 62 + bobY;
+        // tail pointing down-left to the passenger's head
+        ctx.fillStyle = "rgba(255,255,255,.96)";
+        ctx.strokeStyle = "rgba(100,116,139,.35)"; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(bx - bw / 2 + 12, by + bh / 2 - 2);
+        ctx.lineTo(queueX(0) + 9, caveSurf - 37);
+        ctx.lineTo(bx - bw / 2 + 27, by + bh / 2 - 2);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.shadowColor = "rgba(15,23,42,.16)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
+        roundRect(bx - bw / 2, by - bh / 2, bw, bh, 15); ctx.fill();
+        ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+        ctx.stroke();
+        ctx.fillStyle = "#1e293b";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(phrase, bx, by + 1);
+        ctx.restore();
+      }
     }
     // destination pads (the passenger's target is highlighted)
     dests.forEach(function (d) {
