@@ -29,10 +29,10 @@
 
   /* Home */
   .hero { text-align: center; margin-top: 2vh; }
-  .globe-wrap { display: inline-block; animation: bob 2.4s ease-in-out infinite; }
-  .globe { font-size: 64px; line-height: 1; display: inline-block; transform-origin: 50% 50%; animation: globespin 24s linear infinite; will-change: transform; }
+  .globe-wrap { display: inline-block; perspective: 600px; transform-style: preserve-3d; animation: bob 2.4s ease-in-out infinite; }
+  .globe { font-size: 64px; line-height: 1; display: inline-block; transform-origin: 50% 50%; transform-style: preserve-3d; backface-visibility: visible; animation: globespin 14s linear infinite; will-change: transform; }
   @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
-  @keyframes globespin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  @keyframes globespin { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
   @media (prefers-reduced-motion: reduce) { .globe, .globe-wrap { animation: none; } }
   h1 { font-size: 40px; font-weight: 900; margin: 4px 0 2px; color: #075985; letter-spacing: -.01em; }
   .sub { font-size: 15px; font-weight: 600; color: #475569; margin: 0 0 6px; }
