@@ -712,9 +712,9 @@
   });
   canvas.addEventListener('pointercancel', function () { dragStartX = null; });
   canvas.addEventListener('pointermove', function (e) {
-    if (e.pointerType === 'mouse' && e.buttons === 0) {
-      paddle.targetX = pointerToGameX(e); // desktop hover follows the mouse
-    } else if (e.buttons > 0 && dragStartX !== null) {
+    // Relative movement only, for touch and mouse alike: the paddle moves
+    // by the drag distance and never jumps to the pointer position.
+    if (e.buttons > 0 && dragStartX !== null) {
       paddle.targetX = dragStartTarget + (pointerToGameX(e) - dragStartX) * 1.15;
     }
   });
