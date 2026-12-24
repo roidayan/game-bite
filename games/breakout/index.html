@@ -108,7 +108,7 @@
       <div class="card">
         <div class="big" id="overlayIcon">🧱</div>
         <h2 id="overlayTitle">מוכנים?</h2>
-        <p id="overlayText">גררו את האצבע כדי להזיז את המחבט, או החזיקו את צד ימין/שמאל של המסך כדי לזוז.<br>לבנים עם ✨ מסתירות הפתעה! תפסו בונוסים נופלים 🍔🔫🪩🔥 — והיזהרו מהפצצות 💣!</p>
+        <p id="overlayText">גררו את האצבע כדי להזיז את המחבט, או החזיקו את צד ימין/שמאל של המסך כדי לזוז.<br>לבנים עם ✨ או ❓ מסתירות הפתעה — ב־❓ היא אקראית ומתגלה רק בשבירה! תפסו בונוסים נופלים 🍔🔫🪩🔥 — והיזהרו מהפצצות 💣!</p>
         <button class="primary" id="overlayBtn" type="button" style="width:100%">▶️ התחילו לשחק</button>
       </div>
     </div>
@@ -118,7 +118,7 @@
     <button class="primary" id="actionBtn" type="button">▶️ התחלה</button>
     <button class="ghost" id="restartBtn" type="button">↻ מחדש</button>
   </div>
-  <div class="hint">גרירה או החזקת צד ימין/שמאל · חצים · לבני ✨ = הפתעה · תפסו בונוסים 🪩🔥🛡️, הימנעו מפצצות 💣</div>
+  <div class="hint">גרירה או החזקת צד ימין/שמאל · חצים · לבני ✨/❓ = הפתעה (❓ אקראית) · תפסו בונוסים 🪩🔥🛡️, הימנעו מפצצות 💣</div>
 </div>
 
 <script>
@@ -249,16 +249,17 @@
     setPaddleWidth();
   }
   function floater(x, y, text, color) { floaters.push({ x: x, y: y, text: text, color: color || '#0f172a', life: 1.15 }); }
-  function rollPowerType() {
-    var total = POWER_TYPES.reduce(function (a, t) { return a + t.weight; }, 0);
-    var roll = Math.random() * total, chosen = POWER_TYPES[0];
-    for (var i = 0; i < POWER_TYPES.length; i++) { roll -= POWER_TYPES[i].weight; if (roll <= 0) { chosen = POWER_TYPES[i]; break; } }
+  function rollPowerType(excludeMystery) {
+    var pool = excludeMystery ? POWER_TYPES.filter(function (t) { return t.type !== 'mystery'; }) : POWER_TYPES;
+    var total = pool.reduce(function (a, t) { return a + t.weight; }, 0);
+    var roll = Math.random() * total, chosen = pool[0];
+    for (var i = 0; i < pool.length; i++) { roll -= pool[i].weight; if (roll <= 0) { chosen = pool[i]; break; } }
     return chosen;
   }
-  // Power-ups are decided at level start: marked bricks (✨) always drop.
+  // ✨ bricks have a predetermined power-up; ❓ bricks roll theirs at break time.
   function dropPower(b) {
-    if (!b.power) return;
-    var chosen = b.power;
+    if (!b.power && !b.mystery) return;
+    var chosen = b.mystery ? rollPowerType(true) : b.power;
     powerups.push({ x: b.x + b.w / 2, y: b.y + b.h / 2, vy: 145, type: chosen.type, emoji: chosen.emoji, color: chosen.color, label: chosen.label, r: 17 });
   }
   function spawnMultiBall() {
@@ -372,12 +373,12 @@
         bricks.push({
           x: SIDE + c * (BRICK_W + BRICK_GAP),
           y: BRICK_TOP + r * (BRICK_H + BRICK_GAP),
-          w: BRICK_W, h: BRICK_H, row: r, alive: true, power: null
+          w: BRICK_W, h: BRICK_H, row: r, alive: true, power: null, mystery: false
         });
       }
     }
-    // Predetermine surprise bricks (~24%): shuffle indices, mark with ✨
-    // in draw(), type stays hidden until the capsule falls.
+    // Surprise bricks (~24%): shuffle indices, then split roughly half/half —
+    // ✨ predetermined at level start, ❓ rolled randomly when broken.
     var order = bricks.map(function (_, i) { return i; });
     for (var s = order.length - 1; s > 0; s--) {
       var j = Math.floor(Math.random() * (s + 1));
@@ -385,7 +386,8 @@
     }
     var surpriseCount = Math.max(1, Math.round(bricks.length * 0.24));
     for (var k = 0; k < surpriseCount && k < order.length; k++) {
-      bricks[order[k]].power = rollPowerType();
+      if (k % 2 === 0) bricks[order[k]].power = rollPowerType();
+      else bricks[order[k]].mystery = true;
     }
     baseSpeed = 320 + (lv - 1) * 38;
     resetEffects();
@@ -399,7 +401,7 @@
     paddle.x = W / 2 - paddle.w / 2; paddle.targetX = W / 2;
     buildLevel(level);
     state = 'ready';
-    updateHud(); showOverlay('🧱', 'מוכנים?', 'גררו את האצבע כדי להזיז את המחבט, או החזיקו את צד ימין/שמאל של המסך כדי לזוז.<br>לבנים עם ✨ מסתירות הפתעה! תפסו בונוסים נופלים 🍔🔫🪩🔥 — והיזהרו מהפצצות 💣!', '▶️ התחילו לשחק');
+    updateHud(); showOverlay('🧱', 'מוכנים?', 'גררו את האצבע כדי להזיז את המחבט, או החזיקו את צד ימין/שמאל של המסך כדי לזוז.<br>לבנים עם ✨ או ❓ מסתירות הפתעה — ב־❓ היא אקראית ומתגלה רק בשבירה! תפסו בונוסים נופלים 🍔🔫🪩🔥 — והיזהרו מהפצצות 💣!', '▶️ התחילו לשחק');
     draw();
   }
   function updateHud() {
@@ -614,11 +616,11 @@
       roundRect(b.x, b.y, b.w, b.h, 6); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.35)';
       roundRect(b.x + 3, b.y + 3, b.w - 6, 6, 3); ctx.fill();
-      if (b.power) {
-        // ✨ marks a hidden surprise without revealing its type.
+      if (b.power || b.mystery) {
+        // ✨ = predetermined surprise, ❓ = random surprise rolled on break.
         ctx.font = '13px system-ui, sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('✨', b.x + b.w / 2, b.y + b.h / 2 + 1);
+        ctx.fillText(b.mystery ? '❓' : '✨', b.x + b.w / 2, b.y + b.h / 2 + 1);
       }
     });
     // Falling power-ups
