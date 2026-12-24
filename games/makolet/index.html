@@ -62,7 +62,7 @@ h1.logo{font-size:44px;font-weight:900;color:#14532d;margin:2px 0}
 .wall.dragging{transition:none!important}
 .wall.snap{transition:transform .26s cubic-bezier(.2,.9,.3,1.25),background .35s}
 .peek{position:absolute;top:0;bottom:0;width:58%;z-index:0!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;pointer-events:none;padding:12px}
-.peek-prev{right:100%}.peek-next{left:100%}
+.peek-prev{left:100%}.peek-next{right:100%}
 .peek-sign{color:#fff;font-weight:900;font-size:16px;border-radius:999px;padding:8px 16px;box-shadow:0 4px 12px rgba(15,23,42,.2);text-align:center}
 .peek-em{font-size:64px;line-height:1;filter:drop-shadow(0 6px 10px rgba(15,23,42,.18))}
 .dot.peekdot{background:#86efac;transform:scale(1.2)}
@@ -398,18 +398,18 @@ function attachSceneGestures(scene){
    const c=cartEl();if(c)c.classList.toggle('drop',overCart(x,y));};
  const paintSwipe=dx=>{
    swipeDx=dx;
-   const atEdge=(dx>0&&G.dept===0)||(dx<0&&G.dept===DEPTS.length-1);
+   const atEdge=(dx<0&&G.dept===0)||(dx>0&&G.dept===DEPTS.length-1);
    const shown=atEdge?dx*.35:dx; /* rubber-band resistance at first/last department */
    if(wall){wall.classList.add('dragging');wall.classList.remove('snap');
      wall.style.transform='translateX('+shown+'px)';}
    /* dots preview the department we'd land on */
-   const target=Math.abs(dx)>60?G.dept+(dx>0?-1:1):G.dept;
+   const target=Math.abs(dx)>60?G.dept+(dx>0?1:-1):G.dept;
    document.querySelectorAll('.dot').forEach((el,i)=>{
      el.classList.toggle('on',i===G.dept);
      el.classList.toggle('peekdot',i===target&&target!==G.dept);});
  };
  const endSwipe=()=>{
-   const dx=swipeDx,dir=dx>0?-1:1;
+   const dx=swipeDx,dir=dx>0?1:-1; /* swipe right = next department, swipe left = previous */
    const target=G.dept+dir,valid=target>=0&&target<DEPTS.length;
    const commit=valid&&(Math.abs(dx)>60||(Math.abs(dx)>28&&Math.abs(vel)>.45&&Math.sign(vel)===Math.sign(dx)));
    suppressTapUntil=Date.now()+500;
