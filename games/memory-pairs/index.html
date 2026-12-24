@@ -24,20 +24,17 @@
     max-width: 520px; margin: 0 auto; height: 100%;
     display: flex; flex-direction: column; padding: 14px 16px 16px; gap: 10px;
   }
-  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .logo {
-    width: 44px; height: 44px; border-radius: 14px; background: #fce7f3; flex: none;
-    display: flex; align-items: center; justify-content: center; font-size: 23px;
-  }
-  h1 { font-size: 22px; font-weight: 900; margin: 0; line-height: 1.1; white-space: nowrap; }
-  .sub { font-size: 12.5px; font-weight: 600; color: #64748b; margin-top: 2px; }
-  .back {
-    flex: none; text-decoration: none; color: #334155; background: #fff;
-    border: 1px solid #e2e8f0; border-radius: 999px; padding: 7px 13px;
-    font-size: 13px; font-weight: 700; box-shadow: 0 4px 14px rgba(15,23,42,.05);
-  }
-  .back:active { transform: scale(.96); }
+  /* Option-A header: icon tile + title/subtitle (right, RTL), round sound + home (left). */
+  .gb-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; }
+  .gb-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .gb-icon { width: 44px; height: 44px; border-radius: 14px; background: #fce7f3; flex: none; display: flex; align-items: center; justify-content: center; font-size: 23px; }
+  .gb-text { min-width: 0; }
+  .gb-title { margin: 0; font-size: 19px; font-weight: 900; line-height: 1.1; white-space: nowrap; }
+  .gb-sub { font-size: 12px; font-weight: 600; color: #64748b; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gb-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+  .gb-round { width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid #e2e8f0; background: #fff; color: #0f172a; font: inherit; font-size: 17px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; box-shadow: 0 4px 14px rgba(15,23,42,.06); }
+  .gb-round:active { transform: scale(.94); }
+  .gb-home { background: #0f172a; border-color: #0f172a; color: #fff; }
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .stat {
     background: #fff; border: 1px solid #eef2f7; border-radius: 16px; padding: 8px 4px;
@@ -118,15 +115,18 @@
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div class="brand">
-      <div class="logo">🃏</div>
-      <div>
-        <h1>זיכרון זוגות</h1>
-        <div class="sub">מצאו את כל הזוגות הזהים</div>
+  <header class="gb-header">
+    <div class="gb-brand">
+      <div class="gb-icon" aria-hidden="true">🃏</div>
+      <div class="gb-text">
+        <h1 class="gb-title">זיכרון זוגות</h1>
+        <div class="gb-sub">מצאו את כל הזוגות!</div>
       </div>
     </div>
-    <a class="back" href="../../">🎮 כל המשחקים</a>
+    <div class="gb-actions">
+      <button class="gb-round" id="soundBtn" type="button" aria-pressed="true" aria-label="צליל">🔊</button>
+      <a class="gb-round gb-home" href="../../" aria-label="כל המשחקים">🏠</a>
+    </div>
   </header>
 
   <div class="stats">
@@ -139,8 +139,7 @@
     <button class="chip" type="button" data-level="easy" aria-pressed="false">קל · 6</button>
     <button class="chip" type="button" data-level="normal" aria-pressed="true">רגיל · 8</button>
     <button class="chip" type="button" data-level="hard" aria-pressed="false">קשה · 10</button>
-    <button class="btn" type="button" id="soundBtn" aria-pressed="true">🔊</button>
-    <button class="btn" type="button" id="restartBtn" style="margin-inline-start:0">🔀 ערבוב</button>
+    <button class="btn" type="button" id="restartBtn">🔀 ערבוב</button>
   </div>
 
   <div class="board-wrap">
