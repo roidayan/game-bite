@@ -58,7 +58,14 @@ h1.logo{font-size:44px;font-weight:900;color:#14532d;margin:2px 0}
 .sidehint{position:absolute;top:46%;z-index:5;width:30px;height:46px;border:0;border-radius:999px;background:rgba(255,255,255,.82);color:#14532d;font-size:17px;font-weight:900;box-shadow:0 3px 10px rgba(15,23,42,.16);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 .sidehint:active{transform:scale(.92)}.sidehint:disabled{opacity:.28}
 .sidehint.prev{inset-inline-start:5px}.sidehint.next{inset-inline-end:5px}
-.wall{flex:1;min-height:0;padding:10px 10px 6px;display:flex;flex-direction:column;transition:background .35s;position:relative}
+.wall{flex:1;min-height:0;padding:10px 10px 6px;display:flex;flex-direction:column;transition:background .35s;position:relative;will-change:transform}
+.wall.dragging{transition:none!important}
+.wall.snap{transition:transform .26s cubic-bezier(.2,.9,.3,1.25),background .35s}
+.peek{position:absolute;top:0;bottom:0;width:58%;z-index:0!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;pointer-events:none;padding:12px}
+.peek-prev{right:100%}.peek-next{left:100%}
+.peek-sign{color:#fff;font-weight:900;font-size:16px;border-radius:999px;padding:8px 16px;box-shadow:0 4px 12px rgba(15,23,42,.2);text-align:center}
+.peek-em{font-size:64px;line-height:1;filter:drop-shadow(0 6px 10px rgba(15,23,42,.18))}
+.dot.peekdot{background:#86efac;transform:scale(1.2)}
 .wall::before{content:'';position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.55) 2px,transparent 2.5px);background-size:26px 26px;pointer-events:none}
 .wall>*{position:relative;z-index:1}
 .decor{display:flex;justify-content:space-between;align-items:center;font-size:19px;padding:0 6px;margin-bottom:4px;flex:none}
@@ -330,6 +337,8 @@ function storeScreen(){
           <span class="pr">${sale&&sale.type==='pct'?`<s>${fmt(it[2])}</s> `:''}${fmt(effPrice(p))}</span></button>`;}).join('')}
       </div><div class="plank"></div></div>`).join('')}
       </div>
+      ${G.dept>0?`<div class="peek peek-prev" style="background:${DEPTS[G.dept-1].wall}"><div class="peek-em">${DEPTS[G.dept-1].em}</div><div class="peek-sign" style="background:${DEPTS[G.dept-1].sign}">${DEPTS[G.dept-1].name}</div></div>`:''}
+      ${G.dept<DEPTS.length-1?`<div class="peek peek-next" style="background:${DEPTS[G.dept+1].wall}"><div class="peek-em">${DEPTS[G.dept+1].em}</div><div class="peek-sign" style="background:${DEPTS[G.dept+1].sign}">${DEPTS[G.dept+1].name}</div></div>`:''}
     </div>
     <button class="sidehint prev" id="sidePrev" aria-label="מחלקה קודמת" ${G.dept===0?'disabled':''}>›</button>
     <button class="sidehint next" id="sideNext" aria-label="מחלקה הבאה" ${G.dept===DEPTS.length-1?'disabled':''}>‹</button>
@@ -364,12 +373,15 @@ function moveDept(dir){const n=G.dept+dir;if(n<0||n>=DEPTS.length)return;G.dept=
  const a=$('#actor');if(a){a.classList.add('walk',dir>0?'walk-next':'walk-prev');}}
 let suppressTapUntil=0;
 /* Gesture disambiguation on the whole scene (products included):
-   - quick horizontal-dominant swipe (|dx|>40 and |dx|>1.2|dy|) = department swipe, cancels product drag
-   - product drag starts only on mainly-downward movement, or after holding the product ~180ms then moving
+   - horizontal-dominant movement = department swipe: the wall follows the finger live
+     (adjacent department peeks in), snaps over past ~60px / a fast flick, else bounces back
+   - product drag starts only on mainly-downward movement, or after holding ~180ms then moving
    - plain tap still adds via the product's click handler */
 function attachSceneGestures(scene){
  if(!scene)return;
+ const wall=scene.querySelector('.wall');
  let pid=null,startX=0,startY=0,btn=null,mode=null,held=false,holdTimer=null,ghost=null;
+ let lastX=0,lastT=0,vel=0,swipeDx=0;
  const cartEl=()=>$('#actor .cart');
  const overCart=(x,y)=>{const c=cartEl();if(!c)return false;const r=c.getBoundingClientRect();
    return x>=r.left-26&&x<=r.right+26&&y>=r.top-30&&y<=r.bottom+22;};
@@ -377,39 +389,72 @@ function attachSceneGestures(scene){
    if(ghost)ghost.remove();ghost=null;
    if(btn)btn.classList.remove('dragsrc','held');
    const c=cartEl();if(c)c.classList.remove('drop');};
- const reset=()=>{cleanup();pid=null;btn=null;mode=null;held=false;};
+ const reset=()=>{cleanup();pid=null;btn=null;mode=null;held=false;vel=0;swipeDx=0;};
  const startDrag=(x,y)=>{mode='drag';btn.classList.remove('held');btn.classList.add('dragsrc');
    ghost=document.createElement('div');ghost.className='dragghost';
    const em=btn.querySelector('.em');ghost.textContent=em?em.textContent:'🛒';
    document.body.appendChild(ghost);moveGhost(x,y);};
  const moveGhost=(x,y)=>{if(!ghost)return;ghost.style.left=x+'px';ghost.style.top=y+'px';
    const c=cartEl();if(c)c.classList.toggle('drop',overCart(x,y));};
+ const paintSwipe=dx=>{
+   swipeDx=dx;
+   const atEdge=(dx>0&&G.dept===0)||(dx<0&&G.dept===DEPTS.length-1);
+   const shown=atEdge?dx*.35:dx; /* rubber-band resistance at first/last department */
+   if(wall){wall.classList.add('dragging');wall.classList.remove('snap');
+     wall.style.transform='translateX('+shown+'px)';}
+   /* dots preview the department we'd land on */
+   const target=Math.abs(dx)>60?G.dept+(dx>0?-1:1):G.dept;
+   document.querySelectorAll('.dot').forEach((el,i)=>{
+     el.classList.toggle('on',i===G.dept);
+     el.classList.toggle('peekdot',i===target&&target!==G.dept);});
+ };
+ const endSwipe=()=>{
+   const dx=swipeDx,dir=dx>0?-1:1;
+   const target=G.dept+dir,valid=target>=0&&target<DEPTS.length;
+   const commit=valid&&(Math.abs(dx)>60||(Math.abs(dx)>28&&Math.abs(vel)>.45&&Math.sign(vel)===Math.sign(dx)));
+   suppressTapUntil=Date.now()+500;
+   if(!wall){if(commit)moveDept(dir);return;}
+   wall.classList.remove('dragging');wall.classList.add('snap');
+   if(commit){
+     wall.style.transform='translateX('+(Math.sign(dx)*scene.clientWidth*.92)+'px)';
+     setTimeout(()=>moveDept(dir),200);
+   }else{
+     wall.style.transform='translateX(0)';
+     document.querySelectorAll('.dot').forEach((el,i)=>{
+       el.classList.toggle('on',i===G.dept);el.classList.remove('peekdot');});
+     setTimeout(()=>{if(wall.isConnected){wall.classList.remove('snap');wall.style.transform='';}},280);
+   }
+ };
  scene.addEventListener('pointerdown',e=>{
    if(pid!==null)return;
    if(e.target.closest('.sidehint')||e.target.closest('.cart'))return;
-   pid=e.pointerId;startX=e.clientX;startY=e.clientY;
+   pid=e.pointerId;startX=lastX=e.clientX;startY=e.clientY;lastT=performance.now();vel=0;swipeDx=0;
    btn=e.target.closest('.prod');mode=null;held=false;
    /* capture on the product itself so its click (tap-to-add) still fires; events bubble to scene */
    try{(btn||scene).setPointerCapture(pid);}catch(err){}
    if(btn)holdTimer=setTimeout(()=>{held=true;if(btn&&!mode)btn.classList.add('held');},180);});
  scene.addEventListener('pointermove',e=>{
-   if(pid===null||e.pointerId!==pid||mode==='swipe')return;
+   if(pid===null||e.pointerId!==pid)return;
+   const now=performance.now(),dt=Math.max(1,now-lastT);
+   vel=vel*.6+((e.clientX-lastX)/dt)*.4;lastX=e.clientX;lastT=now;
    const dx=e.clientX-startX,dy=e.clientY-startY,adx=Math.abs(dx),ady=Math.abs(dy);
+   if(mode==='swipe'){paintSwipe(dx);return;}
    if(mode==='drag'){moveGhost(e.clientX,e.clientY);return;}
-   /* quick horizontal flick wins over drag, even starting on a product */
-   if(!held&&adx>40&&adx>ady*1.2){
-     mode='swipe';suppressTapUntil=Date.now()+400;cleanup();
-     const dir=dx>0?-1:1;pid=null;btn=null;held=false;moveDept(dir);return;}
+   /* horizontal-dominant movement becomes a live department swipe, even starting on a product */
+   if(!held&&adx>14&&adx>ady*1.2){
+     mode='swipe';cleanup();paintSwipe(dx);return;}
    if(!btn)return;
    /* drag: mainly downward toward the cart, or any move after a hold */
    if((dy>18&&dy>adx)||(held&&Math.hypot(dx,dy)>12))startDrag(e.clientX,e.clientY);});
  const finish=e=>{
    if(pid===null||e.pointerId!==pid)return;
+   if(mode==='swipe'){const dx=e.clientX-startX,v=vel;paintSwipe(dx);reset();swipeDx=dx;vel=v;endSwipe();return;}
    const wasDrag=mode==='drag',drop=wasDrag&&overCart(e.clientX,e.clientY),b=btn;
    reset();
    if(wasDrag){suppressTapUntil=Date.now()+350;if(drop&&b)takeProduct(b);}};
  scene.addEventListener('pointerup',finish);
- scene.addEventListener('pointercancel',e=>{if(e.pointerId===pid)reset();});
+ scene.addEventListener('pointercancel',e=>{if(e.pointerId!==pid)return;
+   if(mode==='swipe'){reset();swipeDx=0;vel=0;endSwipe();}else reset();});
 }
 function takeProduct(btn){
  const name=btn.dataset.name;
