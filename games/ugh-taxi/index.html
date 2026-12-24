@@ -19,7 +19,7 @@
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     user-select: none; -webkit-user-select: none; overflow: hidden;
   }
-  .wrap { flex: 1; display: flex; flex-direction: column; max-width: 860px; width: 100%; margin: 0 auto; padding: 10px 12px; min-height: 0; }
+  .wrap { flex: 1; display: flex; flex-direction: column; max-width: 560px; width: 100%; margin: 0 auto; padding: 10px 12px; min-height: 0; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .title { display: flex; align-items: center; gap: 9px; min-width: 0; }
   .logo { width: 42px; height: 42px; border-radius: 14px; background: #fef3c7; display: flex; align-items: center; justify-content: center; font-size: 23px; flex-shrink: 0; }
@@ -39,9 +39,10 @@
   .fuel-bar { flex: 1; height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
   .fuel-fill { height: 100%; width: 100%; background: linear-gradient(90deg,#f59e0b,#22c55e); border-radius: 999px; transition: width .15s linear; }
   .fuel-fill.low { background: linear-gradient(90deg,#ef4444,#f59e0b); }
-  .stage { position: relative; flex: 1; min-height: 0; }
+  .stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
   canvas {
-    width: 100%; height: 100%; display: block; border-radius: 20px;
+    width: min(100%, calc((100svh - 225px) * .7647)); height: auto; aspect-ratio: 52 / 68;
+    display: block; border-radius: 20px;
     box-shadow: 0 12px 32px rgba(15,23,42,.14); touch-action: none; background: #bae6fd;
   }
   .overlay {
@@ -97,7 +98,7 @@
   </div>
 
   <div class="stage">
-    <canvas id="game" width="800" height="500"></canvas>
+    <canvas id="game" width="520" height="680"></canvas>
     <div class="overlay" id="overlay">
       <div class="big" id="overlayTitle">🚁 מונית מערות</div>
       <div class="msg" id="overlayMsg">נחתו ליד המערה הפעילה כדי לאסוף נוסע, הטיסו אותו ליעד המסומן 🏁, תדלקו בתחנה ⛽ — והיזהרו מהדינוזאור ומהמים! המערה והיעד משתנים, וכל 3 נוסעים עולים שלב ועונה 🏆</div>
@@ -118,7 +119,7 @@
   "use strict";
   var canvas = document.getElementById("game");
   var ctx = canvas.getContext("2d");
-  var W = 800, H = 500;
+  var W = 520, H = 680; // portrait playfield, sized for phones
   var scoreEl = document.getElementById("score");
   var levelEl = document.getElementById("level");
   var livesEl = document.getElementById("lives");
@@ -154,21 +155,14 @@
   function sndOver() { [392, 330, 262, 196].forEach(function (f, i) { beep(f, .28, "triangle", .13, i * .16); }); }
 
   /* ---------- world ---------- */
-  // Island slots across the screen; each level shuffles heights and which
-  // slot is a cave / destination / fuel station, so the layout changes.
-  var SLOTS = [
-    { x: 25,  w: 150 }, { x: 25,  w: 140 }, { x: 215, w: 130 }, { x: 340, w: 140 },
-    { x: 345, w: 140 }, { x: 530, w: 130 }, { x: 640, w: 140 }, { x: 635, w: 145 }
-  ];
+  // Portrait phone layout: 3 compact caves down the left, 3 destinations
+  // down the right, fuel at the bottom centre — wide pads and a big open
+  // flying lane in the middle. Heights stagger differently each level.
   var LAYOUTS = [
-    { y: [330, 205, 270, 360, 185, 285, 195, 345],
-      kinds: ["cave", "dest", "cave", "fuel", "dest", "cave", "dest", "empty"] },
-    { y: [210, 340, 190, 285, 360, 200, 330, 255],
-      kinds: ["dest", "cave", "dest", "cave", "fuel", "dest", "cave", "empty"] },
-    { y: [350, 230, 330, 200, 285, 360, 215, 300],
-      kinds: ["cave", "dest", "empty", "cave", "dest", "fuel", "cave", "dest"] },
-    { y: [240, 355, 205, 340, 225, 300, 360, 190],
-      kinds: ["dest", "cave", "cave", "fuel", "dest", "empty", "dest", "cave"] }
+    { caveY: [165, 315, 465], destY: [240, 390, 540], fuelY: 605 },
+    { caveY: [240, 390, 540], destY: [165, 315, 465], fuelY: 605 },
+    { caveY: [190, 355, 505], destY: [275, 430, 555], fuelY: 605 },
+    { caveY: [275, 425, 550], destY: [180, 330, 480], fuelY: 605 }
   ];
   var CAVE_NAMES = ["מערה א׳", "מערה ב׳", "מערה ג׳"];
   var DEST_NAMES = ["יעד הר 🏔️", "יעד יער 🌲", "יעד חוף 🌴"];
@@ -176,24 +170,20 @@
   var activeCaveId = 0;
   function applyLayout() {
     var lay = LAYOUTS[(level - 1) % LAYOUTS.length];
-    var caveId = 0, destId = 0;
-    platforms = SLOTS.map(function (slot, i) {
-      var kind = lay.kinds[i];
-      var plat = { x: slot.x, y: lay.y[i], w: slot.w, kind: kind };
-      if (kind === "cave") plat.id = caveId++;
-      if (kind === "dest") plat.id = destId++;
-      return plat;
-    });
+    platforms = [];
+    lay.caveY.forEach(function (y, i) { platforms.push({ x: 12, y: y, w: 150, kind: "cave", id: i }); });
+    lay.destY.forEach(function (y, i) { platforms.push({ x: 358, y: y, w: 150, kind: "dest", id: i }); });
+    platforms.push({ x: 185, y: lay.fuelY, w: 150, kind: "fuel" });
     caves = platforms.filter(function (p) { return p.kind === "cave"; });
     dests = platforms.filter(function (p) { return p.kind === "dest"; });
     fuelPlatform = platforms.filter(function (p) { return p.kind === "fuel"; })[0];
     if (activeCaveId >= caves.length) activeCaveId = 0;
   }
   function activeCave() { return caves[activeCaveId]; }
-  function queueX(qi) { var c = activeCave(); return c.x + c.w - 22 - qi * 24; }
-  var WATER_Y = 452;
-  var rocks = [ { x: 250, y: 430, r: 26 }, { x: 545, y: 436, r: 20 } ];
-  var clouds = [ { x: 120, y: 60, s: 1 }, { x: 420, y: 42, s: .7 }, { x: 660, y: 84, s: 1.2 } ];
+  function queueX(qi) { var c = activeCave(); return c.x + 86 + (2 - qi) * 26; }
+  var WATER_Y = 640;
+  var rocks = [ { x: 262, y: 624, r: 12 } ]; // one small rock, low and out of the way
+  var clouds = [ { x: 95, y: 54, s: .8 }, { x: 335, y: 38, s: .6 } ];
 
   var heli, dino, passenger, score, lives, fuel, state, delivered, particles, shake, lastTime;
   var level = 1, deliveredInLevel = 0, wind = 0;
@@ -201,25 +191,25 @@
   var PASSENGER_POOL = ["🧍", "🧍‍♀️", "🧍‍♂️", "🚶", "🚶‍♀️", "🚶‍♂️", "🕺", "💃"];
   var queue = []; // waiting passengers {emoji, destId}, front first
   var THEMES = [
-    { name: "אביב", icon: "🌸", sky: ["#7dd3fc", "#e0f2fe", "#fdf2f8"], body: "🌤️", bodyX: 736, bodyY: 52, bodySize: 44,
+    { name: "אביב", icon: "🌸", sky: ["#7dd3fc", "#e0f2fe", "#fdf2f8"], body: "🌤️", bodyX: 468, bodyY: 52, bodySize: 38,
       mountains: "#bbf7d0", cliff: "#a16207", cliffDark: "#713f12", top: "#4ade80", ground: "#86efac",
       water: ["#38bdf8", "#0369a1"], label: "#334155", decor: "🌸", fall: "🌸" },
-    { name: "קיץ", icon: "☀️", sky: ["#38bdf8", "#bae6fd", "#fef9c3"], body: "☀️", bodyX: 736, bodyY: 52, bodySize: 48,
+    { name: "קיץ", icon: "☀️", sky: ["#38bdf8", "#bae6fd", "#fef9c3"], body: "☀️", bodyX: 468, bodyY: 52, bodySize: 38,
       mountains: "#a7f3d0", cliff: "#b45309", cliffDark: "#92400e", top: "#22c55e", ground: "#86efac",
       water: ["#22d3ee", "#0369a1"], label: "#334155", decor: "🌴" },
-    { name: "סתיו", icon: "🍂", sky: ["#f59e0b", "#fed7aa", "#fef3c7"], body: "🌤️", bodyX: 736, bodyY: 56, bodySize: 44,
+    { name: "סתיו", icon: "🍂", sky: ["#f59e0b", "#fed7aa", "#fef3c7"], body: "🌤️", bodyX: 468, bodyY: 56, bodySize: 38,
       mountains: "#fdba74", cliff: "#9a3412", cliffDark: "#7c2d12", top: "#ea580c", ground: "#d97706",
       water: ["#0ea5e9", "#075985"], label: "#431407", decor: "🍂", fall: "🍂" },
-    { name: "חורף", icon: "❄️", sky: ["#93c5fd", "#dbeafe", "#f8fafc"], body: "🌤️", bodyX: 736, bodyY: 52, bodySize: 44,
+    { name: "חורף", icon: "❄️", sky: ["#93c5fd", "#dbeafe", "#f8fafc"], body: "🌤️", bodyX: 468, bodyY: 52, bodySize: 38,
       mountains: "#e0f2fe", cliff: "#78716c", cliffDark: "#44403c", top: "#ffffff", ground: "#f8fafc",
       water: ["#7dd3fc", "#0369a1"], label: "#334155", decor: "🌲", fall: "❄️" },
-    { name: "שקיעה", icon: "🌅", sky: ["#7c2d12", "#f97316", "#fda4af"], body: "🌇", bodyX: 720, bodyY: 120, bodySize: 54,
+    { name: "שקיעה", icon: "🌅", sky: ["#7c2d12", "#f97316", "#fda4af"], body: "🌇", bodyX: 452, bodyY: 104, bodySize: 46,
       mountains: "#9a3412", cliff: "#7c2d12", cliffDark: "#5b2108", top: "#65a30d", ground: "#a16207",
       water: ["#0369a1", "#172554"], label: "#fff7ed", decor: "🌴" },
-    { name: "לילה", icon: "🌙", sky: ["#020617", "#1e293b", "#334155"], body: "🌙", bodyX: 736, bodyY: 52, bodySize: 42,
+    { name: "לילה", icon: "🌙", sky: ["#020617", "#1e293b", "#334155"], body: "🌙", bodyX: 468, bodyY: 52, bodySize: 38,
       mountains: "#111827", cliff: "#57534e", cliffDark: "#292524", top: "#166534", ground: "#14532d",
       water: ["#075985", "#082f49"], label: "#e2e8f0", decor: "🌲", stars: true },
-    { name: "מדבר", icon: "🏜️", sky: ["#f59e0b", "#fde68a", "#fef3c7"], body: "☀️", bodyX: 736, bodyY: 52, bodySize: 50,
+    { name: "מדבר", icon: "🏜️", sky: ["#f59e0b", "#fde68a", "#fef3c7"], body: "☀️", bodyX: 468, bodyY: 52, bodySize: 38,
       mountains: "#fbbf24", cliff: "#d97706", cliffDark: "#92400e", top: "#fde68a", ground: "#fcd34d",
       water: ["#2dd4bf", "#0f766e"], label: "#451a03", decor: "🌵" }
   ];
@@ -229,7 +219,7 @@
 
   function resetHeli() {
     var c = activeCave();
-    heli = { x: c.x + c.w / 2, y: c.y - 16, vx: 0, vy: 0, angle: 0, landed: c, rotor: 0 };
+    heli = { x: c.x + c.w / 2, y: c.y - 16, vx: 0, vy: 0, angle: 0, landed: c, rotor: 0, bounceCd: 0 };
   }
   function randomPassengerEmoji() {
     var taken = queue.map(function (q) { return q.emoji; }).concat(passenger && passenger.state === "aboard" ? [passenger.emoji] : []);
@@ -256,13 +246,13 @@
     activeCaveId = next;
   }
   function applyLevelDifficulty() {
-    dino.speed = Math.min(78, 34 + (level - 1) * 8); // faster dino each level
+    dino.speed = Math.min(64, 28 + (level - 1) * 6); // faster dino each level
   }
   function resetGame() {
     score = 0; lives = 3; fuel = 100; delivered = 0; particles = []; shake = 0;
     level = 1; deliveredInLevel = 0; wind = 0; activeCaveId = 0;
     applyLayout();
-    dino = { x: 400, dir: 1, speed: 34 };
+    dino = { x: 260, dir: 1, speed: 28 };
     applyLevelDifficulty();
     queue = []; passenger = null;
     resetHeli(); newPassenger(); updateHud();
@@ -361,7 +351,7 @@
   function platformAt(x, y) {
     for (var i = 0; i < platforms.length; i++) {
       var p = platforms[i];
-      if (x > p.x + 14 && x < p.x + p.w - 14 && Math.abs(y - (p.y - 16)) < 10) return p;
+      if (x > p.x - 14 && x < p.x + p.w + 14 && Math.abs(y - (p.y - 16)) < 17) return p;
     }
     return null;
   }
@@ -369,8 +359,8 @@
   function step(dt) {
     // dinosaur patrols the middle ground
     dino.x += dino.dir * dino.speed * dt;
-    if (dino.x > 580) { dino.x = 580; dino.dir = -1; }
-    if (dino.x < 230) { dino.x = 230; dino.dir = 1; }
+    if (dino.x > 318) { dino.x = 318; dino.dir = -1; }
+    if (dino.x < 204) { dino.x = 204; dino.dir = 1; }
     clouds.forEach(function (c) { c.x += 6 * c.s * dt; if (c.x > W + 60) c.x = -60; });
     particles = particles.filter(function (p) {
       p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt;
@@ -396,7 +386,7 @@
       if (heli.landed.kind === "cave" && passenger.state === "waiting") {
         if (heli.landed.id !== activeCaveId) {
           statusEl.textContent = "🕳️ זו לא המערה הפעילה — הנוסעים ב" + CAVE_NAMES[activeCaveId];
-        } else if (Math.abs(heli.x - queueX(0)) <= 56) {
+        } else if (Math.abs(heli.x - queueX(0)) <= 92) {
           var boarded = queue.shift();
           passenger.emoji = boarded.emoji; passenger.destId = boarded.destId; passenger.state = "aboard";
           sndPickup(); burst(queueX(0), activeCave().y - 40, "✨", 6); updateStatus();
@@ -440,12 +430,12 @@
       fuel = Math.max(0, fuel - (4.2 + (level - 1) * 0.35) * dt); // burn fuel, faster each level
       if (Math.random() < .5) particles.push({ x: heli.x - 18, y: heli.y + 12, vx: -30, vy: 60, life: .35, emoji: "💨" });
     }
-    wind = Math.sin(performance.now() / 2400) * Math.min(70, (level - 1) * 18); // side wind from level 2
+    wind = Math.sin(performance.now() / 2400) * Math.min(52, (level - 1) * 14); // side wind from level 2
     heli.vx += (steer * 340 + wind) * dt;
     heli.vx *= Math.pow(.35, dt);              // air drag
     heli.vy *= Math.pow(.55, dt);
-    heli.vx = Math.max(-230, Math.min(230, heli.vx));
-    heli.vy = Math.max(-240, Math.min(280, heli.vy));
+    heli.vx = Math.max(-210, Math.min(210, heli.vx));
+    heli.vy = Math.max(-230, Math.min(260, heli.vy));
     heli.x += heli.vx * dt;
     heli.y += heli.vy * dt;
     heli.angle = Math.max(-.35, Math.min(.35, heli.vx / 600));
@@ -455,33 +445,49 @@
 
     // ceiling / walls
     if (heli.y < 34) { heli.y = 34; heli.vy = Math.max(0, heli.vy); }
-    if (heli.x < 26) { heli.x = 26; heli.vx = Math.max(0, heli.vx); }
-    if (heli.x > W - 26) { heli.x = W - 26; heli.vx = Math.min(0, heli.vx); }
+    if (heli.x < 20) { heli.x = 20; heli.vx = Math.max(0, heli.vx); }
+    if (heli.x > W - 20) { heli.x = W - 20; heli.vx = Math.min(0, heli.vx); }
+    if (heli.bounceCd > 0) heli.bounceCd -= dt;
 
-    // landing / crashing on platforms
+    // Landing — very forgiving: generous speed limits, edge landings snap
+    // onto the pad, and a medium-hard touchdown just bounces with a warning
+    // instead of crashing. Only a truly hard impact crashes.
     var p = platformAt(heli.x, heli.y);
-    if (p && heli.vy >= -10) {
-      if (heli.vy > 130 || Math.abs(heli.vx) > 150) { crash("💥 נחיתה קשה מדי!"); return; }
+    if (p && heli.vy >= -14) {
+      if (heli.vy > 235 || Math.abs(heli.vx) > 245) { crash("💥 נחיתה קשה מדי!"); return; }
+      if ((heli.vy > 155 || Math.abs(heli.vx) > 180) && heli.bounceCd <= 0) {
+        heli.y = p.y - 20; heli.vy = -75; heli.vx *= .4; heli.bounceCd = 1.4;
+        statusEl.textContent = "⚠️ נחיתה קשה — האטו ונסו שוב בעדינות";
+        beep(220, .14, "triangle", .12);
+        return;
+      }
+      heli.x = Math.max(p.x + 26, Math.min(p.x + p.w - 26, heli.x)); // snap onto pad
       heli.y = p.y - 16; heli.vx = 0; heli.vy = 0; heli.landed = p;
       beep(300, .08, "sine", .08);
       return;
     }
-    // hitting a platform side / cliff body
+    // Platform sides: only a fast, deep hit crashes; a graze just pushes
+    // the heli back out into the open lane.
     for (var i = 0; i < platforms.length; i++) {
       var pl = platforms[i];
-      if (heli.x > pl.x - 8 && heli.x < pl.x + pl.w + 8 && heli.y > pl.y - 6 && heli.y < pl.y + 38) {
-        crash("💥 התרסקתם בצוק!"); return;
+      if (heli.x > pl.x + 8 && heli.x < pl.x + pl.w - 8 && heli.y > pl.y + 6 && heli.y < pl.y + 26) {
+        if (Math.abs(heli.vx) > 225 || heli.vy > 240) { crash("💥 התרסקתם בצוק!"); return; }
+        heli.x = (heli.x - pl.x < pl.w / 2) ? pl.x - 4 : pl.x + pl.w + 4;
+        heli.vx *= -.35;
+        statusEl.textContent = "⚠️ זהירות מהצוק — נדחקתם חזרה למסלול";
+        beep(240, .12, "triangle", .1);
+        return;
       }
     }
-    // water
-    if (heli.y > WATER_Y - 8) { crash("🌊 נחתתם במים!"); return; }
-    // rocks
+    // water (only when really in it)
+    if (heli.y > WATER_Y - 2) { crash("🌊 נחתתם במים!"); return; }
+    // the one small rock, forgiving hitbox
     for (var j = 0; j < rocks.length; j++) {
       var r = rocks[j];
-      if (Math.hypot(heli.x - r.x, heli.y - r.y) < r.r + 14) { crash("🪨 פגעתם בסלע!"); return; }
+      if (Math.hypot(heli.x - r.x, heli.y - r.y) < r.r + 5) { crash("🪨 פגעתם בסלע!"); return; }
     }
-    // dinosaur
-    if (Math.abs(heli.x - dino.x) < 44 && heli.y > 348) { crash("🦖 הדינוזאור תפס אתכם!"); return; }
+    // dinosaur — only catches you right down at water level
+    if (Math.abs(heli.x - dino.x) < 30 && heli.y > 612) { crash("🦖 הדינוזאור תפס אתכם!"); return; }
   }
 
   /* ---------- drawing ---------- */
@@ -523,24 +529,24 @@
     ctx.fillStyle = sky; ctx.fillRect(-20, -20, W + 40, H + 40);
     if (th.stars) {
       ctx.fillStyle = "#f8fafc";
-      for (var si = 0; si < 70; si++) {
-        var sx = (si * 137) % W, sy = (si * 89) % 260;
+      for (var si = 0; si < 42; si++) {
+        var sx = (si * 137) % W, sy = (si * 89) % 340;
         ctx.globalAlpha = .45 + ((si * 37) % 55) / 100;
         ctx.beginPath(); ctx.arc(sx, sy, si % 3 === 0 ? 2 : 1.2, 0, Math.PI * 2); ctx.fill();
       }
       ctx.globalAlpha = 1;
     }
     emoji(th.body, th.bodyX, th.bodyY, th.bodySize);
-    if (!th.stars) clouds.forEach(function (c) { emoji("☁️", c.x, c.y, 40 * c.s); });
+    if (!th.stars) clouds.forEach(function (c) { emoji("☁️", c.x, c.y, 34 * c.s); });
     if (th.fall) {
       // gentle falling petals / leaves / snowflakes for the season
-      for (var ni = 0; ni < 34; ni++) {
+      for (var ni = 0; ni < 18; ni++) {
         var nx = (ni * 173 + performance.now() / 90 + Math.sin(performance.now() / 700 + ni) * 18) % (W + 40) - 20;
-        var ny = (ni * 97 + performance.now() / 34) % 460;
+        var ny = (ni * 97 + performance.now() / 34) % 630;
         ctx.save();
         ctx.translate(nx, ny);
         ctx.rotate(Math.sin(performance.now() / 600 + ni * 1.7) * .7);
-        ctx.font = (13 + (ni % 3) * 4) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.font = (12 + (ni % 3) * 3) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.globalAlpha = .85;
         ctx.fillText(th.fall, 0, 0);
         ctx.restore();
@@ -549,12 +555,11 @@
     }
     // distant mountains
     ctx.fillStyle = th.mountains;
-    ctx.beginPath(); ctx.moveTo(0, 452);
-    ctx.lineTo(140, 330); ctx.lineTo(300, 452); ctx.lineTo(470, 310);
-    ctx.lineTo(640, 452); ctx.lineTo(800, 350); ctx.lineTo(800, 452); ctx.closePath(); ctx.fill();
-    emojiOnGround(th.decor, 238, 452, 34);
-    emojiOnGround(th.decor, 560, 452, 28);
-    emojiOnGround(th.decor, 700, 452, 38);
+    ctx.beginPath(); ctx.moveTo(0, WATER_Y);
+    ctx.lineTo(95, 525); ctx.lineTo(195, WATER_Y); ctx.lineTo(325, 505);
+    ctx.lineTo(435, WATER_Y); ctx.lineTo(W, 550); ctx.lineTo(W, WATER_Y); ctx.closePath(); ctx.fill();
+    emojiOnGround(th.decor, 212, WATER_Y, 25);
+    emojiOnGround(th.decor, 338, WATER_Y, 21);
 
     // platforms as floating islands (layout changes per level)
     platforms.forEach(function (p) {
@@ -562,21 +567,21 @@
       ctx.beginPath();
       ctx.moveTo(p.x, p.y + 6);
       ctx.lineTo(p.x + p.w, p.y + 6);
-      ctx.lineTo(p.x + p.w - 22, p.y + 36);
-      ctx.lineTo(p.x + 22, p.y + 36);
+      ctx.lineTo(p.x + p.w - 20, p.y + 25);
+      ctx.lineTo(p.x + 20, p.y + 25);
       ctx.closePath(); ctx.fill();
       ctx.fillStyle = th.cliffDark;
       ctx.beginPath();
-      ctx.moveTo(p.x + 10, p.y + 20);
-      ctx.lineTo(p.x + p.w - 10, p.y + 20);
-      ctx.lineTo(p.x + p.w - 22, p.y + 36);
-      ctx.lineTo(p.x + 22, p.y + 36);
+      ctx.moveTo(p.x + 10, p.y + 14);
+      ctx.lineTo(p.x + p.w - 10, p.y + 14);
+      ctx.lineTo(p.x + p.w - 20, p.y + 25);
+      ctx.lineTo(p.x + 20, p.y + 25);
       ctx.closePath(); ctx.fill();
       ctx.fillStyle = th.top;
       roundRect(p.x - 4, p.y - 6, p.w + 8, 14, 7); ctx.fill();
     });
     function label(text, x, y) {
-      ctx.font = "800 13px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = "800 14px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       var w = ctx.measureText(text).width + 16;
       ctx.fillStyle = "rgba(255,255,255,.82)";
       roundRect(x - w / 2, y - 11, w, 22, 11); ctx.fill();
@@ -596,29 +601,29 @@
       ctx.fillStyle = th.cliffDark;
       ctx.beginPath();
       ctx.moveTo(c.x + 2, surf);
-      ctx.quadraticCurveTo(c.x + 6, surf - 74, c.x + 32, surf - 80);
-      ctx.quadraticCurveTo(c.x + 58, surf - 74, c.x + 62, surf);
+      ctx.quadraticCurveTo(c.x + 6, surf - 56, c.x + 32, surf - 62);
+      ctx.quadraticCurveTo(c.x + 58, surf - 56, c.x + 62, surf);
       ctx.closePath(); ctx.fill();
       ctx.fillStyle = "rgba(255,255,255,.14)";
-      ctx.beginPath(); ctx.ellipse(c.x + 22, surf - 56, 13, 8, -.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(c.x + 22, surf - 44, 12, 7, -.5, 0, Math.PI * 2); ctx.fill();
       // stone frame + dark arched doorway, base exactly on the surface
       ctx.fillStyle = active ? "#d6d3d1" : "#a8a29e";
       ctx.beginPath();
-      ctx.moveTo(c.x + 13, surf); ctx.lineTo(c.x + 13, surf - 40);
-      ctx.quadraticCurveTo(c.x + 13, surf - 64, c.x + 32, surf - 64);
-      ctx.quadraticCurveTo(c.x + 51, surf - 64, c.x + 51, surf - 40);
+      ctx.moveTo(c.x + 13, surf); ctx.lineTo(c.x + 13, surf - 32);
+      ctx.quadraticCurveTo(c.x + 13, surf - 52, c.x + 32, surf - 52);
+      ctx.quadraticCurveTo(c.x + 51, surf - 52, c.x + 51, surf - 32);
       ctx.lineTo(c.x + 51, surf); ctx.closePath(); ctx.fill();
       ctx.fillStyle = "#0c0a09";
       ctx.beginPath();
-      ctx.moveTo(c.x + 19, surf); ctx.lineTo(c.x + 19, surf - 38);
-      ctx.quadraticCurveTo(c.x + 19, surf - 58, c.x + 32, surf - 58);
-      ctx.quadraticCurveTo(c.x + 45, surf - 58, c.x + 45, surf - 38);
+      ctx.moveTo(c.x + 19, surf); ctx.lineTo(c.x + 19, surf - 30);
+      ctx.quadraticCurveTo(c.x + 19, surf - 46, c.x + 32, surf - 46);
+      ctx.quadraticCurveTo(c.x + 45, surf - 46, c.x + 45, surf - 30);
       ctx.lineTo(c.x + 45, surf); ctx.closePath(); ctx.fill();
       ctx.restore();
-      label(CAVE_NAMES[c.id] + (active ? " ▼" : ""), c.x + 32, surf - 92);
+      label(CAVE_NAMES[c.id] + (active ? " ▼" : ""), c.x + 40, surf - 74);
       if (active && passenger.state === "waiting") {
         pulseRing(queueX(0), surf + 3, 30);
-        emoji("⬇️", queueX(0), surf - 64 + Math.sin(performance.now() / 240) * 4, 20);
+        emoji("⬇️", queueX(0), surf - 58 + Math.sin(performance.now() / 240) * 4, 19);
       }
     });
     // queue of waiting passengers at the active cave, feet on the surface
@@ -640,14 +645,14 @@
       if (!wanted) ctx.globalAlpha = .6;
       // landing pad marking on the surface
       ctx.strokeStyle = target ? "#16a34a" : "rgba(100,116,139,.8)"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(d.x + d.w / 2, surf + 3, 42, 9, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(d.x + d.w / 2, surf + 3, 54, 10, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = "rgba(15,23,42,.18)";
       ctx.beginPath(); ctx.ellipse(d.x + d.w - 24, surf + 3, 12, 4, 0, 0, Math.PI * 2); ctx.fill();
       emojiOnGround("🏁", d.x + d.w - 24, surf, wanted ? 36 : 28);
       ctx.restore();
-      label(DEST_NAMES[d.id], d.x + d.w / 2 - 14, surf - 34);
+      label(DEST_NAMES[d.id], d.x + d.w / 2 - 10, surf - 32);
       if (target) {
-        pulseRing(d.x + d.w / 2, surf + 3, 48);
+        pulseRing(d.x + d.w / 2, surf + 3, 56);
         emoji("⬇️", d.x + d.w / 2, surf - 66 + Math.sin(performance.now() / 240) * 4, 22);
       }
     });
@@ -657,15 +662,11 @@
     roundRect(fCx - 34, fSurf - 4, 68, 8, 4); ctx.fill(); // concrete base on the surface
     ctx.fillStyle = "rgba(15,23,42,.22)";
     ctx.beginPath(); ctx.ellipse(fCx, fSurf + 3, 20, 5, 0, 0, Math.PI * 2); ctx.fill();
-    emojiOnGround("⛽", fCx, fSurf - 2, 38);
-    label("תדלוק", fCx, fSurf - 52);
-    // empty island decor
-    platforms.forEach(function (p) {
-      if (p.kind === "empty") emojiOnGround(th.decor, p.x + p.w / 2, p.y - 6, 34);
-    });
+    emojiOnGround("⛽", fCx, fSurf - 2, 34);
+    label("תדלוק", fCx, fSurf - 48);
 
     // ground strip where the dino walks + water
-    ctx.fillStyle = th.ground; ctx.fillRect(210, 404, 390, 10);
+    ctx.fillStyle = th.ground; ctx.fillRect(178, WATER_Y - 8, 166, 8);
     var water = ctx.createLinearGradient(0, WATER_Y, 0, H);
     water.addColorStop(0, th.water[0]); water.addColorStop(1, th.water[1]);
     ctx.fillStyle = water; ctx.fillRect(-20, WATER_Y, W + 40, H - WATER_Y + 20);
@@ -674,7 +675,7 @@
       ctx.fillText("〰️", wx + Math.sin(performance.now() / 500 + wx) * 4, WATER_Y + 22);
     }
     rocks.forEach(function (r) { emoji("🪨", r.x, r.y, r.r * 1.7); });
-    emojiOnGround("🦖", dino.x, 404, 52, dino.dir > 0);
+    emojiOnGround("🦖", dino.x, WATER_Y, 44, dino.dir > 0);
 
     if (level >= 2 && Math.abs(wind) > 12 && state === "playing") {
       ctx.font = "700 15px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#0369a1";
@@ -682,6 +683,39 @@
     }
     // particles
     particles.forEach(function (p) { emoji(p.emoji, p.x, p.y, 18); });
+
+    // Landing guide: when descending near a pad, show the green landing
+    // zone plus a speed readout (green = gentle, yellow = bouncy, red = crash).
+    if (state === "playing" && !heli.landed && heli.vy > -20) {
+      var guide = null, guideDy = 1e9;
+      platforms.forEach(function (p) {
+        var dy = (p.y - 16) - heli.y;
+        if (dy > -6 && dy < 190 && heli.x > p.x - 26 && heli.x < p.x + p.w + 26 && dy < guideDy) {
+          guide = p; guideDy = dy;
+        }
+      });
+      if (guide) {
+        var safe = heli.vy <= 155 && Math.abs(heli.vx) <= 180;
+        var risky = heli.vy > 235 || Math.abs(heli.vx) > 245;
+        var col = risky ? "#dc2626" : (safe ? "#16a34a" : "#d97706");
+        ctx.save();
+        ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.setLineDash([7, 6]);
+        ctx.beginPath();
+        ctx.ellipse(guide.x + guide.w / 2, guide.y - 3, guide.w / 2 - 6, 11, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = .55; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(heli.x, heli.y + 20); ctx.lineTo(heli.x, guide.y - 8); ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.font = "900 15px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        var txt = risky ? "🔴 מהר מדי!" : (safe ? "🟢 נחיתה בטוחה" : "🟡 האטו קצת");
+        var tw = ctx.measureText(txt).width + 18;
+        ctx.fillStyle = "rgba(255,255,255,.88)";
+        roundRect(heli.x - tw / 2, heli.y - 52, tw, 24, 12); ctx.fill();
+        ctx.fillStyle = col; ctx.fillText(txt, heli.x, heli.y - 39);
+        ctx.restore();
+      }
+    }
 
     // helicopter
     ctx.save();
