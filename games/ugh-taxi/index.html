@@ -89,6 +89,7 @@
   </header>
 
   <div class="hud">
+    <span class="pill" id="level">🏆 שלב 1 · 0/3</span>
     <span class="pill">⭐ <span id="score">0</span></span>
     <span class="pill" id="lives">❤️❤️❤️</span>
     <span class="pill" id="status">🧍 נוסע מחכה במערה</span>
@@ -99,7 +100,7 @@
     <canvas id="game" width="800" height="500"></canvas>
     <div class="overlay" id="overlay">
       <div class="big" id="overlayTitle">🚁 מונית מערות</div>
-      <div class="msg" id="overlayMsg">נחתו בעדינות ליד המערה כדי לאסוף נוסע, הטיסו אותו לדגל 🏁, תדלקו בתחנה ⛽ — והיזהרו מהדינוזאור ומהמים!</div>
+      <div class="msg" id="overlayMsg">נחתו בעדינות ליד המערה כדי לאסוף נוסע, הטיסו אותו לדגל 🏁, תדלקו בתחנה ⛽ — והיזהרו מהדינוזאור ומהמים! כל 3 נוסעים עולים שלב 🏆</div>
       <button class="play" id="playBtn" type="button">▶ שחקו</button>
     </div>
   </div>
@@ -119,6 +120,7 @@
   var ctx = canvas.getContext("2d");
   var W = 800, H = 500;
   var scoreEl = document.getElementById("score");
+  var levelEl = document.getElementById("level");
   var livesEl = document.getElementById("lives");
   var statusEl = document.getElementById("status");
   var fuelFill = document.getElementById("fuelFill");
@@ -148,6 +150,7 @@
   function sndDrop() { [784, 988, 1175, 1568].forEach(function (f, i) { beep(f, .16, "triangle", .14, i * .07); }); }
   function sndCrash() { beep(160, .35, "sawtooth", .16); beep(90, .5, "sawtooth", .16, .12); }
   function sndFuel() { beep(520, .1, "triangle", .1); beep(780, .14, "triangle", .1, .08); }
+  function sndLevel() { [523, 659, 784, 1047].forEach(function (f, i) { beep(f, .2, "triangle", .14, i * .09); }); }
   function sndOver() { [392, 330, 262, 196].forEach(function (f, i) { beep(f, .28, "triangle", .13, i * .16); }); }
 
   /* ---------- world ---------- */
@@ -162,6 +165,9 @@
   var clouds = [ { x: 120, y: 60, s: 1 }, { x: 420, y: 42, s: .7 }, { x: 660, y: 84, s: 1.2 } ];
 
   var heli, dino, passenger, score, lives, fuel, state, delivered, particles, shake, lastTime;
+  var level = 1, deliveredInLevel = 0, wind = 0;
+  var PASSENGERS_PER_LEVEL = 3;
+  var PASSENGER_X = 138; // waiting passenger spot on the cave platform
   var keys = { left: false, right: false, thrust: false };
   var pointer = { down: false, x: 0 };
 
@@ -169,12 +175,17 @@
     heli = { x: 105, y: 272, vx: 0, vy: 0, angle: 0, landed: platforms[0], rotor: 0 };
   }
   function newPassenger() {
-    passenger = { state: "waiting", emoji: ["🧍", "🧍‍♀️", "🧑", "👵", "🧒"][Math.floor(Math.random() * 5)] };
+    passenger = { state: "waiting", emoji: ["🧍", "🧍‍♀️", "🧍‍♂️"][Math.floor(Math.random() * 3)] };
     updateStatus();
+  }
+  function applyLevelDifficulty() {
+    dino.speed = Math.min(78, 34 + (level - 1) * 8); // faster dino each level
   }
   function resetGame() {
     score = 0; lives = 3; fuel = 100; delivered = 0; particles = []; shake = 0;
+    level = 1; deliveredInLevel = 0; wind = 0;
     dino = { x: 400, dir: 1, speed: 34 };
+    applyLevelDifficulty();
     resetHeli(); newPassenger(); updateHud();
   }
   function updateStatus() {
@@ -183,6 +194,7 @@
   }
   function updateHud() {
     scoreEl.textContent = score;
+    levelEl.textContent = "🏆 שלב " + level + " · " + deliveredInLevel + "/" + PASSENGERS_PER_LEVEL;
     livesEl.textContent = lives > 0 ? "❤️".repeat(lives) : "💀";
     fuelFill.style.width = Math.max(0, fuel) + "%";
     fuelFill.className = "fuel-fill" + (fuel < 25 ? " low" : "");
@@ -231,7 +243,10 @@
     if (soundOn) beep(880, .09, "sine", .1);
   });
   document.getElementById("restartBtn").addEventListener("click", startGame);
-  playBtn.addEventListener("click", startGame);
+  playBtn.addEventListener("click", function () {
+    if (state === "levelup") { state = "playing"; overlay.hidden = true; updateStatus(); }
+    else startGame();
+  });
 
   function startGame() {
     resetGame();
@@ -242,7 +257,7 @@
   function gameOver() {
     state = "over"; sndOver();
     overlayTitle.textContent = "💀 נגמרו החיים!";
-    overlayMsg.textContent = "הסעתם " + delivered + " נוסעים וצברתם " + score + " נקודות. נסו שוב, טייסי מערות!";
+    overlayMsg.textContent = "הגעתם לשלב " + level + ", הסעתם " + delivered + " נוסעים וצברתם " + score + " נקודות. נסו שוב, טייסי מערות!";
     playBtn.textContent = "↻ שחקו שוב";
     overlay.hidden = false;
   }
@@ -300,15 +315,32 @@
         updateHud();
       }
       if (heli.landed.kind === "cave" && passenger.state === "waiting") {
-        passenger.state = "aboard"; sndPickup(); burst(heli.x, heli.y - 24, "✨", 6); updateStatus();
+        if (Math.abs(heli.x - PASSENGER_X) <= 48) {
+          passenger.state = "aboard"; sndPickup(); burst(PASSENGER_X, platforms[0].y - 40, "✨", 6); updateStatus();
+        } else {
+          statusEl.textContent = passenger.emoji + " נחתו קרוב לנוסע כדי לאסוף אותו";
+        }
       }
       if (heli.landed.kind === "dest" && passenger.state === "aboard") {
-        delivered++; score += 100 + Math.round(fuel / 2);
+        delivered++; deliveredInLevel++; score += 100 + Math.round(fuel / 2);
         sndDrop(); burst(heli.x, heli.y - 30, "🎉", 10);
-        dino.speed = Math.min(70, dino.speed + 4);
         newPassenger(); updateHud();
+        if (deliveredInLevel >= PASSENGERS_PER_LEVEL) {
+          level++; deliveredInLevel = 0;
+          score += 50 * level;
+          fuel = Math.min(100, fuel + 30);
+          applyLevelDifficulty(); sndLevel(); updateHud();
+          state = "levelup";
+          overlayTitle.textContent = "🎉 שלב " + level + "!";
+          overlayMsg.textContent = "כל הכבוד! הדינוזאור מהיר יותר" +
+            (level >= 2 ? ", יש רוחות צד 💨" : "") +
+            " והדלק נגמר מהר יותר. קיבלתם בונוס נקודות ותדלוק חלקי ⛽";
+          playBtn.textContent = "▶ המשיכו לשלב " + level;
+          overlay.hidden = false;
+          return;
+        }
       }
-      if (thrust && fuel > 0) { heli.landed = null; heli.vy = -70; }
+      if (thrust && fuel > 0) { heli.landed = null; heli.vy = -70; updateStatus(); }
       else { heli.vx = 0; heli.vy = 0; heli.angle *= .8; return; }
     }
 
@@ -316,10 +348,11 @@
     heli.vy += 300 * dt;                       // gravity
     if (thrust && fuel > 0) {
       heli.vy -= 560 * dt;                     // lift
-      fuel = Math.max(0, fuel - 4.2 * dt);     // burn fuel
+      fuel = Math.max(0, fuel - (4.2 + (level - 1) * 0.35) * dt); // burn fuel, faster each level
       if (Math.random() < .5) particles.push({ x: heli.x - 18, y: heli.y + 12, vx: -30, vy: 60, life: .35, emoji: "💨" });
     }
-    heli.vx += steer * 340 * dt;
+    wind = Math.sin(performance.now() / 2400) * Math.min(70, (level - 1) * 18); // side wind from level 2
+    heli.vx += (steer * 340 + wind) * dt;
     heli.vx *= Math.pow(.35, dt);              // air drag
     heli.vy *= Math.pow(.55, dt);
     heli.vx = Math.max(-230, Math.min(230, heli.vx));
@@ -372,6 +405,16 @@
     ctx.fillText(e, 0, 0);
     ctx.restore();
   }
+  function emojiOnGround(e, x, surfaceY, size, flip) {
+    // Anchor the glyph bottom to the surface so feet stand exactly on it.
+    ctx.save();
+    ctx.translate(x, surfaceY + 2);
+    if (flip) ctx.scale(-1, 1);
+    ctx.font = size + "px serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+    ctx.fillText(e, 0, 0);
+    ctx.restore();
+  }
   function roundRect(x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -406,20 +449,23 @@
       roundRect(p.x - 4, p.y - 6, p.w + 8, 14, 7); ctx.fill();
     });
     // cave + waiting passenger
-    emoji("🕳️", 62, 272, 46);
+    emojiOnGround("🕳️", 62, platforms[0].y - 6, 46);
     ctx.font = "700 13px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#334155";
     ctx.fillText("מערה", 105, 322);
     if (passenger.state === "waiting") {
-      var bob = Math.sin(performance.now() / 280) * 3;
-      emoji(passenger.emoji, 138, 276 + bob, 34);
-      emoji("💬", 160, 248 + bob, 18);
+      var surfaceY = platforms[0].y - 6;
+      // soft shadow right under the feet, passenger stands still on the platform
+      ctx.fillStyle = "rgba(15,23,42,.22)";
+      ctx.beginPath(); ctx.ellipse(PASSENGER_X, surfaceY + 3, 15, 4, 0, 0, Math.PI * 2); ctx.fill();
+      emojiOnGround(passenger.emoji, PASSENGER_X, surfaceY, 34);
+      emoji("💬", PASSENGER_X + 22, surfaceY - 46 + Math.sin(performance.now() / 280) * 3, 18);
     }
     // destination
-    emoji("🏁", 742, 212, 36);
+    emojiOnGround("🏁", 742, platforms[1].y - 6, 36);
     ctx.fillStyle = "#334155"; ctx.fillText("יעד", 695, 262);
     if (passenger.state === "aboard") emoji("⬇️", 695, 196 + Math.sin(performance.now() / 240) * 4, 22);
     // fuel station
-    emoji("⛽", 400, 364, 34);
+    emojiOnGround("⛽", 400, platforms[2].y - 6, 34);
     ctx.fillStyle = "#334155"; ctx.fillText("תדלוק", 400, 414);
 
     // ground strip where the dino walks + water
@@ -432,8 +478,12 @@
       ctx.fillText("〰️", wx + Math.sin(performance.now() / 500 + wx) * 4, WATER_Y + 22);
     }
     rocks.forEach(function (r) { emoji("🪨", r.x, r.y, r.r * 1.7); });
-    emoji("🦖", dino.x, 378, 52, dino.dir > 0);
+    emojiOnGround("🦖", dino.x, 404, 52, dino.dir > 0);
 
+    if (level >= 2 && Math.abs(wind) > 12 && state === "playing") {
+      ctx.font = "700 15px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#0369a1";
+      ctx.fillText("💨 רוח " + (wind > 0 ? "➡️" : "⬅️"), W / 2, 30);
+    }
     // particles
     particles.forEach(function (p) { emoji(p.emoji, p.x, p.y, 18); });
 
