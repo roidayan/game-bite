@@ -89,14 +89,14 @@
       .hud {
         width: min(100%, 560px);
         display: grid;
-        grid-template-columns: 1.2fr 1fr 1fr;
+        grid-template-columns: 1.15fr 1fr .85fr 1fr;
         gap: 10px;
       }
       .stat {
         background: var(--panel);
         border: 1.5px solid var(--line);
         border-radius: 16px;
-        padding: 6px 14px 7px;
+        padding: 6px 8px 7px;
         text-align: center;
       }
       .stat .label {
@@ -413,8 +413,12 @@
           <div class="value" id="bestVal">0</div>
         </div>
         <div class="stat">
-          <div class="label">פירות</div>
-          <div class="value" id="fruitVal">0</div>
+          <div class="label">שלב</div>
+          <div class="value" id="levelVal">1</div>
+        </div>
+        <div class="stat">
+          <div class="label">לפורטל 🌀</div>
+          <div class="value" id="fruitVal">0/5</div>
         </div>
       </div>
 
@@ -427,7 +431,7 @@
         </div>
         <div class="overlay" id="overlay">
           <h1 id="overlayTitle">מוכנים לנשנש? 🐍</h1>
-          <p id="overlayText">הובילו את הנחש אל הפירות. כל ביס מאריך אתכם — ומאיץ קצת.</p>
+          <p id="overlayText">אכלו פירות, גדלו מהר, וכשהפורטל נפתח — היכנסו אליו לשלב הבא! היזהרו מקירות וממפלצות 👾</p>
           <div class="final-score" id="overlayScore" hidden></div>
           <button class="big-btn" id="overlayBtn" type="button">שחק ▶</button>
         </div>
@@ -452,7 +456,7 @@
       </div>
 
       <p class="hint keys-hint">מכוונים עם <kbd>&uarr;</kbd><kbd>&darr;</kbd><kbd>&larr;</kbd><kbd>&rarr;</kbd> או <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> &middot; <kbd>רווח</kbd> להשהיה &middot; תפסו את תפוח הזהב לפני שייעלם — אבני דרך מזכות בזיקוקים!</p>
-      <p class="hint touch-hint">החליקו על הלוח כדי לכוון. תפסו את תפוח הזהב לפני שייעלם — אבני דרך מזכות בזיקוקים!</p>
+      <p class="hint touch-hint">החליקו על הלוח כדי לכוון · אכלו פירות עד שהפורטל 🌀 נפתח והיכנסו אליו!</p>
 
       <div class="fruit-legend" aria-label="נקודות פירות">
         <span><span class="dot" style="background:#e63946"></span>תפוח <span dir="ltr">10</span></span>
@@ -461,6 +465,10 @@
         <span><span class="dot" style="background:#7b2d8b"></span>ענבים <span dir="ltr">15</span></span>
         <span><span class="dot" style="background:#ef476f"></span>תות <span dir="ltr">20</span></span>
         <span><span class="dot" style="background:#f4b400"></span>תפוח זהב <span dir="ltr">50</span></span>
+        <span>🌀 פורטל לשלב הבא</span>
+        <span>🐌 האטה</span>
+        <span>🧲 מגנט פירות</span>
+        <span>👾 מפלצת = פסילה</span>
       </div>
     </main>
 
@@ -480,6 +488,7 @@
         var scoreVal = document.getElementById("scoreVal");
         var bestVal = document.getElementById("bestVal");
         var fruitVal = document.getElementById("fruitVal");
+        var levelVal = document.getElementById("levelVal");
         var floaters = document.getElementById("floaters");
         var cheer = document.getElementById("cheer");
         var cheerTitle = document.getElementById("cheerTitle");
@@ -502,45 +511,111 @@
           left: { x: -1, y: 0 }, right: { x: 1, y: 0 }
         };
 
+        /* Levels cycle; difficulty (target, monster speed) keeps rising. */
+        function wallCells(list) {
+          var out = [];
+          list.forEach(function (w) {
+            for (var x = w[0]; x <= w[2]; x++)
+              for (var y = w[1]; y <= w[3]; y++) out.push({ x: x, y: y });
+          });
+          return out;
+        }
+        var LEVELS = [
+          { name: "המטע", target: 5, spawn: { x: 6, y: 10 }, a: "#b5e3ba", b: "#a3d9ab", wall: "#8a5a33", wallTop: "#b07a45", walls: [], monsters: [] },
+          { name: "המעבר הצר", target: 6, spawn: { x: 6, y: 6 }, a: "#f7e3ae", b: "#f0d48f", wall: "#9a6a35", wallTop: "#c08b4a",
+            walls: wallCells([[2,9,8,9],[11,9,17,9],[2,10,8,10],[11,10,17,10]]), monsters: [] },
+          { name: "הפינות", target: 6, spawn: { x: 9, y: 10 }, a: "#bfe0f7", b: "#a5d0f2", wall: "#5b7a99", wallTop: "#7fa3c4",
+            walls: wallCells([[2,2,6,2],[2,2,2,6],[13,2,17,2],[17,2,17,6],[2,17,6,17],[2,13,2,17],[13,17,17,17],[17,13,17,17]]), monsters: [] },
+          { name: "שני הקירות", target: 7, spawn: { x: 9, y: 10 }, a: "#e3d4f7", b: "#d3bdf2", wall: "#7a5ba6", wallTop: "#9d7fc9",
+            walls: wallCells([[6,2,6,8],[6,11,6,17],[13,2,13,8],[13,11,13,17]]),
+            monsters: [{ type: "h", y: 4, min: 8, max: 11, speed: .55, emoji: "👾" }] },
+          { name: "המבוך הקטן", target: 7, spawn: { x: 12, y: 9 }, a: "#f9dcc4", b: "#f5c9a3", wall: "#a65b3a", wallTop: "#c97e57",
+            walls: wallCells([[3,4,12,4],[3,4,3,9],[16,7,16,15],[7,15,16,15],[7,10,7,15],[10,7,13,7]]),
+            monsters: [{ type: "v", x: 18, min: 2, max: 8, speed: .6, emoji: "👹" }] },
+          { name: "הצלב", target: 8, spawn: { x: 9, y: 1 }, a: "#c8f0e4", b: "#a8e6d2", wall: "#3a8a72", wallTop: "#57ad92",
+            walls: wallCells([[9,3,10,7],[9,12,10,16],[3,9,7,10],[12,9,16,10]]),
+            monsters: [{ type: "circle", cx: 9.5, cy: 9.5, r: 3.4, speed: .8, emoji: "👾" }] },
+          { name: "הזיגזג", target: 8, spawn: { x: 8, y: 2 }, a: "#fbd3e0", b: "#f7b8cf", wall: "#a64d72", wallTop: "#c96f95",
+            walls: wallCells([[2,5,11,5],[8,10,17,10],[2,15,11,15]]),
+            monsters: [
+              { type: "h", y: 7, min: 2, max: 17, speed: .7, emoji: "👾" },
+              { type: "h", y: 12, min: 2, max: 17, speed: .7, emoji: "👹", phase: .5 }
+            ] },
+          { name: "ליל המפלצות", target: 9, spawn: { x: 8, y: 18 }, a: "#3b4470", b: "#323a63", wall: "#232946", wallTop: "#454f7d",
+            walls: wallCells([[4,4,8,4],[11,4,15,4],[4,15,8,15],[11,15,15,15],[9,8,10,11]]),
+            monsters: [
+              { type: "circle", cx: 5, cy: 9.5, r: 2.6, speed: 1, emoji: "👾" },
+              { type: "circle", cx: 14, cy: 9.5, r: 2.6, speed: -1, emoji: "🦖" },
+              { type: "v", x: 9, min: 1, max: 6, speed: .8, emoji: "👹" }
+            ] }
+        ];
+
         var darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+        function levelDef() { return LEVELS[(level - 1) % LEVELS.length]; }
         function palette() {
-          return darkQuery.matches
-            ? { a: "#1d4028", b: "#183620", snake: "#3ecf6e", snakeDark: "#27a34e", belly: "#a7ecc0" }
-            : { a: "#b5e3ba", b: "#a3d9ab", snake: "#22a94e", snakeDark: "#17803a", belly: "#b9f0c9" };
+          var t = levelDef();
+          return darkQuery.matches && level % LEVELS.length !== 0
+            ? { a: t.a, b: t.b, wall: t.wall, wallTop: t.wallTop, snake: "#3ecf6e", snakeDark: "#27a34e", belly: "#a7ecc0" }
+            : { a: t.a, b: t.b, wall: t.wall, wallTop: t.wallTop, snake: "#22a94e", snakeDark: "#17803a", belly: "#b9f0c9" };
         }
 
         /* ---------------- state ---------------- */
-        var snake, prevSnake, dir, queue, food, bonus;
+        var snake, prevSnake, dir, queue, food, bonus, power, portal, exitPortal, transition;
+        var level = 1, eatenInLevel = 0, pendingGrowth = 0, slowUntil = 0, magnetUntil = 0, monsterClock = 0;
         var score, best = 0, eaten, speedName = "normal";
-        var mode = "ready"; // ready | playing | paused | over
+        var mode = "ready"; // ready | playing | paused | over | transition
         var lastStep = 0, rafId = null, lastFrame = 0;
         var particles = [];      // fireworks / sparkles, in grid coordinates
         var partyUntil = 0;      // rainbow-snake celebration window
         var cheerTimer = null;
         var soundOn = true, audioCtx = null;
 
-        function interval() {
+        function interval(now) {
           var base = SPEEDS[speedName];
-          return Math.max(base * 0.55, base - eaten * 2.2);
+          var iv = Math.max(base * 0.55, base - eaten * 1.6 - (level - 1) * 4);
+          if (now && now < slowUntil) iv *= 1.65; // 🐌 slow surprise
+          return iv;
+        }
+        function wallSet() {
+          var set = {};
+          levelDef().walls.forEach(function (w) { set[w.x + "," + w.y] = true; });
+          return set;
+        }
+        function monsterPos(m, t) {
+          var sp = m.speed * (1 + Math.floor((level - 1) / LEVELS.length) * .25);
+          if (m.type === "circle") {
+            var a = t * sp + (m.phase || 0) * Math.PI * 2;
+            return { x: m.cx + Math.cos(a) * m.r, y: m.cy + Math.sin(a) * m.r };
+          }
+          var span = m.max - m.min;
+          var u = ((t * sp / Math.max(1, span) + (m.phase || 0)) % 2 + 2) % 2;
+          var pos = m.min + (u < 1 ? u : 2 - u) * span;
+          return m.type === "h" ? { x: pos, y: m.y } : { x: m.x, y: pos };
         }
 
-        function reset() {
-          var mid = Math.floor(GRID / 2);
-          snake = [
-            { x: mid, y: mid }, { x: mid - 1, y: mid },
-            { x: mid - 2, y: mid }, { x: mid - 3, y: mid }
-          ];
+        function setupLevel(keepScore) {
+          var sp = levelDef().spawn;
+          var len = Math.min(6 + Math.floor(level / 2), 9, sp.x + 1);
+          snake = [];
+          for (var i = 0; i < len; i++) snake.push({ x: sp.x - i, y: sp.y });
           prevSnake = snake.map(function (s) { return { x: s.x, y: s.y }; });
           dir = DIRS.right;
           queue = [];
-          score = 0;
-          eaten = 0;
-          bonus = null;
-          particles = [];
-          partyUntil = 0;
-          cheer.classList.remove("show");
+          eatenInLevel = 0;
+          pendingGrowth = 0;
+          bonus = null; power = null; portal = null;
+          slowUntil = 0; magnetUntil = 0;
+          if (!keepScore) { score = 0; eaten = 0; }
           food = spawnFood();
           updateHud(false);
+        }
+        function reset() {
+          level = 1;
+          particles = [];
+          partyUntil = 0;
+          transition = null; exitPortal = null;
+          cheer.classList.remove("show");
+          setupLevel(false);
         }
 
         function freeCell() {
@@ -548,6 +623,13 @@
           snake.forEach(function (s) { occupied[s.x + "," + s.y] = true; });
           if (food) occupied[food.x + "," + food.y] = true;
           if (bonus) occupied[bonus.x + "," + bonus.y] = true;
+          if (power) occupied[power.x + "," + power.y] = true;
+          if (portal) occupied[portal.x + "," + portal.y] = true;
+          levelDef().walls.forEach(function (w) { occupied[w.x + "," + w.y] = true; });
+          levelDef().monsters.forEach(function (m) {
+            var mp = monsterPos(m, monsterClock);
+            occupied[Math.round(mp.x) + "," + Math.round(mp.y)] = true;
+          });
           var free = [];
           for (var x = 0; x < GRID; x++)
             for (var y = 0; y < GRID; y++)
@@ -577,7 +659,8 @@
         function updateHud(pop) {
           scoreVal.textContent = score;
           bestVal.textContent = best;
-          fruitVal.textContent = eaten;
+          levelVal.textContent = level;
+          fruitVal.textContent = portal ? "🌀" : eatenInLevel + "/" + levelDef().target;
           if (pop) {
             scoreVal.classList.remove("pop");
             void scoreVal.offsetWidth;
@@ -606,6 +689,8 @@
         function sndEat() { beep(620, 0.1, "sine", 0.14); beep(930, 0.14, "sine", 0.12, 0.07); }
         function sndBonus() { [784, 988, 1175, 1568].forEach(function (f, i) { beep(f, 0.16, "triangle", 0.14, i * 0.07); }); }
         function sndCheer() { [523, 659, 784, 1047].forEach(function (f, i) { beep(f, 0.22, "triangle", 0.13, i * 0.09); }); }
+        function sndPortal() { [392, 587, 880, 1175, 1568].forEach(function (f, i) { beep(f, 0.2, "sine", 0.13, i * 0.08); }); }
+        function sndPower() { beep(523, 0.12, "triangle", 0.13); beep(784, 0.18, "triangle", 0.13, 0.09); }
         function sndOver() { beep(320, 0.25, "sawtooth", 0.07); beep(210, 0.4, "sawtooth", 0.07, 0.18); }
 
         /* ---------------- game flow ---------------- */
@@ -655,7 +740,7 @@
             won ? "אכלתם הכול! 🎉" : "אוי — נגמר המשחק",
             won
               ? "כל המטע נגמר. מדהים!"
-              : "אכלתם " + eaten + (eaten === 1 ? " פרי" : " פירות") + " וגדלתם לאורך " + snake.length + "." + (isBest ? " זה השיא שלכם!" : ""),
+              : "הגעתם לשלב " + level + ", אכלתם " + eaten + (eaten === 1 ? " פרי" : " פירות") + "." + (isBest ? " זה השיא שלכם!" : ""),
             "שחק שוב ▶",
             "ניקוד: " + score
           );
@@ -743,7 +828,7 @@
             celebrate("יופי, התחלנו!", "3 פירות — ממשיכים!", 1, now);
           } else if (eaten > 0 && eaten % 5 === 0) {
             var title = CHEERS[(eaten / 5 - 1) % CHEERS.length];
-            celebrate(title, eaten + " פירות! תפוח זהב הופיע — תפוס אותו!", 3, now);
+            celebrate(title, eaten + " פירות בסך הכול!", 3, now);
           }
         }
 
@@ -756,9 +841,23 @@
             gameOver(false);
             return;
           }
+          if (portal && head.x === portal.x && head.y === portal.y) {
+            enterPortal(now);
+            return;
+          }
+          if (wallSet()[head.x + "," + head.y]) { gameOver(false); return; }
+          var hitMonster = levelDef().monsters.some(function (m) {
+            var mp = monsterPos(m, monsterClock);
+            return Math.abs(mp.x - head.x) < .72 && Math.abs(mp.y - head.y) < .72;
+          });
+          if (hitMonster) { gameOver(false); return; }
           var eatingFood = food && head.x === food.x && head.y === food.y;
           var eatingBonus = bonus && head.x === bonus.x && head.y === bonus.y;
-          var growing = eatingFood || eatingBonus;
+          var eatingPower = power && head.x === power.x && head.y === power.y;
+          if (eatingFood) pendingGrowth += 2;       // grow faster!
+          if (eatingBonus) pendingGrowth += 2;
+          var growing = pendingGrowth > 0;
+          if (growing) pendingGrowth--;
 
           var bodyToCheck = growing ? snake : snake.slice(0, -1);
           for (var i = 0; i < bodyToCheck.length; i++) {
@@ -779,18 +878,26 @@
           if (eatingFood) {
             score += food.points;
             eaten += 1;
+            eatenInLevel += 1;
             addFloater(head, "+" + food.points, false);
             spawnBurst(head.x + 0.5, head.y + 0.5,
               [FRUIT_COLORS[food.type] || "#2fbf5f", "#ffffff"], 14, 3.4);
             sndEat();
-            food = spawnFood();
-            if (!food) { gameOver(true); return; }
-            if (eaten % 5 === 0 && !bonus) {
-              var cell = freeCell();
-              if (cell) bonus = { x: cell.x, y: cell.y, expires: now + 6500, born: now };
+            if (eatenInLevel >= levelDef().target && !portal) {
+              openPortal(now);
+            } else {
+              food = spawnFood();
+              if (!food) { gameOver(true); return; }
+              if (eaten % 5 === 0 && !bonus) {
+                var cell = freeCell();
+                if (cell) bonus = { x: cell.x, y: cell.y, expires: now + 6500, born: now };
+              } else if (level >= 2 && eaten % 4 === 2 && !power) {
+                var pc = freeCell();
+                if (pc) power = { x: pc.x, y: pc.y, kind: (level >= 3 && eaten % 8 === 6) ? "magnet" : "slow", expires: now + 8000 };
+              }
             }
             updateHud(true);
-            milestoneCheer(now);
+            if (!portal) milestoneCheer(now);
           }
           if (eatingBonus) {
             score += 50;
@@ -802,7 +909,75 @@
             updateHud(true);
             celebrate("תפוח זהב!", "+50 נקודות — איזו תפיסה!", 4, now);
           }
+          if (eatingPower) {
+            if (power.kind === "slow") { slowUntil = now + 6000; addFloater(head, "🐌 האטה!", false); }
+            else { magnetUntil = now + 8000; addFloater(head, "🧲 מגנט!", false); }
+            spawnBurst(head.x + 0.5, head.y + 0.5, ["#3a86ff", "#ffffff"], 20, 4);
+            sndPower();
+            power = null;
+          }
           if (bonus && now > bonus.expires) bonus = null;
+          if (power && now > power.expires) power = null;
+          // 🧲 magnet pulls the fruit one cell toward the head each step
+          if (food && now < magnetUntil) {
+            var dx = Math.sign(snake[0].x - food.x), dy = Math.sign(snake[0].y - food.y);
+            var tries = Math.abs(snake[0].x - food.x) > Math.abs(snake[0].y - food.y)
+              ? [[dx,0],[0,dy]] : [[0,dy],[dx,0]];
+            for (var ti = 0; ti < tries.length; ti++) {
+              var nx = food.x + tries[ti][0], ny = food.y + tries[ti][1];
+              var blocked = wallSet()[nx + "," + ny] || snake.some(function (sg) { return sg.x === nx && sg.y === ny; });
+              if ((tries[ti][0] || tries[ti][1]) && !blocked && nx >= 0 && ny >= 0 && nx < GRID && ny < GRID) {
+                food.x = nx; food.y = ny; break;
+              }
+            }
+          }
+        }
+
+        function openPortal(now) {
+          var cell = null, bestD = -1;
+          for (var tries = 0; tries < 40; tries++) {
+            var c = freeCell();
+            if (!c) break;
+            var d = Math.abs(c.x - snake[0].x) + Math.abs(c.y - snake[0].y);
+            if (d > bestD) { bestD = d; cell = c; }
+            if (d >= 7) break;
+          }
+          portal = cell || { x: 15, y: 10 };
+          food = null; bonus = null; power = null;
+          sndPortal();
+          celebrate("הפורטל נפתח! 🌀", "היכנסו לפורטל לשלב " + (level + 1) + "!", 3, now);
+          updateHud(true);
+        }
+
+        function enterPortal(now) {
+          mode = "transition";
+          sndPortal();
+          spawnBurst(portal.x + 0.5, portal.y + 0.5, ["#8e44ad", "#3a86ff", "#ffffff", "#ffd23f"], 46, 5.5);
+          transition = {
+            phase: "in", start: now,
+            from: snake.map(function (sg) { return { x: sg.x, y: sg.y }; }),
+            portalCell: { x: portal.x, y: portal.y }
+          };
+          portal = null;
+        }
+
+        function advanceTransition(now) {
+          if (!transition) return;
+          var t = (now - transition.start) / 750;
+          if (t < 1) return;
+          if (transition.phase === "in") {
+            level += 1;
+            setupLevel(true);
+            var sp2 = levelDef().spawn;
+            exitPortal = { x: Math.max(0, sp2.x - 4), y: sp2.y, born: now };
+            transition = { phase: "out", start: now, portalCell: { x: exitPortal.x, y: exitPortal.y } };
+            celebrate("שלב " + level + " — " + levelDef().name + "!", "אכלו " + levelDef().target + " פירות לפורטל הבא 🌀", 2, now);
+          } else {
+            transition = null;
+            exitPortal = null;
+            mode = "playing";
+            lastStep = now;
+          }
         }
 
         /* ---------------- drawing ---------------- */
@@ -938,6 +1113,49 @@
           ctx.restore();
         }
 
+        function drawPortal(cx, cy, cell, now, scale) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(scale, scale);
+          var glow = ctx.createRadialGradient(0, 0, cell * .08, 0, 0, cell * .95);
+          glow.addColorStop(0, "rgba(255,255,255,.95)");
+          glow.addColorStop(.35, "rgba(142,68,173,.85)");
+          glow.addColorStop(.75, "rgba(58,134,255,.55)");
+          glow.addColorStop(1, "rgba(58,134,255,0)");
+          ctx.fillStyle = glow;
+          ctx.beginPath(); ctx.arc(0, 0, cell * .95, 0, Math.PI * 2); ctx.fill();
+          for (var arm = 0; arm < 3; arm++) {
+            ctx.strokeStyle = ["#ffffff", "#c77dff", "#4cc9f0"][arm];
+            ctx.lineWidth = cell * .13;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            for (var i = 0; i <= 22; i++) {
+              var u = i / 22;
+              var ang = now / 240 + arm * (Math.PI * 2 / 3) + u * Math.PI * 2.4;
+              var r = cell * (.12 + u * .62);
+              var px = Math.cos(ang) * r, py = Math.sin(ang) * r;
+              if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          }
+          ctx.fillStyle = "#fff";
+          ctx.beginPath(); ctx.arc(0, 0, cell * .14, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        function drawEmojiCell(emoji, gx, gy, cell, now, halo) {
+          var cx = (gx + .5) * cell, cy = (gy + .5) * cell + Math.sin(now / 300 + gx) * cell * .05;
+          ctx.save();
+          ctx.fillStyle = halo;
+          ctx.beginPath(); ctx.arc(cx, cy, cell * .52, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "rgba(255,255,255,.9)";
+          ctx.lineWidth = Math.max(1.5, cell * .05);
+          ctx.stroke();
+          ctx.font = Math.round(cell * .78) + "px serif";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(emoji, cx, cy + cell * .03);
+          ctx.restore();
+        }
+
         function draw(now, alpha) {
           var size = canvas.width;
           if (!size) return;
@@ -956,6 +1174,31 @@
               ctx.fillStyle = (x + y) % 2 === 0 ? pal.a : pal.b;
               ctx.fillRect(x * cell, y * cell, cell + 1, cell + 1);
             }
+          }
+
+          // inner walls (bricks)
+          levelDef().walls.forEach(function (w) {
+            var wx = w.x * cell, wy = w.y * cell;
+            ctx.fillStyle = pal.wall;
+            ctx.beginPath();
+            ctx.roundRect(wx + 1, wy + 1, cell - 2, cell - 2, cell * .18);
+            ctx.fill();
+            ctx.fillStyle = pal.wallTop;
+            ctx.beginPath();
+            ctx.roundRect(wx + 1, wy + 1, cell - 2, cell * .42, cell * .18);
+            ctx.fill();
+            ctx.fillStyle = "rgba(0,0,0,.18)";
+            ctx.fillRect(wx + cell * .48, wy + cell * .45, cell * .05, cell * .5);
+          });
+
+          if (power) drawEmojiCell(power.kind === "slow" ? "🐌" : "🧲", power.x, power.y, cell, now, "rgba(255,255,255,.85)");
+          if (portal) drawPortal((portal.x + .5) * cell, (portal.y + .5) * cell, cell, now, 1 + Math.sin(now / 200) * .08);
+          if (exitPortal && transition) {
+            var et = Math.min(1, (now - transition.start) / 750);
+            drawPortal((exitPortal.x + .5) * cell, (exitPortal.y + .5) * cell, cell, now, 1.15 - et * .9);
+          }
+          if (transition && transition.phase === "in") {
+            drawPortal((transition.portalCell.x + .5) * cell, (transition.portalCell.y + .5) * cell, cell, now, 1.1);
           }
 
           // food
@@ -984,10 +1227,26 @@
           // interpolated snake points
           var pts = snake.map(function (s, i) {
             var p = prevSnake[Math.min(i, prevSnake.length - 1)] || s;
-            return {
-              x: (p.x + (s.x - p.x) * alpha + 0.5) * cell,
-              y: (p.y + (s.y - p.y) * alpha + 0.5) * cell
-            };
+            var gx = p.x + (s.x - p.x) * alpha + 0.5;
+            var gy = p.y + (s.y - p.y) * alpha + 0.5;
+            if (transition) {
+              var tt = Math.min(1, (now - transition.start) / 750);
+              var ease = tt * tt * (3 - 2 * tt);
+              var pcx = transition.portalCell.x + .5, pcy = transition.portalCell.y + .5;
+              if (transition.phase === "in") {
+                var src = transition.from[Math.min(i, transition.from.length - 1)];
+                gx = src.x + .5; gy = src.y + .5;
+                var ang = ease * 5.5, cos = Math.cos(ang), sin = Math.sin(ang);
+                var rx = gx - pcx, ry = gy - pcy;
+                gx = pcx + (rx * cos - ry * sin) * (1 - ease);
+                gy = pcy + (rx * sin + ry * cos) * (1 - ease);
+              } else {
+                var local = Math.max(0, Math.min(1, ease * 1.5 - i * .06));
+                gx = pcx + (gx - pcx) * local;
+                gy = pcy + (gy - pcy) * local;
+              }
+            }
+            return { x: gx * cell, y: gy * cell };
           });
 
           // body
@@ -1073,6 +1332,12 @@
             }
           });
 
+          // monsters patrolling fixed paths
+          levelDef().monsters.forEach(function (m) {
+            var mp = monsterPos(m, monsterClock);
+            drawEmojiCell(m.emoji, mp.x, mp.y, cell, now, "rgba(230,57,70,.35)");
+          });
+
           // fireworks / sparkles on top of everything
           particles.forEach(function (p) {
             var fade = 1 - p.life / p.ttl;
@@ -1106,9 +1371,11 @@
           var dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 0.016;
           lastFrame = now;
           if (particles.length) updateParticles(dt);
+          if (mode === "playing" || mode === "transition") monsterClock += dt;
+          if (mode === "transition") advanceTransition(now);
           var alpha = 1;
           if (mode === "playing") {
-            var iv = interval();
+            var iv = interval(now);
             var guard = 0;
             while (now - lastStep >= iv && mode === "playing" && guard < 4) {
               lastStep += iv;
