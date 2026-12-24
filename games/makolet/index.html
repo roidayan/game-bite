@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>המכולת 🛒</title>
+<meta name="description" content="המכולת — קונים, משלמים, מחשבים עודף!">
+<meta name="theme-color" content="#16a34a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛒</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overscroll-behavior:none}
+body{font-family:'Rubik',system-ui,-apple-system,'Segoe UI',sans-serif;background:linear-gradient(180deg,#fef9c3,#dcfce7);color:#0f172a;height:100svh;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none}
+.wrap{max-width:480px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding:10px 12px;gap:8px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
+.back{text-decoration:none;color:#14532d;font-weight:800;font-size:13px;background:#fff;border-radius:999px;padding:7px 13px;box-shadow:0 2px 8px rgba(15,23,42,.08);white-space:nowrap}
+.iconbtn{font:inherit;border:0;cursor:pointer;background:#fff;border-radius:999px;padding:7px 12px;font-size:15px;box-shadow:0 2px 8px rgba(15,23,42,.08)}
+.screen{display:none;flex:1;min-height:0;flex-direction:column;overflow:hidden}
+.screen.on{display:flex}
+.card{background:#fff;border-radius:20px;padding:16px;box-shadow:0 8px 24px rgba(15,23,42,.07)}
+.btn{font:inherit;cursor:pointer;border:0;border-radius:999px;font-weight:800;font-size:15px;padding:12px 22px;transition:transform .08s}
+.btn:active{transform:scale(.96)}
+.btn.primary{background:#16a34a;color:#fff}
+.btn.ghost{background:#fff;color:#334155;box-shadow:0 2px 8px rgba(15,23,42,.08)}
+.btn.yellow{background:#facc15;color:#0f172a}
+.center{text-align:center}
+h1.logo{font-size:44px;font-weight:900;color:#14532d;margin:2px 0}
+.sub{color:#475569;font-weight:600;font-size:14px}
+.menu{display:flex;flex-direction:column;gap:9px;max-width:280px;margin:14px auto 0;width:100%}
+.pickrow{display:flex;gap:10px;justify-content:center;margin:12px 0 6px}
+.pick{font-size:40px;background:#fff;border:3px solid transparent;border-radius:18px;padding:8px 16px;cursor:pointer;box-shadow:0 4px 14px rgba(15,23,42,.07)}
+.pick.sel{border-color:#22c55e;background:#dcfce7}
+.shirts{display:flex;gap:8px;justify-content:center;margin:6px 0}
+.shirt{width:30px;height:30px;border-radius:50%;border:3px solid #fff;cursor:pointer;box-shadow:0 2px 6px rgba(15,23,42,.2)}
+.shirt.sel{outline:3px solid #0f172a}
+.diff{display:flex;flex-direction:column;gap:10px;max-width:300px;margin:16px auto;width:100%}
+.diff button{font:inherit;cursor:pointer;border:0;border-radius:16px;padding:15px;font-size:16px;font-weight:800;text-align:start}
+.diff .easy{background:#dcfce7;color:#166534}.diff .mid{background:#fef3c7;color:#92400e}.diff .hard{background:#fee2e2;color:#991b1b}
+.levels{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+.level{background:#fff;border-radius:18px;padding:14px 8px;text-align:center;cursor:pointer;border:3px solid transparent;box-shadow:0 4px 14px rgba(15,23,42,.06)}
+.level .em{font-size:30px}.level .nm{font-size:13.5px;font-weight:800;margin:4px 0 2px}.level .st{font-size:13px;letter-spacing:2px}
+.level.locked{opacity:.5;cursor:default}.level.now{border-color:#22c55e}
+.mission-list{background:#fff;border:2px dashed #f59e0b;border-radius:16px;padding:14px 18px;max-width:300px;margin:12px auto;text-align:start;font-size:16px;font-weight:700;line-height:2}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:none}
+.pill{font-size:12.5px;font-weight:800;border-radius:999px;padding:5px 11px;background:#fff;box-shadow:0 2px 8px rgba(15,23,42,.07);white-space:nowrap}
+.pill.money{background:#dcfce7;color:#166534}.pill.warn{background:#fee2e2;color:#991b1b;animation:pulse .6s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.06)}}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;flex:none}
+.chip{font-size:12.5px;font-weight:800;background:#fff;border-radius:999px;padding:4px 10px;box-shadow:0 1px 5px rgba(15,23,42,.07)}
+.chip.done{background:#dcfce7;color:#166534;text-decoration:line-through}
+.scene{position:relative;flex:1;min-height:0;border-radius:20px;overflow:hidden;box-shadow:0 10px 28px rgba(15,23,42,.12);display:flex;flex-direction:column;touch-action:pan-y}
+.wall{flex:1;padding:10px 10px 0;display:flex;flex-direction:column;transition:background .35s}
+.sign{background:#16a34a;color:#fff;font-weight:900;font-size:17px;text-align:center;border-radius:999px;padding:8px;margin-bottom:10px;box-shadow:0 4px 12px rgba(22,163,74,.35);flex:none}
+.shelf{margin-bottom:12px}
+.products{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.prod{position:relative;background:rgba(255,255,255,.92);border:3px solid transparent;border-radius:14px;padding:7px 1px 5px;text-align:center;cursor:pointer;font:inherit;transition:transform .1s}
+.prod:active{transform:scale(.93)}
+.prod .em{font-size:clamp(24px,7vw,34px);line-height:1.15}
+.prod .nm{font-size:11px;font-weight:800;color:#0f172a}
+.prod .pr{font-size:11px;font-weight:800;color:#166534;background:#dcfce7;border-radius:999px;padding:1px 7px;display:inline-block;margin-top:2px}
+.prod.want{border-color:#22c55e;border-style:dashed}
+.prod.got{opacity:.45}.prod.got::after{content:'✓';position:absolute;top:-8px;inset-inline-end:-4px;background:#16a34a;color:#fff;font-weight:900;font-size:12px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.sale{position:absolute;top:-9px;inset-inline-start:-5px;background:#ef4444;color:#fff;font-size:10px;font-weight:900;border-radius:999px;padding:2px 7px;animation:pulse .5s infinite alternate;z-index:2}
+.plank{height:10px;background:linear-gradient(180deg,#b45309,#92400e);border-radius:4px;margin-top:6px;box-shadow:0 4px 6px rgba(0,0,0,.18)}
+.floor{flex:none;height:104px;background:repeating-linear-gradient(90deg,#e7e5e4 0 58px,#d6d3d1 58px 60px),linear-gradient(180deg,#e7e5e4,#d6d3d1);position:relative;border-top:3px solid #cbd5e1}
+.actor{position:absolute;bottom:14px;inset-inline-start:16%;display:flex;align-items:flex-end;gap:2px;transition:transform .45s ease}
+.actor .kid{font-size:46px;line-height:1;position:relative}
+.actor .shirtbadge{position:absolute;bottom:6px;inset-inline-start:50%;transform:translateX(50%);width:16px;height:16px;border-radius:50%;border:2px solid #fff}
+.actor .cart{font-size:48px;line-height:1;position:relative}
+.actor .cartitems{position:absolute;top:-14px;inset-inline-start:8px;font-size:15px;letter-spacing:-4px;white-space:nowrap}
+.actor.walk{animation:walk .45s ease}
+@keyframes walk{0%,100%{transform:translateY(0)}25%{transform:translateY(-5px)}50%{transform:translateY(0)}75%{transform:translateY(-5px)}}
+.actor.wobble .cart{animation:wob .4s ease}
+@keyframes wob{0%,100%{transform:rotate(0)}30%{transform:rotate(-6deg)}65%{transform:rotate(5deg)}}
+.shadow{position:absolute;bottom:8px;inset-inline-start:15%;width:120px;height:12px;background:rgba(0,0,0,.13);border-radius:50%}
+.deptnav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
+.navbtn{font:inherit;cursor:pointer;border:0;background:#0f172a;color:#fff;font-weight:800;font-size:13.5px;border-radius:999px;padding:10px 16px}
+.navbtn:disabled{opacity:.35}
+.dots{display:flex;gap:5px}.dot{width:9px;height:9px;border-radius:50%;background:#cbd5e1}.dot.on{background:#16a34a;transform:scale(1.3)}
+.msg{min-height:22px;text-align:center;font-weight:800;font-size:14px;color:#14532d;flex:none}
+.moneyrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.bill{font:inherit;cursor:pointer;border:0;font-weight:900;font-size:15px;border-radius:12px;padding:13px 16px;box-shadow:0 3px 9px rgba(15,23,42,.12);transition:transform .08s}
+.bill:active{transform:scale(.92)}
+.coin{border-radius:50%;width:54px;height:54px;padding:0}
+.b50{background:#fef3c7;color:#92400e}.b20{background:#dcfce7;color:#166534}.b10{background:#e0e7ff;color:#3730a3}
+.c5{background:#fde68a;color:#92400e}.c2{background:#e2e8f0;color:#334155}.c1{background:#f1f5f9;color:#475569}
+.bigstars{font-size:46px;letter-spacing:8px}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+.confetti i{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110svh) rotate(720deg)}}
+.flyer{position:fixed;z-index:60;font-size:34px;pointer-events:none;transform:translate(-50%,-50%)}
+.speech{background:#fff;border-radius:16px;padding:12px 14px;font-weight:700;font-size:15px;box-shadow:0 4px 14px rgba(15,23,42,.07)}
+.rowflex{display:flex;align-items:center;gap:12px}
+.spacer{flex:1}
+@media (max-height:640px){.floor{height:84px}.actor .kid{font-size:38px}.actor .cart{font-size:40px}h1.logo{font-size:36px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="../../">🎮 כל המשחקים</a>
+    <button class="iconbtn" id="muteBtn" aria-label="צליל">🔊</button>
+  </div>
+  <div id="app" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>
+</div>
+<script>
+'use strict';
+/* ---------- data ---------- */
+const DEPTS=[
+ {name:'מוצרי חלב',em:'🥛',wall:'linear-gradient(180deg,#eff6ff,#dbeafe)',sign:'#2563eb',items:[['חלב','🥛',7],['יוגורט','🍦',5],['ביצים','🥚',14],['חמאה','🧈',9],['שוקו','🧋',6]]},
+ {name:'מאפים',em:'🍞',wall:'linear-gradient(180deg,#fff7ed,#ffedd5)',sign:'#ea580c',items:[['לחם','🍞',9],['קרואסון','🥐',8],['עוגה','🍰',25],['עוגיות','🍪',10],['בגט','🥖',7]]},
+ {name:'פירות וירקות',em:'🍎',wall:'linear-gradient(180deg,#ecfdf5,#d1fae5)',sign:'#059669',items:[['תפוחים','🍎',12],['בננות','🍌',10],['ענבים','🍇',15],['תפוזים','🍊',11],['תותים','🍓',16],['גזר','🥕',6],['מלפפון','🥒',5],['עגבניות','🍅',9],['תפוחי אדמה','🥔',8],['בצל','🧅',4]]},
+ {name:'ממתקים',em:'🍫',wall:'linear-gradient(180deg,#fdf2f8,#fce7f3)',sign:'#db2777',items:[['שוקולד','🍫',6],['סוכריות','🍬',5],['גלידה','🍨',12],['דונאט','🍩',9],['מרשמלו','🍡',7]]},
+ {name:'שתייה',em:'🧃',wall:'linear-gradient(180deg,#ecfeff,#cffafe)',sign:'#0891b2',items:[['מיץ','🧃',8],['מים','💧',4],['סודה','🥤',7],['קפה','☕',18],['תה','🍵',13]]},
+ {name:'גבינות',em:'🧀',wall:'linear-gradient(180deg,#fefce8,#fef9c3)',sign:'#ca8a04',items:[['גבינה צהובה','🧀',16],['קוטג׳','🥣',8],['גבינה לבנה','🍶',7],['בולגרית','🧂',15],['פרמזן','🫕',22]]}
+];
+const LEVELS=[
+ {name:'קניות ראשונות',em:'🥛',desc:'רשימה קצרה, בלי לחץ'},
+ {name:'בדיוק בתקציב',em:'💰',desc:'אסור לעבור את התקציב!'},
+ {name:'קופה ועודף',em:'🧾',desc:'משלמים ובודקים עודף'},
+ {name:'מבצעים',em:'🏷️',desc:'הנחות ו־1+1'},
+ {name:'נגד השעון',em:'⏱️',desc:'מסיימים לפני שהזמן נגמר'},
+ {name:'שלב סבתא',em:'👵',desc:'הרשימה נעלמת — מהזיכרון!'}
+];
+const SENDERS=[['אמא','👩'],['אבא','👨'],['סבתא','👵']];
+const SHIRTS=['#ef4444','#3b82f6','#22c55e','#a855f7','#f59e0b','#ec4899'];
+const DIFF={easy:{label:'קל',items:3,budgetMul:1.5,highlight:true,time:0,half:false},
+ mid:{label:'בינוני',items:4,budgetMul:1.2,highlight:true,time:90,half:false},
+ hard:{label:'קשה',items:5,budgetMul:1.05,highlight:false,time:60,half:true}};
+/* ---------- state ---------- */
+let save={stars:{},unlocked:1,char:'🧒',shirt:SHIRTS[1],diff:'easy',muted:false};
+try{const s=JSON.parse(localStorage.getItem('makolet-save'));if(s)save=Object.assign(save,s);}catch(e){}
+function persist(){try{localStorage.setItem('makolet-save',JSON.stringify(save));}catch(e){}}
+let G=null,timerInt=null;
+const app=document.getElementById('app');
+const $=s=>app.querySelector(s);
+const fmt=n=>'₪'+(Math.round(n*2)/2).toString().replace('.5','½');
+const totalStars=()=>Object.values(save.stars).reduce((a,b)=>a+b,0);
+/* ---------- sound ---------- */
+let AC=null;
+function tone(f,t=0.12,type='sine',delay=0,vol=0.12){if(save.muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,AC.currentTime+delay);g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+delay+t);o.connect(g).connect(AC.destination);o.start(AC.currentTime+delay);o.stop(AC.currentTime+delay+t);}catch(e){}}
+const sPop=()=>{tone(520,.09,'sine');tone(780,.12,'sine',.07);};
+const sCoin=()=>{tone(1320,.08,'square',0,.05);tone(1760,.14,'square',.07,.05);};
+const sBad=()=>tone(180,.25,'sawtooth',0,.07);
+const sWin=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.22,'sine',i*.13,.13));
+const sBeep=()=>tone(880,.07,'square',0,.06);
+document.getElementById('muteBtn').textContent=save.muted?'🔇':'🔊';
+document.getElementById('muteBtn').onclick=e=>{save.muted=!save.muted;e.target.textContent=save.muted?'🔇':'🔊';persist();if(!save.muted)sPop();};
+/* ---------- helpers ---------- */
+function screen(html){clearInterval(timerInt);app.innerHTML='<div class="screen on">'+html+'</div>';}
+function confetti(){const c=document.createElement('div');c.className='confetti';const cols=['#22c55e','#facc15','#3b82f6','#ec4899','#f97316'];for(let i=0;i<70;i++){const p=document.createElement('i');p.style.left=Math.random()*100+'%';p.style.background=cols[i%5];p.style.animationDuration=(1.6+Math.random()*1.6)+'s';p.style.animationDelay=(Math.random()*.5)+'s';c.appendChild(p);}document.body.appendChild(c);setTimeout(()=>c.remove(),3800);}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function allProducts(){const out=[];DEPTS.forEach((d,di)=>d.items.forEach(it=>out.push({name:it[0],em:it[1],price:it[2],dept:di})));return out;}
+/* ---------- home ---------- */
+function home(){
+ screen(`<div class="center" style="overflow-y:auto">
+  <div style="font-size:58px">🛒</div><h1 class="logo">המכולת</h1>
+  <div class="sub">קונים, משלמים, מחשבים עודף!</div>
+  <div class="pickrow">
+    <button class="pick ${save.char==='🧒'?'sel':''}" data-char="🧒">🧒</button>
+    <button class="pick ${save.char==='👧'?'sel':''}" data-char="👧">👧</button>
+  </div>
+  <div class="sub" style="font-size:12.5px">בחרו דמות וצבע חולצה</div>
+  <div class="shirts">${SHIRTS.map(c=>`<button class="shirt ${save.shirt===c?'sel':''}" data-shirt="${c}" style="background:${c}" aria-label="חולצה"></button>`).join('')}</div>
+  <div class="menu">
+    <button class="btn primary" id="playBtn">▶ שחק</button>
+    <button class="btn ghost" id="levelsBtn">🗺️ שלבים</button>
+    <button class="btn ghost">⭐ הכוכבים שלי: ${totalStars()} / 18</button>
+  </div></div>`);
+ app.querySelectorAll('[data-char]').forEach(b=>b.onclick=()=>{save.char=b.dataset.char;persist();sPop();home();});
+ app.querySelectorAll('[data-shirt]').forEach(b=>b.onclick=()=>{save.shirt=b.dataset.shirt;persist();sPop();home();});
+ $('#playBtn').onclick=()=>{sPop();diffScreen();};
+ $('#levelsBtn').onclick=()=>{sPop();levelsScreen();};
+}
+function diffScreen(){
+ screen(`<div class="center"><div style="font-size:44px">🎚️</div>
+  <h2 style="margin:6px 0">איזו רמה מתאימה לך?</h2>
+  <div class="diff">
+   <button class="easy" data-d="easy">🟢 קל — קניות ראשונות</button>
+   <button class="mid" data-d="mid">🟡 בינוני — תקציב ועודף</button>
+   <button class="hard" data-d="hard">🔴 קשה — מבצעים וזמן</button>
+  </div><button class="btn ghost" id="backHome">→ חזרה</button></div>`);
+ app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{save.diff=b.dataset.d;persist();sPop();levelsScreen();});
+ $('#backHome').onclick=home;
+}
+function levelsScreen(){
+ screen(`<div><h2 class="center" style="margin:4px 0">🗺️ מפת שלבים · רמה: ${DIFF[save.diff].label}</h2>
+  <div class="levels">${LEVELS.map((l,i)=>{
+    const locked=i+1>save.unlocked, st=save.stars[i+1]||0;
+    return `<div class="level ${locked?'locked':''} ${i+1===save.unlocked?'now':''}" data-lv="${i+1}">
+     <div class="em">${locked?'🔒':l.em}</div><div class="nm">${i+1}. ${l.name}</div>
+     <div class="st">${locked?l.desc:'⭐'.repeat(st)+'☆'.repeat(3-st)}</div></div>`;}).join('')}
+  </div>
+  <div class="center" style="margin-top:14px"><button class="btn ghost" id="backHome">→ חזרה</button>
+  <button class="btn ghost" id="diffBtn">🎚️ רמה</button></div></div>`);
+ app.querySelectorAll('[data-lv]').forEach(el=>el.onclick=()=>{const lv=+el.dataset.lv;if(lv>save.unlocked){sBad();return;}sPop();startLevel(lv);});
+ $('#backHome').onclick=home;$('#diffBtn').onclick=diffScreen;
+}
+/* ---------- level setup ---------- */
+function startLevel(lv){
+ const d=DIFF[save.diff];
+ const count=Math.min(6,d.items+(lv>=4?1:0));
+ const pool=shuffle(allProducts().filter(p=>p.price<=22));
+ const list=pool.slice(0,count).map(p=>({...p}));
+ /* sales on level 4+ */
+ const sales={};
+ if(lv>=4){shuffle(allProducts()).slice(0,6).forEach(p=>{sales[p.name]=Math.random()<.5?{type:'pct',v:[10,20,25,50][Math.floor(Math.random()*4)]}:{type:'bogo'};});}
+ list.forEach(p=>{p.sale=sales[p.name]||null;p.pay=effPrice(p);});
+ const sum=list.reduce((a,p)=>a+p.pay,0);
+ let budget=Math.ceil(sum*(lv===1?Math.max(d.budgetMul,1.5):lv===2?1.0:d.budgetMul)/5)*5;
+ if(budget<sum)budget=Math.ceil(sum/5)*5;
+ const sender=lv===6?SENDERS[2]:SENDERS[(lv-1)%3];
+ G={lv,list,sales,budget,dept:0,cart:[],total:0,tempted:false,coupon:false,
+    time:lv===5?(d.time||90):0,changeOk:null,paid:0,sender,memorize:lv===6};
+ missionScreen();
+}
+function effPrice(p){if(!p.sale)return p.price;if(p.sale.type==='pct')return Math.max(1,Math.round(p.price*(100-p.sale.v)/100));return p.price;}
+function missionScreen(){
+ const [who,em]=G.sender;
+ screen(`<div class="center" style="overflow-y:auto">
+  <div style="font-size:52px">${em}</div>
+  <h2 style="margin:4px 0">שלב ${G.lv}: ${LEVELS[G.lv-1].name}</h2>
+  <div class="sub">${who} ${who==='אבא'?'אומר':'אומרת'}: ״תביא${save.char==='👧'?'י':''} מהמכולת…״</div>
+  <div class="mission-list">${G.list.map(p=>`${p.em} ${p.name} <span style="color:#64748b;font-size:13px">${fmt(p.pay)}</span>`).join('<br>')}</div>
+  <div class="pill money" style="font-size:15px">💰 תקציב: ${fmt(G.budget)}</div>
+  ${G.lv===5?`<div class="sub" style="margin-top:8px">⏱️ יש לך ${G.time} שניות!</div>`:''}
+  ${G.lv===6?`<div class="sub" style="margin-top:8px">👵 הרשימה תיעלם אחרי 6 שניות בסופר — זכרו אותה!</div>`:''}
+  <div style="margin-top:16px"><button class="btn primary" id="goBtn">🛒 יוצאים למכולת!</button></div></div>`);
+ $('#goBtn').onclick=()=>{sPop();storeScreen();};
+}
+/* ---------- store ---------- */
+function inCart(name){return G.cart.some(c=>c.name===name);}
+function listDone(){return G.list.every(p=>inCart(p.name));}
+function storeScreen(){
+ const d=DEPTS[G.dept];
+ const rows=[];for(let i=0;i<d.items.length;i+=5)rows.push(d.items.slice(i,i+5));
+ const highlight=DIFF[save.diff].highlight&&G.lv!==6;
+ const chips=G.memorize&&G.hidden?'<span class="chip">🧠 מהזיכרון!</span>'
+   :G.list.map(p=>`<span class="chip ${inCart(p.name)?'done':''}">${p.em} ${p.name}${inCart(p.name)?' ✓':''}</span>`).join('');
+ screen(`
+  <div class="hud">
+    <span class="pill">📋 ${G.cart.filter(c=>G.list.some(p=>p.name===c.name)).length}/${G.list.length} נקנו</span>
+    ${G.lv===5?`<span class="pill" id="timerPill">⏱️ ${G.time}</span>`:''}
+    <span class="pill ${G.total>G.budget?'warn':G.total>G.budget*.85?'warn':'money'}" id="totalPill">🛒 ${fmt(G.total)} / ${fmt(G.budget)}</span>
+  </div>
+  <div class="chips" style="margin:7px 0">${chips}</div>
+  <div class="scene" id="scene">
+    <div class="wall" style="background:${d.wall}">
+      <div class="sign" style="background:${d.sign}">${d.em} ${d.name}</div>
+      ${rows.map(row=>`<div class="shelf"><div class="products">${row.map(it=>{
+        const name=it[0],sale=G.sales[name];
+        const p={name,em:it[1],price:it[2],sale};
+        const want=G.list.some(x=>x.name===name);
+        return `<button class="prod ${want&&highlight?'want':''} ${inCart(name)?'got':''}" data-name="${name}">
+          ${sale?`<span class="sale">${sale.type==='pct'?'-'+sale.v+'%':'1+1'}</span>`:''}
+          <div class="em">${it[1]}</div><div class="nm">${name}</div>
+          <span class="pr">${sale&&sale.type==='pct'?`<s>${fmt(it[2])}</s> `:''}${fmt(effPrice(p))}</span></button>`;}).join('')}
+      </div><div class="plank"></div></div>`).join('')}
+      <div class="spacer"></div>
+    </div>
+    <div class="floor"><div class="shadow"></div>
+      <div class="actor" id="actor"><span class="kid">${save.char}<span class="shirtbadge" style="background:${save.shirt}"></span></span>
+      <span class="cart">🛒<span class="cartitems">${G.cart.map(c=>c.em).join('')}</span></span></div>
+    </div>
+  </div>
+  <div class="msg" id="msg">${G.msg||''}</div>
+  <div class="deptnav">
+    <button class="navbtn" id="prevDept" ${G.dept===0?'disabled':''}>→ מחלקה קודמת</button>
+    <div class="dots">${DEPTS.map((_,i)=>`<span class="dot ${i===G.dept?'on':''}"></span>`).join('')}</div>
+    <button class="navbtn" id="nextDept" ${G.dept===DEPTS.length-1?'disabled':''}>מחלקה הבאה ←</button>
+  </div>
+  <button class="btn ${listDone()?'primary':'ghost'}" id="checkoutBtn" style="width:100%">🧾 לקופה${listDone()?' — סיימנו את הרשימה!':''}</button>`);
+ app.querySelectorAll('.prod').forEach(b=>b.onclick=()=>takeProduct(b));
+ $('#prevDept').onclick=()=>moveDept(-1);
+ $('#nextDept').onclick=()=>moveDept(1);
+ $('#checkoutBtn').onclick=()=>{sBeep();checkoutScreen();};
+ let tx=null;const scene=$('#scene');
+ scene.addEventListener('touchstart',e=>tx=e.touches[0].clientX,{passive:true});
+ scene.addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;
+   if(dx>55)moveDept(-1);else if(dx<-55)moveDept(1);},{passive:true});
+ if(G.lv===5&&!G.timeUp){clearInterval(timerInt);
+   timerInt=setInterval(()=>{G.time--;const t=$('#timerPill');if(t)t.textContent='⏱️ '+Math.max(0,G.time);
+     if(G.time<=10&&G.time>0)sBeep();
+     if(G.time<=0){clearInterval(timerInt);G.timeUp=true;checkoutScreen();}},1000);}
+ if(G.memorize&&!G.hidden){setTimeout(()=>{if(G&&G.memorize){G.hidden=true;if($('#scene'))storeScreen();}},6000);}
+}
+function moveDept(dir){const n=G.dept+dir;if(n<0||n>=DEPTS.length)return;G.dept=n;G.msg='';sPop();storeScreen();
+ const a=$('#actor');if(a){a.classList.add('walk');}}
+function takeProduct(btn){
+ const name=btn.dataset.name;
+ if(inCart(name)){G.msg='כבר בעגלה 🙂';storeScreen();return;}
+ const base=allProducts().find(p=>p.name===name);
+ const p={...base,sale:G.sales[name]||null};p.pay=effPrice(p);
+ const want=G.list.some(x=>x.name===name);
+ /* fly animation */
+ const r=btn.getBoundingClientRect(),cartEl=$('#actor .cart');
+ const fly=document.createElement('div');fly.className='flyer';fly.textContent=p.em;
+ fly.style.left=(r.left+r.width/2)+'px';fly.style.top=(r.top+r.height/2)+'px';
+ document.body.appendChild(fly);
+ if(cartEl){const cr=cartEl.getBoundingClientRect();
+   fly.animate([{transform:'translate(-50%,-50%) scale(1)'},
+     {transform:`translate(${cr.left+cr.width/2-r.left-r.width/2}px,${Math.min(cr.top,r.top)-r.top-70}px) translate(-50%,-50%) scale(1.15) rotate(14deg)`,offset:.55},
+     {transform:`translate(${cr.left+cr.width/2-r.left-r.width/2}px,${cr.top+6-r.top-r.height/2}px) translate(-50%,-50%) scale(.55)`}],
+     {duration:620,easing:'ease-in-out'}).onfinish=()=>{fly.remove();commitTake(p,want);};
+ }else{fly.remove();commitTake(p,want);}
+ sPop();
+}
+function commitTake(p,want){
+ G.cart.push(p);G.total+=p.pay;
+ if(p.sale&&p.sale.type==='bogo'){G.cart.push({...p,free:true});G.msg=`🎁 1+1! קיבלת עוד ${p.name} חינם`;}
+ else if(want)G.msg=listDone()?'🎉 כל הרשימה בעגלה! אפשר לקופה':'👍 '+p.name+' בעגלה';
+ else{G.tempted=true;G.msg=`🍫 ${p.name} לא ברשימה… זה יעלה בכוכב`;}
+ if(!G.coupon&&Math.random()<.12){G.coupon=true;G.total=Math.max(0,G.total-5);G.msg='🎁 מצאת קופון! ₪5 הנחה';sCoin();}
+ if(G.total>G.budget)G.msg='⚠️ עברנו את התקציב!';
+ storeScreen();
+ const a=$('#actor');if(a)a.classList.add('wobble');
+}
+/* ---------- checkout ---------- */
+function checkoutScreen(){
+ clearInterval(timerInt);
+ const cashier=G.lv%2?'🧑‍🦱':'🧑‍🦰';
+ const items=G.cart.length?G.cart.map(c=>`${c.em}`).join(' '):'העגלה ריקה';
+ screen(`<div style="overflow-y:auto">
+  <div class="rowflex" style="margin:6px 0 12px">
+    <div class="center"><div style="font-size:46px">${cashier}</div><div class="sub" style="font-size:12px">הקופאי/ת</div></div>
+    <div class="speech" style="flex:1">${G.timeUp?'⏱️ נגמר הזמן! ':''}הסל עולה <b>${fmt(G.total)}</b>.<br><span style="font-size:13px;color:#64748b">${items}</span></div>
+  </div>
+  <div class="card center">
+    <div class="sub">לוחצים על שטרות ומטבעות כדי לשלם</div>
+    <div class="moneyrow">
+      <button class="bill b50" data-v="50">₪50</button>
+      <button class="bill b20" data-v="20">₪20</button>
+      <button class="bill b10" data-v="10">₪10</button>
+      <button class="bill coin c5" data-v="5">₪5</button>
+      <button class="bill coin c2" data-v="2">₪2</button>
+      <button class="bill coin c1" data-v="1">₪1</button>
+    </div>
+    <div style="font-weight:800;font-size:16px" id="paidLine">נתת: ${fmt(G.paid)}${G.paid>=G.total&&G.total>0?' ✓ מספיק!':G.total>0?' · חסר '+fmt(G.total-G.paid):''}</div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap">
+      <button class="btn ghost" id="resetPay">↻ מההתחלה</button>
+      <button class="btn primary" id="payBtn" ${G.paid<G.total?'disabled style="opacity:.45"':''}>💰 לשלם</button>
+    </div>
+  </div>
+  <div class="center" style="margin-top:12px"><button class="btn ghost" id="backStore">🛒 חזרה לסופר</button></div></div>`);
+ app.querySelectorAll('.bill').forEach(b=>b.onclick=()=>{G.paid+=+b.dataset.v;sCoin();checkoutScreen();});
+ $('#resetPay').onclick=()=>{G.paid=0;checkoutScreen();};
+ $('#backStore').onclick=()=>{G.timeUp=false;storeScreen();};
+ const pb=$('#payBtn');if(pb)pb.onclick=()=>{if(G.paid<G.total){sBad();return;}sCoin();changeScreen();};
+}
+function changeScreen(){
+ const change=G.paid-G.total;
+ if(change===0){G.changeOk=true;endLevel('שילמת בדיוק! 🎯');return;}
+ const canErr=G.lv>=3&&save.diff!=='easy';
+ const err=canErr&&Math.random()<.45;
+ const shown=err?Math.max(0,change+(Math.random()<.5?-1:1)*(change>5?2:1)):change;
+ G.shownChange=shown;G.changeErr=err;
+ screen(`<div class="center" style="overflow-y:auto">
+  <div style="font-size:52px">🧾</div>
+  <h2 style="margin:6px 0">העודף שלך</h2>
+  <div class="speech" style="max-width:340px;margin:10px auto">שילמת ${fmt(G.paid)}, הסל עלה ${fmt(G.total)}.<br>הנה העודף: <b style="font-size:19px">${fmt(shown)}</b> — נכון?</div>
+  <div style="display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap">
+    <button class="btn primary" id="chgOk">✓ העודף נכון</button>
+    <button class="btn" id="chgBad" style="background:#fee2e2;color:#991b1b">✗ טעית!</button>
+  </div></div>`);
+ $('#chgOk').onclick=()=>{G.changeOk=!err;endLevel(err?`אופס! העודף הנכון הוא ${fmt(change)}`:'נכון מאוד! 🎉');};
+ $('#chgBad').onclick=()=>{G.changeOk=err;endLevel(err?`תפסת את הקופאי! העודף הנכון ${fmt(change)} 🕵️`:`דווקא העודף היה נכון: ${fmt(change)}`);};
+}
+/* ---------- end ---------- */
+function endLevel(note){
+ const listOk=listDone(),budgetOk=G.total<=G.budget&&G.total>0;
+ let stars=(listOk?1:0)+(budgetOk&&!G.tempted?1:0)+(G.changeOk?1:0);
+ if(G.timeUp&&!listOk)stars=Math.min(stars,1);
+ const prev=save.stars[G.lv]||0;
+ if(stars>prev)save.stars[G.lv]=stars;
+ if(stars>=1&&G.lv>=save.unlocked&&save.unlocked<6)save.unlocked=G.lv+1;
+ persist();
+ const last=G.lv===6&&stars>=1;
+ screen(`<div class="center" style="overflow-y:auto;padding-top:8px">
+  <div style="font-size:52px">${last?'🏆':stars>=2?'🎉':'🛒'}</div>
+  <div class="bigstars">${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}</div>
+  <h2 style="margin:6px 0">${last?'אלוף/ת המכולת!':stars===3?'מושלם! קנית כמו גדול/ה':stars>=1?'כל הכבוד!':'נסו שוב, אתם יכולים!'}</h2>
+  <div class="sub" style="line-height:1.9">
+    ${listOk?'✅':'❌'} הרשימה הושלמה<br>
+    ${budgetOk?'✅':'❌'} בתוך התקציב (${fmt(G.total)} / ${fmt(G.budget)})${G.tempted?' · נלקח מוצר פיתוי 🍫':''}<br>
+    ${G.changeOk?'✅':'❌'} עודף נכון<br>
+    <b>${note}</b></div>
+  ${last?`<div class="speech" style="max-width:320px;margin:14px auto">👵 סבתא: ״עכשיו אפשר ללכת למכולת לבד!״<br>⭐ ${totalStars()} / 18 כוכבים</div>`:''}
+  <div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap">
+    ${G.lv<6&&stars>=1?`<button class="btn yellow" id="nextBtn">▶ לשלב הבא</button>`:''}
+    <button class="btn ghost" id="againBtn">↻ שוב</button>
+    <button class="btn ghost" id="mapBtn">🗺️ שלבים</button>
+    <button class="btn ghost" id="homeBtn">🏠 בית</button>
+  </div></div>`);
+ if(stars>=2){confetti();sWin();}else if(stars===1)sCoin();else sBad();
+ const nb=$('#nextBtn');if(nb)nb.onclick=()=>startLevel(G.lv+1);
+ $('#againBtn').onclick=()=>startLevel(G.lv);
+ $('#mapBtn').onclick=levelsScreen;
+ $('#homeBtn').onclick=home;
+}
+home();
+</script>
+</body>
+</html>
