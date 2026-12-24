@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>חפרפרות 🐹 Game Bite</title>
+<meta name="description" content="משחק חפרפרות: הכו בחפרפרות, תפסו את חפרפרת הזהב והיזהרו מהפצצה!">
+<meta name="theme-color" content="#f0fdf4">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐹</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+  body {
+    font-family: 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 55%, #bbf7d0 100%);
+    color: #14532d;
+    height: 100dvh;
+    display: flex; flex-direction: column;
+    padding: calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 12px);
+    touch-action: manipulation;
+  }
+  .wrap { width: 100%; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .back {
+    text-decoration: none; color: #166534; background: #fff; border: 1px solid #bbf7d0;
+    border-radius: 999px; padding: 7px 13px; font-size: 13px; font-weight: 700;
+    box-shadow: 0 4px 14px rgba(20, 83, 45, .08); white-space: nowrap;
+  }
+  .back:active { transform: scale(.96); }
+  h1 { font-size: 24px; font-weight: 900; margin: 0; letter-spacing: -.02em; }
+  .sound-btn {
+    appearance: none; border: 1px solid #bbf7d0; background: #fff; color: #166534;
+    border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 15px; font-weight: 700;
+    cursor: pointer; box-shadow: 0 4px 14px rgba(20, 83, 45, .08); white-space: nowrap;
+  }
+  .sound-btn:active { transform: scale(.96); }
+  .hud { display: flex; gap: 10px; margin: 14px 0 10px; }
+  .stat {
+    flex: 1; background: #fff; border: 1px solid #dcfce7; border-radius: 16px;
+    padding: 8px 6px; text-align: center; box-shadow: 0 6px 18px rgba(20, 83, 45, .06);
+  }
+  .stat .label { font-size: 11px; font-weight: 700; color: #65a30d; }
+  .stat .value { font-size: 24px; font-weight: 900; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .stat.time-low .value { color: #dc2626; }
+  .timebar { height: 8px; background: #dcfce7; border-radius: 999px; overflow: hidden; margin-bottom: 12px; }
+  .timebar > div { height: 100%; width: 100%; background: linear-gradient(90deg, #22c55e, #84cc16); border-radius: 999px; transition: width .1s linear; }
+  .timebar.low > div { background: linear-gradient(90deg, #ef4444, #f97316); }
+
+  .board-wrap { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  .board {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    width: min(100%, calc(100dvh - 300px), 440px);
+    aspect-ratio: 1;
+  }
+  .hole {
+    position: relative; border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 42%, #422006 0%, #713f12 55%, #a16207 82%, #ca8a04 100%);
+    box-shadow: inset 0 10px 18px rgba(0,0,0,.45), 0 6px 0 #65a30d, 0 12px 20px rgba(20,83,45,.18);
+    overflow: hidden; cursor: pointer; border: none; padding: 0; font: inherit;
+    touch-action: manipulation;
+  }
+  .hole::after {
+    content: "🌱"; position: absolute; bottom: 2%; inset-inline-start: 8%;
+    font-size: clamp(14px, 4vw, 20px); opacity: .9; pointer-events: none;
+  }
+  .mole {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: clamp(44px, 15vw, 76px); line-height: 1;
+    transform: translateY(115%); transition: transform .16s ease-out;
+    pointer-events: none; filter: drop-shadow(0 4px 4px rgba(0,0,0,.25));
+  }
+  .hole.up .mole { transform: translateY(6%); }
+  .hole.golden { background: radial-gradient(ellipse at 50% 42%, #713f12 0%, #a16207 45%, #eab308 80%, #facc15 100%); }
+  .hole.golden .mole { filter: drop-shadow(0 0 14px rgba(250, 204, 21, .95)); }
+  .hole.hit .mole { transform: translateY(30%) scale(.85) rotate(-10deg); }
+  .hole.boom { animation: shake .35s ease; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); } 20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); }
+  }
+  .float-score {
+    position: absolute; top: 6%; inset-inline-start: 50%; transform: translateX(50%);
+    font-size: 22px; font-weight: 900; pointer-events: none; z-index: 3;
+    animation: floatUp .7s ease-out forwards; text-shadow: 0 2px 6px rgba(255,255,255,.8);
+  }
+  [dir="rtl"] .float-score { transform: translateX(50%); }
+  @keyframes floatUp {
+    from { opacity: 1; margin-top: 0; }
+    to { opacity: 0; margin-top: -34px; }
+  }
+
+  .overlay {
+    position: absolute; inset: 0; z-index: 5;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    background: rgba(240, 253, 244, .82); backdrop-filter: blur(3px);
+    border-radius: 24px; text-align: center; padding: 20px;
+  }
+  .overlay[hidden] { display: none; }
+  .overlay .big { font-size: 56px; line-height: 1; }
+  .overlay h2 { margin: 0; font-size: 26px; font-weight: 900; }
+  .overlay p { margin: 0; font-size: 15px; color: #3f6212; font-weight: 600; line-height: 1.6; }
+  .start-btn {
+    appearance: none; border: none; cursor: pointer; font: inherit;
+    background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff;
+    font-size: 19px; font-weight: 900; border-radius: 999px; padding: 14px 38px;
+    box-shadow: 0 10px 24px rgba(22, 163, 74, .35); margin-top: 6px;
+  }
+  .start-btn:active { transform: scale(.96); }
+  .legend { display: flex; justify-content: center; gap: 14px; margin-top: 12px; font-size: 13px; font-weight: 700; color: #3f6212; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="../../">→ למשחקים</a>
+    <h1>🐹 חפרפרות</h1>
+    <button class="sound-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="צליל פועל">🔊</button>
+  </header>
+
+  <div class="hud">
+    <div class="stat"><div class="label">⭐ נקודות</div><div class="value" id="score">0</div></div>
+    <div class="stat" id="timeStat"><div class="label">⏰ זמן</div><div class="value" id="time">30</div></div>
+    <div class="stat"><div class="label">🏆 שיא</div><div class="value" id="best">0</div></div>
+  </div>
+  <div class="timebar" id="timebar"><div id="timeFill"></div></div>
+
+  <div class="board-wrap">
+    <div class="board" id="board" role="grid" aria-label="לוח חפרפרות"></div>
+    <div class="overlay" id="overlay">
+      <div class="big" id="overlayEmoji">🐹</div>
+      <h2 id="overlayTitle">מוכנים?</h2>
+      <p id="overlayText">הכו בחפרפרות כשהן קופצות מהחורים!<br>יש לכם 30 שניות — והן נעשות מהירות יותר ויותר…</p>
+      <button class="start-btn" id="startBtn" type="button">▶️ התחילו</button>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span>🐹 חפרפרת = ‎+10</span>
+    <span>🌟 זהב = ‎+50</span>
+    <span>💣 פצצה = ‎−30</span>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var GAME_SECONDS = 30;
+  var board = document.getElementById("board");
+  var scoreEl = document.getElementById("score");
+  var timeEl = document.getElementById("time");
+  var bestEl = document.getElementById("best");
+  var timeStat = document.getElementById("timeStat");
+  var timebar = document.getElementById("timebar");
+  var timeFill = document.getElementById("timeFill");
+  var overlay = document.getElementById("overlay");
+  var overlayEmoji = document.getElementById("overlayEmoji");
+  var overlayTitle = document.getElementById("overlayTitle");
+  var overlayText = document.getElementById("overlayText");
+  var startBtn = document.getElementById("startBtn");
+  var soundBtn = document.getElementById("soundBtn");
+
+  var holes = [];
+  for (var i = 0; i < 9; i++) {
+    var hole = document.createElement("button");
+    hole.type = "button";
+    hole.className = "hole";
+    hole.setAttribute("aria-label", "חור " + (i + 1));
+    var mole = document.createElement("span");
+    mole.className = "mole";
+    mole.textContent = "🐹";
+    hole.appendChild(mole);
+    (function (idx) {
+      hole.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        whack(idx);
+      });
+    })(i);
+    board.appendChild(hole);
+    holes.push({ el: hole, moleEl: mole, type: null, hideTimer: null });
+  }
+
+  var best = 0;
+  try { best = parseInt(localStorage.getItem("whack-a-mole-best") || "0", 10) || 0; } catch (e) {}
+  bestEl.textContent = best;
+
+  var playing = false;
+  var score = 0;
+  var timeLeft = GAME_SECONDS;
+  var spawnTimer = null;
+  var tickTimer = null;
+  var lastHole = -1;
+
+  /* ---------------- sound (Web Audio, no files) ---------------- */
+  var soundOn = true, audioCtx = null;
+  function beep(freq, dur, type, vol, when) {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      var t = audioCtx.currentTime + (when || 0);
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(vol || 0.12, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + dur);
+    } catch (e) { /* sound is a bonus, never a blocker */ }
+  }
+  function sndPop()   { beep(500, 0.07, "sine", 0.05); }
+  function sndHit()   { beep(700, 0.09, "square", 0.1); beep(1050, 0.12, "sine", 0.12, 0.05); }
+  function sndGold()  { [880, 1175, 1568].forEach(function (f, i) { beep(f, 0.16, "triangle", 0.14, i * 0.07); }); }
+  function sndBomb()  { beep(160, 0.35, "sawtooth", 0.16); beep(90, 0.45, "sawtooth", 0.14, 0.08); }
+  function sndMiss()  { beep(220, 0.08, "sine", 0.05); }
+  function sndEnd()   { [523, 659, 784, 1047].forEach(function (f, i) { beep(f, 0.22, "triangle", 0.13, i * 0.11); }); }
+
+  soundBtn.addEventListener("click", function () {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? "🔊" : "🔇";
+    soundBtn.setAttribute("aria-pressed", String(soundOn));
+    soundBtn.setAttribute("aria-label", soundOn ? "צליל פועל" : "צליל כבוי");
+    if (soundOn) beep(880, 0.09, "sine", 0.1);
+  });
+
+  /* ---------------- game logic ---------------- */
+  // Difficulty ramps up as time runs out: spawn interval and visible time shrink.
+  function progress() { return 1 - timeLeft / GAME_SECONDS; } // 0 -> 1
+  function spawnInterval() { return 850 - progress() * 500; }  // 850ms -> 350ms
+  function visibleTime() { return 1150 - progress() * 600; }   // 1150ms -> 550ms
+
+  function randomType() {
+    var r = Math.random();
+    if (r < 0.08) return "golden";
+    if (r < 0.20) return "bomb";
+    return "mole";
+  }
+
+  function spawn() {
+    if (!playing) return;
+    // Pick a free hole, avoiding an immediate repeat when possible.
+    var free = [];
+    holes.forEach(function (h, idx) { if (!h.type) free.push(idx); });
+    if (free.length) {
+      var choices = free.filter(function (idx) { return idx !== lastHole; });
+      if (!choices.length) choices = free;
+      var idx = choices[Math.floor(Math.random() * choices.length)];
+      lastHole = idx;
+      var hole = holes[idx];
+      hole.type = randomType();
+      hole.moleEl.textContent = hole.type === "golden" ? "🌟" : hole.type === "bomb" ? "💣" : "🐹";
+      hole.el.classList.toggle("golden", hole.type === "golden");
+      hole.el.classList.remove("hit");
+      // Force reflow so the pop-up transition runs.
+      void hole.el.offsetWidth;
+      hole.el.classList.add("up");
+      if (hole.type !== "bomb") sndPop();
+      var vis = visibleTime() * (hole.type === "golden" ? 0.75 : 1);
+      hole.hideTimer = setTimeout(function () { hide(idx); }, vis);
+    }
+    spawnTimer = setTimeout(spawn, spawnInterval() * (0.75 + Math.random() * 0.5));
+  }
+
+  function hide(idx) {
+    var hole = holes[idx];
+    hole.type = null;
+    hole.el.classList.remove("up", "golden");
+    if (hole.hideTimer) { clearTimeout(hole.hideTimer); hole.hideTimer = null; }
+  }
+
+  function floatScore(idx, text, color) {
+    var el = document.createElement("span");
+    el.className = "float-score";
+    el.textContent = text;
+    el.style.color = color;
+    holes[idx].el.appendChild(el);
+    setTimeout(function () { el.remove(); }, 720);
+  }
+
+  function setScore(delta) {
+    score = Math.max(0, score + delta);
+    scoreEl.textContent = score;
+  }
+
+  function whack(idx) {
+    if (!playing) return;
+    var hole = holes[idx];
+    if (!hole.type) { sndMiss(); return; }
+    var type = hole.type;
+    hole.type = null;
+    if (hole.hideTimer) { clearTimeout(hole.hideTimer); hole.hideTimer = null; }
+    hole.el.classList.add("hit");
+    setTimeout(function () { hole.el.classList.remove("up", "golden", "hit"); }, 160);
+
+    if (type === "golden") {
+      setScore(50); floatScore(idx, "+50", "#ca8a04"); sndGold();
+      if (navigator.vibrate) navigator.vibrate(40);
+    } else if (type === "bomb") {
+      setScore(-30); floatScore(idx, "−30", "#dc2626"); sndBomb();
+      hole.el.classList.add("boom");
+      setTimeout(function () { hole.el.classList.remove("boom"); }, 380);
+      if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
+    } else {
+      setScore(10); floatScore(idx, "+10", "#16a34a"); sndHit();
+      if (navigator.vibrate) navigator.vibrate(20);
+    }
+  }
+
+  function updateTime() {
+    timeEl.textContent = Math.ceil(timeLeft);
+    timeFill.style.width = (timeLeft / GAME_SECONDS * 100) + "%";
+    var low = timeLeft <= 5.05;
+    timeStat.classList.toggle("time-low", low);
+    timebar.classList.toggle("low", low);
+  }
+
+  function start() {
+    holes.forEach(function (_, idx) { hide(idx); });
+    score = 0;
+    scoreEl.textContent = "0";
+    timeLeft = GAME_SECONDS;
+    lastHole = -1;
+    playing = true;
+    overlay.hidden = true;
+    updateTime();
+    beep(660, 0.1, "sine", 0.1); beep(880, 0.14, "sine", 0.1, 0.1);
+
+    var last = performance.now();
+    tickTimer = setInterval(function () {
+      var now = performance.now();
+      timeLeft -= (now - last) / 1000;
+      last = now;
+      if (timeLeft <= 0) { timeLeft = 0; updateTime(); end(); return; }
+      updateTime();
+    }, 100);
+
+    spawnTimer = setTimeout(spawn, 350);
+  }
+
+  function end() {
+    playing = false;
+    clearTimeout(spawnTimer);
+    clearInterval(tickTimer);
+    holes.forEach(function (_, idx) { hide(idx); });
+    sndEnd();
+    var isRecord = score > best;
+    if (isRecord) {
+      best = score;
+      bestEl.textContent = best;
+      try { localStorage.setItem("whack-a-mole-best", String(best)); } catch (e) {}
+    }
+    overlayEmoji.textContent = isRecord && score > 0 ? "🏆" : "🐹";
+    overlayTitle.textContent = isRecord && score > 0 ? "שיא חדש!" : "נגמר הזמן!";
+    overlayText.innerHTML = "צברתם <strong>" + score + "</strong> נקודות" +
+      (isRecord && score > 0 ? " — הכי טוב עד עכשיו! 🎉" : ".<br>השיא שלכם: " + best + " נקודות");
+    startBtn.textContent = "🔄 עוד סיבוב";
+    overlay.hidden = false;
+  }
+
+  startBtn.addEventListener("click", start);
+  updateTime();
+})();
+</script>
+</body>
+</html>
