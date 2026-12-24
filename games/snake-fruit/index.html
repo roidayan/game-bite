@@ -29,7 +29,7 @@
         --overlay: rgba(16, 46, 27, .55);
         /* Board fills the width, but never pushes the page past one screen:
            reserve room for the HUD, controls, hint and legend below it. */
-        --board: min(94vw, 560px, max(220px, calc(100dvh - 335px - var(--bottom-padding, 0px))));
+        --board: min(94vw, 560px, max(220px, calc(100svh - 335px - var(--bottom-padding, 0px))));
       }
       @media (prefers-color-scheme: dark) {
         :root {
@@ -56,13 +56,13 @@
         background:
           radial-gradient(var(--bg-dot) 2.2px, transparent 2.3px) 0 0 / 26px 26px,
           var(--bg);
-        height: 100dvh;
+        height: 100svh;
         overflow: hidden;
         overscroll-behavior: none;
       }
       main {
         max-width: 640px;
-        height: 100dvh;
+        height: 100svh;
         margin: 0 auto;
         padding: 12px 16px max(12px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
         display: flex;
@@ -316,14 +316,14 @@
          so the board needs less reserved height. */
       @media (min-width: 721px) and (pointer: fine) {
         :root {
-          --board: min(94vw, 560px, max(220px, calc(100dvh - 240px - var(--bottom-padding, 0px))));
+          --board: min(94vw, 560px, max(220px, calc(100svh - 240px - var(--bottom-padding, 0px))));
         }
       }
       /* Short screens (landscape phones): drop the hint and legend
          rather than shrink the board or scroll. */
       @media (max-height: 520px) {
         :root {
-          --board: min(94vw, 560px, max(180px, calc(100dvh - 185px - var(--bottom-padding, 0px))));
+          --board: min(94vw, 560px, max(180px, calc(100svh - 185px - var(--bottom-padding, 0px))));
         }
         .hint, .fruit-legend { display: none; }
       }
