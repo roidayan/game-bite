@@ -72,7 +72,7 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
     <div class="gh-text">
       <h1 class="gh-title">מבוך המפלצות</h1>
       <p class="gh-sub">מבוך תלת־ממד ומפלצות!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 19:26</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 19:28</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -100,11 +100,11 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
   </div>
 
   <div class="controls">
-    <button class="fire" id="fire" aria-label="ירי"><span class="wicon" id="fireIcon">🔫</span></button>
     <div class="joy look" id="lookJoy" aria-label="מבט"><span class="joy-arrow l">◀</span><span class="joy-arrow r">▶</span><div class="knob" id="lookKnob">👁️</div></div>
+    <button class="fire" id="fire" aria-label="ירי"><span class="wicon" id="fireIcon">🔫</span></button>
     <div class="joy" id="joy" aria-label="תנועה"><div class="knob" id="knob"></div></div>
   </div>
-  <div class="hint">🔫 ירי ודלתות · 👁️ מבט · 🕹️ תנועה</div>
+  <div class="hint">🕹️ תנועה · 🔫 ירי ודלתות · 👁️ מבט</div>
 </div>
 <script>
 'use strict';
@@ -757,7 +757,7 @@ function render(){
  // crosshair + hitmarker
  if(G.state==='playing'){
   ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.beginPath();
-  const cx=W/2,cy=horizon;
+  const cx=W/2,cy=H/2; // crosshair fixed at screen center (not horizon: pitch/bob must not move it)
   ctx.moveTo(cx-11,cy);ctx.lineTo(cx-4,cy);ctx.moveTo(cx+4,cy);ctx.lineTo(cx+11,cy);
   ctx.moveTo(cx,cy-11);ctx.lineTo(cx,cy-4);ctx.moveTo(cx,cy+4);ctx.lineTo(cx,cy+11);ctx.stroke();
   if(G.hitmark>0){ctx.strokeStyle='#facc15';ctx.lineWidth=3;ctx.beginPath();
