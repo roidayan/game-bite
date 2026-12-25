@@ -401,7 +401,7 @@
           <div class="gb-text">
             <h1 class="gb-title">נחש פירות</h1>
             <div class="gb-sub">אכלו פירות וגדלו!</div>
-<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 17:09</div>
+<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 19:09</div>
           </div>
         </div>
         <div class="gb-actions">
@@ -795,6 +795,7 @@
         var particles = [];      // fireworks / sparkles, in grid coordinates
         var partyUntil = 0;      // rainbow-snake celebration window
         var cheerTimer = null;
+        var deathTimer = null, deathUntil = 0; // 2s dead-snake pause before game-over screen
         var soundOn = true, audioCtx = null;
 
         function interval(now) {
@@ -863,6 +864,7 @@
           updateHud(false);
         }
         function reset() {
+          clearTimeout(deathTimer); deathTimer = null; deathUntil = 0;
           level = 1;
           particles = [];
           partyUntil = 0;
@@ -1041,15 +1043,28 @@
           if (score > best) best = score;
           updateHud(false);
           sndOver();
+          if (navigator.vibrate && !won) navigator.vibrate(120);
           var isBest = score >= best && score > 0;
-          showOverlay(
-            won ? "אכלתם הכול! 🎉" : "אוי — נגמר המשחק",
-            won
-              ? "כל המטע נגמר. מדהים!"
-              : "הגעתם לשלב " + level + ", אכלתם " + eaten + (eaten === 1 ? " פרי" : " פירות") + "." + (isBest ? " זה השיא שלכם!" : ""),
-            "שחק שוב ▶",
-            "ניקוד: " + score
-          );
+          var show = function () {
+            if (mode !== "over") return;
+            deathUntil = 0;
+            showOverlay(
+              won ? "אכלתם הכול! 🎉" : "אוי — נגמר המשחק",
+              won
+                ? "כל המטע נגמר. מדהים!"
+                : "הגעתם לשלב " + level + ", אכלתם " + eaten + (eaten === 1 ? " פרי" : " פירות") + "." + (isBest ? " זה השיא שלכם!" : ""),
+              "שחק שוב ▶",
+              "ניקוד: " + score
+            );
+          };
+          clearTimeout(deathTimer);
+          if (won) { deathUntil = 0; show(); return; }
+          // death: keep the board visible for 2s — grey snake, X eyes,
+          // small 💀 above the head — only then the game-over screen
+          hideOverlay();
+          deathUntil = performance.now() + 2000;
+          deathTimer = setTimeout(show, 2000);
+          ensureLoop();
         }
 
 
@@ -1704,11 +1719,11 @@
             ctx.translate(cx, cy); ctx.scale(anim.scale, anim.scale); ctx.translate(-cx, -cy);
           }
           ctx.fillStyle = halo;
-          ctx.beginPath(); ctx.arc(cx, cy, cell * .52, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx, cy, cell * .58, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = "rgba(255,255,255,.9)";
           ctx.lineWidth = Math.max(1.5, cell * .05);
           ctx.stroke();
-          ctx.font = Math.round(cell * .78) + "px serif";
+          ctx.font = Math.round(cell * .92) + "px serif";
           ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText(emoji, cx, cy + cell * .03);
           ctx.restore();
@@ -1761,6 +1776,7 @@
           if (!size) return;
           var cell = size / GRID;
           var pal = palette();
+          if (mode === "over") { pal.snake = "#8a9a8e"; pal.snakeDark = "#5f6f63"; pal.belly = "#c3cec5"; }
           if (now < partyUntil && !reducedMotion.matches) {
             var hue = Math.floor(now / 5) % 360;
             pal.snake = "hsl(" + hue + ", 75%, 45%)";
@@ -1801,7 +1817,7 @@
             var anim = spawnAnim(pk.born, now);
             if (pk.kind === "golden") {
               ctx.save(); ctx.globalAlpha = anim.alpha;
-              drawFruit("golden", (pk.x + .5) * cell, (pk.y + .5) * cell, cell * .42 * anim.scale, now);
+              drawFruit("golden", (pk.x + .5) * cell, (pk.y + .5) * cell, cell * .50 * anim.scale, now);
               ctx.restore();
             } else {
               drawEmojiCell(info.emoji, pk.x, pk.y, cell, now, info.halo, anim);
@@ -1813,7 +1829,7 @@
             ctx.lineWidth = Math.max(2, cell * .09);
             ctx.lineCap = "round";
             ctx.beginPath();
-            ctx.arc((pk.x + .5) * cell, (pk.y + .5) * cell, cell * .54 * anim.scale,
+            ctx.arc((pk.x + .5) * cell, (pk.y + .5) * cell, cell * .60 * anim.scale,
               -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * remain);
             ctx.stroke();
             ctx.restore();
@@ -1831,7 +1847,7 @@
           (foods || []).forEach(function (f) {
             var anim = spawnAnim(f.born, now);
             ctx.save(); ctx.globalAlpha = anim.alpha;
-            drawFruit(f.type, (f.x + 0.5) * cell, (f.y + 0.5) * cell, cell * 0.4 * anim.scale, now);
+            drawFruit(f.type, (f.x + 0.5) * cell, (f.y + 0.5) * cell, cell * 0.48 * anim.scale, now);
             ctx.restore();
           });
 
@@ -2027,6 +2043,13 @@
             }
           });
 
+          if (mode === "over") {
+            // small skull hovering above the dead head
+            var bobY = reducedMotion.matches ? 0 : Math.sin(now / 280) * cell * .08;
+            ctx.font = Math.round(cell * .95) + "px serif";
+            ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText("💀", head.x, Math.max(cell * .55, head.y - hr * 1.9 + bobY));
+          }
           ctx.restore();
           if (shield) {
             ctx.save();
@@ -2146,6 +2169,7 @@
           W: "up", S: "down", A: "left", D: "right"
         };
         document.addEventListener("keydown", function (e) {
+          if (mode === "over" && performance.now() < deathUntil) return; // dead-snake pause
           if (e.key === " " || e.key === "Enter") {
             e.preventDefault();
             if (mode === "ready" || mode === "over") start();
@@ -2173,6 +2197,7 @@
           var dx = t.clientX - touchStart.x;
           var dy = t.clientY - touchStart.y;
           if (Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
+          if (mode === "over" && performance.now() < deathUntil) return; // dead-snake pause
           if (mode === "ready" || mode === "over") start();
           else if (mode === "paused") resume();
           queueDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
