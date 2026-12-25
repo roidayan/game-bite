@@ -53,6 +53,13 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
 .choice-ammo{background:linear-gradient(160deg,#15803d,#166534);border-color:#4ade80}
 .choice-armor{background:linear-gradient(160deg,#0369a1,#1e40af);border-color:#38bdf8}
 .choice-health{background:linear-gradient(160deg,#be123c,#9f1239);border-color:#fb7185}
+.choice-speed{background:linear-gradient(160deg,#0d9488,#115e59);border-color:#2dd4bf}
+.choice-rapid{background:linear-gradient(160deg,#7c3aed,#5b21b6);border-color:#c4b5fd}
+.choice-regen{background:linear-gradient(160deg,#0284c7,#075985);border-color:#7dd3fc}
+.choice-magnet{background:linear-gradient(160deg,#c026d3,#86198f);border-color:#f0abfc}
+.choice-damage{background:linear-gradient(160deg,#dc2626,#7f1d1d);border-color:#fca5a5}
+.choice-score{background:linear-gradient(160deg,#ca8a04,#854d0e);border-color:#fde047}
+.choice-grenade{background:linear-gradient(160deg,#57534e,#292524);border-color:#fbbf24}
 .choice:disabled{opacity:.45;cursor:default;filter:grayscale(.35)}
 .choice:not(:disabled):active{transform:scale(.96);filter:brightness(1.2)}
 @media(max-height:640px){.choice{min-height:84px;padding:6px}.choice-icon{font-size:22px}.choice-name{font-size:15px}.card h2.upgrade-title{font-size:24px}.card p.upgrade-hint{margin-bottom:6px}}
@@ -62,9 +69,14 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
 .knob{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.85);position:absolute;left:27px;top:27px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
 .fire{width:92px;height:92px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#fca5a5,#dc2626 65%);color:#fff;font-size:36px;cursor:pointer;box-shadow:0 8px 22px rgba(220,38,38,.55);font-family:inherit;touch-action:none}
 .fire:active{transform:scale(.94)}
+.action-btns{display:flex;align-items:center;gap:8px}
+.grenade{width:58px;height:58px;border-radius:50%;border:2px solid rgba(251,191,36,.7);background:radial-gradient(circle at 35% 30%,#78716c,#292524 70%);color:#fff;font-size:24px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.5);font-family:inherit;touch-action:none;position:relative;flex:none;padding:0}
+.grenade:active{transform:scale(.92)}
+.grenade.empty{opacity:.4;filter:grayscale(.8)}
+.grenade .gcount{position:absolute;top:-4px;inset-inline-end:-4px;background:#f59e0b;color:#1c1917;font-size:12px;font-weight:900;min-width:20px;height:20px;line-height:20px;border-radius:999px;padding:0 4px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 .hint{text-align:center;font-size:12px;color:#94a3b8;font-weight:700;flex:none}
 .hidden{display:none!important}
-@media(max-height:640px){.joy{width:84px;height:84px}.knob{left:20px;top:20px;width:40px;height:40px}.fire{width:76px;height:76px}.hint{display:none}}
+@media(max-height:640px){.joy{width:84px;height:84px}.knob{left:20px;top:20px;width:40px;height:40px}.fire{width:76px;height:76px}.grenade{width:50px;height:50px;font-size:20px}.hint{display:none}}
 </style>
 </head>
 <body>
@@ -74,7 +86,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 11:20</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 11:26</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -95,9 +107,12 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
   </div>
   <div class="controls">
     <div class="joy" id="joy"><div class="knob" id="knob"></div></div>
-    <button class="fire" id="fire" aria-label="ירי">🔥</button>
+    <div class="action-btns">
+      <button class="grenade" id="grenade" aria-label="זריקת רימון">💣<span class="gcount" id="gcount">3</span></button>
+      <button class="fire" id="fire" aria-label="ירי">🔥</button>
+    </div>
   </div>
-  <div class="hint">🕹️ ג׳ויסטיק לתנועה · 🔥 לירי · מקלדת: חצים/WASD + רווח</div>
+  <div class="hint">🕹️ תנועה · 🔥 ירי · 💣 רימון · WASD + רווח + G</div>
 </div>
 <script>
 'use strict';
@@ -121,11 +136,13 @@ const WEAPONS=[
 // maps are generated per level (big maze, connectivity-checked)
 const T=30;
 let state='menu',level=1,score=0,weaponIdx=0,ammo=60,hearts=3,armor=2,maxArmor=3,shake=0,toast='',toastT=0;
-let walls=[],crates=[],enemies=[],bullets=[],ebullets=[],pickups=[],parts=[],docs=[],barrels=[],traps=[],doors=[],rooms=[],blasts=[];
+let speedLvl=0,rapidLvl=0,regenLvl=0,magnetLvl=0,dmgLvl=0; // permanent run upgrades (alternative level-up choices)
+let walls=[],crates=[],enemies=[],bullets=[],ebullets=[],pickups=[],parts=[],docs=[],barrels=[],traps=[],doors=[],rooms=[],blasts=[],thrown=[];
+let grenades=3,maxGrenades=6,grenadeCd=0; // limited grenades, carried between levels
 let player=null,keys={},joyVec={x:0,y:0},firing=false,lastShot=0,invuln=0,armorRegenT=0;
 // invisible perf only (no dynamic quality): spatial lookups, cached tiles/minimap, budgeted AI
 let frameNo=0,wallTile=null,minimapCv=null,minimapFrame=-99,bfsBudget=2;
-const ARMOR_REGEN_SEC=12; // armor slowly regenerates +1 every 12s; pickup jumps +2 instantly
+const armorRegenSec=()=>Math.max(6,12-1.2*regenLvl); // armor regenerates +1 every 12s (faster with regen upgrades); pickup jumps +2 instantly
 function rectsOverlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
 let wallSet=new Set(),wallSetSrc=null,wallSetLen=-1;
 function ensureWallSet(){if(wallSetSrc===walls&&wallSetLen===walls.length)return;
@@ -277,7 +294,7 @@ function updateCam(dt){
  cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
 }
 function startLevel(lv){
- level=lv;walls=[];crates=[];enemies=[];bullets=[];ebullets=[];pickups=[];parts=[];docs=[];barrels=[];traps=[];blasts=[];
+ level=lv;walls=[];crates=[];enemies=[];bullets=[];ebullets=[];pickups=[];parts=[];docs=[];barrels=[];traps=[];blasts=[];thrown=[];grenadeCd=0;
  buildWorld(lv);
  player={x:75,y:WH-75,r:14,angle:-Math.PI/2,walk:0,moving:false};
  cam={x:0,y:WH-H};updateCam(0);
@@ -292,6 +309,7 @@ function startLevel(lv){
  while(docs.length<nD){const s=freeSpot(220);docs.push({x:s.x,y:s.y,taken:false,bob:Math.random()*6})}
  ['armor','medkit','ammo'].forEach((t,ri)=>{if(rooms[ri]){const s=roomSpot(rooms[ri]);pickups.push({x:s.x,y:s.y,type:t,bob:Math.random()*6})}});
  ['medkit','ammo','armor','ammo'].forEach(t=>{const s=freeSpot(60);pickups.push({x:s.x,y:s.y,type:t,bob:Math.random()*6})});
+ {const s=freeSpot(120);pickups.push({x:s.x,y:s.y,type:'grenade',bob:0})} // grenades restock in the world too
  if(weaponIdx<WEAPONS.length-1){const s=rooms.length?roomSpot(rooms[rooms.length-1]):freeSpot(200);pickups.push({x:s.x,y:s.y,type:'weapon',bob:0})} // weapon upgrade guarded inside a room
  // exploding barrels, mines and floor spikes — fewer than before (5+3+3, was 8+5+5)
  // and spread far apart via hazardSpot (no clusters, away from doors and spawn)
@@ -309,23 +327,41 @@ function updateHUD(){
  $('weaponAmmo').title=w.name+' · תחמושת '+ammo;
  $('docsPill').textContent='📄 '+docs.filter(d=>d.taken).length+'/'+docs.length;
  $('levelPill').textContent='שלב '+level;
+ $('gcount').textContent=grenades;$('grenade').classList.toggle('empty',grenades<=0);$('grenade').title='רימונים '+grenades+'/'+maxGrenades;
 }
 function showCard(html){$('card').className='card';$('card').innerHTML=html;$('overlay').classList.remove('hidden')}
-function menu(){state='menu';showCard('<h2>🎖️ מבצע שטח</h2><p>אספו מסמכים 📄 וחסלו את כל האויבים 🎖️<br>שדרגו נשק, שריון וחיים בדרך — והיזהרו מחביות ומלכודות 💥</p><button class="big" id="startBtn">▶️ התחילו משימה</button>');
- $('startBtn').onclick=()=>{audio();hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;startLevel(1)}}
+function menu(){state='menu';showCard('<h2>🎖️ מבצע שטח</h2><p>אספו מסמכים 📄 וחסלו את כל האויבים 🎖️<br>שדרגו נשק ורימונים 💣 בדרך — והיזהרו מחביות ומלכודות 💥</p><button class="big" id="startBtn">▶️ התחילו משימה</button>');
+ $('startBtn').onclick=()=>{audio();hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;speedLvl=0;rapidLvl=0;regenLvl=0;magnetLvl=0;dmgLvl=0;grenades=3;maxGrenades=6;startLevel(1)}}
+function upgradeChoices(){
+ // adaptive: never offer a choice that gives nothing (full hearts / max weapon /
+ // max armor / plenty of ammo) — fill the slots with useful alternatives instead
+ const list=[];
+ if(weaponIdx<WEAPONS.length-1){const next=WEAPONS[weaponIdx+1];
+  list.push({id:'upW',cls:'choice-weapon',icon:next.icon,name:'נשק חדש',desc:next.name+' · +40 תחמושת',apply:()=>{weaponIdx++;ammo+=40}})}
+ if(grenades<maxGrenades||maxGrenades<9)list.push({id:'upGrenade',cls:'choice-grenade',icon:'💣',name:'רימונים',desc:'+3 רימונים ומקסימום +1 (יש '+grenades+'/'+maxGrenades+')',apply:()=>{maxGrenades=Math.min(9,maxGrenades+1);grenades=Math.min(maxGrenades,grenades+3)}});
+ if(maxArmor<8)list.push({id:'upArmor',cls:'choice-armor',icon:'🛡️',name:'מקסימום שריון',desc:'+1 למקסימום ('+maxArmor+' ← '+(maxArmor+1)+')',apply:()=>{maxArmor++}});
+ if(hearts<5){const gain=Math.min(2,5-hearts);
+  list.push({id:'upH',cls:'choice-health',icon:'🩹',name:'מילוי חיים',desc:'+'+gain+(gain===1?' לב':' לבבות')+' ('+hearts+'/5)',apply:()=>{hearts=Math.min(5,hearts+2)}})}
+ if(ammo<300)list.push({id:'upA',cls:'choice-ammo',icon:'🧰',name:'תחמושת',desc:'+80 קליעים (יש '+ammo+')',apply:()=>{ammo+=80}});
+ while(list.length>4)list.pop(); // grid holds 4; lowest-priority core (ammo/hearts) yields to grenades
+ const alts=[];
+ if(speedLvl<6)alts.push({id:'upSpeed',cls:'choice-speed',icon:'👟',name:'מהירות',desc:'תנועה מהירה ב־6% (סה״כ +'+((speedLvl+1)*6)+'%)',apply:()=>{speedLvl++}});
+ if(rapidLvl<6)alts.push({id:'upRapid',cls:'choice-rapid',icon:'⏩',name:'קצב אש',desc:'יורים מהר יותר (דרגה '+(rapidLvl+1)+')',apply:()=>{rapidLvl++}});
+ if(dmgLvl<6)alts.push({id:'upDmg',cls:'choice-damage',icon:'💢',name:'נזק',desc:'קליעים חזקים ב־15% (דרגה '+(dmgLvl+1)+')',apply:()=>{dmgLvl++}});
+ if(regenLvl<5)alts.push({id:'upRegen',cls:'choice-regen',icon:'♻️',name:'התחדשות שריון',desc:'שריון מתחדש כל '+(Math.max(6,12-1.2*(regenLvl+1))).toFixed(1).replace('.0','')+' שניות',apply:()=>{regenLvl++}});
+ if(magnetLvl<4)alts.push({id:'upMagnet',cls:'choice-magnet',icon:'🧲',name:'מגנט איסוף',desc:'אוספים בונוסים ומסמכים ממרחק גדול יותר',apply:()=>{magnetLvl++}});
+ alts.push({id:'upScore',cls:'choice-score',icon:'⭐',name:'בונוס ניקוד',desc:'+300 נקודות מיד',apply:()=>{score+=300}});
+ for(const a of alts){if(list.length>=4)break;list.push(a)}
+ return list;
+}
 function levelComplete(){
  state='upgrade';firing=false;joyVec={x:0,y:0};score+=100*level;tone(660,.15,'triangle',.15);setTimeout(()=>tone(880,.2,'triangle',.15),140);
- const next=WEAPONS[Math.min(WEAPONS.length-1,weaponIdx+1)];
- const canUp=weaponIdx<WEAPONS.length-1;
- const card=(id,cls,icon,name,desc)=>'<button class="choice '+cls+'" id="'+id+'" disabled><span class="choice-icon">'+icon+'</span><span class="choice-name">'+name+'</span><span class="choice-desc">'+desc+'</span><span class="choice-tap">👆 הקישו לבחירה</span></button>';
+ const choices=upgradeChoices();
+ const card=c=>'<button class="choice '+c.cls+'" id="'+c.id+'" disabled><span class="choice-icon">'+c.icon+'</span><span class="choice-name">'+c.name+'</span><span class="choice-desc">'+c.desc+'</span><span class="choice-tap">👆 הקישו לבחירה</span></button>';
  showCard('<div class="upgrade-kicker">🎉 שלב '+level+' הושלם · ניקוד ⭐ '+score+'</div>'+
   '<h2 class="upgrade-title">בחרו שדרוג אחד 👆</h2>'+
   '<p class="upgrade-hint" id="upgradeHint">רגע… קוראים את האפשרויות 👀</p>'+
-  '<div class="choices" id="upgradeChoices">'+
-  (canUp?card('upW','choice-weapon',next.icon,'נשק חדש',next.name+' · +40 תחמושת'):'')+
-  card('upA','choice-ammo','🧰','תחמושת','+80 קליעים')+
-  card('upArmor','choice-armor','🛡️','מקסימום שריון','+1 למקסימום השריון')+
-  card('upH','choice-health','🩹','מילוי חיים','+2 לבבות (עד 5)')+
+  '<div class="choices" id="upgradeChoices">'+choices.map(card).join('')+
   '</div><p class="upgrade-foot">🛡️ השריון מתמלא אוטומטית · בוחרים רק אחד</p>');
  $('card').classList.add('upgrade-card');
  // no accidental tap-through: cards stay disabled briefly, and only a tap ON a card chooses
@@ -338,28 +374,39 @@ function levelComplete(){
  const pick=apply=>()=>{if(!armed||chosen)return;chosen=true;
   document.querySelectorAll('#upgradeChoices .choice').forEach(b=>b.disabled=true);
   apply();armor=maxArmor;startLevel(level+1)}; // armor refills to full automatically on transition
- if(canUp)$('upW').onclick=pick(()=>{weaponIdx++;ammo+=40});
- $('upA').onclick=pick(()=>{ammo+=80});
- $('upArmor').onclick=pick(()=>{maxArmor=Math.min(8,maxArmor+1)});
- $('upH').onclick=pick(()=>{hearts=Math.min(5,hearts+2)});
+ choices.forEach(c=>{$(c.id).onclick=pick(c.apply)});
  updateHUD();
 }
 function gameOver(){state='over';noise(.4,.25);showCard('<h2>💥 המשימה נכשלה</h2><p>הגעתם לשלב '+level+' · ניקוד ⭐ '+score+'</p><button class="big" id="againBtn">🔄 נסו שוב</button>');
- $('againBtn').onclick=()=>{hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;startLevel(1)}}
+ $('againBtn').onclick=()=>{hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;speedLvl=0;rapidLvl=0;regenLvl=0;magnetLvl=0;dmgLvl=0;grenades=3;maxGrenades=6;startLevel(1)}}
 function rollDrop(types){const t=types[Math.floor(Math.random()*types.length)];return t==='weapon'&&weaponIdx>=WEAPONS.length-1?'ammo':t}
 function burst(x,y,color,n=12){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=40+Math.random()*140;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.35,color,r:2+Math.random()*3})}if(parts.length>240)parts.splice(0,parts.length-240)} // safety cap, never hit in normal play
 function shoot(now){
  const w=WEAPONS[weaponIdx];
- if(now-lastShot<w.rate||ammo<w.ammoUse){if(ammo<w.ammoUse&&now-lastShot>.4){tone(180,.08,'square',.08);toast='אין תחמושת! חפשו 🧰';toastT=1.6;lastShot=now}return}
+ const effRate=w.rate*Math.pow(.92,rapidLvl); // rapid-fire upgrade
+ if(now-lastShot<effRate||ammo<w.ammoUse){if(ammo<w.ammoUse&&now-lastShot>.4){tone(180,.08,'square',.08);toast='אין תחמושת! חפשו 🧰';toastT=1.6;lastShot=now}return}
  lastShot=now;ammo-=w.ammoUse;
  // shoot facing direction; small aim assist only if enemy within ~25° of facing (never backwards)
  let aim=player.angle,best=1e9;
  enemies.forEach(e=>{const d=Math.hypot(e.x-player.x,e.y-player.y);if(d<260&&los(player.x,player.y,e.x,e.y)){let da=Math.atan2(e.y-player.y,e.x-player.x)-player.angle;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;if(Math.abs(da)<0.436&&Math.abs(da)<best){best=Math.abs(da);aim=player.angle+da}}});
  for(let i=0;i<w.shots;i++){const a=aim+(Math.random()-.5)*2*w.spread+(w.shots>1?(i/(w.shots-1)-.5)*w.spread:0);
-  const bl=w.life||.9;bullets.push({x:player.x+Math.cos(a)*22,y:player.y+Math.sin(a)*22,vx:Math.cos(a)*w.speed,vy:Math.sin(a)*w.speed,dmg:w.dmg,life:bl,maxLife:bl,flame:!!w.flame,laser:!!w.laser})}
+  const bl=w.life||.9;bullets.push({x:player.x+Math.cos(a)*22,y:player.y+Math.sin(a)*22,vx:Math.cos(a)*w.speed,vy:Math.sin(a)*w.speed,dmg:w.dmg*Math.pow(1.15,dmgLvl),life:bl,maxLife:bl,flame:!!w.flame,laser:!!w.laser})}
  if(w.flame)noise(.08,.06);else if(w.laser)tone(1200,.12,'sawtooth',.07,-800);else{noise(.1,.16);tone(220,.07,'square',.08,-120)}
  shake=Math.max(shake,w.id==='shotgun'?4:1.5);
  if(navigator.vibrate)navigator.vibrate(12);
+ updateHUD();
+}
+function throwGrenade(){
+ if(state!=='play'||grenadeCd>0)return;
+ if(grenades<=0){tone(180,.08,'square',.08);toast='אין רימונים! חפשו 💣';toastT=1.6;updateHUD();return}
+ grenades--;grenadeCd=.7;
+ // lob toward facing direction; shorten the throw if a wall blocks the landing spot
+ let dist=195,tx=player.x,ty=player.y;
+ for(;dist>=60;dist-=15){tx=player.x+Math.cos(player.angle)*dist;ty=player.y+Math.sin(player.angle)*dist;
+  if(tx>20&&ty>20&&tx<WW-20&&ty<WH-20&&!solidAt(tx,ty,8))break}
+ thrown.push({sx:player.x,sy:player.y,tx,ty,t:0,dur:.62});
+ tone(500,.22,'triangle',.1,500); // whoosh up
+ if(navigator.vibrate)navigator.vibrate(20);
  updateHUD();
 }
 function hurtPlayer(){
@@ -467,8 +514,11 @@ function update(dt,now){
  if(state!=='play')return;
  frameNo++;bfsBudget=2; // at most 2 BFS pathfinds per frame, the rest stagger to next frames
  invuln=Math.max(0,invuln-dt);toastT=Math.max(0,toastT-dt);shake=Math.max(0,shake-dt*22);
+ grenadeCd=Math.max(0,grenadeCd-dt);
+ thrown=thrown.filter(g=>{g.t+=dt/g.dur;
+  if(g.t>=1){explode(g.tx,g.ty,88,4);toast='💣 רימון התפוצץ!';toastT=Math.max(toastT,1.1);return false}return true});
  // armor slowly regenerates on its own; collecting 🛡️ jumps it +2 instantly
- if(armor<maxArmor){armorRegenT+=dt;if(armorRegenT>=ARMOR_REGEN_SEC){armorRegenT=0;armor++;burst(player.x,player.y,'#38bdf8',10);tone(640,.16,'triangle',.09,160);toast='🛡️ השריון התחדש ('+armor+'/'+maxArmor+')';toastT=1.4;updateHUD()}}
+ if(armor<maxArmor){armorRegenT+=dt;if(armorRegenT>=armorRegenSec()){armorRegenT=0;armor++;burst(player.x,player.y,'#38bdf8',10);tone(640,.16,'triangle',.09,160);toast='🛡️ השריון התחדש ('+armor+'/'+maxArmor+')';toastT=1.4;updateHUD()}}
  else armorRegenT=0;
  // doors slide open when the player is near (closed doors block enemies and bullets via solidAt)
  doors.forEach(d=>{const cx=d.x+15,cy=d.y+15;
@@ -496,7 +546,7 @@ function update(dt,now){
  if(keys.ArrowUp||keys.KeyW)my-=1;if(keys.ArrowDown||keys.KeyS)my+=1;
  const len=Math.hypot(mx,my);
  player.moving=len>.12;
- if(player.moving){mx/=Math.max(1,len);my/=Math.max(1,len);player.angle=Math.atan2(my,mx);moveEntity(player,mx*175*dt,my*175*dt);player.walk+=dt*13}
+ if(player.moving){mx/=Math.max(1,len);my/=Math.max(1,len);player.angle=Math.atan2(my,mx);const spd=175*(1+.06*speedLvl);moveEntity(player,mx*spd*dt,my*spd*dt);player.walk+=dt*13}
  if(firing||keys.Space)shoot(now);
  updateCam(dt);
  // enemies (smarter AI: chase around walls, strafe, cover/retreat when hurt)
@@ -579,10 +629,10 @@ function update(dt,now){
  bullets=bullets.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(b.life<=0)return false;
   const bb=barrels.find(o=>!o.dead&&Math.hypot(o.x-b.x,o.y-b.y)<15);if(bb){hitBarrel(bb,b.dmg);return false}
   if(solidAt(b.x,b.y,2)){const c=crates.find(c=>c.hp>0&&b.x>c.x&&b.x<c.x+c.w&&b.y>c.y&&b.y<c.y+c.h);
-   if(c){c.hp-=b.dmg;burst(b.x,b.y,'#d97706',6);if(c.hp<=0){score+=15;burst(c.x+13,c.y+13,'#f59e0b',18);noise(.2,.18);if(Math.random()<.55)pickups.push({x:c.x+13,y:c.y+13,type:rollDrop(['armor','medkit','ammo','ammo','armor','medkit','ammo','weapon']),bob:0});updateHUD()}}
+   if(c){c.hp-=b.dmg;burst(b.x,b.y,'#d97706',6);if(c.hp<=0){score+=15;burst(c.x+13,c.y+13,'#f59e0b',18);noise(.2,.18);if(Math.random()<.55)pickups.push({x:c.x+13,y:c.y+13,type:rollDrop(['armor','medkit','ammo','grenade','armor','medkit','ammo','weapon']),bob:0});updateHUD()}}
    else burst(b.x,b.y,'#fde047',4);return false}
   for(const e of enemies){if(Math.hypot(e.x-b.x,e.y-b.y)<17){e.hp-=b.dmg;e.state=e.state==='cover'?'cover':'alert';e.lastSeen={x:player.x,y:player.y};e.seenT=Math.min(e.seenT,.5);e.recentDmg=(e.recentDmg||0)+b.dmg;e.dmgT=1.6;burst(b.x,b.y,b.flame?'#fb923c':'#f87171',8);
-   if(e.hp<=0&&!e.dead){e.dead=true;score+=50;burst(e.x,e.y,'#ef4444',24);noise(.3,.22);tone(320,.25,'triangle',.12,-180);if(Math.random()<.5)pickups.push({x:e.x,y:e.y,type:rollDrop(['armor','medkit','ammo','heart','armor','medkit','ammo','weapon']),bob:0});updateHUD()}
+   if(e.hp<=0&&!e.dead){e.dead=true;score+=50;burst(e.x,e.y,'#ef4444',24);noise(.3,.22);tone(320,.25,'triangle',.12,-180);if(Math.random()<.5)pickups.push({x:e.x,y:e.y,type:rollDrop(['armor','medkit','ammo','heart','armor','grenade','ammo','weapon']),bob:0});updateHUD()}
    return false}}
   return true});
  enemies=enemies.filter(e=>!e.dead);
@@ -590,14 +640,17 @@ function update(dt,now){
   const bb=barrels.find(o=>!o.dead&&Math.hypot(o.x-b.x,o.y-b.y)<15);if(bb){hitBarrel(bb,1);return false}
   if(solidAt(b.x,b.y,2))return false;
   if(Math.hypot(player.x-b.x,player.y-b.y)<15){hurtPlayer();return false}return true});
- docs.forEach(d=>{d.bob+=dt*4;if(!d.taken&&Math.hypot(player.x-d.x,player.y-d.y)<24){d.taken=true;score+=40;tone(880,.15,'triangle',.14);burst(d.x,d.y,'#38bdf8',14);toast='מסמך נאסף 📄';toastT=1.6;updateHUD()}});
- pickups=pickups.filter(p=>{p.bob+=dt*4;if(Math.hypot(player.x-p.x,player.y-p.y)<24){
+ const collectR=24+8*magnetLvl; // magnet upgrade widens collect radius
+ docs.forEach(d=>{d.bob+=dt*4;if(!d.taken&&Math.hypot(player.x-d.x,player.y-d.y)<collectR){d.taken=true;score+=40;tone(880,.15,'triangle',.14);burst(d.x,d.y,'#38bdf8',14);toast='מסמך נאסף 📄';toastT=1.6;updateHUD()}});
+ pickups=pickups.filter(p=>{p.bob+=dt*4;if(p.type==='grenade'&&grenades>=maxGrenades)return true; // leave for later when full
+  if(Math.hypot(player.x-p.x,player.y-p.y)<collectR){
    if(p.type==='heart'){hearts=Math.min(5,hearts+1);toast='❤️ לב נוסף!'}
    else if(p.type==='medkit'){hearts=Math.min(5,hearts+2);toast='🩹 חיים מולאו! ❤️ '+hearts}
    else if(p.type==='armor'){armor=Math.min(maxArmor,armor+2);armorRegenT=0;toast='🛡️ שריון +2 ('+armor+'/'+maxArmor+')'}
    else if(p.type==='weapon'){score+=25;if(weaponIdx<WEAPONS.length-1){weaponIdx++;ammo+=40;toast=WEAPONS[weaponIdx].icon+' נשק שודרג: '+WEAPONS[weaponIdx].name+'!'}else{ammo+=80;toast='🧰 +80 תחמושת'}}
+   else if(p.type==='grenade'){grenades=Math.min(maxGrenades,grenades+2);toast='💣 +2 רימונים ('+grenades+'/'+maxGrenades+')'}
    else{ammo+=30;toast='🧰 +30 תחמושת'}
-   toastT=1.6;tone(720,.14,'triangle',.13);burst(p.x,p.y,p.type==='armor'?'#38bdf8':p.type==='ammo'||p.type==='weapon'?'#facc15':'#f87171',p.type==='weapon'?22:12);updateHUD();return false}return true});
+   toastT=1.6;tone(720,.14,'triangle',.13);burst(p.x,p.y,p.type==='armor'?'#38bdf8':p.type==='grenade'?'#fb923c':p.type==='ammo'||p.type==='weapon'?'#facc15':'#f87171',p.type==='weapon'?22:12);updateHUD();return false}return true});
  parts=parts.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.9;p.vy*=.9;p.life-=dt;return p.life>0});
  blasts=blasts.filter(b=>(b.t+=dt)<b.life);
  if(docs.every(d=>d.taken)&&enemies.length===0)levelComplete();
@@ -759,8 +812,8 @@ function draw(){
    ctx.fillStyle='rgba(15,23,42,.92)';ctx.beginPath();ctx.roundRect(p.x-lw/2,p.y+bob+25,lw,19,9);ctx.fill();
    ctx.strokeStyle='#facc15';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle='#fde047';ctx.fillText(label,p.x,p.y+bob+35);return}
   ctx.font='23px serif';
-  ctx.fillStyle=p.type==='armor'?'rgba(56,189,248,.3)':p.type==='ammo'?'rgba(250,204,21,.25)':'rgba(248,113,113,.25)';ctx.beginPath();ctx.arc(p.x,p.y+bob,16,0,6.29);ctx.fill();
-  ctx.fillText(p.type==='heart'?'❤️':p.type==='medkit'?'🩹':p.type==='armor'?'🛡️':'🧰',p.x,p.y+bob)});
+  ctx.fillStyle=p.type==='armor'?'rgba(56,189,248,.3)':p.type==='grenade'?'rgba(251,146,60,.35)':p.type==='ammo'?'rgba(250,204,21,.25)':'rgba(248,113,113,.25)';ctx.beginPath();ctx.arc(p.x,p.y+bob,16,0,6.29);ctx.fill();
+  ctx.fillText(p.type==='heart'?'❤️':p.type==='medkit'?'🩹':p.type==='armor'?'🛡️':p.type==='grenade'?'💣':'🧰',p.x,p.y+bob)});
  // bullets
  bullets.forEach(b=>{if(b.flame){const t=Math.max(0,b.life/(b.maxLife||b.life)),sc=.5+.5*t; // flame tapers/fades toward its tip
    ctx.fillStyle='rgba(251,146,60,'+(.35+.5*t)+')';ctx.beginPath();ctx.arc(b.x,b.y,(7+Math.random()*5)*sc,0,6.29);ctx.fill();
@@ -781,6 +834,13 @@ function draw(){
   if(invuln>0){ctx.strokeStyle='rgba(56,189,248,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(player.x,player.y,22,0,6.29);ctx.stroke()}
  }
  parts.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life*2);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.29);ctx.fill();ctx.globalAlpha=1});
+ // thrown grenades: arc flight, ground shadow, delicate dashed ring at landing blast radius
+ thrown.forEach(g=>{const k=Math.min(1,g.t),x=g.sx+(g.tx-g.sx)*k,y=g.sy+(g.ty-g.sy)*k,arc=Math.sin(k*Math.PI);
+  ctx.strokeStyle='rgba(251,146,60,.4)';ctx.lineWidth=1.5;ctx.setLineDash([6,7]);
+  ctx.beginPath();ctx.arc(g.tx,g.ty,88,0,6.29);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(x,y+4,9-arc*3,3.5-arc,0,0,6.29);ctx.fill();
+  ctx.font=(20+arc*8)+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('💣',x,y-arc*30)});
  // delicate blast-radius rings: faint fill + thin ring at the exact damage radius, expanding then fading
  barrels.forEach(b=>{if(b.dead||b.fuse<0)return;ctx.strokeStyle='rgba(251,146,60,.35)';ctx.lineWidth=1.5;ctx.setLineDash([6,7]);
   ctx.beginPath();ctx.arc(b.x,b.y,102,0,6.29);ctx.stroke();ctx.setLineDash([])});
@@ -822,7 +882,7 @@ function loop(t){const dt=Math.min(.033,(t-last)/1000);last=t;update(dt,t/1000);
  if(t-fpsLast>=1000){$('fps').textContent='FPS '+Math.round(fpsFrames*1000/(t-fpsLast));fpsFrames=0;fpsLast=t}
  requestAnimationFrame(loop)}
 // input
-addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});
+addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat)throwGrenade();keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});
 addEventListener('keyup',e=>keys[e.code]=false);
 const joy=$('joy'),knob=$('knob');let joyId=null;
 function joyMove(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
@@ -836,6 +896,7 @@ joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',jo
 const fireBtn=$('fire');
 fireBtn.addEventListener('pointerdown',e=>{e.preventDefault();firing=true;audio()});
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>fireBtn.addEventListener(ev,()=>firing=false));
+$('grenade').addEventListener('pointerdown',e=>{e.preventDefault();audio();throwGrenade()});
 function setMute(){$('mute').textContent=muted?'🔇':'🔊'}
 $('mute').onclick=()=>{muted=!muted;localStorage.setItem('cyberdog-muted',muted?'1':'0');setMute();if(!muted)tone(660,.1,'triangle',.1)};
 setMute();
@@ -846,7 +907,7 @@ cam={x:0,y:WH-H};
 enemies=[{x:340,y:WH-390,r:14,hp:2,angle:2.6,walk:1,state:'patrol',alertT:0,kind:0},{x:390,y:WH-160,r:14,hp:2,angle:-2,walk:3,state:'patrol',alertT:0,kind:1}];
 barrels=[{x:190,y:WH-300,r:13,hp:2,fuse:-1,dead:false}];
 traps=[{x:300,y:WH-430,type:'mine',fuse:-1,dead:false,blink:0},{x:120,y:WH-150,type:'spikes',up:0,cd:0,dead:false}];
-docs=[{x:240,y:WH-430,taken:false,bob:0},{x:120,y:WH-390,taken:false,bob:1},{x:360,y:WH-80,taken:false,bob:2}];pickups=[{x:140,y:WH-240,type:'ammo',bob:0},{x:200,y:WH-120,type:'armor',bob:1},{x:330,y:WH-240,type:'medkit',bob:2},{x:270,y:WH-330,type:'weapon',bob:0}];
+docs=[{x:240,y:WH-430,taken:false,bob:0},{x:120,y:WH-390,taken:false,bob:1},{x:360,y:WH-80,taken:false,bob:2}];pickups=[{x:140,y:WH-240,type:'ammo',bob:0},{x:200,y:WH-120,type:'armor',bob:1},{x:330,y:WH-240,type:'medkit',bob:2},{x:270,y:WH-330,type:'weapon',bob:0},{x:390,y:WH-300,type:'grenade',bob:1}];
 function fit(){const st=document.querySelector('.stage');const aw=st.clientWidth,ah=st.clientHeight;const sc=Math.min(aw/W,ah/H);cv.style.width=(W*sc)+'px';cv.style.height=(H*sc)+'px'}
 addEventListener('resize',fit);fit();
 menu();updateHUD();requestAnimationFrame(loop);
