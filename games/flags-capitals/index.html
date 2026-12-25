@@ -57,6 +57,8 @@
   /* Game */
   .hud { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; }
   .hud .box { background: rgba(255,255,255,.92); border-radius: 999px; padding: 6px 13px; font-size: 14px; font-weight: 800; color: #075985; box-shadow: 0 3px 10px rgba(2,132,199,.12); white-space: nowrap; }
+  .hudbtn { width: 34px; height: 34px; border-radius: 50%; flex: none; border: 0; background: rgba(255,255,255,.92); color: #075985; font-size: 16px; font-weight: 900; line-height: 1; padding: 0; cursor: pointer; font-family: inherit; box-shadow: 0 3px 10px rgba(2,132,199,.12); }
+  .hudbtn:active { transform: scale(.92); }
   .progress { height: 10px; background: rgba(255,255,255,.7); border-radius: 999px; overflow: hidden; flex: none; }
   .progress > div { height: 100%; width: 0; background: linear-gradient(90deg, #22c55e, #0ea5e9); border-radius: 999px; transition: width .4s ease; }
   .timerbar { height: 7px; background: rgba(255,255,255,.7); border-radius: 999px; overflow: hidden; flex: none; }
@@ -99,16 +101,30 @@
   .homebtn { background: #fff; color: #075985; box-shadow: 0 5px 14px rgba(2,132,199,.15); }
   .confetti { position: fixed; top: -14px; width: 10px; height: 15px; border-radius: 3px; z-index: 50; pointer-events: none; animation: fall linear forwards; }
   @keyframes fall { to { transform: translateY(108svh) rotate(680deg); opacity: .85; } }
-  /* Answered state: shrink stage so learn card + next button always fit */
-  .screen.answered .flag { font-size: 58px; }
-  .screen.answered .char { width: 50px; height: 50px; font-size: 30px; }
-  .screen.answered .landmark { font-size: 22px; }
-  .screen.answered .opt { padding: 10px 6px; font-size: 15.5px; }
-  .screen.answered .card { padding: 10px 14px 8px; }
+  /* Question and answered states use identical sizes/layout: the learn card
+     and next button only fill the empty space below, nothing shrinks or moves.
+     Short screens scale everything down in BOTH states equally. */
   @media (max-height: 680px) {
+    .screen { gap: 8px; }
     .flag { font-size: 72px; } .char { width: 60px; height: 60px; font-size: 35px; }
-    .globe { width: 64px; height: 64px; } .opt { padding: 11px 6px; font-size: 15.5px; }
+    .globe { width: 64px; height: 64px; } .opt { padding: 10px 6px; font-size: 15.5px; }
+    .card { padding: 11px 14px 9px; }
+    .learn { padding: 9px 12px; }
+    .next { padding: 12px; }
     .choice { padding: 9px 4px 8px; } .choice .ic { font-size: 22px; }
+  }
+  @media (max-height: 620px) {
+    .wrap { padding-top: 8px; gap: 6px; }
+    .screen { gap: 7px; }
+    .hud .box { padding: 4px 11px; font-size: 13px; }
+    .prompt { font-size: 17px; margin-bottom: 3px; }
+    .flag { font-size: 60px; } .char { width: 52px; height: 52px; font-size: 31px; }
+    .landmark { font-size: 26px; }
+    .hintnote { margin-top: 3px; }
+    .options { gap: 7px; }
+    .opt { padding: 8px 6px; font-size: 15px; }
+    .learn { padding: 8px 12px; font-size: 13.5px; line-height: 1.45; }
+    .next { padding: 10px; font-size: 16.5px; }
   }
 </style>
 </head>
@@ -116,7 +132,7 @@
 <div class="wrap">
   <header class="gh">
     <div class="gh-icon" aria-hidden="true">🌍</div>
-    <div class="gh-text"><h1 class="gh-title">דגלים ובירות</h1><p class="gh-sub">מכירים את מדינות העולם?</p><div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 24.12.2026 · 14:46</div></div>
+    <div class="gh-text"><h1 class="gh-title">דגלים ובירות</h1><p class="gh-sub">מכירים את מדינות העולם?</p><div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 14:41</div></div>
     <button class="gh-btn" id="muteBtn" type="button" aria-pressed="true" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
   </header>
@@ -179,6 +195,8 @@
       <span class="box" id="qBox">שאלה 1/10</span>
       <span class="box" id="streakBox">🔥 0</span>
       <span class="box" id="scoreBox">⭐ 0</span>
+      <button class="hudbtn" id="restartBtn" type="button" aria-label="התחלה מחדש" title="התחלה מחדש">↻</button>
+      <button class="hudbtn" id="quitBtn" type="button" aria-label="חזרה למסך הראשי" title="חזרה למסך הראשי">↩️</button>
     </div>
     <div class="progress"><div id="progFill"></div></div>
     <div class="timerbar hidden" id="timerWrap"><div id="timerFill"></div></div>
@@ -222,55 +240,55 @@ var DATA = [
 ["איטליה","רומא","🇮🇹","👨‍🍳","🍕","הפיצה המודרנית נולדה בנאפולי שבאיטליה, לפני יותר מ־100 שנה.",1],
 ["ספרד","מדריד","🇪🇸","💃","🥘","בספרד רוקדים פלמנקו וזורקים עגבניות בפסטיבל מיוחד.",1],
 ["בריטניה","לונדון","🇬🇧","💂","🎡","בלונדון נמצא שעון הביג בן המפורסם.",1],
-["גרמניה","ברלין","🇩🇪","🧔","🥨","בגרמניה יש יותר מ־1,500 סוגי נקניקיות וגם בייגלה ענק.",1],
+["גרמניה","ברלין","🇩🇪","👱‍♂️","🥨","בגרמניה יש יותר מ־1,500 סוגי נקניקיות וגם בייגלה ענק.",1],
 ["יוון","אתונה","🇬🇷","🧔","🏛️","האקרופוליס באתונה נבנה לפני כ־2,500 שנה.",1],
-["הולנד","אמסטרדם","🇳🇱","👩‍🌾","🌷","בהולנד רוכבים על אופניים כמעט לכל מקום, ויש המון צבעונים.",2],
+["הולנד","אמסטרדם","🇳🇱","👩🏻‍🌾","🌷","בהולנד רוכבים על אופניים כמעט לכל מקום, ויש המון צבעונים.",2],
 ["ארצות הברית","וושינגטון","🇺🇸","🤠","🗽","פסל החירות בניו יורק ניתן במתנה מצרפת.",2],
-["קנדה","אוטווה","🇨🇦","🧣","🍁","הבירה של קנדה היא אוטווה, לא טורונטו! ויש שם סירופ מייפל.",3],
-["מקסיקו","מקסיקו סיטי","🇲🇽","🤠","🌮","הכובע הרחב של מקסיקו נקרא סומבררו.",1],
+["קנדה","אוטווה","🇨🇦","👮‍♀️","🍁","הבירה של קנדה היא אוטווה, לא טורונטו! ויש שם סירופ מייפל.",3],
+["מקסיקו","מקסיקו סיטי","🇲🇽","🧔🏽","🌮","הכובע הרחב של מקסיקו נקרא סומבררו.",1],
 ["ברזיל","ברזיליה","🇧🇷","🕺","⚽","הבירה של ברזיל היא ברזיליה, לא ריו! שם חוגגים קרנבל ענק.",3],
-["ארגנטינה","בואנוס איירס","🇦🇷","💃","🥩","בארגנטינה רוקדים טנגו ואוהבים כדורגל.",2],
-["יפן","טוקיו","🇯🇵","👘","🗻","ביפן לובשים קימונו בחגים, והר פוג'י הוא הר געש יפהפה.",1],
-["סין","בייג'ינג","🇨🇳","🧑","🐼","החומה הגדולה של סין ארוכה יותר מ־21,000 קילומטרים.",1],
-["הודו","ניו דלהי","🇮🇳","🥻","🕌","בהודו נמצא הטאג' מאהל, ארמון שיש לבן ומרשים.",2],
-["תאילנד","בנגקוק","🇹🇭","🙏","🐘","בתאילנד הפיל הוא חיה אהובה ומכובדת.",2],
-["מצרים","קהיר","🇪🇬","🧑‍🌾","🐪","הפירמידות במצרים נבנו לפני יותר מ־4,500 שנה.",1],
+["ארגנטינה","בואנוס איירס","🇦🇷","🕴️","🥩","בארגנטינה רוקדים טנגו ואוהבים כדורגל.",2],
+["יפן","טוקיו","🇯🇵","🥷","🗻","ביפן לובשים קימונו בחגים, והר פוג'י הוא הר געש יפהפה.",1],
+["סין","בייג'ינג","🇨🇳","👲","🐼","החומה הגדולה של סין ארוכה יותר מ־21,000 קילומטרים.",1],
+["הודו","ניו דלהי","🇮🇳","👩🏾","🕌","בהודו נמצא הטאג' מאהל, ארמון שיש לבן ומרשים.",2],
+["תאילנד","בנגקוק","🇹🇭","🙇‍♀️","🐘","בתאילנד הפיל הוא חיה אהובה ומכובדת.",2],
+["מצרים","קהיר","🇪🇬","👳🏽‍♂️","🐪","הפירמידות במצרים נבנו לפני יותר מ־4,500 שנה.",1],
 ["מרוקו","רבאט","🇲🇦","🧕","🍵","הבירה של מרוקו היא רבאט, ושותים שם תה נענע מתוק.",3],
-["קניה","ניירובי","🇰🇪","🏃","🦁","בקניה חיים אריות, ג'ירפות וזברות בסוואנה.",2],
+["קניה","ניירובי","🇰🇪","🏃🏿‍♂️","🦒","בקניה חיים אריות, ג'ירפות וזברות בסוואנה.",2],
 ["אוסטרליה","קנברה","🇦🇺","🏄","🦘","הבירה של אוסטרליה היא קנברה, לא סידני! שם חיים קנגורו.",3],
-["ניו זילנד","ולינגטון","🇳🇿","🧑‍🌾","🥝","בניו זילנד יש יותר כבשים מאנשים, וגם ציפור קיווי.",3],
-["רוסיה","מוסקבה","🇷🇺","🧥","🪆","ברוסיה מכינים בובות מטריושקה שנכנסות אחת בתוך השנייה.",1],
-["טורקיה","אנקרה","🇹🇷","🧔","☕","הבירה של טורקיה היא אנקרה, לא איסטנבול!",3],
+["ניו זילנד","ולינגטון","🇳🇿","👨🏽‍🦱","🥝","בניו זילנד יש יותר כבשים מאנשים, וגם ציפור קיווי.",3],
+["רוסיה","מוסקבה","🇷🇺","👨🏻‍🚀","🪆","ברוסיה מכינים בובות מטריושקה שנכנסות אחת בתוך השנייה.",1],
+["טורקיה","אנקרה","🇹🇷","🧔🏽‍♂️","🧿","הבירה של טורקיה היא אנקרה, לא איסטנבול!",3],
 ["שוודיה","סטוקהולם","🇸🇪","👱‍♀️","🫎","בשוודיה מחלקים את פרס נובל, ויש שם איילים גדולים.",2],
-["נורווגיה","אוסלו","🇳🇴","🧶","⛷️","בנורווגיה יש פיורדים — מפרצי ים בין הרים גבוהים.",2],
+["נורווגיה","אוסלו","🇳🇴","👱🏻","🌌","בנורווגיה יש פיורדים — מפרצי ים בין הרים גבוהים.",2],
 ["פינלנד","הלסינקי","🇫🇮","🧖","🎅","פינלנד היא הבית של סנטה קלאוס, ויש בה המון סאונות.",2],
 ["דנמרק","קופנהגן","🇩🇰","🚴","🧜‍♀️","בדנמרק נולדו אבני הלגו, ויש פסל של בת הים הקטנה.",2],
 ["פורטוגל","ליסבון","🇵🇹","🎣","🚋","בליסבון נוסעות חשמליות צהובות בעליות תלולות.",2],
 ["אירלנד","דבלין","🇮🇪","🧑‍🦰","☘️","הסמל של אירלנד הוא עלה תלתן ירוק.",2],
-["איסלנד","רייקיאוויק","🇮🇸","🧣","🌋","באיסלנד יש הרי געש וגם קרחונים — אש וקרח יחד!",3],
-["דרום קוריאה","סיאול","🇰🇷","🥋","🍜","בקוריאה אוכלים קימצ'י חריף ומתאמנים בטאקוונדו.",2],
-["וייטנאם","האנוי","🇻🇳","🧑‍🌾","🍜","בווייטנאם חובשים כובע קש מחודד ואוכלים מרק פו.",3],
-["אתיופיה","אדיס אבבה","🇪🇹","🏃","☕","הקפה התגלה באתיופיה, ויש שם רצים מהירים במיוחד.",3],
-["דרום אפריקה","פרטוריה","🇿🇦","🧑","⛰️","בדרום אפריקה נמצא הר השולחן השטוח מעל קייפטאון.",3],
-["פרו","לימה","🇵🇪","👒","🦙","בפרו נמצאת מאצ'ו פיצ'ו, עיר עתיקה בהרים, וחיות לאמה.",3],
-["צ'ילה","סנטיאגו","🇨🇱","🍇","🗿","צ'ילה היא המדינה הארוכה והצרה בעולם.",3],
-["קולומביה","בוגוטה","🇨🇴","💃","☕","קולומביה מפורסמת בקפה הטעים שלה.",3],
-["קובה","הוואנה","🇨🇺","🎺","🚗","בהוואנה נוסעות מכוניות ישנות וצבעוניות כמו פעם.",3],
-["ג'מייקה","קינגסטון","🇯🇲","🎶","🏝️","מג'מייקה באה מוזיקת הרגאיי והרץ המהיר אוסיין בולט.",3],
-["הפיליפינים","מנילה","🇵🇭","👩‍🌾","🥭","הפיליפינים מורכבים מיותר מ־7,000 איים!",3],
-["אינדונזיה","ג'קרטה","🇮🇩","🧕","🦧","באינדונזיה חיים אורנגאוטנים ויש המון הרי געש.",3],
-["מלזיה","קואלה לומפור","🇲🇾","🧕","🏙️","בקואלה לומפור עומדים מגדלי פטרונאס התאומים.",3],
+["איסלנד","רייקיאוויק","🇮🇸","🧗‍♀️","🌋","באיסלנד יש הרי געש וגם קרחונים — אש וקרח יחד!",3],
+["דרום קוריאה","סיאול","🇰🇷","👩🏻‍🎤","🍲","בקוריאה אוכלים קימצ'י חריף ומתאמנים בטאקוונדו.",2],
+["וייטנאם","האנוי","🇻🇳","👩🏽‍🌾","🍜","בווייטנאם חובשים כובע קש מחודד ואוכלים מרק פו.",3],
+["אתיופיה","אדיס אבבה","🇪🇹","🏃🏿‍♀️","☕","הקפה התגלה באתיופיה, ויש שם רצים מהירים במיוחד.",3],
+["דרום אפריקה","פרטוריה","🇿🇦","🧑🏿","⛰️","בדרום אפריקה נמצא הר השולחן השטוח מעל קייפטאון.",3],
+["פרו","לימה","🇵🇪","👵🏽","🦙","בפרו נמצאת מאצ'ו פיצ'ו, עיר עתיקה בהרים, וחיות לאמה.",3],
+["צ'ילה","סנטיאגו","🇨🇱","👷‍♂️","🗿","צ'ילה היא המדינה הארוכה והצרה בעולם.",3],
+["קולומביה","בוגוטה","🇨🇴","👩🏽‍🎤","🦜","קולומביה מפורסמת בקפה הטעים שלה.",3],
+["קובה","הוואנה","🇨🇺","👨🏾‍🎤","🚗","בהוואנה נוסעות מכוניות ישנות וצבעוניות כמו פעם.",3],
+["ג'מייקה","קינגסטון","🇯🇲","👨🏿‍🎤","🏝️","מג'מייקה באה מוזיקת הרגאיי והרץ המהיר אוסיין בולט.",3],
+["הפיליפינים","מנילה","🇵🇭","👩🏾‍🌾","🥭","הפיליפינים מורכבים מיותר מ־7,000 איים!",3],
+["אינדונזיה","ג'קרטה","🇮🇩","🧕🏽","🦧","באינדונזיה חיים אורנגאוטנים ויש המון הרי געש.",3],
+["מלזיה","קואלה לומפור","🇲🇾","🧕🏾","🏙️","בקואלה לומפור עומדים מגדלי פטרונאס התאומים.",3],
 ["סינגפור","סינגפור","🇸🇬","🧑‍💼","🦁","סינגפור היא גם מדינה וגם עיר, עם פסל של אריה־דג.",2],
-["איחוד האמירויות","אבו דאבי","🇦🇪","🧕","🏙️","הבירה היא אבו דאבי, ובדובאי נמצא הבניין הגבוה בעולם.",3],
-["ירדן","עמאן","🇯🇴","🧕","🏛️","בירדן נמצאת פטרה, עיר עתיקה חצובה בסלע ורוד.",2],
-["לבנון","ביירות","🇱🇧","🧔","🌲","הסמל של לבנון הוא עץ הארז שעל הדגל.",2],
-["שווייץ","ברן","🇨🇭","🧀","🏔️","הבירה של שווייץ היא ברן, ויש שם גבינות ושוקולד מעולים.",3],
+["איחוד האמירויות","אבו דאבי","🇦🇪","👳🏻‍♂️","🌇","הבירה היא אבו דאבי, ובדובאי נמצא הבניין הגבוה בעולם.",3],
+["ירדן","עמאן","🇯🇴","🧕🏼","🏜️","בירדן נמצאת פטרה, עיר עתיקה חצובה בסלע ורוד.",2],
+["לבנון","ביירות","🇱🇧","🧔🏻","🌲","הסמל של לבנון הוא עץ הארז שעל הדגל.",2],
+["שווייץ","ברן","🇨🇭","👨🏻‍🌾","🏔️","הבירה של שווייץ היא ברן, ויש שם גבינות ושוקולד מעולים.",3],
 ["אוסטריה","וינה","🇦🇹","🧑‍🎤","🎼","בווינה חיו מלחינים מפורסמים כמו מוצרט.",2],
 ["פולין","ורשה","🇵🇱","👵","🥟","בפולין אוכלים פירוגי — כיסונים ממולאים טעימים.",2],
-["הונגריה","בודפשט","🇭🇺","👨‍🍳","🌉","בודפשט מחולקת לשניים על ידי נהר הדנובה.",2],
-["צ'כיה","פראג","🇨🇿","🧑‍🎨","🕰️","בפראג יש שעון אסטרונומי עתיק ומיוחד.",2],
-["בלגיה","בריסל","🇧🇪","👨‍🍳","🍫","בלגיה מפורסמת בשוקולד ובוופלים שלה.",2],
-["אוקראינה","קייב","🇺🇦","👩‍🌾","🌻","באוקראינה גדלים שדות חמניות צהובים ענקיים.",2],
+["הונגריה","בודפשט","🇭🇺","👩‍🍳","🌉","בודפשט מחולקת לשניים על ידי נהר הדנובה.",2],
+["צ'כיה","פראג","🇨🇿","👩‍🎨","🕰️","בפראג יש שעון אסטרונומי עתיק ומיוחד.",2],
+["בלגיה","בריסל","🇧🇪","🧑‍🍳","🍫","בלגיה מפורסמת בשוקולד ובוופלים שלה.",2],
+["אוקראינה","קייב","🇺🇦","👩🏼‍🌾","🌻","באוקראינה גדלים שדות חמניות צהובים ענקיים.",2],
 ["קרואטיה","זאגרב","🇭🇷","🏊","🏖️","לקרואטיה יש חוף ים יפהפה עם המון איים.",3]
 ];
 
@@ -335,9 +353,12 @@ function poolForDiff(){
 function startGame(){
   var pool = shuffle(poolForDiff());
   if (pool.length < 10) pool = pool.concat(shuffle(DATA.filter(function(d){ return pool.indexOf(d) === -1; })));
-  questions = pool.slice(0, 10).map(function(d){
-    var type = mode === "mix" ? (Math.random() < 0.5 ? "flag" : "capital") : mode;
-    return { d: d, type: type };
+  /* Mixed mode is guaranteed balanced: exactly 5 flag + 5 capital, shuffled. */
+  var types = mode === "mix"
+    ? shuffle(["flag","flag","flag","flag","flag","capital","capital","capital","capital","capital"])
+    : null;
+  questions = pool.slice(0, 10).map(function(d, i){
+    return { d: d, type: types ? types[i] : mode };
   });
   qi = 0; score = 0; streak = 0; correctCount = 0;
   $("homeScreen").classList.add("hidden");
@@ -349,6 +370,14 @@ $("startBtn").addEventListener("click", startGame);
 $("againBtn").addEventListener("click", startGame);
 $("homeBtn").addEventListener("click", function(){
   $("endScreen").classList.add("hidden");
+  $("homeScreen").classList.remove("hidden");
+  showBest();
+});
+/* Mid-game: restart with the same mode/difficulty, or back to the home menu. */
+$("restartBtn").addEventListener("click", function(){ stopTimer(); startGame(); });
+$("quitBtn").addEventListener("click", function(){
+  stopTimer();
+  $("gameScreen").classList.add("hidden");
   $("homeScreen").classList.remove("hidden");
   showBest();
 });
@@ -371,6 +400,7 @@ function showQuestion(){
     : "🏛️ מה עיר הבירה של <span class='cname'>" + d[0] + "</span>?";
   var concealed = diff === "hard";
   $("stage").classList.toggle("concealed", concealed);
+  $("hintNote").textContent = "🙈 הרמזים מוסתרים — יתגלו אחרי התשובה";
   $("hintNote").classList.toggle("hidden", !concealed);
   $("learnCard").classList.add("hidden");
   $("nextBtn").classList.add("hidden");
@@ -378,7 +408,9 @@ function showQuestion(){
   var correct = q.type === "flag" ? d[0] : d[1];
   var seen = {}; seen[correct] = true;
   var distract = [];
-  shuffle(DATA).forEach(function(x){
+  /* Distractors come from the same difficulty pool as the question,
+     so easy questions only offer famous countries (and hard ones stay hard). */
+  shuffle(poolForDiff()).forEach(function(x){
     var v = q.type === "flag" ? x[0] : x[1];
     if (!seen[v] && distract.length < 3){ seen[v] = true; distract.push(v); }
   });
@@ -414,7 +446,14 @@ function answer(btn, isCorrect, timedOut){
   var q = questions[qi], d = q.d;
   var correct = q.type === "flag" ? d[0] : d[1];
   $("stage").classList.remove("concealed");
-  $("hintNote").classList.add("hidden");
+  /* Keep the hint line's space (same height) so the card does not shrink:
+     in hard mode the text flips instead of disappearing. */
+  if (diff === "hard"){
+    $("hintNote").textContent = "✨ הרמזים התגלו!";
+    $("hintNote").classList.remove("hidden");
+  } else {
+    $("hintNote").classList.add("hidden");
+  }
   document.querySelectorAll(".opt").forEach(function(b){
     b.disabled = true;
     if (b.textContent === correct) b.classList.add("correct");
