@@ -86,7 +86,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 11:59</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 12:05</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -728,6 +728,47 @@ function drawChar(x,y,angle,walk,moving,kind){
  ctx.restore();
  ctx.restore();
 }
+function drawDeadPlayer(k){ // clearly lying on the floor: elongated flattened body, limbs spread, greyed, X eyes, gun dropped
+ const e=1-Math.pow(1-k,3),spread=.35+.65*e;
+ ctx.save();ctx.translate(player.x,player.y);
+ // big flat shadow under the whole body
+ ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(0,6,40,15,player.angle,0,6.29);ctx.fill();
+ // dropped gun beside the body, away from the hands
+ ctx.save();ctx.translate(Math.cos(player.angle+1.9)*30,Math.sin(player.angle+1.9)*30);ctx.rotate(player.angle+.8);
+ ctx.globalAlpha=.55+.45*e;ctx.fillStyle='#111827';ctx.fillRect(-11,-3,22,6);ctx.fillStyle='#4b5563';ctx.fillRect(6,-2,8,4);ctx.restore();
+ ctx.rotate(player.angle);ctx.scale(1,1-.28*e); // flattened against the floor
+ ctx.lineCap='round';
+ // legs spread in a V behind the torso
+ ctx.strokeStyle='#78716c';ctx.lineWidth=7;
+ [-1,1].forEach(s=>{ctx.beginPath();ctx.moveTo(-13,s*6);ctx.lineTo(-13-19*spread,s*(6+13*spread));ctx.stroke();
+  ctx.fillStyle='#57534e';ctx.beginPath();ctx.ellipse(-13-21*spread,s*(6+14*spread),6,3.5,s*.5,0,6.29);ctx.fill()});
+ // arms flopped out to the sides
+ ctx.strokeStyle='#a8a29e';ctx.lineWidth=6;
+ [-1,1].forEach(s=>{ctx.beginPath();ctx.moveTo(6,s*9);ctx.lineTo(2,s*(9+15*spread));ctx.lineTo(10,s*(12+17*spread));ctx.stroke();
+  ctx.fillStyle='#d6d3d1';ctx.beginPath();ctx.arc(10,s*(12+17*spread),4,0,6.29);ctx.fill()});
+ // elongated greyed torso
+ const tg=ctx.createRadialGradient(-4,-5,3,0,0,24);tg.addColorStop(0,'#d6d3d1');tg.addColorStop(1,'#78716c');
+ ctx.fillStyle=tg;ctx.beginPath();ctx.ellipse(0,0,21,14,0,0,6.29);ctx.fill();
+ ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=2;ctx.stroke();
+ ctx.strokeStyle='rgba(71,85,105,.8)';ctx.lineWidth=5; // muted vest band
+ ctx.beginPath();ctx.ellipse(-3,0,13,12,0,Math.PI*.6,Math.PI*1.4);ctx.stroke();
+ // head at the front end, tipped to one side
+ ctx.save();ctx.translate(24,3*e);ctx.rotate(.5*e);
+ ctx.fillStyle='#78716c';
+ [[-3,-9],[-3,9]].forEach(([ex,ey])=>{ctx.beginPath();ctx.ellipse(ex,ey,4,6,ey>0?.9:-.9,0,6.29);ctx.fill()}); // flopped ears
+ const hg=ctx.createRadialGradient(2,-3,2,0,0,12);hg.addColorStop(0,'#e7e5e4');hg.addColorStop(1,'#a8a29e');
+ ctx.fillStyle=hg;ctx.beginPath();ctx.arc(0,0,10.5,0,6.29);ctx.fill();
+ ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1.5;ctx.stroke();
+ ctx.fillStyle='#d6d3d1';ctx.beginPath();ctx.ellipse(7,0,5,4,0,0,6.29);ctx.fill(); // snout
+ ctx.fillStyle='#292524';ctx.beginPath();ctx.arc(11,0,2.5,0,6.29);ctx.fill(); // nose
+ ctx.fillStyle='#f9a8d4';ctx.beginPath();ctx.ellipse(8,6,4.5,2.2,.7,0,6.29);ctx.fill(); // tongue out
+ // X X eyes
+ ctx.strokeStyle='#1c1917';ctx.lineWidth=2;
+ [[3.5,-4.5],[3.5,4.5]].forEach(([ex,ey])=>{ctx.beginPath();
+  ctx.moveTo(ex-2.2,ey-2.2);ctx.lineTo(ex+2.2,ey+2.2);ctx.moveTo(ex+2.2,ey-2.2);ctx.lineTo(ex-2.2,ey+2.2);ctx.stroke()});
+ ctx.restore();
+ ctx.restore();
+}
 function draw(){
  ctx.save();
  if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
@@ -860,14 +901,13 @@ function draw(){
   if(state==='dying'||state==='over'){
    // fallen: tips over sideways over ~0.45s and stays down, small 💀 floats above.
    // No dark overlay — the scene stays fully visible during the 2s death sequence.
-   const k=state==='over'?1:Math.min(1,deathT/.45),ease=1-Math.pow(1-k,3);
-   ctx.save();ctx.translate(player.x,player.y);ctx.rotate(ease*1.35);ctx.scale(1,1-.18*ease);
-   drawChar(0,0,player.angle,player.walk,false,'dog');ctx.restore();
+   const k=state==='over'?1:Math.min(1,deathT/.45);
+   drawDeadPlayer(k); // lying flat, limbs spread, greyed — not the normal standing sprite
    const bob=Math.sin(performance.now()/280)*2.5;
    ctx.save();ctx.globalAlpha=state==='over'?1:Math.min(1,deathT*2.2);
    ctx.font='20px serif';ctx.textAlign='center';ctx.textBaseline='middle';
    ctx.lineWidth=3;ctx.strokeStyle='rgba(15,23,42,.85)';
-   ctx.strokeText('💀',player.x,player.y-30+bob);ctx.fillText('💀',player.x,player.y-30+bob);
+   ctx.strokeText('💀',player.x,player.y-38+bob);ctx.fillText('💀',player.x,player.y-38+bob);
    ctx.restore();
   }else{
    if(!(invuln>0&&Math.floor(performance.now()/90)%2===0))drawChar(player.x,player.y,player.angle,player.walk,player.moving,'dog');
