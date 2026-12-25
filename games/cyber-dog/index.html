@@ -55,7 +55,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 10:22</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 10:24</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -82,7 +82,9 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
 <script>
 'use strict';
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-const W=480,H=540;
+const W=480,H=540; // viewport
+const WW=960,WH=1080; // world (2x viewport each dimension)
+let cam={x:0,y:0};
 const $=id=>document.getElementById(id);
 let muted=localStorage.getItem('cyberdog-muted')==='1';
 let AC=null;
@@ -96,11 +98,7 @@ const WEAPONS=[
  {id:'flame',name:'להביור',icon:'🔥',rate:.05,dmg:.34,shots:2,spread:.22,speed:250,ammoUse:1,flame:true},
  {id:'laser',name:'רובה לייזר',icon:'⚡',rate:.14,dmg:2,shots:1,spread:0,speed:720,ammoUse:1,laser:true},
 ];
-const MAPS=[
- ["################","#......#.......#","#.##...#..C....#","#......#.......#","#..C.......##..#","#......#.......#","###.####...C...#","#..............#","#..##....####..#","#..##..........#","#......C...##..#","#..#.......##..#","#..#..C........#","#......####....#","#..............#","#....C.....#...#","#..........#...#","################"],
- ["################","#....#.....C...#","#.C..#..####...#","#....#.....#...#","#.####.C...#.#.#","#......#.....#.#","#..##..#.#####.#","#..##..........#","#......C..##...#","####.#####.##..#","#..............#","#..C...##......#","#......##..C...#","#.####.....###.#","#....#..C......#","#....#.....##..#","#..............#","################"],
- ["################","#..C....##.....#","#....#..##..C..#","#.##.#.........#","#.##.#####.###.#","#..............#","#..C..####..C..#","#.....#........#","###.#.#.######.#","#...#.#......#.#","#...#...C....#.#","#.#####.####...#","#.......#....C.#","#..##...#..##..#","#..##......##..#","#.....C........#","#..........#...#","################"],
-];
+// maps are generated per level (big maze, connectivity-checked)
 const T=30;
 let state='menu',level=1,score=0,weaponIdx=0,ammo=60,hearts=3,armor=2,maxArmor=3,shake=0,toast='',toastT=0;
 let walls=[],crates=[],enemies=[],bullets=[],ebullets=[],pickups=[],parts=[],docs=[];
@@ -108,19 +106,72 @@ let player=null,keys={},joyVec={x:0,y:0},firing=false,lastShot=0,invuln=0,armorR
 const ARMOR_REGEN_SEC=12; // armor slowly regenerates +1 every 12s; pickup jumps +2 instantly
 function rectsOverlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
 function solidAt(x,y,r){const box={x:x-r,y:y-r,w:r*2,h:r*2};return walls.some(w=>rectsOverlap(box,w))||crates.some(c=>c.hp>0&&rectsOverlap(box,c))}
-function moveEntity(e,dx,dy){if(!solidAt(e.x+dx,e.y,e.r))e.x+=dx;if(!solidAt(e.x,e.y+dy,e.r))e.y+=dy;e.x=Math.max(e.r,Math.min(W-e.r,e.x));e.y=Math.max(e.r,Math.min(H-e.r,e.y))}
+function moveEntity(e,dx,dy){if(!solidAt(e.x+dx,e.y,e.r))e.x+=dx;if(!solidAt(e.x,e.y+dy,e.r))e.y+=dy;e.x=Math.max(e.r,Math.min(WW-e.r,e.x));e.y=Math.max(e.r,Math.min(WH-e.r,e.y))}
 function los(x1,y1,x2,y2){const steps=28;for(let i=1;i<steps;i++){const t=i/steps;if(solidAt(x1+(x2-x1)*t,y1+(y2-y1)*t,2))return false}return true}
-function freeSpot(minD=90){for(let k=0;k<200;k++){const x=45+Math.random()*(W-90),y=45+Math.random()*(H-90);if(!solidAt(x,y,16)&&Math.hypot(x-player.x,y-player.y)>minD)return{x,y}}return{x:W/2,y:60}}
+let reachGrid=null;
+function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function buildWorld(lv){
+ const cols=WW/T,rows=WH/T;
+ for(let attempt=0;attempt<40;attempt++){
+  const rnd=mulberry(lv*7919+attempt*104729+13);
+  walls=[];crates=[];
+  const grid=Array.from({length:rows},()=>Array(cols).fill(0));
+  for(let x=0;x<cols;x++){grid[0][x]=1;grid[rows-1][x]=1}
+  for(let y=0;y<rows;y++){grid[y][0]=1;grid[y][cols-1]=1}
+  const spawnClear=(x,y)=>x<6&&y>rows-7;
+  // wall segments (maze-like)
+  for(let i=0;i<30;i++){
+   const horiz=rnd()<.5,len=3+Math.floor(rnd()*5);
+   let x=2+Math.floor(rnd()*(cols-4)),y=2+Math.floor(rnd()*(rows-4));
+   for(let k=0;k<len;k++){const gx=horiz?x+k:x,gy=horiz?y:y+k;
+    if(gx>0&&gy>0&&gx<cols-1&&gy<rows-1&&!spawnClear(gx,gy))grid[gy][gx]=1}
+  }
+  // some blocks
+  for(let i=0;i<14;i++){const x=2+Math.floor(rnd()*(cols-5)),y=2+Math.floor(rnd()*(rows-5));
+   if(!spawnClear(x,y)){grid[y][x]=1;grid[y][x+1]=1;if(rnd()<.6)grid[y+1][x]=1}}
+  // crates on free cells
+  let crateCells=[];
+  for(let i=0;i<400&&crateCells.length<30;i++){const x=1+Math.floor(rnd()*(cols-2)),y=1+Math.floor(rnd()*(rows-2));
+   if(!grid[y][x]&&!spawnClear(x,y)){grid[y][x]=2;crateCells.push([x,y])}}
+  // connectivity from player start tile (2,rows-3)
+  const reach=Array.from({length:rows},()=>Array(cols).fill(false));
+  const q=[[2,rows-3]];reach[rows-3][2]=true;let reached=0,free=0;
+  while(q.length){const [x,y]=q.pop();reached++;
+   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;
+    if(nx>=0&&ny>=0&&nx<cols&&ny<rows&&!reach[ny][nx]&&grid[ny][nx]===0){reach[ny][nx]=true;q.push([nx,ny])}}}
+  grid.forEach(r=>r.forEach(c=>{if(c===0)free++}));
+  if(reached<free*.72)continue; // too fragmented, regenerate
+  reachGrid=reach;
+  grid.forEach((row,y)=>row.forEach((c,x)=>{
+   if(c===1)walls.push({x:x*T,y:y*T,w:T,h:T});
+   if(c===2)crates.push({x:x*T+3,y:y*T+3,w:T-6,h:T-6,hp:3})}));
+  return;
+ }
+}
+function freeSpot(minD=90){
+ const cols=WW/T,rows=WH/T;
+ for(let k=0;k<300;k++){const gx=1+Math.floor(Math.random()*(cols-2)),gy=1+Math.floor(Math.random()*(rows-2));
+  if(reachGrid&&!reachGrid[gy][gx])continue;
+  const x=gx*T+T/2,y=gy*T+T/2;
+  if(!solidAt(x,y,16)&&Math.hypot(x-player.x,y-player.y)>minD)return{x,y}}
+ return{x:WW/2,y:90}
+}
+function updateCam(dt){
+ const tx=Math.max(0,Math.min(WW-W,player.x-W/2));
+ const ty=Math.max(0,Math.min(WH-H,player.y-H/2));
+ const k=dt?1-Math.exp(-dt*6):1; // smooth follow
+ cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
+}
 function startLevel(lv){
  level=lv;walls=[];crates=[];enemies=[];bullets=[];ebullets=[];pickups=[];parts=[];docs=[];
- const map=MAPS[(lv-1)%MAPS.length];
- map.forEach((row,y)=>{[...row].forEach((ch,x)=>{if(ch==='#')walls.push({x:x*T,y:y*T,w:T,h:T});if(ch==='C')crates.push({x:x*T+3,y:y*T+3,w:T-6,h:T-6,hp:3})})});
- player={x:60,y:H-60,r:14,angle:-Math.PI/2,walk:0,moving:false};
- const nE=3+lv;
- for(let i=0;i<nE;i++){const s=freeSpot(150);enemies.push({x:s.x,y:s.y,r:14,hp:2+Math.floor(lv/2),angle:Math.random()*6.28,walk:Math.random()*6,state:'patrol',tx:s.x,ty:s.y,wait:Math.random()*2,shoot:1+Math.random(),alertT:0,kind:i%3})}
- const nD=2+Math.min(3,lv);
- for(let i=0;i<nD;i++){const s=freeSpot(80);docs.push({x:s.x,y:s.y,taken:false,bob:Math.random()*6})}
- ['medkit','armor','ammo','ammo'].forEach(t=>{const s=freeSpot(60);pickups.push({x:s.x,y:s.y,type:t,bob:Math.random()*6})})
+ buildWorld(lv);
+ player={x:75,y:WH-75,r:14,angle:-Math.PI/2,walk:0,moving:false};
+ cam={x:0,y:WH-H};updateCam(0);
+ const nE=6+Math.min(12,lv);
+ for(let i=0;i<nE;i++){const s=freeSpot(260);enemies.push({x:s.x,y:s.y,r:14,hp:2+Math.floor(lv/2),angle:Math.random()*6.28,walk:Math.random()*6,state:'patrol',tx:s.x,ty:s.y,wait:Math.random()*2,shoot:1+Math.random(),alertT:0,kind:i%3})}
+ const nD=4+Math.min(4,lv);
+ for(let i=0;i<nD;i++){const s=freeSpot(220);docs.push({x:s.x,y:s.y,taken:false,bob:Math.random()*6})}
+ ['medkit','armor','ammo','ammo','armor','medkit','ammo'].forEach(t=>{const s=freeSpot(60);pickups.push({x:s.x,y:s.y,type:t,bob:Math.random()*6})})
  armorRegenT=0;state='play';$('overlay').classList.add('hidden');updateHUD();
  toast='משימה: אספו '+nD+' מסמכים 📄 וחסלו אויבים!';toastT=3.4;
 }
@@ -193,9 +244,10 @@ function update(dt,now){
  player.moving=len>.12;
  if(player.moving){mx/=Math.max(1,len);my/=Math.max(1,len);player.angle=Math.atan2(my,mx);moveEntity(player,mx*175*dt,my*175*dt);player.walk+=dt*13}
  if(firing||keys.Space)shoot(now);
+ updateCam(dt);
  // enemies
  enemies.forEach(e=>{
-  const d=Math.hypot(player.x-e.x,player.y-e.y),seen=d<230&&los(e.x,e.y,player.x,player.y);
+  const d=Math.hypot(player.x-e.x,player.y-e.y),seen=d<270&&los(e.x,e.y,player.x,player.y);
   if(seen&&e.state!=='alert'){e.state='alert';e.alertT=1.1;tone(980,.12,'square',.07)}
   if(!seen&&e.state==='alert'&&d>300)e.state='patrol';
   e.alertT=Math.max(0,e.alertT-dt);
@@ -288,11 +340,13 @@ function drawChar(x,y,angle,walk,moving,kind){
 function draw(){
  ctx.save();
  if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
- // floor
- ctx.fillStyle='#273449';ctx.fillRect(-10,-10,W+20,H+20);
+ ctx.translate(-Math.round(cam.x),-Math.round(cam.y));
+ // floor (visible range only)
+ ctx.fillStyle='#273449';ctx.fillRect(cam.x-10,cam.y-10,W+20,H+20);
  ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=1;
- for(let x=0;x<=W;x+=30){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
- for(let y=0;y<=H;y+=30){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ const gx0=Math.floor(cam.x/30)*30,gy0=Math.floor(cam.y/30)*30;
+ for(let x=gx0;x<=cam.x+W;x+=30){ctx.beginPath();ctx.moveTo(x,cam.y);ctx.lineTo(x,cam.y+H);ctx.stroke()}
+ for(let y=gy0;y<=cam.y+H;y+=30){ctx.beginPath();ctx.moveTo(cam.x,y);ctx.lineTo(cam.x+W,y);ctx.stroke()}
  // docs
  docs.forEach(d=>{if(d.taken)return;const bob=Math.sin(d.bob)*3;
   ctx.fillStyle='rgba(56,189,248,.25)';ctx.beginPath();ctx.arc(d.x,d.y+bob,17,0,6.29);ctx.fill();
@@ -301,12 +355,12 @@ function draw(){
   ctx.fillStyle=p.type==='armor'?'rgba(56,189,248,.3)':p.type==='ammo'?'rgba(250,204,21,.25)':'rgba(248,113,113,.25)';ctx.beginPath();ctx.arc(p.x,p.y+bob,16,0,6.29);ctx.fill();
   ctx.fillText(p.type==='heart'?'❤️':p.type==='medkit'?'🩹':p.type==='armor'?'🛡️':'🧰',p.x,p.y+bob)});
  // crates
- crates.forEach(c=>{if(c.hp<=0)return;ctx.fillStyle='#b45309';ctx.fillRect(c.x,c.y,c.w,c.h);
+ crates.forEach(c=>{if(c.hp<=0||c.x<cam.x-40||c.x>cam.x+W+40||c.y<cam.y-40||c.y>cam.y+H+40)return;ctx.fillStyle='#b45309';ctx.fillRect(c.x,c.y,c.w,c.h);
   ctx.strokeStyle='#78350f';ctx.lineWidth=3;ctx.strokeRect(c.x+1,c.y+1,c.w-2,c.h-2);
   ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(c.x+c.w,c.y+c.h);ctx.moveTo(c.x+c.w,c.y);ctx.lineTo(c.x,c.y+c.h);ctx.stroke();
   if(c.hp<3){ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(c.x,c.y+c.h-5,c.w*(c.hp/3),4)}});
  // walls
- walls.forEach(w=>{const g=ctx.createLinearGradient(w.x,w.y,w.x,w.y+w.h);g.addColorStop(0,'#64748b');g.addColorStop(1,'#334155');
+ walls.forEach(w=>{if(w.x<cam.x-40||w.x>cam.x+W+40||w.y<cam.y-40||w.y>cam.y+H+40)return;const g=ctx.createLinearGradient(w.x,w.y,w.x,w.y+w.h);g.addColorStop(0,'#64748b');g.addColorStop(1,'#334155');
   ctx.fillStyle=g;ctx.fillRect(w.x,w.y,w.w,w.h);ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=1;ctx.strokeRect(w.x+.5,w.y+.5,w.w-1,w.h-1);
   ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(w.x+3,w.y+3,4,4);ctx.fillRect(w.x+w.w-7,w.y+3,4,4)});
  // bullets
@@ -316,7 +370,7 @@ function draw(){
    ctx.beginPath();ctx.moveTo(b.x-b.vx*.03,b.y-b.vy*.03);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.shadowBlur=0}
   else{ctx.strokeStyle='#fde047';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(b.x-b.vx*.025,b.y-b.vy*.025);ctx.lineTo(b.x,b.y);ctx.stroke()}});
  ebullets.forEach(b=>{ctx.strokeStyle='#f87171';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(b.x-b.vx*.025,b.y-b.vy*.025);ctx.lineTo(b.x,b.y);ctx.stroke()});
- enemies.forEach(e=>{drawChar(e.x,e.y,e.angle,e.walk,true,e.kind);
+ enemies.forEach(e=>{if(e.x<cam.x-50||e.x>cam.x+W+50||e.y<cam.y-50||e.y>cam.y+H+50)return;drawChar(e.x,e.y,e.angle,e.walk,true,e.kind);
   // hp bar
   ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(e.x-14,e.y-26,28,5);
   ctx.fillStyle='#ef4444';ctx.fillRect(e.x-13,e.y-25,26*Math.max(0,e.hp/(2+Math.floor(level/2))),3);
@@ -328,11 +382,23 @@ function draw(){
   if(invuln>0){ctx.strokeStyle='rgba(56,189,248,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(player.x,player.y,22,0,6.29);ctx.stroke()}
  }
  parts.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life*2);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.29);ctx.fill();ctx.globalAlpha=1});
+ ctx.restore();
+ // minimap (screen space): docs blue, enemies red, player yellow
+ if(state==='play'||state==='upgrade'){
+  const mw=76,mh=86,mx=W-mw-10,my=10,sx=mw/WW,sy=mh/WH;
+  ctx.fillStyle='rgba(15,23,42,.72)';ctx.beginPath();ctx.roundRect(mx,my,mw,mh,9);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1;ctx.stroke();
+  ctx.fillStyle='rgba(148,163,184,.55)';
+  walls.forEach(w=>ctx.fillRect(mx+w.x*sx,my+w.y*sy,Math.max(1.6,w.w*sx),Math.max(1.6,w.h*sy)));
+  docs.forEach(d=>{if(!d.taken){ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(mx+d.x*sx,my+d.y*sy,3,0,6.29);ctx.fill()}});
+  enemies.forEach(e=>{ctx.fillStyle='#f87171';ctx.beginPath();ctx.arc(mx+e.x*sx,my+e.y*sy,2.6,0,6.29);ctx.fill()});
+  if(player){ctx.fillStyle='#facc15';ctx.strokeStyle='#713f12';ctx.beginPath();ctx.arc(mx+player.x*sx,my+player.y*sy,3.6,0,6.29);ctx.fill();ctx.stroke()}
+  ctx.strokeStyle='rgba(255,255,255,.5)';ctx.strokeRect(mx+cam.x*sx,my+cam.y*sy,W*sx,H*sy);
+ }
  if(toastT>0){ctx.font='800 17px Rubik';ctx.textAlign='center';
   const w=ctx.measureText(toast).width+28;ctx.fillStyle='rgba(15,23,42,.88)';
   ctx.beginPath();ctx.roundRect(W/2-w/2,14,w,34,17);ctx.fill();
   ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.fillText(toast,W/2,32)}
- ctx.restore();
 }
 let last=performance.now();
 function loop(t){const dt=Math.min(.033,(t-last)/1000);last=t;update(dt,t/1000);draw();requestAnimationFrame(loop)}
@@ -355,11 +421,11 @@ function setMute(){$('mute').textContent=muted?'🔇':'🔊'}
 $('mute').onclick=()=>{muted=!muted;localStorage.setItem('cyberdog-muted',muted?'1':'0');setMute();if(!muted)tone(660,.1,'triangle',.1)};
 setMute();
 // demo scene behind menu
-player={x:90,y:H-90,r:14,angle:-.6,walk:0,moving:false};
-walls=[];crates=[];const map=MAPS[0];
-map.forEach((row,y)=>{[...row].forEach((ch,x)=>{if(ch==='#')walls.push({x:x*T,y:y*T,w:T,h:T});if(ch==='C')crates.push({x:x*T+3,y:y*T+3,w:T-6,h:T-6,hp:3})})});
-enemies=[{x:340,y:150,r:14,hp:2,angle:2.6,walk:1,state:'patrol',alertT:0,kind:0},{x:390,y:380,r:14,hp:2,angle:-2,walk:3,state:'patrol',alertT:0,kind:1}];
-docs=[{x:240,y:110,taken:false,bob:0},{x:120,y:150,taken:false,bob:1},{x:360,y:460,taken:false,bob:2}];pickups=[{x:140,y:300,type:'ammo',bob:0},{x:200,y:420,type:'armor',bob:1},{x:330,y:300,type:'medkit',bob:2}];
+buildWorld(1);
+player={x:75,y:WH-75,r:14,angle:-.6,walk:0,moving:false};
+cam={x:0,y:WH-H};
+enemies=[{x:340,y:WH-390,r:14,hp:2,angle:2.6,walk:1,state:'patrol',alertT:0,kind:0},{x:390,y:WH-160,r:14,hp:2,angle:-2,walk:3,state:'patrol',alertT:0,kind:1}];
+docs=[{x:240,y:WH-430,taken:false,bob:0},{x:120,y:WH-390,taken:false,bob:1},{x:360,y:WH-80,taken:false,bob:2}];pickups=[{x:140,y:WH-240,type:'ammo',bob:0},{x:200,y:WH-120,type:'armor',bob:1},{x:330,y:WH-240,type:'medkit',bob:2}];
 function fit(){const st=document.querySelector('.stage');const aw=st.clientWidth,ah=st.clientHeight;const sc=Math.min(aw/W,ah/H);cv.style.width=(W*sc)+'px';cv.style.height=(H*sc)+'px'}
 addEventListener('resize',fit);fit();
 menu();updateHUD();requestAnimationFrame(loop);
