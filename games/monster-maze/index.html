@@ -72,7 +72,7 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
     <div class="gh-text">
       <h1 class="gh-title">מבוך המפלצות</h1>
       <p class="gh-sub">מבוך תלת־ממד ומפלצות!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 19:28</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 19:29</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -143,7 +143,7 @@ const MTYPES={
 };
 const G={
  state:'menu',level:1,score:0,health:100,armor:100,ammo:24,weapon:0,owned:1,hasKey:false,
- px:1.5,py:1.5,angle:0,pitch:0,grid:[],size:13,doors:new Map(),monsters:[],pickups:[],
+ px:1.5,py:1.5,angle:0,grid:[],size:13,doors:new Map(),monsters:[],pickups:[],
  projectiles:[],particles:[],exit:{x:0,y:0},theme:THEMES[0],kills:0,totalMonsters:0,
  time:0,levelTime:0,cool:0,flash:0,recoil:0,hitmark:0,hurt:0,shake:0,bob:0,fireHeld:false,
  toastT:0,lockedToastT:0,spawnGrace:0,seed:1,rng:Math.random,faceT:0,
@@ -363,7 +363,7 @@ function genLevel(level,seed){
  addPickup('treasure',6,true);addPickup('treasure',7,false);
  G.grid=grid;G.size=size;G.doors=doors;G.monsters=monsters;G.pickups=pickups;
  G.exit=exit;G.theme=THEMES[(level-1)%THEMES.length];
- const nxt=path[1]||[2,1];G.angle=Math.atan2(nxt[1]-start.y,nxt[0]-start.x);G.pitch=0;
+ const nxt=path[1]||[2,1];G.angle=Math.atan2(nxt[1]-start.y,nxt[0]-start.x);
  // stand back from the spawn door so it reads as a door, not a flat wall
  G.px=start.x+.5-Math.cos(G.angle)*.26;G.py=start.y+.5-Math.sin(G.angle)*.26;
  G.hasKey=false;G.kills=0;G.totalMonsters=monsters.length;G.levelTime=0;G.spawnGrace=4;
@@ -589,7 +589,7 @@ function resize(){
 window.addEventListener('resize',resize);
 
 function render(){
- const th=G.theme,proj=W*.98,horizon=H/2+G.pitch+(G.state==='menu'?0:Math.sin(G.bob*2)*2);
+ const th=G.theme,proj=W*.98,horizon=H/2+(G.state==='menu'?0:Math.sin(G.bob*2)*2);
  // ceiling / floor
  let grad=ctx.createLinearGradient(0,0,0,horizon);
  grad.addColorStop(0,th.ceil[0]);grad.addColorStop(1,th.ceil[1]);
@@ -757,7 +757,7 @@ function render(){
  // crosshair + hitmarker
  if(G.state==='playing'){
   ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.beginPath();
-  const cx=W/2,cy=H/2; // crosshair fixed at screen center (not horizon: pitch/bob must not move it)
+  const cx=W/2,cy=H/2; // crosshair fixed at screen center
   ctx.moveTo(cx-11,cy);ctx.lineTo(cx-4,cy);ctx.moveTo(cx+4,cy);ctx.lineTo(cx+11,cy);
   ctx.moveTo(cx,cy-11);ctx.lineTo(cx,cy-4);ctx.moveTo(cx,cy+4);ctx.lineTo(cx,cy+11);ctx.stroke();
   if(G.hitmark>0){ctx.strokeStyle='#facc15';ctx.lineWidth=3;ctx.beginPath();
@@ -1221,12 +1221,13 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 let lookVec={x:0,y:0};
-function bindJoy(el,knobEl,setVec,travel){
+function bindJoy(el,knobEl,setVec,travel,horizontalOnly){
  let pid=null,tid=null;
  function move(e){
   const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
   let dx=(e.clientX-cx)/(r.width/2),dy=(e.clientY-cy)/(r.height/2);
   const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l;}
+  if(horizontalOnly){dy=0;dx=Math.max(-1,Math.min(1,dx));}
   setVec({x:dx,y:dy});
   knobEl.style.transform=`translate(${dx*travel}px,${dy*travel}px)`;
  }
@@ -1253,18 +1254,17 @@ function bindJoy(el,knobEl,setVec,travel){
  el.addEventListener('contextmenu',e=>e.preventDefault());
 }
 bindJoy($('joy'),$('knob'),v=>{joyVec=v;},30);
-bindJoy($('lookJoy'),$('lookKnob'),v=>{lookVec=v;},22);
+bindJoy($('lookJoy'),$('lookKnob'),v=>{lookVec=v;},22,true);
 // drag on canvas to look
-let lookId=null,lookX=0,lookY=0;
+let lookId=null,lookX=0;
 cv.addEventListener('pointerdown',e=>{e.preventDefault();
  if(lookId!==null)return;
- lookId=e.pointerId;lookX=e.clientX;lookY=e.clientY;audio();
+ lookId=e.pointerId;lookX=e.clientX;audio();
  try{cv.setPointerCapture(lookId);}catch(err){}});
 window.addEventListener('pointermove',e=>{
  if(e.pointerId!==lookId)return;
  G.angle-=(e.clientX-lookX)*.0052; // drag right pans view right (Roi: was inverted)
- G.pitch=clamp(G.pitch-(e.clientY-lookY)*.55,-46,46);
- lookX=e.clientX;lookY=e.clientY;
+ lookX=e.clientX;
 },{passive:false});
 function lookEnd(e){if(e.pointerId===lookId)lookId=null;}
 window.addEventListener('pointerup',lookEnd);
@@ -1289,7 +1289,6 @@ function updatePlayer(dt){
  if(keys.has('a'))strafe-=1;
  if(keys.has('d'))strafe+=1;
  if(Math.abs(lookVec.x)>.12)G.angle+=lookVec.x*2.7*dt;
- if(Math.abs(lookVec.y)>.12)G.pitch=clamp(G.pitch-lookVec.y*55*dt,-46,46);
  if(keys.has('arrowleft'))G.angle-=2.5*dt;
  if(keys.has('arrowright'))G.angle+=2.5*dt;
  const l=Math.hypot(fwd,strafe);
