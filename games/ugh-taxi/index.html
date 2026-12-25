@@ -84,7 +84,7 @@
       <div class="gb-text">
         <h1 class="gb-title">מונית מערות</h1>
         <div class="gb-sub">אספו נוסעים, היזהרו מהדינו!</div>
-<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 16:24</div>
+<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 16:26</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -206,6 +206,12 @@
   // (and shuffle forward/back smoothly when the queue changes) instead
   // of popping into existence at the spot.
   function updateQueueWalk(dt) {
+    // Passengers who gave up walk back into their cave mouth and vanish.
+    leavingPassengers = leavingPassengers.filter(function (q) {
+      var target = caveById(q.caveId).x + 32;
+      q.x -= 58 * dt; q.walkDir = -1;
+      return q.x > target;
+    });
     var perCaveCount = {};
     queue.forEach(function (q) {
       var qi = perCaveCount[q.caveId] || 0;
@@ -306,7 +312,9 @@
     ["מחכה... 😐", "מתי מגיעים? ⌛", "יאללה! 🙄", "... 😐", "רוצה הביתה 🏠", "עוד הרבה זמן? ⌛", "הממ... 🙄"],
     ["נו כבר! 😤", "מה יהיה? 😠", "כמה זמן?! 💢", "רעב 🍔", "צמא 🥤", "אוף חם 🥵", "די כבר! 😤", "אני מתייבש פה 🥵"]
   ];
-  var queue = []; // waiting passengers {emoji, destId, caveId, x, walking, phraseOffset, frontSince}, oldest first
+  var queue = []; // waiting passengers {emoji, destId, caveId, x, walking, phraseOffset, frontSince, waitT}, oldest first
+  var leavingPassengers = []; // gave up after 40s, walking back into the cave
+  var replacementTimers = []; // seconds until each replacement passenger emerges
   var spawnedInLevel = 0, spawnT = 0, spawnCaveOrder = [], lastSpawnDestId = -1;
   var THEMES = [
     { name: "אביב", icon: "🌸", sky: ["#7dd3fc", "#e0f2fe", "#fdf2f8"], body: "🌤️", bodyX: 468, bodyY: 52, bodySize: 38,
@@ -340,7 +348,7 @@
     heli = { x: c.x + c.w / 2, y: c.y - 16, vx: 0, vy: 0, angle: 0, landed: c, bounceCd: 0, faceRight: true, invuln: 0 };
   }
   function randomPassengerEmoji() {
-    var taken = queue.map(function (q) { return q.emoji; }).concat(passenger && passenger.state === "aboard" ? [passenger.emoji] : []);
+    var taken = queue.concat(leavingPassengers).map(function (q) { return q.emoji; }).concat(passenger && passenger.state === "aboard" ? [passenger.emoji] : []);
     var free = PASSENGER_POOL.filter(function (e) { return taken.indexOf(e) === -1; });
     return free[Math.floor(Math.random() * free.length)];
   }
@@ -372,7 +380,7 @@
     var cave = caveById(caveId);
     queue.push({ emoji: randomPassengerEmoji(), destId: destId, caveId: caveId,
       x: cave.x + 32, walking: true, // starts in the cave mouth, walks out
-      phraseOffset: Math.floor(Math.random() * 6), frontSince: performance.now() });
+      phraseOffset: Math.floor(Math.random() * 6), frontSince: performance.now(), waitT: 0 });
     spawnedInLevel++;
     syncActiveCave();
     if (passenger.state === "none") setWaitingPassenger();
@@ -382,11 +390,34 @@
     }
     return true;
   }
+  function updateWaitingTimeouts(dt) {
+    // A passenger who waits a full 40 seconds gives up: walks back into
+    // the cave, costs 150 points (never below 0), and a replacement
+    // emerges 3 seconds later — the level total does not shrink.
+    for (var i = queue.length - 1; i >= 0; i--) {
+      var q = queue[i];
+      q.waitT = (q.waitT || 0) + dt;
+      if (q.waitT < 40) continue;
+      queue.splice(i, 1);
+      leavingPassengers.push({ emoji: q.emoji, caveId: q.caveId,
+        x: q.x != null ? q.x : queueX(0, caveById(q.caveId)), walkDir: -1 });
+      spawnedInLevel = Math.max(0, spawnedInLevel - 1); // slot reopens for the replacement
+      replacementTimers.push(3);
+      score = Math.max(0, score - 150);
+      if (waitingBubble && waitingBubble.owner === q) waitingBubble = null;
+      showToast("😤 הנוסע התייאש וחזר למערה · −150 ⭐");
+      beep(220, .18, "triangle", .1);
+      updateHud();
+    }
+    if (passenger.state !== "aboard") setWaitingPassenger();
+    syncActiveCave();
+  }
   function startLevelQueue() {
     // A finite cast per level (3 on level 1, up to 6): the first
     // passenger is already out, the rest come out of different caves
     // one by one during the level — never an endless stream.
-    queue = []; spawnedInLevel = 0; lastSpawnDestId = -1;
+    queue = []; leavingPassengers = []; replacementTimers = [];
+    spawnedInLevel = 0; lastSpawnDestId = -1;
     waitingBubble = null;
     scatterSeasonalFall(); // fresh random leaves/petals/snow every level
     spawnCaveOrder = caves.map(function (c) { return c.id; });
@@ -509,7 +540,7 @@
       var backCaveId = passenger.caveId >= 0 ? passenger.caveId : 0;
       queue.unshift({ emoji: passenger.emoji, destId: passenger.destId,
         caveId: backCaveId, x: queueX(0, caveById(backCaveId)), walking: false,
-        phraseOffset: Math.floor(Math.random() * 6), frontSince: performance.now() });
+        phraseOffset: Math.floor(Math.random() * 6), frontSince: performance.now(), waitT: 0 });
       setWaitingPassenger();
     }
     if (lives <= 0) { gameOver(); return; }
@@ -668,15 +699,27 @@
     updateQueueWalk(dt); // emerging passengers keep walking even behind overlays
     if (state !== "playing") return;
 
-    // Next passenger comes out of another cave every few seconds,
-    // until the level's finite total has appeared. If nobody is
-    // waiting and nobody is aboard, they hurry out so play never stalls.
-    if (spawnedInLevel < passengersPerLevel()) {
+    // Replacements for passengers who gave up emerge exactly 3 seconds
+    // after they left; ordinary spawns pause meanwhile so the cast
+    // total stays exactly the level's finite number.
+    if (replacementTimers.length) {
+      replacementTimers = replacementTimers.filter(function (t) { return t > 0; })
+        .map(function (t) { return t - dt; });
+      while (replacementTimers.length && replacementTimers[0] <= 0) {
+        replacementTimers.shift();
+        spawnPassenger(true);
+        spawnT = spawnInterval();
+      }
+    } else if (spawnedInLevel < passengersPerLevel()) {
+      // Next passenger comes out of another cave every few seconds,
+      // until the level's finite total has appeared. If nobody is
+      // waiting and nobody is aboard, they hurry out so play never stalls.
       spawnT -= dt;
       if (passenger.state === "none") spawnT = Math.min(spawnT, 1.2);
       if (spawnT <= 0) { spawnPassenger(true); spawnT = spawnInterval(); }
     }
 
+    updateWaitingTimeouts(dt); // after spawns, so a fresh 3s replacement timer starts next frame
     updateRescue(dt);
     var touchXs = Object.keys(pointers).map(function (id) { return pointers[id]; });
     var thrust = keys.thrust || touchXs.length > 0;
@@ -1047,6 +1090,19 @@
       ctx.strokeStyle = qi === 0 ? "rgba(22,163,74,.9)" : "rgba(100,116,139,.45)";
       ctx.lineWidth = 2; ctx.stroke();
       emojiOnGround(q.emoji, qx, qSurf + bob, qi === 0 ? 38 : 34, q.walking && q.walkDir > 0);
+    });
+    // passengers who gave up, walking back into the cave (grey halo)
+    leavingPassengers.forEach(function (q) {
+      var qCave = caveById(q.caveId), qSurf = qCave.y - 6;
+      var bob = -Math.abs(Math.sin(performance.now() / 95)) * 3;
+      ctx.fillStyle = "rgba(15,23,42,.22)";
+      ctx.beginPath(); ctx.ellipse(q.x, qSurf + 3, 12, 4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.88)";
+      ctx.beginPath(); ctx.arc(q.x, qSurf - 19 + bob, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(100,116,139,.7)";
+      ctx.lineWidth = 2; ctx.stroke();
+      emojiOnGround(q.emoji, q.x, qSurf + bob, 36, false);
+      emoji("😤", q.x + 16, qSurf - 42 + bob, 17);
     });
     ctx.restore();
     if (queue[0]) {
