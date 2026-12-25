@@ -111,6 +111,15 @@
   .btn:active { transform: scale(.97); }
   .btn:disabled { opacity: .45; cursor: default; }
   .hint { text-align: center; font-size: 12px; color: #94a3b8; margin: 0; }
+
+  /* dancing celebration character (non-blocking) */
+  .dancer{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .3s ease}
+  .dancer.show{opacity:1}
+  .dancer .bubble{background:#fff;color:#0f172a;font-size:20px;font-weight:900;padding:10px 18px;border-radius:18px;box-shadow:0 10px 28px rgba(15,23,42,.18);position:relative;margin-bottom:14px;white-space:nowrap}
+  .dancer .bubble::after{content:"";position:absolute;bottom:-9px;inset-inline-start:50%;transform:translateX(50%) rotate(45deg);width:18px;height:18px;background:#fff;border-radius:3px}
+  .dancer .char{font-size:84px;line-height:1;filter:drop-shadow(0 12px 16px rgba(15,23,42,.25));animation:dance .42s ease-in-out infinite alternate}
+  @keyframes dance{from{transform:translateY(0) rotate(-9deg) scale(1)}to{transform:translateY(-18px) rotate(9deg) scale(1.07)}}
+  @media (prefers-reduced-motion:reduce){.dancer .char{animation:none}}
   .overlay {
     position: fixed; inset: 0; background: rgba(248,250,252,.82); backdrop-filter: blur(4px);
     display: none; align-items: center; justify-content: center; padding: 20px; z-index: 10;
@@ -133,7 +142,7 @@
 <div class="wrap">
   <header class="gh">
     <div class="gh-icon" aria-hidden="true">🎨</div>
-    <div class="gh-text"><h1 class="gh-title">סיימון</h1><p class="gh-sub">זכרו את הרצף וחזרו עליו!</p><div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 09:32</div></div>
+    <div class="gh-text"><h1 class="gh-title">סיימון</h1><p class="gh-sub">זכרו את הרצף וחזרו עליו!</p><div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 09:35</div></div>
     <button class="gh-btn" id="muteBtn" type="button" aria-pressed="true" aria-label="צליל פועל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
   </header>
@@ -166,6 +175,8 @@
   <p class="hint">בכל שלב מתווסף צבע לרצף והמהירות עולה! יש 3 לבבות, ובשלבים גבוהים מצטרפים צבעים חדשים 🌈</p>
 </div>
 
+<div class="dancer" id="dancer" aria-hidden="true"><div class="bubble" id="dancerBubble">כל הכבוד! 🎉</div><div class="char" id="dancerChar">🕺</div></div>
+
 <div class="overlay" id="overlay">
   <div class="card">
     <div class="big" id="overEmoji">🎨</div>
@@ -196,6 +207,9 @@
   var heartsVal = document.getElementById("heartsVal");
   var board = document.getElementById("board");
   var overStars = document.getElementById("overStars");
+  var dancer = document.getElementById("dancer");
+  var dancerBubble = document.getElementById("dancerBubble");
+  var dancerChar = document.getElementById("dancerChar");
   var hearts = 3, unlocked = 4;
 
   var sequence = [];
@@ -295,9 +309,27 @@
     return s.trim();
   }
 
+
+  var PRAISES = ["כל הכבוד! 🎉", "מעולה! 🌟", "אלופים! 🏆", "בדיוק ככה! 👏", "זיכרון מדהים! 🧠", "וואו! ✨", "ממשיכים! 💪", "איזה יופי! 🎨"];
+  var DANCERS = ["🕺", "💃", "🦊", "🐰", "🐸", "🦄", "🐼", "🦁"];
+  var lastPraise = -1, lastDancer = -1, dancerTimer = null;
+  function showDancer() {
+    var pi, di;
+    do { pi = Math.floor(Math.random() * PRAISES.length); } while (pi === lastPraise);
+    do { di = Math.floor(Math.random() * DANCERS.length); } while (di === lastDancer);
+    lastPraise = pi; lastDancer = di;
+    dancerBubble.textContent = PRAISES[pi];
+    dancerChar.textContent = DANCERS[di];
+    dancer.classList.add("show");
+    if (dancerTimer) clearTimeout(dancerTimer);
+    /* bubble stays its full duration, then smooth fade-out */
+    dancerTimer = setTimeout(function () { dancer.classList.remove("show"); }, 1500);
+  }
+
   /* ---------- game flow ---------- */
   function startGame() {
     clearTimers();
+    dancer.classList.remove("show");
     overlay.classList.remove("show");
     sequence = [];
     score = 0; hearts = 3; unlocked = 4; applyPads(); updateStats();
@@ -363,8 +395,9 @@
         score += sequence.length * 5; // round bonus
         updateStats();
         sndLevelUp(); confetti(sequence.length >= 7 ? 60 : 30);
+        showDancer();
         setStatus("🎉 כל הכבוד! שלב " + (sequence.length + 1) + " בדרך…", "");
-        later(nextRound, 1100);
+        later(nextRound, 1900);
       } else {
         setStatus("👉 תורכם! חזרו על הרצף", progressDots());
       }
