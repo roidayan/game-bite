@@ -21,11 +21,11 @@ body{font-family:'Rubik',system-ui,sans-serif;background:linear-gradient(160deg,
 .gh-upd{font-size:11.5px;color:#64748b;font-weight:600}
 .gh-btn{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:18px;background:#fff;color:#334155;border:1px solid #e2e8f0;cursor:pointer;text-decoration:none;font-family:inherit}
 .gh-home{background:#475569;color:#fff;border-color:#475569}
-.hud{display:flex;gap:3px;flex:none;flex-wrap:nowrap}
-#hearts{flex:1.05;letter-spacing:-6px;font-size:10.5px;padding-left:7px}
-#armorPill{flex:.95;display:flex;align-items:center;gap:3px;padding:5px 6px}
-#weaponAmmo{flex:1}#docsPill{flex:.72;color:#fde047}#levelPill{flex:.78}
-.pill{flex:1;min-width:0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:5px 2px;text-align:center;font-size:11.5px;font-weight:800;white-space:nowrap;overflow:hidden;line-height:1.5}
+.hud{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;flex:none}
+#hearts{letter-spacing:-4px;font-size:13px;padding-left:8px}
+#armorPill{display:flex;align-items:center;gap:4px;padding:7px 8px}
+#docsPill{color:#fde047}
+.pill{min-width:0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:7px 4px;text-align:center;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;line-height:1.5}
 .armor-segs{flex:1;display:flex;gap:2px;min-width:0}
 .armor-seg{flex:1;height:7px;border-radius:2px;background:rgba(255,255,255,.16)}
 .armor-seg.on{background:linear-gradient(180deg,#7dd3fc,#2563eb)}
@@ -67,14 +67,14 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
 .controls{display:flex;justify-content:space-between;align-items:center;flex:none;padding:0 6px}
 .joy{width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);position:relative;touch-action:none}
 .knob{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.85);position:absolute;left:27px;top:27px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
-.fire{width:92px;height:92px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#fca5a5,#dc2626 65%);color:#fff;font-size:36px;cursor:pointer;box-shadow:0 8px 22px rgba(220,38,38,.55);font-family:inherit;touch-action:none}
+.fire{width:92px;height:92px;border-radius:50%;border:3px solid rgba(251,191,36,.85);background:radial-gradient(circle at 35% 30%,#fca5a5,#dc2626 65%);color:#fff;font-size:36px;cursor:pointer;box-shadow:0 8px 22px rgba(220,38,38,.55);font-family:inherit;touch-action:none}
 .fire:active{transform:scale(.94)}
 .action-btns{display:flex;align-items:center;gap:8px}
 .grenade{width:58px;height:58px;border-radius:50%;border:2px solid rgba(251,191,36,.7);background:radial-gradient(circle at 35% 30%,#78716c,#292524 70%);color:#fff;font-size:24px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.5);font-family:inherit;touch-action:none;position:relative;flex:none;padding:0}
 .grenade:active{transform:scale(.92)}
 .grenade.empty{opacity:.4;filter:grayscale(.8)}
 .grenade .gcount{position:absolute;top:-4px;inset-inline-end:-4px;background:#f59e0b;color:#1c1917;font-size:12px;font-weight:900;min-width:20px;height:20px;line-height:20px;border-radius:999px;padding:0 4px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
-.restart-btn{flex:.95;min-width:0;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.14);color:#f8fafc;border-radius:999px;padding:5px 2px;font:inherit;font-size:11.5px;font-weight:900;cursor:pointer;white-space:nowrap;line-height:1.5}.restart-btn:active{transform:scale(.95)}
+.restart-btn{min-width:0;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.14);color:#f8fafc;border-radius:999px;padding:7px 4px;font:inherit;font-size:14px;font-weight:900;cursor:pointer;white-space:nowrap;line-height:1.5}.restart-btn:active{transform:scale(.95)}
 .hint{text-align:center;font-size:12px;color:#94a3b8;font-weight:700;flex:none}
 .hidden{display:none!important}
 @media(max-height:640px){.joy{width:84px;height:84px}.knob{left:20px;top:20px;width:40px;height:40px}.fire{width:76px;height:76px}.grenade{width:50px;height:50px;font-size:20px}.hint{display:none}}
@@ -88,7 +88,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 17:11</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 17:17</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -112,10 +112,10 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="joy" id="joy"><div class="knob" id="knob"></div></div>
     <div class="action-btns">
       <button class="grenade" id="grenade" aria-label="זריקת רימון">💣<span class="gcount" id="gcount">3</span></button>
-      <button class="fire" id="fire" aria-label="ירי">🔥</button>
+      <button class="fire" id="fire" aria-label="ירי">🔫</button>
     </div>
   </div>
-  <div class="hint">🕹️ תנועה · 🔥 ירי · 💣 רימון · WASD + רווח + G</div>
+  <div class="hint">🕹️ תנועה · ירי · 💣 רימון · WASD + רווח + G</div>
 </div>
 <script>
 'use strict';
@@ -328,6 +328,7 @@ function updateHUD(){
  $('armorPill').title='שריון '+armor+'/'+maxArmor;
  const w=WEAPONS[weaponIdx];$('weaponAmmo').textContent=w.icon+' '+ammo;
  $('weaponAmmo').title=w.name+' · תחמושת '+ammo;
+ const fb=$('fire');fb.textContent=w.icon;fb.style.fontSize=w.icon.length>2?'25px':'36px';fb.title='ירי · '+w.name;fb.setAttribute('aria-label','ירי · '+w.name);
  $('docsPill').textContent='📄 '+docs.filter(d=>d.taken).length+'/'+docs.length;
  $('levelPill').textContent='שלב '+level;
  $('gcount').textContent=grenades;$('grenade').classList.toggle('empty',grenades<=0);$('grenade').title='רימונים '+grenades;
