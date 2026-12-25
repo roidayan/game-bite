@@ -190,6 +190,9 @@
       .big-btn:focus-visible, button:focus-visible { outline: 3px solid #ffd23f; outline-offset: 2px; }
 
       /* Floating "+10" score popups */
+      .effects { position:absolute; top:8px; inset-inline-start:8px; display:flex; gap:6px; z-index:5; pointer-events:none; flex-wrap:wrap; max-width:92%; }
+      .effect-pill { background:rgba(15,23,42,.82); color:#fff; font-weight:800; font-size:.78rem; padding:4px 10px; border-radius:999px; border:2px solid rgba(255,255,255,.65); font-variant-numeric:tabular-nums; }
+      .effect-pill.frame { border-color:#c084fc; } .effect-pill.ghost { border-color:#7dd3fc; }
       .floaters { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
       .floater { direction: ltr;
         position: absolute;
@@ -396,7 +399,7 @@
           <div class="gb-text">
             <h1 class="gb-title">נחש פירות</h1>
             <div class="gb-sub">אכלו פירות וגדלו!</div>
-<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 08:59</div>
+<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 09:08</div>
           </div>
         </div>
         <div class="gb-actions">
@@ -425,6 +428,7 @@
 
       <div class="board-wrap" id="boardWrap">
         <canvas id="board" role="img" aria-label="לוח משחק נחש פירות. אכלו פירות כדי לגדול, ואל תתנגשו בקירות או בעצמכם."></canvas>
+        <div class="effects" id="effects" aria-live="polite"></div>
         <div class="floaters" id="floaters"></div>
         <div class="cheer" id="cheer" aria-live="polite">
           <div class="cheer-title" id="cheerTitle"></div>
@@ -467,6 +471,8 @@
         <span><span class="dot" style="background:#ef476f"></span>תות <span dir="ltr">20</span></span>
         <span><span class="dot" style="background:#f4b400"></span>תפוח זהב <span dir="ltr">50</span></span>
         <span>🌀 פורטל לשלב הבא</span>
+        <span>🌀 מסגרת קסומה</span>
+        <span>👻 אבנים שקופות</span>
         <span>🐌 האטה</span>
         <span>🧲 מגנט פירות</span>
         <span>👾 מפלצת = פסילה</span>
@@ -491,6 +497,7 @@
         var fruitVal = document.getElementById("fruitVal");
         var levelVal = document.getElementById("levelVal");
         var floaters = document.getElementById("floaters");
+        var effectsEl = document.getElementById("effects");
         var cheer = document.getElementById("cheer");
         var cheerTitle = document.getElementById("cheerTitle");
         var cheerSub = document.getElementById("cheerSub");
@@ -715,46 +722,6 @@
           return monsters;
         }
 
-        /* Wall-portal pair (level 3+, sometimes): two pieces inside wall
-           segments — enter one, gradually exit the other. Each portal sits
-           mid-segment (wall neighbours along the segment, both passage
-           sides free), far from spawn, far from each other. Portal cells
-           stay in the wall set, so fruit can never spawn inside and the
-           flood-fill solvability guarantee is untouched (shortcut only). */
-        function genWallPortals(lvl, set, spawn) {
-          if (lvl < 3 || Math.random() >= 0.55) return null;
-          var cands = [];
-          Object.keys(set).forEach(function (k) {
-            var w = set[k];
-            if (Math.abs(w.x - spawn.x) + Math.abs(w.y - spawn.y) < 7) return;
-            if (inReserve(w.x, w.y, spawn)) return;
-            [[1,0],[0,1]].forEach(function (ax) {
-              var sx = ax[1], sy = ax[0]; // segment direction (perpendicular)
-              var segA = set[(w.x + sx) + "," + (w.y + sy)];
-              var segB = set[(w.x - sx) + "," + (w.y - sy)];
-              var sideA = set[(w.x + ax[0]) + "," + (w.y + ax[1])];
-              var sideB = set[(w.x - ax[0]) + "," + (w.y - ax[1])];
-              var inB = w.x + ax[0] >= 0 && w.x - ax[0] < GRID &&
-                        w.y + ax[1] >= 0 && w.y - ax[1] < GRID;
-              if (segA && segB && !sideA && !sideB && inB)
-                cands.push({ x: w.x, y: w.y, axis: { x: ax[0], y: ax[1] } });
-            });
-          });
-          for (var t = 0; t < 80 && cands.length >= 2; t++) {
-            var a = pick(cands), b = pick(cands);
-            if (a === b) continue;
-            if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < 9) continue;
-            // orient each axis randomly; the white chevron shows it, and
-            // entering along the chevron exits along the other's chevron
-            [a, b].forEach(function (pt) {
-              if (Math.random() < .5) { pt.axis.x *= -1; pt.axis.y *= -1; }
-            });
-            a.color = "purple"; b.color = "blue";
-            return [a, b];
-          }
-          return null;
-        }
-
         function generateLevel(lvl) {
           var idx = (lvl - 1) % LEVELS.length;
           var cycle = Math.floor((lvl - 1) / LEVELS.length);
@@ -765,6 +732,12 @@
             var set = genWalls(idx, cycle, spawn);
             if (!allReachable(set, spawn)) continue;
             addExtraWalls(set, spawn, wallTarget);
+            // keep the border ring clear so the 🌀 frame bonus always
+            // exits safely on the opposite side
+            Object.keys(set).forEach(function (k) {
+              var w = set[k];
+              if (w.x === 0 || w.y === 0 || w.x === GRID - 1 || w.y === GRID - 1) delete set[k];
+            });
             if (!allReachable(set, spawn)) continue;
             var walls = Object.keys(set).map(function (k) { return set[k]; });
             return {
@@ -772,14 +745,13 @@
               target: theme.target + Math.min(cycle, 3),
               a: theme.a, b: theme.b, wall: theme.wall, wallTop: theme.wallTop,
               spawn: spawn, walls: walls,
-              wallPortals: genWallPortals(lvl, set, spawn),
               monsters: genMonsters(idx, cycle, set, spawn)
             };
           }
           /* Fallback (practically unreachable): open board, still playable. */
           return { name: theme.name, target: theme.target, a: theme.a, b: theme.b,
                    wall: theme.wall, wallTop: theme.wallTop,
-                   spawn: { x: 9, y: 10 }, walls: [], wallPortals: null, monsters: [] };
+                   spawn: { x: 9, y: 10 }, walls: [], monsters: [] };
         }
 
         var darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
@@ -792,9 +764,14 @@
         }
 
         /* ---------------- state ---------------- */
-        var snake, prevSnake, dir, queue, food, bonus, power, portal, exitPortal, transition;
-        var portalTransit = null; // head inside a wall-portal pair
+        var snake, prevSnake, dir, queue, foods, pickups, portal, exitPortal, transition;
         var level = 1, eatenInLevel = 0, pendingGrowth = 0, slowUntil = 0, magnetUntil = 0, monsterClock = 0;
+        // 🌀 frame bonus: border wraps to the opposite side (~10s)
+        // 👻 ghost bonus: inner stones semi-transparent, pass through (~8s)
+        // Grace: if a bonus expires mid-crossing it stays on until the
+        // whole body has exited — expiry itself never kills.
+        var frameUntil = 0, ghostUntil = 0, frameGrace = false, ghostGrace = false;
+        var nextPickupAt = 0, pickupBag = [];
         var score, best = 0, eaten, speedName = "normal";
         var mode = "ready"; // ready | playing | paused | over | transition
         var lastStep = 0, rafId = null, lastFrame = 0;
@@ -814,6 +791,27 @@
           levelDef().walls.forEach(function (w) { set[w.x + "," + w.y] = true; });
           return set;
         }
+        function bodyInWall() {
+          var set = wallSet();
+          return snake.some(function (sg) { return set[sg.x + "," + sg.y]; });
+        }
+        function bodyStraddlesBorder() {
+          for (var i = 1; i < snake.length; i++)
+            if (Math.abs(snake[i].x - snake[i-1].x) > 1.5 ||
+                Math.abs(snake[i].y - snake[i-1].y) > 1.5) return true;
+          return false;
+        }
+        /* Refresh grace state; call before collision checks and drawing. */
+        function refreshEffects(now) {
+          if (now < frameUntil) frameGrace = false;
+          else if (bodyStraddlesBorder()) frameGrace = true;
+          else frameGrace = false;
+          if (now < ghostUntil) ghostGrace = false;
+          else if (bodyInWall()) ghostGrace = true;
+          else ghostGrace = false;
+        }
+        function frameActive(now) { return now < frameUntil || frameGrace; }
+        function ghostActive(now) { return now < ghostUntil || ghostGrace; }
         function monsterPos(m, t) {
           var sp = m.speed * (1 + Math.floor((level - 1) / LEVELS.length) * .15);
           if (m.type === "circle") {
@@ -837,10 +835,14 @@
           queue = [];
           eatenInLevel = 0;
           pendingGrowth = 0;
-          bonus = null; power = null; portal = null; portalTransit = null;
+          pickups = []; portal = null;
           slowUntil = 0; magnetUntil = 0;
+          frameUntil = 0; ghostUntil = 0; frameGrace = false; ghostGrace = false;
           if (!keepScore) { score = 0; eaten = 0; }
-          food = spawnFood();
+          foods = [];
+          for (var fi = 0; fi < 3; fi++) { var f0 = spawnFood(); if (f0) foods.push(f0); }
+          spawnPickup(performance.now(), true);
+          nextPickupAt = performance.now() + 7000;
           updateHud(false);
         }
         function reset() {
@@ -855,12 +857,10 @@
         function freeCell() {
           var occupied = {};
           snake.forEach(function (s) { occupied[s.x + "," + s.y] = true; });
-          if (food) occupied[food.x + "," + food.y] = true;
-          if (bonus) occupied[bonus.x + "," + bonus.y] = true;
-          if (power) occupied[power.x + "," + power.y] = true;
+          (foods || []).forEach(function (f) { occupied[f.x + "," + f.y] = true; });
+          (pickups || []).forEach(function (pk) { occupied[pk.x + "," + pk.y] = true; });
           if (portal) occupied[portal.x + "," + portal.y] = true;
           levelDef().walls.forEach(function (w) { occupied[w.x + "," + w.y] = true; });
-          (levelDef().wallPortals || []).forEach(function (w) { occupied[w.x + "," + w.y] = true; });
           levelDef().monsters.forEach(function (m) {
             var mp = monsterPos(m, monsterClock);
             occupied[Math.round(mp.x) + "," + Math.round(mp.y)] = true;
@@ -889,6 +889,35 @@
           if (!cell) return null;
           var f = pickFruitType();
           return { x: cell.x, y: cell.y, type: f.type, points: f.points };
+        }
+
+        var PICKUP_KINDS = {
+          frame:  { emoji: "🌀", label: "מסגרת קסומה!", halo: "rgba(192,132,252,.55)", life: 14000 },
+          ghost:  { emoji: "👻", label: "אבנים שקופות!", halo: "rgba(125,211,252,.55)", life: 14000 },
+          slow:   { emoji: "🐌", label: "האטה!", halo: "rgba(255,255,255,.85)", life: 10000 },
+          magnet: { emoji: "🧲", label: "מגנט!", halo: "rgba(255,255,255,.85)", life: 10000 },
+          golden: { emoji: "⭐", label: "תפוח זהב!", halo: "rgba(255,210,63,.55)", life: 8000 }
+        };
+        function nextPickupKind(first) {
+          if (first) return Math.random() < .5 ? "frame" : "ghost";
+          if (!pickupBag.length) {
+            pickupBag = ["frame", "ghost", "frame", "ghost", "slow", "magnet", "golden"];
+            for (var i = pickupBag.length - 1; i > 0; i--) {
+              var j = Math.floor(Math.random() * (i + 1));
+              var t = pickupBag[i]; pickupBag[i] = pickupBag[j]; pickupBag[j] = t;
+            }
+          }
+          return pickupBag.pop();
+        }
+        function spawnPickup(now, first) {
+          if (portal || (pickups && pickups.length >= 3)) return null;
+          var cell = freeCell();
+          if (!cell) return null;
+          var kind = nextPickupKind(first);
+          var pk = { x: cell.x, y: cell.y, kind: kind, born: now,
+                     expires: now + PICKUP_KINDS[kind].life };
+          pickups.push(pk);
+          return pk;
         }
 
         function updateHud(pop) {
@@ -981,19 +1010,11 @@
           );
         }
 
-        function wallPortalAt(x, y) {
-          var wp = levelDef().wallPortals;
-          if (!wp) return null;
-          for (var i = 0; i < 2; i++)
-            if (wp[i].x === x && wp[i].y === y)
-              return { portal: wp[i], other: wp[1 - i] };
-          return null;
-        }
 
         function queueDir(name) {
           var d = DIRS[name];
           if (!d) return;
-          var base = portalTransit ? portalTransit.exitDir : dir;
+          var base = dir;
           var last = queue.length ? queue[queue.length - 1] : base;
           if (d.x === -last.x && d.y === -last.y) return; // no reversing
           if (d.x === last.x && d.y === last.y) return;
@@ -1078,46 +1099,38 @@
         }
 
         function step(now) {
-          // inside a wall portal the head is carried through; queued
-          // turns wait until it has fully emerged
-          if (!portalTransit && queue.length) dir = queue.shift();
-          prevSnake = snake.map(function (s) { return { x: s.x, y: s.y }; });
-          var head;
-          if (portalTransit && portalTransit.stage === "toOther") {
-            head = { x: portalTransit.other.x, y: portalTransit.other.y };
-            dir = portalTransit.exitDir;
-            portalTransit.stage = "toExit";
-          } else if (portalTransit && portalTransit.stage === "toExit") {
-            head = { x: snake[0].x + portalTransit.exitDir.x,
-                     y: snake[0].y + portalTransit.exitDir.y };
-            portalTransit = null;
-          } else {
-            head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
-          }
-          var enteredWallPortal = wallPortalAt(head.x, head.y);
-          var throughPortal = !portalTransit && enteredWallPortal &&
-            Math.abs(dir.x) === Math.abs(enteredWallPortal.portal.axis.x) &&
-            Math.abs(dir.y) === Math.abs(enteredWallPortal.portal.axis.y);
+          refreshEffects(now);
+          if (queue.length) dir = queue.shift();
+          prevSnake = snake.map(function (sg) { return { x: sg.x, y: sg.y }; });
+          var head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
 
+          // 🌀 frame bonus: crossing the border exits the opposite side.
+          // Grace keeps this on while the body still straddles the border.
           if (head.x < 0 || head.y < 0 || head.x >= GRID || head.y >= GRID) {
-            gameOver(false);
-            return;
+            if (!frameActive(now)) { gameOver(false); return; }
+            head.x = (head.x + GRID) % GRID;
+            head.y = (head.y + GRID) % GRID;
+            sndPortal();
+            spawnBurst(head.x + 0.5, head.y + 0.5, ["#c084fc", "#38bdf8", "#ffffff"], 16, 3.4);
           }
           if (portal && head.x === portal.x && head.y === portal.y) {
             enterPortal(now);
             return;
           }
-          if (wallSet()[head.x + "," + head.y] && !throughPortal && !portalTransit) { gameOver(false); return; }
-          var hitMonster = !throughPortal && !portalTransit && levelDef().monsters.some(function (m) {
+          // 👻 ghost bonus: inner stones are passable. Grace keeps this
+          // on while any part of the body is still inside a stone.
+          if (wallSet()[head.x + "," + head.y] && !ghostActive(now)) { gameOver(false); return; }
+          var hitMonster = levelDef().monsters.some(function (m) {
             var mp = monsterPos(m, monsterClock);
             return Math.abs(mp.x - head.x) < .72 && Math.abs(mp.y - head.y) < .72;
           });
           if (hitMonster) { gameOver(false); return; }
-          var eatingFood = food && head.x === food.x && head.y === food.y;
-          var eatingBonus = bonus && head.x === bonus.x && head.y === bonus.y;
-          var eatingPower = power && head.x === power.x && head.y === power.y;
-          if (eatingFood) pendingGrowth += 2;       // grow faster!
-          if (eatingBonus) pendingGrowth += 2;
+
+          var eatenFood = null, eatenPickup = null;
+          foods.forEach(function (f) { if (head.x === f.x && head.y === f.y) eatenFood = f; });
+          pickups.forEach(function (pk) { if (head.x === pk.x && head.y === pk.y) eatenPickup = pk; });
+          if (eatenFood) pendingGrowth += 2;       // grow faster!
+          if (eatenPickup && eatenPickup.kind === "golden") pendingGrowth += 2;
           var growing = pendingGrowth > 0;
           if (growing) pendingGrowth--;
 
@@ -1133,75 +1146,68 @@
           if (!growing) {
             snake.pop();
           } else {
-            // keep prevSnake the same length for smooth interpolation
             prevSnake.push({ x: prevSnake[prevSnake.length - 1].x, y: prevSnake[prevSnake.length - 1].y });
           }
+          refreshEffects(now);
 
-          if (throughPortal) {
-            var sign = (dir.x === enteredWallPortal.portal.axis.x &&
-                        dir.y === enteredWallPortal.portal.axis.y) ? 1 : -1;
-            portalTransit = {
-              stage: "toOther",
-              other: enteredWallPortal.other,
-              exitDir: { x: enteredWallPortal.other.axis.x * sign,
-                         y: enteredWallPortal.other.axis.y * sign }
-            };
-            sndPortal();
-            spawnBurst(head.x + 0.5, head.y + 0.5, ["#a855f7", "#38bdf8", "#ffffff"], 18, 3.6);
-            spawnBurst(enteredWallPortal.other.x + 0.5, enteredWallPortal.other.y + 0.5,
-              ["#a855f7", "#38bdf8", "#ffffff"], 18, 3.6);
-          }
-          if (eatingFood) {
-            score += food.points;
+          if (eatenFood) {
+            score += eatenFood.points;
             eaten += 1;
             eatenInLevel += 1;
-            addFloater(head, "+" + food.points, false);
+            addFloater(head, "+" + eatenFood.points, false);
             spawnBurst(head.x + 0.5, head.y + 0.5,
-              [FRUIT_COLORS[food.type] || "#2fbf5f", "#ffffff"], 14, 3.4);
+              [FRUIT_COLORS[eatenFood.type] || "#2fbf5f", "#ffffff"], 14, 3.4);
             sndEat();
+            foods = foods.filter(function (f) { return f !== eatenFood; });
             if (eatenInLevel >= levelDef().target && !portal) {
               openPortal(now);
             } else {
-              food = spawnFood();
-              if (!food) { gameOver(true); return; }
-              if (eaten % 5 === 0 && !bonus) {
-                var cell = freeCell();
-                if (cell) bonus = { x: cell.x, y: cell.y, expires: now + 6500, born: now };
-              } else if (level >= 2 && eaten % 4 === 2 && !power) {
-                var pc = freeCell();
-                if (pc) power = { x: pc.x, y: pc.y, kind: (level >= 3 && eaten % 8 === 6) ? "magnet" : "slow", expires: now + 8000 };
+              while (foods.length < 3) {
+                var nf = spawnFood();
+                if (!nf) break;
+                foods.push(nf);
               }
+              if (!foods.length) { gameOver(true); return; }
+              if (Math.random() < .3) spawnPickup(now, false);
             }
             updateHud(true);
             if (!portal) milestoneCheer(now);
           }
-          if (eatingBonus) {
-            score += 50;
-            addFloater(head, "+50", true);
-            spawnBurst(head.x + 0.5, head.y + 0.5,
-              ["#f4b400", "#ffd23f", "#ffffff"], 34, 5);
-            sndBonus();
-            bonus = null;
-            updateHud(true);
-            celebrate("תפוח זהב!", "+50 נקודות — איזו תפיסה!", 4, now);
+          if (eatenPickup) {
+            pickups = pickups.filter(function (pk) { return pk !== eatenPickup; });
+            var info = PICKUP_KINDS[eatenPickup.kind];
+            addFloater(head, info.emoji + " " + info.label, eatenPickup.kind === "golden");
+            spawnBurst(head.x + 0.5, head.y + 0.5, ["#c084fc", "#38bdf8", "#ffffff"], 22, 4.2);
+            if (eatenPickup.kind === "frame") { frameUntil = now + 10000; frameGrace = false; sndPortal(); }
+            else if (eatenPickup.kind === "ghost") { ghostUntil = now + 8000; ghostGrace = false; sndPower(); }
+            else if (eatenPickup.kind === "slow") { slowUntil = now + 6000; sndPower(); }
+            else if (eatenPickup.kind === "magnet") { magnetUntil = now + 8000; sndPower(); }
+            else if (eatenPickup.kind === "golden") {
+              score += 50; sndBonus(); updateHud(true);
+              celebrate("תפוח זהב!", "+50 נקודות — איזו תפיסה!", 4, now);
+            }
           }
-          if (eatingPower) {
-            if (power.kind === "slow") { slowUntil = now + 6000; addFloater(head, "🐌 האטה!", false); }
-            else { magnetUntil = now + 8000; addFloater(head, "🧲 מגנט!", false); }
-            spawnBurst(head.x + 0.5, head.y + 0.5, ["#3a86ff", "#ffffff"], 20, 4);
-            sndPower();
-            power = null;
+          // bonuses keep appearing alongside the fruit, several at once
+          pickups = pickups.filter(function (pk) { return now <= pk.expires; });
+          if (!portal && now >= nextPickupAt) {
+            if (pickups.length < 2) spawnPickup(now, false);
+            nextPickupAt = now + 7000 + Math.random() * 4000;
           }
-          if (bonus && now > bonus.expires) bonus = null;
-          if (power && now > power.expires) power = null;
-          // 🧲 magnet pulls the fruit one cell toward the head each step
-          if (food && now < magnetUntil) {
+          // 🧲 magnet pulls the nearest fruit one cell toward the head
+          if (foods.length && now < magnetUntil) {
+            var food = foods.slice().sort(function (a, b) {
+              return (Math.abs(a.x - snake[0].x) + Math.abs(a.y - snake[0].y)) -
+                     (Math.abs(b.x - snake[0].x) + Math.abs(b.y - snake[0].y));
+            })[0];
             var dx = Math.sign(snake[0].x - food.x), dy = Math.sign(snake[0].y - food.y);
             var tries = Math.abs(snake[0].x - food.x) > Math.abs(snake[0].y - food.y)
               ? [[dx,0],[0,dy]] : [[0,dy],[dx,0]];
             for (var ti = 0; ti < tries.length; ti++) {
               var nx = food.x + tries[ti][0], ny = food.y + tries[ti][1];
-              var blocked = wallSet()[nx + "," + ny] || snake.some(function (sg) { return sg.x === nx && sg.y === ny; });
+              var blocked = wallSet()[nx + "," + ny] ||
+                snake.some(function (sg) { return sg.x === nx && sg.y === ny; }) ||
+                foods.some(function (f) { return f !== food && f.x === nx && f.y === ny; }) ||
+                pickups.some(function (pk) { return pk.x === nx && pk.y === ny; });
               if ((tries[ti][0] || tries[ti][1]) && !blocked && nx >= 0 && ny >= 0 && nx < GRID && ny < GRID) {
                 food.x = nx; food.y = ny; break;
               }
@@ -1219,7 +1225,7 @@
             if (d >= 7) break;
           }
           portal = cell || freeCell() || { x: 15, y: 10 };
-          food = null; bonus = null; power = null;
+          foods = []; pickups = [];
           sndPortal();
           celebrate("הפורטל נפתח! 🌀", "היכנסו לפורטל לשלב " + (level + 1) + "!", 3, now);
           updateHud(true);
@@ -1418,45 +1424,6 @@
           ctx.beginPath(); ctx.arc(0, 0, cell * .14, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
         }
-        /* Glowing portal piece set into a wall segment; the white
-           chevron points along its oriented passage axis. Drawn over the
-           snake too, so segments visibly sink in / emerge one by one. */
-        function drawWallPortal(wp, cell, now) {
-          var cx = (wp.x + .5) * cell, cy = (wp.y + .5) * cell;
-          var cols = wp.color === "purple"
-            ? ["#c084fc", "#7c3aed"] : ["#7dd3fc", "#1d4ed8"];
-          ctx.save();
-          ctx.shadowColor = cols[0];
-          ctx.shadowBlur = cell * .55 + Math.sin(now / 220) * cell * .12;
-          var g = ctx.createLinearGradient(cx - cell/2, cy - cell/2, cx + cell/2, cy + cell/2);
-          g.addColorStop(0, cols[0]); g.addColorStop(1, cols[1]);
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.roundRect(wp.x * cell + 1, wp.y * cell + 1, cell - 2, cell - 2, cell * .22);
-          ctx.fill();
-          ctx.shadowBlur = 0;
-          // swirling arcs
-          ctx.strokeStyle = "rgba(255,255,255,.85)";
-          ctx.lineWidth = Math.max(1.5, cell * .09);
-          ctx.lineCap = "round";
-          for (var i = 0; i < 2; i++) {
-            var a0 = now / 300 + i * Math.PI;
-            ctx.beginPath();
-            ctx.arc(cx, cy, cell * .27, a0, a0 + Math.PI * 1.15);
-            ctx.stroke();
-          }
-          // chevron along oriented axis
-          var ax = wp.axis.x, ay = wp.axis.y, px = -ay, py = ax;
-          ctx.strokeStyle = "#ffffff";
-          ctx.lineWidth = Math.max(2, cell * .13);
-          ctx.beginPath();
-          ctx.moveTo(cx - ax * cell * .16 + px * cell * .2, cy - ay * cell * .16 + py * cell * .2);
-          ctx.lineTo(cx + ax * cell * .2, cy + ay * cell * .2);
-          ctx.lineTo(cx - ax * cell * .16 - px * cell * .2, cy - ay * cell * .16 - py * cell * .2);
-          ctx.stroke();
-          ctx.restore();
-        }
-
         function drawEmojiCell(emoji, gx, gy, cell, now, halo) {
           var cx = (gx + .5) * cell, cy = (gy + .5) * cell + Math.sin(now / 300 + gx) * cell * .05;
           ctx.save();
@@ -1491,7 +1458,10 @@
             }
           }
 
-          // inner walls (bricks)
+          refreshEffects(now);
+          // inner walls (bricks) — 👻 ghost makes them semi-transparent
+          if (ghostActive(now)) ctx.globalAlpha = now < ghostUntil && ghostUntil - now < 2000
+            ? .28 + .14 * Math.sin(now / 90) : .35;
           levelDef().walls.forEach(function (w) {
             var wx = w.x * cell, wy = w.y * cell;
             ctx.fillStyle = pal.wall;
@@ -1506,8 +1476,25 @@
             ctx.fillRect(wx + cell * .48, wy + cell * .45, cell * .05, cell * .5);
           });
 
-          (levelDef().wallPortals || []).forEach(function (wp) { drawWallPortal(wp, cell, now); });
-          if (power) drawEmojiCell(power.kind === "slow" ? "🐌" : "🧲", power.x, power.y, cell, now, "rgba(255,255,255,.85)");
+          ctx.globalAlpha = 1;
+          // pickups (bonuses) with countdown rings
+          (pickups || []).forEach(function (pk) {
+            var info = PICKUP_KINDS[pk.kind];
+            if (pk.kind === "golden") {
+              drawFruit("golden", (pk.x + .5) * cell, (pk.y + .5) * cell, cell * .42, now);
+            } else {
+              drawEmojiCell(info.emoji, pk.x, pk.y, cell, now, info.halo);
+            }
+            var remain = Math.max(0, (pk.expires - now) / info.life);
+            ctx.strokeStyle = pk.kind === "frame" ? "rgba(168,85,247,.95)"
+              : pk.kind === "ghost" ? "rgba(56,189,248,.95)" : "rgba(244,180,0,.9)";
+            ctx.lineWidth = Math.max(2, cell * .09);
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.arc((pk.x + .5) * cell, (pk.y + .5) * cell, cell * .54,
+              -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * remain);
+            ctx.stroke();
+          });
           if (portal) drawPortal((portal.x + .5) * cell, (portal.y + .5) * cell, cell, now, 1 + Math.sin(now / 200) * .08);
           if (exitPortal && transition) {
             var et = Math.min(1, (now - transition.start) / 750);
@@ -1517,34 +1504,16 @@
             drawPortal((transition.portalCell.x + .5) * cell, (transition.portalCell.y + .5) * cell, cell, now, 1.1);
           }
 
-          // food
-          if (food) {
-            drawFruit(food.type, (food.x + 0.5) * cell, (food.y + 0.5) * cell, cell * 0.4, now);
-          }
-          // golden bonus with countdown ring
-          if (bonus) {
-            var remain = Math.max(0, (bonus.expires - now) / 6500);
-            var bx = (bonus.x + 0.5) * cell, by = (bonus.y + 0.5) * cell;
-            var pulse = 1 + Math.sin(now / 160) * 0.08;
-            ctx.save();
-            ctx.translate(bx, by);
-            ctx.scale(pulse, pulse);
-            ctx.translate(-bx, -by);
-            drawFruit("golden", bx, by, cell * 0.42, now);
-            ctx.restore();
-            ctx.strokeStyle = "rgba(244,180,0,0.9)";
-            ctx.lineWidth = Math.max(2, cell * 0.09);
-            ctx.lineCap = "round";
-            ctx.beginPath();
-            ctx.arc(bx, by, cell * 0.52, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * remain);
-            ctx.stroke();
-          }
+          // several fruits on screen at once
+          (foods || []).forEach(function (f) {
+            drawFruit(f.type, (f.x + 0.5) * cell, (f.y + 0.5) * cell, cell * 0.4, now);
+          });
 
           // interpolated snake points
           var pts = snake.map(function (s, i) {
             var p = prevSnake[Math.min(i, prevSnake.length - 1)] || s;
-            // a segment crossing between wall portals jumps cells; both
-            // ends are hidden under the glowing pieces, so snap, not slide
+            // a segment wrapping through the 🌀 frame jumps across the
+            // board; snap it, do not slide across the whole screen
             var jump = Math.abs(s.x - p.x) > 1.5 || Math.abs(s.y - p.y) > 1.5;
             var gx = (jump ? s.x : p.x + (s.x - p.x) * alpha) + 0.5;
             var gy = (jump ? s.y : p.y + (s.y - p.y) * alpha) + 0.5;
@@ -1574,8 +1543,8 @@
             ctx.lineWidth = width;
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
-            // draw in runs: no line across the gap while part of the
-            // snake is inside a wall portal and part has emerged
+            // draw in runs: no line across the board while part of the
+            // snake has wrapped through the frame and part has not
             var run = [pts[pts.length - 1]];
             function flush() {
               if (run.length === 1) {
@@ -1673,14 +1642,30 @@
             }
           });
 
-          // portal pieces over the snake: segments sink in / emerge gradually
-          (levelDef().wallPortals || []).forEach(function (wp) { drawWallPortal(wp, cell, now); });
-
           // monsters patrolling fixed paths
           levelDef().monsters.forEach(function (m) {
             var mp = monsterPos(m, monsterClock);
             drawEmojiCell(m.emoji, mp.x, mp.y, cell, now, "rgba(230,57,70,.35)");
           });
+
+          // 🌀 special glowing frame while the frame bonus is on
+          if (frameActive(now)) {
+            var warn = now < frameUntil && frameUntil - now < 2000;
+            ctx.save();
+            ctx.shadowColor = "#a855f7";
+            ctx.shadowBlur = cell * .7;
+            ctx.lineWidth = cell * .34;
+            ctx.strokeStyle = warn && Math.sin(now / 90) > 0 ? "#f472b6" : "#a855f7";
+            ctx.setLineDash([cell * .9, cell * .45]);
+            ctx.lineDashOffset = -now / 28;
+            ctx.strokeRect(cell * .17, cell * .17, size - cell * .34, size - cell * .34);
+            ctx.shadowBlur = 0;
+            ctx.lineWidth = cell * .1;
+            ctx.strokeStyle = "#38bdf8";
+            ctx.setLineDash([]);
+            ctx.strokeRect(cell * .17, cell * .17, size - cell * .34, size - cell * .34);
+            ctx.restore();
+          }
 
           // fireworks / sparkles on top of everything
           particles.forEach(function (p) {
@@ -1707,6 +1692,22 @@
           }
         }
 
+        var lastEffectsHtml = "";
+        function updateEffects(now) {
+          refreshEffects(now);
+          var pills = [];
+          function pill(cls, emoji, label, until, grace) {
+            if (now < until) pills.push('<span class="effect-pill ' + cls + '">' + emoji + " " + label + " " + Math.ceil((until - now) / 1000) + "ש</span>");
+            else if (grace) pills.push('<span class="effect-pill ' + cls + '">' + emoji + " " + label + " — מסיימים מעבר…</span>");
+          }
+          pill("frame", "🌀", "מסגרת", frameUntil, frameGrace);
+          pill("ghost", "👻", "אבנים", ghostUntil, ghostGrace);
+          pill("", "🐌", "האטה", slowUntil, false);
+          pill("", "🧲", "מגנט", magnetUntil, false);
+          var html = pills.join("");
+          if (html !== lastEffectsHtml) { effectsEl.innerHTML = html; lastEffectsHtml = html; }
+        }
+
         function ensureLoop() {
           if (rafId == null) rafId = requestAnimationFrame(frame);
         }
@@ -1730,6 +1731,7 @@
             alpha = Math.min(1, Math.max(0, (now - lastStep) / iv));
           }
           draw(now, mode === "playing" ? alpha : 1);
+          updateEffects(now);
           // keep animating fruit bob / bonus pulse even when idle
           ensureLoop();
         }
