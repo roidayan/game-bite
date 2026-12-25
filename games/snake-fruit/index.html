@@ -401,7 +401,7 @@
           <div class="gb-text">
             <h1 class="gb-title">נחש פירות</h1>
             <div class="gb-sub">אכלו פירות וגדלו!</div>
-<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 19:12</div>
+<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 23:11</div>
           </div>
         </div>
         <div class="gb-actions">
@@ -789,7 +789,10 @@
         function spawnGap() { return 1800 + Math.random() * 1400; }
         function spawnGateOpen(now) { return now >= nextItemSpawnAt; }
         function noteItemSpawned(now) { nextItemSpawnAt = now + spawnGap(); }
-        var score, best = 0, eaten, speedName = "normal";
+        var score, eaten, speedName = "normal";
+        var best = 0;
+        try { best = parseInt(localStorage.getItem("game-bite-snake-best"),10)||0; } catch(e) {}
+        function saveBest(){ try{localStorage.setItem("game-bite-snake-best",String(best));}catch(e){} }
         var mode = "ready"; // ready | playing | paused | over | transition
         var lastStep = 0, rafId = null, lastFrame = 0;
         var particles = [];      // fireworks / sparkles, in grid coordinates
@@ -947,6 +950,7 @@
         }
 
         function updateHud(pop) {
+          if (score > best) { best = score; saveBest(); }
           scoreVal.textContent = score;
           bestVal.textContent = best;
           levelVal.textContent = level;
@@ -1040,7 +1044,7 @@
         }
         function gameOver(won) {
           mode = "over";
-          if (score > best) best = score;
+          if (score > best) { best = score; saveBest(); }
           updateHud(false);
           sndOver();
           if (navigator.vibrate && !won) navigator.vibrate(120);
