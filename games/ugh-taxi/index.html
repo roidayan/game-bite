@@ -81,7 +81,7 @@
       <div class="gb-text">
         <h1 class="gb-title">מונית מערות</h1>
         <div class="gb-sub">אספו נוסעים, היזהרו מהדינו!</div>
-<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 15:53</div>
+<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 16:05</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -1071,25 +1071,84 @@
     // or palm + beach umbrella on sand — clear of the landing centre
     function destDecor(d, surf) {
       var left = d.x + 19, right = d.x + d.w - 19;
-      // ground tint that matches the destination
-      ctx.fillStyle = d.id === 0 ? "rgba(74,222,128,.35)" :
+      var winter = theme().name === "חורף";
+      // ground tint that matches the destination (snowy in winter)
+      ctx.fillStyle = d.id === 0 ? (winter ? "rgba(224,242,254,.75)" : "rgba(74,222,128,.35)") :
                       d.id === 1 ? "rgba(74,222,128,.45)" : "rgba(253,224,171,.85)";
       ctx.beginPath(); ctx.ellipse(d.x + d.w / 2, surf + 3, 72, 9, 0, 0, Math.PI * 2); ctx.fill();
-      if (d.id === 0) { // יעד הר: little brown peaks at both corners (no snow — green grass fits)
-        [[left, 44, 46, "#92400e", "#b45309"], [right, 36, 34, "#a16207", "#ca8a04"]].forEach(function (m) {
-          ctx.fillStyle = m[3];
+      if (d.id === 0) { // יעד הר: depth — pale peaks behind, dark peaks in front overlapping them.
+        // Brown in most seasons; grey with snow caps in winter.
+        var peak = function (x, w, h, base, shade, facet) {
+          ctx.fillStyle = shade;
           ctx.beginPath();
-          ctx.moveTo(m[0] - m[1] / 2, surf + 2); ctx.lineTo(m[0], surf + 2 - m[2]);
-          ctx.lineTo(m[0] + m[1] / 2, surf + 2); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = m[4]; // sunlit facet
+          ctx.moveTo(x - w / 2, base); ctx.lineTo(x, base - h);
+          ctx.lineTo(x + w / 2, base); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = facet; // sunlit facet
           ctx.beginPath();
-          ctx.moveTo(m[0], surf + 2 - m[2]); ctx.lineTo(m[0] + m[1] / 2, surf + 2);
-          ctx.lineTo(m[0], surf + 2); ctx.closePath(); ctx.fill();
+          ctx.moveTo(x, base - h); ctx.lineTo(x + w / 2, base);
+          ctx.lineTo(x, base); ctx.closePath(); ctx.fill();
+          if (winter) { // snow cap with a slightly jagged lower edge
+            var capH = h * .3, capW = w * .3;
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.moveTo(x - capW / 2, base - h + capH);
+            ctx.lineTo(x, base - h);
+            ctx.lineTo(x + capW / 2, base - h + capH);
+            ctx.lineTo(x + capW / 6, base - h + capH * .72);
+            ctx.lineTo(x - capW / 6, base - h + capH * .88);
+            ctx.closePath(); ctx.fill();
+          }
+        };
+        if (winter) {
+          // back row: pale grey; front row: dark grey, overlapping
+          peak(left + 21, 38, 40, surf - 3, "#b6c2cf", "#d3dde6");
+          peak(right - 19, 32, 33, surf - 3, "#aebbc9", "#ccd7e1");
+          peak(left, 46, 48, surf + 2, "#64748b", "#94a3b8");
+          peak(right, 38, 36, surf + 2, "#526174", "#7d8ea3");
+        } else {
+          // back row: lighter, smaller, raised a touch, tucked toward centre
+          peak(left + 21, 38, 40, surf - 3, "#d6a35c", "#eac07c");
+          peak(right - 19, 32, 33, surf - 3, "#cfa15e", "#e8bc78");
+          // front row: dark brown, larger, overlapping the pale peaks
+          peak(left, 46, 48, surf + 2, "#92400e", "#b45309");
+          peak(right, 38, 36, surf + 2, "#7c2d12", "#a16207");
+        }
+      } else if (d.id === 1) { // יעד יער: depth — pale trees behind, dark-green trees in front overlapping
+        ctx.save(); ctx.globalAlpha = 1; // full opacity even on non-target pad
+        var pine = function (x, base, s, tiers, trunk) {
+          ctx.fillStyle = trunk; ctx.fillRect(x - 3 * s, base - 10 * s, 6 * s, 12 * s);
+          tiers.forEach(function (t) {
+            ctx.fillStyle = t[0]; ctx.strokeStyle = t[4]; ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(x - t[1] * s / 2, base - 6 * s - t[3] * s);
+            ctx.lineTo(x, base - 6 * s - t[3] * s - t[2] * s);
+            ctx.lineTo(x + t[1] * s / 2, base - 6 * s - t[3] * s);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+          });
+        };
+        var roundTree = function (x, base, s, canopy, trunk) {
+          ctx.fillStyle = trunk; ctx.fillRect(x - 3 * s, base - 12 * s, 6 * s, 14 * s);
+          canopy.forEach(function (c) {
+            ctx.fillStyle = c[3]; ctx.strokeStyle = c[4]; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(x + c[0] * s, base + c[1] * s, c[2] * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          });
+        };
+        // back row: pale green, smaller, raised a touch, tucked toward centre
+        pine(left + 19, surf - 3, .78,
+          [["#86c98f", 34, 20, 0, "#5da86b"], ["#97d69e", 28, 18, 13, "#5da86b"], ["#a9e2ae", 21, 16, 25, "#5da86b"]], "#a16207");
+        roundTree(right - 18, surf - 3, .78,
+          [[0, -26, 15, "#97d69e", "#5da86b"], [-10, -18, 11, "#a9e2ae", "#5da86b"], [10, -18, 11, "#86c98f", "#5da86b"]], "#a16207");
+        // front row: dark green, full size, overlapping the pale trees
+        pine(left, surf, 1,
+          [["#14532d", 34, 20, 0, "#052e16"], ["#166534", 28, 18, 13, "#052e16"], ["#15803d", 21, 16, 25, "#052e16"]], "#78350f");
+        roundTree(right, surf, 1,
+          [[0, -26, 15, "#166534", "#052e16"], [-10, -18, 11, "#15803d", "#052e16"], [10, -18, 11, "#14532d", "#052e16"]], "#78350f");
+        // bush
+        ctx.fillStyle = "#166534"; ctx.strokeStyle = "#052e16"; ctx.lineWidth = 1.2;
+        [[d.x + 40, 8], [d.x + 50, 10], [d.x + 60, 8]].forEach(function (b) {
+          ctx.beginPath(); ctx.arc(b[0], surf - 2, b[1], Math.PI, 0); ctx.fill(); ctx.stroke();
         });
-      } else if (d.id === 1) { // יעד יער: trees at the corners + a bush
-        emojiOnGround("🌲", left, surf + 2, 42);
-        emojiOnGround("🌳", right, surf + 2, 36);
-        emojiOnGround("🌿", d.x + 44, surf + 3, 19);
+        ctx.restore();
       } else { // יעד חוף: palm, beach umbrella and a shell on the sand
         emojiOnGround("⛱️", left, surf + 2, 36);
         emojiOnGround("🌴", right, surf + 2, 42);
