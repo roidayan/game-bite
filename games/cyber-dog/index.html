@@ -36,9 +36,27 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
 .card{background:rgba(15,23,42,.94);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:20px;text-align:center;max-width:360px;width:100%;box-shadow:0 16px 40px rgba(0,0,0,.5)}
 .card h2{margin:0 0 8px;font-size:26px}.card p{color:#cbd5e1;font-weight:600;line-height:1.5;margin:6px 0 14px}
 .big{background:linear-gradient(180deg,#22c55e,#16a34a);color:#fff;border:0;border-radius:999px;padding:13px 30px;font-size:18px;font-weight:900;cursor:pointer;font-family:inherit;box-shadow:0 8px 20px rgba(34,197,94,.4)}
-.choices{display:flex;flex-direction:column;gap:8px}
-.choice{background:rgba(255,255,255,.09);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:12px;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit;text-align:right}
-.choice:active{background:rgba(34,197,94,.35)}
+.card.upgrade-card{max-width:380px;max-height:100%;overflow-y:auto;padding:12px;border:2px solid #facc15;background:#0f172a}
+.card.upgrade-card.shake{animation:upgradeShake .3s ease-in-out}
+@keyframes upgradeShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.upgrade-kicker{font-size:13.5px;font-weight:800;color:#fde047}
+.card h2.upgrade-title{font-size:29px;line-height:1.15;margin:3px 0 2px;color:#fff}
+.card p.upgrade-hint{margin:2px 0 9px;font-size:14.5px;color:#bae6fd}
+.card p.upgrade-foot{margin:8px 0 0;font-size:12px;color:#94a3b8}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choice{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:102px;padding:9px 7px 8px;border-radius:16px;border:2px solid;color:#fff;cursor:pointer;font-family:inherit;text-align:center;box-shadow:0 6px 16px rgba(0,0,0,.35);transition:transform .12s,filter .12s,opacity .25s}
+.choice-icon{font-size:28px;line-height:1.15}
+.choice-name{font-size:16px;font-weight:900;line-height:1.2}
+.choice-desc{font-size:12px;font-weight:700;color:rgba(255,255,255,.85);line-height:1.3}
+.choice-tap{margin-top:auto;font-size:11.5px;font-weight:900;background:rgba(15,23,42,.55);border-radius:999px;padding:3px 10px}
+.choice-weapon{background:linear-gradient(160deg,#b45309,#92400e);border-color:#fbbf24}
+.choice-ammo{background:linear-gradient(160deg,#15803d,#166534);border-color:#4ade80}
+.choice-armor{background:linear-gradient(160deg,#0369a1,#1e40af);border-color:#38bdf8}
+.choice-health{background:linear-gradient(160deg,#be123c,#9f1239);border-color:#fb7185}
+.choice:disabled{opacity:.45;cursor:default;filter:grayscale(.35)}
+.choice:not(:disabled):active{transform:scale(.96);filter:brightness(1.2)}
+@media(max-height:640px){.choice{min-height:84px;padding:6px}.choice-icon{font-size:22px}.choice-name{font-size:15px}.card h2.upgrade-title{font-size:24px}.card p.upgrade-hint{margin-bottom:6px}}
+@media(prefers-reduced-motion:reduce){.card.upgrade-card.shake{animation:none}.choice{transition:none}}
 .controls{display:flex;justify-content:space-between;align-items:center;flex:none;padding:0 6px}
 .joy{width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);position:relative;touch-action:none}
 .knob{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.85);position:absolute;left:27px;top:27px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
@@ -56,7 +74,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 10:51</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 10:53</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -250,23 +268,38 @@ function updateHUD(){
  $('docsPill').textContent='📄 '+docs.filter(d=>d.taken).length+'/'+docs.length;
  $('levelPill').textContent='שלב '+level;
 }
-function showCard(html){$('card').innerHTML=html;$('overlay').classList.remove('hidden')}
+function showCard(html){$('card').className='card';$('card').innerHTML=html;$('overlay').classList.remove('hidden')}
 function menu(){state='menu';showCard('<h2>🎖️ מבצע שטח</h2><p>משימה אחרי משימה במבוך: אספו מסמכים 📄, חסלו אויבים שמסתובבים ויורים, אספו מחסניות 🧰, שריון 🛡️, ערכות חיים 🩹 ושדרוגי נשק זוהרים ⬆️🔫 בעולם, ושדרגו גם בין שלבים! השריון מתחדש לאט מעצמו, ואיסוף 🛡️ מקפיץ אותו. ירו בחביות 🛢️ לפיצוץ שרשרת 💥, היזהרו ממלכודות ⚠️, ודלתות 🚪 הן הכניסה היחידה לחדרים סגורים עם מסמכים ואויבים בפנים!</p><button class="big" id="startBtn">▶️ התחילו משימה</button>');
  $('startBtn').onclick=()=>{audio();hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;startLevel(1)}}
 function levelComplete(){
- state='upgrade';score+=100*level;tone(660,.15,'triangle',.15);setTimeout(()=>tone(880,.2,'triangle',.15),140);
+ state='upgrade';firing=false;joyVec={x:0,y:0};score+=100*level;tone(660,.15,'triangle',.15);setTimeout(()=>tone(880,.2,'triangle',.15),140);
  const next=WEAPONS[Math.min(WEAPONS.length-1,weaponIdx+1)];
  const canUp=weaponIdx<WEAPONS.length-1;
- showCard('<h2>🎉 משימה הושלמה!</h2><p>שלב '+level+' נגמר · ניקוד ⭐ '+score+'<br>בחרו שדרוג:</p><div class="choices">'+
-  (canUp?'<button class="choice" id="upW">'+next.icon+' נשק חדש: '+next.name+'</button>':'')+
-  '<button class="choice" id="upA">🧰 תחמושת +80</button>'+
-  '<button class="choice" id="upArmor">🛡️ שריון משופר (+1 מקסימום ומילוי מלא)</button>'+
-  '<button class="choice" id="upH">🩹 מילוי חיים מלא + לב (עד 5)</button></div>');
- const go=()=>startLevel(level+1);
- if(canUp)$('upW').onclick=()=>{weaponIdx++;ammo+=40;go()};
- $('upA').onclick=()=>{ammo+=80;go()};
- $('upArmor').onclick=()=>{maxArmor=Math.min(8,maxArmor+1);armor=maxArmor;go()};
- $('upH').onclick=()=>{hearts=Math.min(5,hearts+2);go()};
+ const card=(id,cls,icon,name,desc)=>'<button class="choice '+cls+'" id="'+id+'" disabled><span class="choice-icon">'+icon+'</span><span class="choice-name">'+name+'</span><span class="choice-desc">'+desc+'</span><span class="choice-tap">👆 הקישו לבחירה</span></button>';
+ showCard('<div class="upgrade-kicker">🎉 שלב '+level+' הושלם · ניקוד ⭐ '+score+'</div>'+
+  '<h2 class="upgrade-title">בחרו שדרוג אחד 👆</h2>'+
+  '<p class="upgrade-hint" id="upgradeHint">רגע… קוראים את האפשרויות 👀</p>'+
+  '<div class="choices" id="upgradeChoices">'+
+  (canUp?card('upW','choice-weapon',next.icon,'נשק חדש',next.name+' · +40 תחמושת'):'')+
+  card('upA','choice-ammo','🧰','תחמושת','+80 קליעים')+
+  card('upArmor','choice-armor','🛡️','מקסימום שריון','+1 למקסימום השריון')+
+  card('upH','choice-health','🩹','מילוי חיים','+2 לבבות (עד 5)')+
+  '</div><p class="upgrade-foot">🛡️ השריון מתמלא אוטומטית · בוחרים רק אחד</p>');
+ $('card').classList.add('upgrade-card');
+ // no accidental tap-through: cards stay disabled briefly, and only a tap ON a card chooses
+ let armed=false,chosen=false;
+ setTimeout(()=>{if(state!=='upgrade'||chosen)return;armed=true;
+  document.querySelectorAll('#upgradeChoices .choice').forEach(b=>b.disabled=false);
+  const hint=$('upgradeHint');if(hint)hint.textContent='הקישו על כרטיס אחד כדי להמשיך 👇'},750);
+ $('overlay').onclick=e=>{if(state!=='upgrade'||e.target!==$('overlay'))return;
+  const c=$('card');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')};
+ const pick=apply=>()=>{if(!armed||chosen)return;chosen=true;
+  document.querySelectorAll('#upgradeChoices .choice').forEach(b=>b.disabled=true);
+  apply();armor=maxArmor;startLevel(level+1)}; // armor refills to full automatically on transition
+ if(canUp)$('upW').onclick=pick(()=>{weaponIdx++;ammo+=40});
+ $('upA').onclick=pick(()=>{ammo+=80});
+ $('upArmor').onclick=pick(()=>{maxArmor=Math.min(8,maxArmor+1)});
+ $('upH').onclick=pick(()=>{hearts=Math.min(5,hearts+2)});
  updateHUD();
 }
 function gameOver(){state='over';noise(.4,.25);showCard('<h2>💥 המשימה נכשלה</h2><p>הגעתם לשלב '+level+' · ניקוד ⭐ '+score+'</p><button class="big" id="againBtn">🔄 נסו שוב</button>');
