@@ -55,7 +55,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 10:30</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 10:34</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -95,7 +95,7 @@ const WEAPONS=[
  {id:'pistol',name:'אקדח',icon:'🔫',rate:.28,dmg:1,shots:1,spread:.03,speed:430,ammoUse:1},
  {id:'double',name:'רובה כפול',icon:'🔫🔫',rate:.22,dmg:1,shots:2,spread:.09,speed:450,ammoUse:2},
  {id:'shotgun',name:'שוטגאן',icon:'💥',rate:.65,dmg:1,shots:6,spread:.34,speed:400,ammoUse:3},
- {id:'flame',name:'להביור',icon:'🔥',rate:.05,dmg:.34,shots:2,spread:.22,speed:250,ammoUse:1,flame:true},
+ {id:'flame',name:'להביור',icon:'🔥',rate:.05,dmg:.3,shots:2,spread:.2,speed:330,ammoUse:1,flame:true,life:.58}, // reach ≈22+330*.58≈213px (was ≈102), still well under pistol/laser
  {id:'laser',name:'רובה לייזר',icon:'⚡',rate:.14,dmg:2,shots:1,spread:0,speed:720,ammoUse:1,laser:true},
 ];
 // maps are generated per level (big maze, connectivity-checked)
@@ -216,7 +216,7 @@ function shoot(now){
  let aim=player.angle,best=1e9;
  enemies.forEach(e=>{const d=Math.hypot(e.x-player.x,e.y-player.y);if(d<260&&los(player.x,player.y,e.x,e.y)){let da=Math.atan2(e.y-player.y,e.x-player.x)-player.angle;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;if(Math.abs(da)<0.436&&Math.abs(da)<best){best=Math.abs(da);aim=player.angle+da}}});
  for(let i=0;i<w.shots;i++){const a=aim+(Math.random()-.5)*2*w.spread+(w.shots>1?(i/(w.shots-1)-.5)*w.spread:0);
-  bullets.push({x:player.x+Math.cos(a)*22,y:player.y+Math.sin(a)*22,vx:Math.cos(a)*w.speed,vy:Math.sin(a)*w.speed,dmg:w.dmg,life:w.flame?.32:.9,flame:!!w.flame,laser:!!w.laser})}
+  const bl=w.life||.9;bullets.push({x:player.x+Math.cos(a)*22,y:player.y+Math.sin(a)*22,vx:Math.cos(a)*w.speed,vy:Math.sin(a)*w.speed,dmg:w.dmg,life:bl,maxLife:bl,flame:!!w.flame,laser:!!w.laser})}
  if(w.flame)noise(.08,.06);else if(w.laser)tone(1200,.12,'sawtooth',.07,-800);else{noise(.1,.16);tone(220,.07,'square',.08,-120)}
  shake=Math.max(shake,w.id==='shotgun'?4:1.5);
  if(navigator.vibrate)navigator.vibrate(12);
@@ -494,8 +494,9 @@ function draw(){
   ctx.fillStyle=p.type==='armor'?'rgba(56,189,248,.3)':p.type==='ammo'?'rgba(250,204,21,.25)':'rgba(248,113,113,.25)';ctx.beginPath();ctx.arc(p.x,p.y+bob,16,0,6.29);ctx.fill();
   ctx.fillText(p.type==='heart'?'❤️':p.type==='medkit'?'🩹':p.type==='armor'?'🛡️':'🧰',p.x,p.y+bob)});
  // bullets
- bullets.forEach(b=>{if(b.flame){ctx.fillStyle='rgba(251,146,60,.85)';ctx.beginPath();ctx.arc(b.x,b.y,7+Math.random()*5,0,6.29);ctx.fill();
-   ctx.fillStyle='rgba(253,224,71,.9)';ctx.beginPath();ctx.arc(b.x,b.y,3.5,0,6.29);ctx.fill()}
+ bullets.forEach(b=>{if(b.flame){const t=Math.max(0,b.life/(b.maxLife||b.life)),sc=.5+.5*t; // flame tapers/fades toward its tip
+   ctx.fillStyle='rgba(251,146,60,'+(.35+.5*t)+')';ctx.beginPath();ctx.arc(b.x,b.y,(7+Math.random()*5)*sc,0,6.29);ctx.fill();
+   ctx.fillStyle='rgba(253,224,71,'+(.4+.5*t)+')';ctx.beginPath();ctx.arc(b.x,b.y,3.5*sc,0,6.29);ctx.fill()}
   else if(b.laser){ctx.strokeStyle='#22d3ee';ctx.lineWidth=4;ctx.shadowColor='#22d3ee';ctx.shadowBlur=10;
    ctx.beginPath();ctx.moveTo(b.x-b.vx*.03,b.y-b.vy*.03);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.shadowBlur=0}
   else{ctx.strokeStyle='#fde047';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(b.x-b.vx*.025,b.y-b.vy*.025);ctx.lineTo(b.x,b.y);ctx.stroke()}});
