@@ -68,7 +68,7 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
     <div class="gh-text">
       <h1 class="gh-title">מבוך המפלצות</h1>
       <p class="gh-sub">מבוך תלת־ממד ומפלצות!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 19:17</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 19:20</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -149,7 +149,9 @@ let W=360,H=460;const RAYS=168;const zbuf=new Float32Array(RAYS);
 let AC=null,muted=false;
 try{muted=localStorage.getItem('monster-maze-muted')==='1';}catch(e){}
 function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC;}
-function outNode(ac,pan){let node=ac.destination;if(pan&&ac.createStereoPanner){try{const sp=ac.createStereoPanner();sp.pan.value=clamp(pan,-1,1);sp.connect(ac.destination);node=sp;}catch(e){}}return node;}
+let masterNode=null;
+function master(ac){if(!masterNode){try{const c=ac.createDynamicsCompressor();c.threshold.value=-14;c.knee.value=18;c.ratio.value=8;c.attack.value=.003;c.release.value=.18;const g=ac.createGain();g.gain.value=1.15;c.connect(g);g.connect(ac.destination);masterNode=c;}catch(e){masterNode=ac.destination;}}return masterNode;}
+function outNode(ac,pan){let node=master(ac);if(pan&&ac.createStereoPanner){try{const sp=ac.createStereoPanner();sp.pan.value=clamp(pan,-1,1);sp.connect(master(ac));node=sp;}catch(e){}}return node;}
 function tone(f,dur,type,vol,slide,pan,delay,fc){if(muted)return;const ac=audio();if(!ac)return;try{const t0=ac.currentTime+(delay||0);const o=ac.createOscillator(),g=ac.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t0);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t0+dur);g.gain.setValueAtTime(vol||.08,t0);g.gain.exponentialRampToValueAtTime(.001,t0+dur);let node=g;if(fc){const fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=fc;g.connect(fl);node=fl;}o.connect(g);node.connect(outNode(ac,pan));o.start(t0);o.stop(t0+dur+.02);}catch(e){}}
 function noiseS(dur,vol,fc,pan,delay){if(muted)return;const ac=audio();if(!ac)return;try{const t0=ac.currentTime+(delay||0);const len=Math.max(1,ac.sampleRate*dur|0),buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);const src=ac.createBufferSource();src.buffer=buf;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=fc||900;const g=ac.createGain();g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.001,t0+dur);src.connect(f).connect(g).connect(outNode(ac,pan));src.start(t0);}catch(e){}}
 /* spatial audio: volume falls with distance, pan by direction relative to view.
@@ -161,7 +163,7 @@ function spatial(x,y,maxD){const dx=x-G.px,dy=y-G.py,dist=Math.hypot(dx,dy);
  const pan=dist<.2?0:clamp(Math.sin(diff),-1,1);
  let muffle=9000;
  if(vol>0&&dist>.6&&G.grid&&G.grid.length&&typeof los==='function'&&!los(G.px,G.py,x,y)){
-  vol*=.3;muffle=520;} // behind a wall/closed door: quiet and muffled
+  vol*=.45;muffle=700;} // behind a wall/closed door: quiet and muffled
  return{dist,vol,pan,muffle};}
 const MVOICE={ /* base pitch, wave, character per monster type */
  blob:   {f:130,wave:'square',  slide:-45},
@@ -183,7 +185,7 @@ function monsterVoice(m,kind){
  const T=(f,d,w,v,sl,pn,dl)=>tone(f,d,w,v,sl,pn,dl,sp.muffle);
  const N=(d,v,fc,pn,dl)=>noiseS(d,v,Math.min(fc,sp.muffle),pn,dl);
  if(kind==='idle'){ // growl / chirp / buzz, quieter with distance
-  const vol=.055*sp.vol;
+  const vol=.115*sp.vol;
   if(m.type==='bee'){T(v.f*j,.34,'sawtooth',vol,40,pan);T(v.f*2.02*j,.34,'sawtooth',vol*.4,80,pan);}
   else if(m.type==='bat'){T(v.f*j,.09,'sine',vol,v.slide,pan);T(v.f*1.3*j,.08,'sine',vol*.8,v.slide,pan,.11);}
   else if(m.type==='jelly'){T(v.f*j,.22,'sine',vol,v.slide,pan);T(v.f*1.5*j,.18,'sine',vol*.6,-v.slide,pan,.13);}
@@ -191,18 +193,18 @@ function monsterVoice(m,kind){
   else if(m.type==='spitter'){T(v.f*j,.16,'sine',vol,v.slide,pan);N(.12,vol*.7,700,pan);}
   else{T(v.f*j,.3,v.wave,vol,v.slide,pan);T(v.f*.5*j,.3,v.wave,vol*.7,v.slide*.5,pan);}
  }else if(kind==='alert'){ // spotted you / heard the shot
-  const vol=.11*sp.vol;
+  const vol=.17*sp.vol;
   if(m.type==='bat'||m.type==='bee')T(v.f*1.4*j,.16,'sawtooth',vol,300,pan);
   else if(m.type==='ghost')T(v.f*1.5*j,.35,'sine',vol,-420,pan);
   else{T(v.f*1.35*j,.24,v.wave,vol,v.slide*1.6,pan);N(.14,vol*.6,900,pan);}
  }else if(kind==='hurt'){
-  const vol=.12*sp.vol;
+  const vol=.17*sp.vol;
   T(v.f*1.7*j,.13,v.wave,vol,-v.f*.7,pan);N(.09,vol*.8,1200,pan);
  }else if(kind==='attack'){
-  const vol=.13*sp.vol;
+  const vol=.18*sp.vol;
   T(v.f*1.2*j,.2,v.wave,vol,v.slide*2,pan);N(.16,vol,800,pan);
  }else if(kind==='death'){
-  const vol=.16*sp.vol;
+  const vol=.21*sp.vol;
   T(v.f*1.3*j,.5,v.wave,vol,-v.f*1.05,pan);
   T(v.f*.65*j,.55,v.wave,vol*.8,-v.f*.4,pan,.05);
   N(.32,vol*.9,650,pan);
@@ -228,26 +230,26 @@ const SFX={
  pickup(){tone(660,.1,'sine',.09);setTimeout(()=>tone(990,.14,'sine',.09),70);},
  key(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.16,'triangle',.1),i*85));},
  doorOpen(x,y){const sp=x===undefined?{vol:1,pan:0}:spatial(x,y,9);if(sp.vol<=.02)return;
-  noiseS(.5,.09*sp.vol,380,sp.pan);tone(82,.48,'sine',.06*sp.vol,46,sp.pan);
-  noiseS(.07,.05*sp.vol,1600,sp.pan,.02);}, // sliding rumble + latch
+  noiseS(.5,.18*sp.vol,380,sp.pan);tone(82,.48,'sine',.12*sp.vol,46,sp.pan);
+  noiseS(.07,.1*sp.vol,1600,sp.pan,.02);}, // sliding rumble + latch
  doorClose(x,y){const sp=x===undefined?{vol:1,pan:0}:spatial(x,y,9);if(sp.vol<=.02)return;
-  noiseS(.42,.07*sp.vol,340,sp.pan);tone(96,.4,'sine',.05*sp.vol,-38,sp.pan);
-  noiseS(.09,.11*sp.vol,700,sp.pan,.4);tone(64,.16,'triangle',.09*sp.vol,-20,sp.pan,.4);}, // slide + thud
+  noiseS(.42,.15*sp.vol,340,sp.pan);tone(96,.4,'sine',.11*sp.vol,-38,sp.pan);
+  noiseS(.09,.2*sp.vol,700,sp.pan,.4);tone(64,.16,'triangle',.16*sp.vol,-20,sp.pan,.4);}, // slide + thud
  doorLocked(x,y){const sp=x===undefined?{vol:1,pan:0}:spatial(x,y,9);if(sp.vol<=.02)return;
-  noiseS(.06,.12*sp.vol,900,sp.pan);tone(150,.12,'square',.07*sp.vol,-30,sp.pan);
-  noiseS(.06,.1*sp.vol,800,sp.pan,.16);tone(128,.16,'square',.07*sp.vol,-24,sp.pan,.16);}, // clunk-clunk, won't budge
+  noiseS(.06,.22*sp.vol,900,sp.pan);tone(150,.12,'square',.13*sp.vol,-30,sp.pan);
+  noiseS(.06,.19*sp.vol,800,sp.pan,.16);tone(128,.16,'square',.13*sp.vol,-24,sp.pan,.16);}, // clunk-clunk, won't budge
  doorUnlock(x,y){const sp=x===undefined?{vol:1,pan:0}:spatial(x,y,9);if(sp.vol<=.02)return;
-  noiseS(.05,.08*sp.vol,2200,sp.pan);tone(740,.12,'triangle',.07*sp.vol,0,sp.pan,.06);
-  noiseS(.07,.1*sp.vol,1000,sp.pan,.2);tone(110,.18,'triangle',.08*sp.vol,-30,sp.pan,.2);}, // key turn + heavy bolt
+  noiseS(.05,.15*sp.vol,2200,sp.pan);tone(740,.12,'triangle',.13*sp.vol,0,sp.pan,.06);
+  noiseS(.07,.19*sp.vol,1000,sp.pan,.2);tone(110,.18,'triangle',.15*sp.vol,-30,sp.pan,.2);}, // key turn + heavy bolt
  spit(m){if(m)monsterVoice(m,'attack');else tone(420,.16,'sine',.06,-220);},
  win(){[523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>tone(f,.24,'triangle',.11),i*120));},
  empty(){tone(240,.06,'square',.05);},
  step(side,run){ // player footstep, alternating feet
-  const pan=side?-.18:.18,vol=run?.085:.06;
+  const pan=side?-.18:.18,vol=run?.16:.115;
   noiseS(.09,vol,run?700:520,pan);tone(run?78:66,.09,'sine',vol*.8,-18,pan);},
  monsterStep(m){const sp=spatial(m.x,m.y,7);if(sp.vol<=.03)return;
-  noiseS(.1,.07*sp.vol,Math.min(460,sp.muffle),sp.pan);
-  tone(58,.1,'sine',.05*sp.vol,-14,sp.pan,0,sp.muffle);},
+  noiseS(.1,.14*sp.vol,Math.min(460,sp.muffle),sp.pan);
+  tone(58,.1,'sine',.1*sp.vol,-14,sp.pan,0,sp.muffle);},
 };
 function updateMute(){$('mute').textContent=muted?'🔇':'🔊';}
 $('mute').addEventListener('click',e=>{muted=!muted;try{localStorage.setItem('monster-maze-muted',muted?'1':'0');}catch(err){}updateMute();e.currentTarget.blur();});
@@ -1250,7 +1252,7 @@ function updatePlayer(dt){
   const dx=(cos*fwd-sin*strafe)/Math.max(1,l)*speed*dt;
   const dy=(sin*fwd+cos*strafe)/Math.max(1,l)*speed*dt;
   const ox=G.px,oy=G.py;
-  moveEntity(G,dx,dy,.22,false);
+  G.x=G.px;G.y=G.py;moveEntity(G,dx,dy,.22,false);G.px=G.x;G.py=G.y;
   const moved=Math.hypot(G.px-ox,G.py-oy);
   if(moved>.001){G.bob+=dt*9;
    G.stepAcc=(G.stepAcc||0)+moved;
