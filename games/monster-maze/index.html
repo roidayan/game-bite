@@ -68,7 +68,7 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
     <div class="gh-text">
       <h1 class="gh-title">מבוך המפלצות</h1>
       <p class="gh-sub">מבוך תלת־ממד ומפלצות!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 19:20</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 19:21</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -88,9 +88,9 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
 
   <div class="status" aria-label="מצב">
     <div class="st-cell"><span class="st-label">שלב</span><span class="st-val" id="stLevel">1</span><span class="st-sub" id="stKey">⚪ בלי מפתח</span></div>
-    <div class="st-cell"><span class="st-label">בריאות</span><span class="st-val" id="stHealth">100%</span><span class="st-sub" id="stHearts">❤️❤️❤️❤️</span></div>
+    <div class="st-cell"><span class="st-label">בריאות</span><span class="st-val" id="stHealth">100%</span></div>
     <div class="st-cell st-face"><span id="face">😀</span></div>
-    <div class="st-cell"><span class="st-label">שריון</span><span class="st-val" id="stArmor">0%</span><span class="st-sub">🛡️ מגן</span></div>
+    <div class="st-cell"><span class="st-label">שריון</span><span class="st-val" id="stArmor">100%</span><span class="st-sub">🛡️ מגן</span></div>
     <div class="st-cell"><span class="st-label">תחמושת</span><span class="st-val" id="stAmmo">∞</span><span class="st-sub" id="stWeapon">🔫 אקדח</span></div>
     <div class="st-cell"><span class="st-label">ניקוד</span><span class="st-val" id="stScore">0</span><span class="st-sub" id="stKills">👾 0/0</span></div>
   </div>
@@ -137,7 +137,7 @@ const MTYPES={
  ghost:{hp:2,speed:1.2,dmg:10,score:250,scale:.8,melee:true,fly:true},
 };
 const G={
- state:'menu',level:1,score:0,health:100,armor:0,ammo:24,weapon:0,owned:1,hasKey:false,
+ state:'menu',level:1,score:0,health:100,armor:100,ammo:24,weapon:0,owned:1,hasKey:false,
  px:1.5,py:1.5,angle:0,pitch:0,grid:[],size:13,doors:new Map(),monsters:[],pickups:[],
  projectiles:[],particles:[],exit:{x:0,y:0},theme:THEMES[0],kills:0,totalMonsters:0,
  time:0,levelTime:0,cool:0,flash:0,recoil:0,hitmark:0,hurt:0,shake:0,bob:0,fireHeld:false,
@@ -916,8 +916,6 @@ function updateHUD(){
  $('topTheme').textContent='🏰 '+G.theme.name+' · שלב '+G.level;
  $('stKey').textContent=G.hasKey?'מפתח ✓':'בלי מפתח';
  $('stHealth').textContent=Math.max(0,Math.round(G.health))+'%';
- const hearts=Math.ceil(clamp(G.health,0,100)/25);
- $('stHearts').textContent='❤️'.repeat(hearts)+'🖤'.repeat(4-hearts);
  $('stArmor').textContent=Math.max(0,Math.round(G.armor))+'%';
  $('stAmmo').textContent=G.weapon===0?'∞':G.ammo;
  $('stWeapon').textContent=WEAPONS[G.weapon].icon+' '+WEAPONS[G.weapon].name;
@@ -939,7 +937,7 @@ function showMenu(){
  updateHUD();
 }
 function startRun(){
- G.level=1;G.score=0;G.health=100;G.armor=25;G.ammo=24;G.weapon=0;G.owned=1;
+ G.level=1;G.score=0;G.health=100;G.armor=100;G.ammo=24;G.weapon=0;G.owned=1;
  genLevel(1);G.state='playing';hideCard();
  toast('🏰 '+G.theme.name+' — מצאו את המפתח 🗝️',3000);updateHUD();
 }
