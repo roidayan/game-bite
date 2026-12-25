@@ -74,7 +74,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 11:17</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 11:20</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -311,7 +311,7 @@ function updateHUD(){
  $('levelPill').textContent='שלב '+level;
 }
 function showCard(html){$('card').className='card';$('card').innerHTML=html;$('overlay').classList.remove('hidden')}
-function menu(){state='menu';showCard('<h2>🎖️ מבצע שטח</h2><p>משימה אחרי משימה במבוך: אספו מסמכים 📄, חסלו אויבים שמסתובבים ויורים, אספו מחסניות 🧰, שריון 🛡️, ערכות חיים 🩹 ושדרוגי נשק זוהרים ⬆️🔫 בעולם, ושדרגו גם בין שלבים! השריון מתחדש לאט מעצמו, ואיסוף 🛡️ מקפיץ אותו. ירו בחביות 🛢️ לפיצוץ גדול 💥, היזהרו ממלכודות ⚠️, ולחדרים סגורים עם מסמכים ואויבים בפנים נכנסים רק דרך דלתות 🚪 (לפעמים שתיים!)</p><button class="big" id="startBtn">▶️ התחילו משימה</button>');
+function menu(){state='menu';showCard('<h2>🎖️ מבצע שטח</h2><p>אספו מסמכים 📄 וחסלו את כל האויבים 🎖️<br>שדרגו נשק, שריון וחיים בדרך — והיזהרו מחביות ומלכודות 💥</p><button class="big" id="startBtn">▶️ התחילו משימה</button>');
  $('startBtn').onclick=()=>{audio();hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;startLevel(1)}}
 function levelComplete(){
  state='upgrade';firing=false;joyVec={x:0,y:0};score+=100*level;tone(660,.15,'triangle',.15);setTimeout(()=>tone(880,.2,'triangle',.15),140);
