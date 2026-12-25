@@ -113,7 +113,7 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
     <div class="gh-text">
       <h1 class="gh-title">מבוך המפלצות</h1>
       <p class="gh-sub">מבוך תלת־ממד ומפלצות!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 21:43</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 21:47</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -340,6 +340,15 @@ const SFX={
  },
  hit(){tone(520,.07,'square',.05,-160);},
  die(){tone(340,.32,'sawtooth',.07,-260);noiseS(.2,.08,600);},
+ monsterExplode(m){const sp=spatial(m.x,m.y,11);if(sp.vol<=.02)return;
+  const v=sp.vol,pan=sp.pan,fc=sp.muffle;
+  noiseS(.38,.34*v,Math.min(520,fc),pan);              // deep boom
+  tone(150,.34,'triangle',.22*v,-105,pan,0,fc);
+  noiseS(.16,.2*v,Math.min(1800,fc),pan,.01);          // pop / burst
+  tone(520,.13,'square',.09*v,-390,pan,0,fc);
+  for(let i=0;i<5;i++)                                 // little pieces tinkling away
+   tone(700+Math.random()*900,.07,'triangle',.045*v,-260,pan,.06+i*.055,fc);
+  noiseS(.22,.08*v,Math.min(900,fc),pan,.12);},        // debris settling
  hurt(){tone(150,.18,'sawtooth',.1,-60);},
  pickup(){tone(660,.1,'sine',.09);setTimeout(()=>tone(990,.14,'sine',.09),70);},
  key(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.16,'triangle',.1),i*85));},
@@ -535,14 +544,15 @@ function castRay(angle){
 
 /* ---------- sprites (code-drawn) ---------- */
 const spriteCache=new Map();
+const MPAL={blob:['#4ade80','#16a34a','#14532d'],bat:['#c084fc','#9333ea','#581c87'],
+ brute:['#fb923c','#ea580c','#7c2d12'],spitter:['#38bdf8','#0284c7','#0c4a6e'],
+ jelly:['#f9a8d4','#ec4899','#831843'],bee:['#fde047','#eab308','#713f12'],
+ crab:['#f87171','#dc2626','#7f1d1d'],ghost:['#f1f5f9','#c4b5fd','#5b21b6']};
 function makeCanvas(s){const c=document.createElement('canvas');c.width=c.height=s;return c;}
 function drawMonsterSprite(type,frame,flash){
  const key=type+frame+(flash?'F':'');if(spriteCache.has(key))return spriteCache.get(key);
  const c=makeCanvas(160),g=c.getContext('2d');const bob=frame?4:-2;
- const pal={blob:['#4ade80','#16a34a','#14532d'],bat:['#c084fc','#9333ea','#581c87'],
-  brute:['#fb923c','#ea580c','#7c2d12'],spitter:['#38bdf8','#0284c7','#0c4a6e'],
-  jelly:['#f9a8d4','#ec4899','#831843'],bee:['#fde047','#eab308','#713f12'],
-  crab:['#f87171','#dc2626','#7f1d1d'],ghost:['#f1f5f9','#c4b5fd','#5b21b6']}[type];
+ const pal=MPAL[type];
  const body=flash?'#ffffff':pal[0],dark=flash?'#fca5a5':pal[1],deep=flash?'#ef4444':pal[2];
  g.lineWidth=5;g.strokeStyle=deep;
  if(type==='bee'){
@@ -986,7 +996,7 @@ function drawSpriteSlices(img,sx,size,ty,groundY,width){
 }
 function drawSprites(proj,horizon){
  const list=[];
- for(const m of G.monsters){if(m.state==='dead')continue;
+ for(const m of G.monsters){if(m.state==='dead'||m.state==='dying')continue; // exploded into parts
   list.push({kind:'monster',o:m,x:m.x,y:m.y,d:(m.x-G.px)**2+(m.y-G.py)**2});}
  for(const p of G.pickups){if(p.taken)continue;
   list.push({kind:'pickup',o:p,x:p.x,y:p.y,d:(p.x-G.px)**2+(p.y-G.py)**2});}
@@ -1013,12 +1023,8 @@ function drawSprites(proj,horizon){
    let size=pr.size*def.scale*.94;          // slightly smaller overall
    let width=size*.76;                      // thinner, taller proportions
    const flyBob=def.fly?Math.sin(G.time*6+m.seed)*pr.size*.05:0;
-   let gy=groundY-flyBob;
-   if(m.state==='dying'){const t=clamp(m.dying/.55,0,1);
-    size*=1-t*.25;width*=1-t*.25;gy=groundY+pr.size*.32*t;
-    ctx.globalAlpha=1-t*.85;}
+   const gy=groundY-flyBob;
    drawSpriteSlices(img,pr.sx,size,pr.ty,gy,width);
-   ctx.globalAlpha=1;
    if(m.hp<m.hpMax&&m.state!=='dying'&&pr.ty<7){
     const bw=clamp(width*.78,18,90),bx=pr.sx-bw/2,by=gy-size-10;
     ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx-1,by-1,bw+2,7);
@@ -1040,9 +1046,33 @@ function drawParticles(proj,horizon){
   const pr=project(p.x,p.y,proj,horizon);if(!pr)continue;
   const colW=W/RAYS,ray=clamp(Math.floor(pr.sx/colW),0,RAYS-1);
   if(pr.ty>=zbuf[ray])continue;
-  const sz=clamp(pr.size*.05*p.s,2,16);
-  ctx.globalAlpha=clamp(p.life*2,0,1);ctx.fillStyle=p.color;
-  ctx.beginPath();ctx.arc(pr.sx,horizon+pr.size*(.5-p.z),sz,0,TAU);ctx.fill();
+  const y=horizon+pr.size*(.5-p.z);
+  const fade=clamp(p.life/(p.maxLife||.8)*1.6,0,1);
+  ctx.globalAlpha=fade;ctx.fillStyle=p.color;ctx.strokeStyle=p.color;
+  if(p.kind==='ring'){ // expanding shockwave at monster height
+   const r=pr.size*p.s*(1-p.life/(p.maxLife||.5))+.01;
+   ctx.lineWidth=clamp(pr.size*.035,2,7);
+   ctx.beginPath();ctx.ellipse(pr.sx,y,Math.max(r,2),Math.max(r*.42,1.5),0,0,TAU);ctx.stroke();
+  }else if(p.kind==='chunk'){ // tumbling colored body part
+   const sz=clamp(pr.size*.085*p.s,3,30);
+   ctx.save();ctx.translate(pr.sx,y);ctx.rotate(p.rot||0);
+   ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=Math.max(1,sz*.1);
+   if(p.shape===0){ctx.beginPath();ctx.roundRect(-sz/2,-sz*.38,sz,sz*.76,sz*.28);ctx.fill();ctx.stroke();}
+   else if(p.shape===1){ctx.beginPath();ctx.moveTo(0,-sz*.58);ctx.lineTo(sz*.52,sz*.42);
+    ctx.lineTo(-sz*.48,sz*.36);ctx.closePath();ctx.fill();ctx.stroke();}
+   else{ctx.beginPath();ctx.arc(0,0,sz*.42,0,TAU);ctx.fill();ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.75)';ctx.beginPath();
+    ctx.arc(-sz*.14,-sz*.15,sz*.13,0,TAU);ctx.fill();}
+   ctx.restore();
+  }else if(p.kind==='spark'){
+   const sz=clamp(pr.size*.06*p.s,2,18);
+   ctx.lineWidth=Math.max(1.5,sz*.22);ctx.lineCap='round';
+   ctx.beginPath();ctx.moveTo(pr.sx-sz,y+sz*.35);ctx.lineTo(pr.sx+sz,y-sz*.35);ctx.stroke();
+   ctx.beginPath();ctx.arc(pr.sx,y,sz*.28,0,TAU);ctx.fill();
+  }else{
+   const sz=clamp(pr.size*.05*p.s,2,16);
+   ctx.beginPath();ctx.arc(pr.sx,y,sz,0,TAU);ctx.fill();
+  }
  }
  ctx.globalAlpha=1;
 }
@@ -1051,7 +1081,38 @@ function spawnParticles(x,y,colors,n,speed){
   const a=Math.random()*TAU,v=(Math.random()*.7+.3)*(speed||1.4);
   G.particles.push({x,y,z:.35+Math.random()*.4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,
    vz:Math.random()*1.6+.6,life:.55+Math.random()*.4,s:.7+Math.random(),
-   color:colors[(Math.random()*colors.length)|0]});}
+   color:colors[(Math.random()*colors.length)|0]});
+  const q=G.particles[G.particles.length-1];q.maxLife=q.life;}
+}
+function spawnMonsterExplosion(m){
+ const pal=MPAL[m.type]||MPAL.blob;
+ const colors=[pal[0],pal[0],pal[1],pal[1],pal[2],'#ffffff','#fde047'];
+ const big=m.type==='brute'?1.45:1;
+ // shockwave ring + bright core flash
+ G.particles.push({kind:'ring',x:m.x,y:m.y,z:.48,vx:0,vy:0,vz:0,
+  life:.42,maxLife:.42,s:.62*big,color:pal[0]});
+ G.particles.push({kind:'spark',x:m.x,y:m.y,z:.5,vx:0,vy:0,vz:.2,
+  life:.28,maxLife:.28,s:2.6*big,color:'#ffffff'});
+ // colored body parts flying out, tumbling, bouncing on the floor
+ const n=Math.round(34*big);
+ for(let i=0;i<n&&G.particles.length<380;i++){
+  const a=Math.random()*TAU,v=(.55+Math.random()*1.9)*big;
+  const life=.85+Math.random()*.55;
+  G.particles.push({kind:'chunk',shape:(Math.random()*3)|0,
+   x:m.x+(Math.random()-.5)*.22,y:m.y+(Math.random()-.5)*.22,
+   z:.18+Math.random()*.62,vx:Math.cos(a)*v,vy:Math.sin(a)*v,
+   vz:.9+Math.random()*2.1,life,maxLife:life,
+   s:(.65+Math.random()*1.05)*big,rot:Math.random()*TAU,
+   vr:(Math.random()-.5)*13,color:colors[(Math.random()*colors.length)|0]});
+ }
+ // fast sparks / stars
+ for(let i=0;i<18&&G.particles.length<380;i++){
+  const a=Math.random()*TAU,v=1.6+Math.random()*2.4,life=.4+Math.random()*.4;
+  G.particles.push({kind:'spark',x:m.x,y:m.y,z:.3+Math.random()*.45,
+   vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:.6+Math.random()*1.7,
+   life,maxLife:life,s:.7+Math.random(),rot:0,vr:0,
+   color:['#ffffff','#fde047',pal[0]][(Math.random()*3)|0]});
+ }
 }
 function drawGun(){
  const w=G.weapon,bobX=Math.sin(G.bob)*5,bobY=Math.abs(Math.cos(G.bob))*4;
@@ -1311,8 +1372,8 @@ function damageMonster(m,dmg){
  spawnParticles(m.x,m.y,['#fde047','#ffffff','#fda4af'],7,1.5);
  if(m.hp<=0){
   m.state='dying';m.dying=0;G.kills++;G.score+=MTYPES[m.type].score;
-  monsterVoice(m,'death');
-  spawnParticles(m.x,m.y,['#4ade80','#facc15','#f472b6','#38bdf8','#ffffff'],26,2.2);
+  monsterVoice(m,'death');SFX.monsterExplode(m);
+  spawnMonsterExplosion(m);
   toast('👾 חוסלה! +'+MTYPES[m.type].score+' ⭐',1300);
   if(Math.random()<.28){
    const kinds=['health','ammo','armor'];
@@ -1394,7 +1455,7 @@ function updateMonsters(dt){
  for(const m of G.monsters){
   if(m.flash>0)m.flash-=dt;
   if(m.state==='dead')continue;
-  if(m.state==='dying'){m.dying+=dt;if(m.dying>.6)m.state='dead';continue;}
+  if(m.state==='dying'){m.dying+=dt;if(m.dying>1.1)m.state='dead';continue;}
   const def=MTYPES[m.type];
   const dx=G.px-m.x,dy=G.py-m.y,dist=Math.hypot(dx,dy);
   const canSee=G.spawnGrace<=0&&dist<7.5&&los(m.x,m.y,G.px,G.py);
@@ -1504,8 +1565,20 @@ function updateProjectiles(dt){
 }
 function updateParticles(dt){
  for(const p of G.particles){
-  p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vz-=3.4*dt;
-  if(p.z<.04){p.z=.04;p.vz*=-.35;}
+  // chunks/sparks bounce off walls instead of flying through them
+  if(p.kind==='chunk'||p.kind==='spark'){
+   const nx=p.x+p.vx*dt,ny=p.y+p.vy*dt;
+   const solid=(x,y)=>{const cx=Math.floor(x),cy=Math.floor(y);
+    return cx<0||cy<0||cx>=G.size||cy>=G.size||(G.grid[cy]&&G.grid[cy][cx]!==0);};
+   if(solid(nx,p.y))p.vx*=-.55;else p.x=nx;
+   if(solid(p.x,ny))p.vy*=-.55;else p.y=ny;
+  }else{p.x+=p.vx*dt;p.y+=p.vy*dt;}
+  p.z+=p.vz*dt;p.vz-=3.4*dt;
+  if(p.rot!==undefined)p.rot+=(p.vr||0)*dt;
+  if(p.kind==='chunk'){const drag=Math.max(0,1-1.1*dt);p.vx*=drag;p.vy*=drag;}
+  if(p.z<.045){p.z=.045;
+   if(Math.abs(p.vz)>.55){p.vz*=-.42;p.vx*=.68;p.vy*=.68;if(p.vr)p.vr*=.55;}
+   else p.vz=0;}
   p.life-=dt;
  }
  G.particles=G.particles.filter(p=>p.life>0);
