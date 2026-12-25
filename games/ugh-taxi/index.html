@@ -81,7 +81,7 @@
       <div class="gb-text">
         <h1 class="gb-title">מונית מערות</h1>
         <div class="gb-sub">אספו נוסעים, היזהרו מהדינו!</div>
-<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 15:42</div>
+<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 15:44</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -355,7 +355,7 @@
     level = 1; deliveredInLevel = 0; wind = 0; activeCaveId = 0;
     applyLayout();
     dino = { x: 260, dir: 1, speed: 28, rest: 0, alertT: 0, warning: false,
-             lungeT: 0, cooldown: 0, roared: false };
+             lungeT: 0, cooldown: 0, roared: false, calmT: 0, interestT: 0 };
     applyLevelDifficulty();
     queue = []; passenger = null; wrongDestBubble = null; waitingBubble = null; deliveryFlag = null;
     startLevelQueue(); resetHeli(); updateHud();
@@ -498,19 +498,46 @@
     if (dino.cooldown > 0) dino.cooldown -= dt;
     if (state === "playing" && heli.invuln > 0) heli.invuln -= dt;
     var dinoDx = heli.x - dino.x;
-    var dinoNear = state === "playing" && dino.rest <= 0 && dino.cooldown <= 0 &&
-                   heli.y > 515 && Math.abs(dinoDx) < 165;   // warning zone
-    var dinoReach = dinoNear && heli.y > 545 && Math.abs(dinoDx) < 52; // bite zone (forgiving)
+    // Warning zone is only for a genuinely low heli: parked on a cave /
+    // destination pad (even the lowest one) or hovering relatively high
+    // above the shore does not count, so the dino stays calm and keeps
+    // patrolling instead of camping and jittering under the heli.
+    var dinoLow = state === "playing" && dino.rest <= 0 && dino.cooldown <= 0 &&
+                  !(heli.landed && heli.landed.kind !== "fuel") &&
+                  heli.y > 530 && Math.abs(dinoDx) < 165;   // warning zone
+    var dinoReach = dinoLow && heli.y > 545 && Math.abs(dinoDx) < 52; // bite zone (forgiving)
+    if (dino.calmT > 0) {
+      dino.calmT -= dt;
+      if (dinoReach) dino.calmT = 0; // swooping into bite range re-alerts it
+    }
+    var dinoNear = dinoLow && dino.calmT <= 0;
+    if (!dinoNear) dinoReach = false;
+    // Hovering just above bite height: after a couple of seconds of
+    // warning with no chance to bite, the dino loses interest, calms
+    // down and walks away on patrol for a while.
+    if (dinoNear && !dinoReach) {
+      dino.interestT = (dino.interestT || 0) + dt;
+      if (dino.interestT > 2.5) {
+        dino.interestT = 0; dino.calmT = 5; dinoNear = false; dino.alertT = 0;
+        dino.dir = heli.x >= dino.x ? -1 : 1; // walk away from the heli
+        if (dino.x < 120) dino.dir = 1;
+        if (dino.x > 400) dino.dir = -1;
+      }
+    } else {
+      dino.interestT = 0;
+    }
     dino.warning = dinoNear;
     if (dinoNear && !dino.roared) { sndRoar(); dino.roared = true; }
     if (!dinoNear) dino.roared = false;
     if (dino.rest > 0) {
       dino.rest -= dt; dino.alertT = 0;
     } else if (dinoNear) {
-      // Face the heli and hurry toward it, but pause in bite range to
-      // lunge — giving a fair moment to climb away after the warning.
+      // Face the heli and hurry toward it, but stop at a standoff
+      // distance instead of crossing under it and flipping direction
+      // every frame; pause in bite range to lunge — giving a fair
+      // moment to climb away after the warning.
       dino.dir = dinoDx >= 0 ? 1 : -1;
-      if (!dinoReach) dino.x += dino.dir * dino.speed * 1.65 * dt;
+      if (!dinoReach && Math.abs(dinoDx) > 36) dino.x += dino.dir * dino.speed * 1.65 * dt;
       dino.x = Math.max(82, Math.min(438, dino.x));
     } else {
       dino.x += dino.dir * dino.speed * dt;
