@@ -81,7 +81,7 @@
       <div class="gb-text">
         <h1 class="gb-title">מונית מערות</h1>
         <div class="gb-sub">אספו נוסעים, היזהרו מהדינו!</div>
-<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 15:47</div>
+<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 15:48</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -1066,12 +1066,48 @@
       drawWaitingBubble(waitingBubble.current,
         (nowMs - waitingBubble.current.started) / BUBBLE_FADE_MS);
     }
-    // destination pads (the passenger's target is highlighted)
+    // destination pads (the passenger's target is highlighted); each
+    // pad wears its own scenery at the corners — snowy peaks, trees,
+    // or palm + beach umbrella on sand — clear of the landing centre
+    function destDecor(d, surf) {
+      var left = d.x + 19, right = d.x + d.w - 19;
+      // ground tint that matches the destination
+      ctx.fillStyle = d.id === 0 ? "rgba(148,163,184,.55)" :
+                      d.id === 1 ? "rgba(74,222,128,.45)" : "rgba(253,224,171,.85)";
+      ctx.beginPath(); ctx.ellipse(d.x + d.w / 2, surf + 3, 72, 9, 0, 0, Math.PI * 2); ctx.fill();
+      if (d.id === 0) { // יעד הר: little snowy peaks at both corners
+        [[left, 44, 46, "#64748b"], [right, 36, 34, "#94a3b8"]].forEach(function (m) {
+          ctx.fillStyle = m[3];
+          ctx.beginPath();
+          ctx.moveTo(m[0] - m[1] / 2, surf + 2); ctx.lineTo(m[0], surf + 2 - m[2]);
+          ctx.lineTo(m[0] + m[1] / 2, surf + 2); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#f8fafc"; // snow cap
+          ctx.beginPath();
+          ctx.moveTo(m[0] - m[1] * .16, surf + 2 - m[2] * .68); ctx.lineTo(m[0], surf + 2 - m[2]);
+          ctx.lineTo(m[0] + m[1] * .16, surf + 2 - m[2] * .68);
+          ctx.lineTo(m[0] + m[1] * .05, surf + 2 - m[2] * .58);
+          ctx.lineTo(m[0] - m[1] * .05, surf + 2 - m[2] * .62);
+          ctx.closePath(); ctx.fill();
+        });
+      } else if (d.id === 1) { // יעד יער: trees at the corners + a bush
+        emojiOnGround("🌲", left, surf + 2, 42);
+        emojiOnGround("🌳", right, surf + 2, 36);
+        emojiOnGround("🌿", d.x + 44, surf + 3, 19);
+      } else { // יעד חוף: palm, beach umbrella and a shell on the sand
+        emojiOnGround("⛱️", left, surf + 2, 36);
+        emojiOnGround("🌴", right, surf + 2, 42);
+        emojiOnGround("🐚", d.x + d.w - 46, surf + 4, 17);
+      }
+    }
     dests.forEach(function (d) {
       var surf = d.y - 6, target = passenger.state === "aboard" && passenger.destId === d.id;
       var wanted = passenger.destId === d.id;
       ctx.save();
-      if (!wanted) ctx.globalAlpha = .6;
+      // scenery stays fairly vivid even on non-target pads; only the
+      // landing ring dims to keep the focus on the wanted destination
+      ctx.globalAlpha = wanted ? 1 : .85;
+      destDecor(d, surf);
+      ctx.globalAlpha = wanted ? 1 : .6;
       // landing pad marking on the surface (target pad gets only the
       // pulsing ring below — no extra static green ring)
       if (!target) {
