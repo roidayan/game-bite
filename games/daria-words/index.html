@@ -70,11 +70,11 @@
             box-sizing: border-box;
         }
 
+        .hidden { display: none !important; }
+
         body {
             background: linear-gradient(135deg, var(--bg-grad-from) 0%, var(--bg-grad-to) 100%);
-            min-height: 100vh;
-            padding-top: var(--sat);
-            padding-bottom: var(--sab);
+            padding: calc(8px + var(--sat)) 8px calc(8px + var(--sab));
             overflow-x: hidden;
             touch-action: manipulation;
             transition: background 0.3s ease;
@@ -189,7 +189,8 @@
         }
 
         /* מסך אחד: אנכי ואופקי בלי גלילה */
-        body { height: 100vh; height: 100svh; overflow: hidden; }
+        body { height: 100vh; height: 100svh; min-height: 100svh; overflow: hidden; }
+        @media (min-width: 640px) { body { padding: calc(16px + var(--sat)) 16px calc(16px + var(--sab)); } }
         header { flex: none; }
         #setup-screen, #game-screen { flex: 1 1 auto; min-height: 0; }
         #setup-screen:not(.hidden) { display: flex; flex-direction: column; justify-content: center; overflow-y: auto; }
@@ -221,8 +222,8 @@
 
         /* אופקי: הדר בשורה אחת, הגדרות בשתי עמודות, משחק לצד המקלדת */
         @media (orientation: landscape) and (max-height: 500px) {
-            body { padding: 4px 10px; }
-            header { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; max-width: none; padding: 2px 0; margin-bottom: 4px; }
+            body { padding: calc(4px + var(--sat)) 10px calc(4px + var(--sab)); }
+            header.w-full { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; max-width: none; padding: 2px 0; margin-bottom: 4px; }
             header > div:first-child { flex: 0 1 auto; min-width: 0; }
             header .w-11 { width: 36px; height: 36px; }
             header h1 { font-size: 16px; }
@@ -251,7 +252,7 @@
             @media (max-width: 430px) { header .w-11 { width: 40px; height: 40px; } header .w-10 { width: 36px; height: 36px; } header [class*="gap-"] { gap: 6px; } header[class*="px-"] { padding-left: 8px !important; padding-right: 8px !important; } }
 </style>
 </head>
-<body class="flex flex-col items-center justify-between min-h-screen p-2 sm:p-4">
+<body class="flex flex-col items-center justify-between">
 
     <!-- סרגל עליון קבוע -->
     <header class="w-full max-w-xl py-2 px-1 mb-2">
@@ -262,7 +263,7 @@
                 <div class="min-w-0">
                     <h1 class="text-[19px] font-black text-slate-900 leading-tight">מילים דריה</h1>
                     <p class="text-sm whitespace-nowrap text-slate-500 leading-tight" style="font-size:14px;white-space:nowrap;letter-spacing:-.015em">איות והקלדה בעברית!</p>
-<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 18:26</div>
+<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 18:27</div>
                 </div>
             </div>
 
@@ -479,6 +480,7 @@
         let successTimers = [];
         let successPending = false;
         let networkAudio = null;
+        let confettiRaf = null;
 
         // ערכות צבעים והגדרות טקסט
         const themes = {
@@ -509,14 +511,21 @@
         };
 
         // שמירה וטעינה של ערכת צבעים
+        function storageGet(key) {
+            try { return localStorage.getItem(key); } catch (e) { return null; }
+        }
+        function storageSet(key, value) {
+            try { localStorage.setItem(key, value); } catch (e) { /* אחסון חסום — ממשיכים בלי שמירה */ }
+        }
+
         function initTheme() {
-            const saved = localStorage.getItem('daria_words_theme') || 'pink';
+            const saved = storageGet('daria_words_theme') || 'pink';
             setTheme(saved, false);
         }
 
         function setTheme(themeKey, playSound = true) {
             currentTheme = themeKey === 'blue' ? 'blue' : 'pink';
-            localStorage.setItem('daria_words_theme', currentTheme);
+            storageSet('daria_words_theme', currentTheme);
             const conf = themes[currentTheme];
 
             // עדכון מחלקת ה-body
@@ -572,12 +581,17 @@
         }
 
         function initAudio() {
-            if (!audioCtx) {
-                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            }
-            if (audioCtx && audioCtx.state === 'suspended') {
-                audioCtx.resume();
-            }
+            try {
+                if (!audioCtx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (!AC) return;
+                    audioCtx = new AC();
+                }
+                if (audioCtx.state === 'suspended') {
+                    const pr = audioCtx.resume();
+                    if (pr && pr.catch) pr.catch(() => {});
+                }
+            } catch (e) { audioCtx = null; }
         }
 
         function toggleSound() {
@@ -608,23 +622,42 @@
             }
         }
 
-        function speak(text) {
-            if (!soundEnabled) return;
-            if ('speechSynthesis' in window) {
-                const utterance = new SpeechSynthesisUtterance(text);
-                utterance.lang = 'he-IL';
-                utterance.rate = 0.82;
-                utterance.onerror = function() { playNetworkAudio(text); };
-                window.speechSynthesis.cancel();
-                window.speechSynthesis.speak(utterance);
-            } else {
-                playNetworkAudio(text);
+        // force=true: לחיצה מפורשת על הרמקול משמיעה גם במצב מושתק,
+        // כדי שב"שומעים בלבד" אי אפשר להיתקע בלי דרך לדעת את המילה.
+        function speak(text, force) {
+            if (!soundEnabled && !force) return;
+            try {
+                stopSpeech();
+                if ('speechSynthesis' in window) {
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.lang = 'he-IL';
+                    utterance.rate = 0.82;
+                    const voices = window.speechSynthesis.getVoices();
+                    const heVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('he'));
+                    if (heVoice) utterance.voice = heVoice;
+                    let fellBack = false;
+                    utterance.onerror = function(ev) {
+                        if (fellBack || (ev && (ev.error === 'canceled' || ev.error === 'interrupted'))) return;
+                        fellBack = true;
+                        playNetworkAudio(text, force);
+                    };
+                    // cancel ומיד speak באותו טיק עלול לבטל את ההיגוי החדש בכרום
+                    setTimeout(() => {
+                        try { window.speechSynthesis.speak(utterance); }
+                        catch (e) { playNetworkAudio(text, force); }
+                    }, 30);
+                } else {
+                    playNetworkAudio(text, force);
+                }
+            } catch (e) {
+                playNetworkAudio(text, force);
             }
         }
 
-        function playNetworkAudio(text) {
-            if (!soundEnabled) return;
+        function playNetworkAudio(text, force) {
+            if (!soundEnabled && !force) return;
             try {
+                if (networkAudio) { networkAudio.pause(); networkAudio = null; }
                 const encodedText = encodeURIComponent(text);
                 const audioUrl = `https://translate.google.com/translate_tts?ie=UTF-8&tl=he&client=tw-ob&q=${encodedText}`;
                 networkAudio = new Audio(audioUrl);
@@ -655,10 +688,21 @@
             successTimers.push(setTimeout(fn, ms));
         }
 
-        function clearSuccessTimers() {
+        function clearSuccessTimers(keepPending) {
             successTimers.forEach(clearTimeout);
             successTimers = [];
+            if (!keepPending) successPending = false;
+        }
+
+        function advanceAfterSuccess() {
             successPending = false;
+            document.getElementById('success-overlay').classList.add('hidden');
+            currentIndex++;
+            if (currentIndex < currentList.length) {
+                loadWord();
+            } else {
+                finishGame();
+            }
         }
 
         function stopSpeech() {
@@ -718,6 +762,8 @@
         }
 
         function startGame() {
+            clearSuccessTimers();
+            stopConfetti();
             initAudio();
 
             if (currentList.length === 0) setList('verbs');
@@ -748,14 +794,21 @@
                 display.innerHTML = `<h2 class="text-4xl sm:text-7xl font-black text-gray-800 tracking-wider transition-all text-center">${word}</h2>`;
             } else {
                 display.innerHTML = `
-                    <button onclick="speak('${cleaned}')" class="theme-bg-light p-3 sm:p-5 rounded-full hover:opacity-90 transition-all border-4 theme-border-primary shadow-lg active:scale-95" title="השמע שוב">
+                    <button onclick="speak('${cleaned}', true)" class="theme-bg-light p-3 sm:p-5 rounded-full hover:opacity-90 transition-all border-4 theme-border-primary shadow-lg active:scale-95" title="השמע שוב">
                         <span class="text-4xl sm:text-6xl block">🔊</span>
                     </button>
                     <p class="theme-text-primary font-bold mt-2 text-sm sm:text-base">לחצו לשמוע את המילה</p>
+                    <button onclick="revealWord()" class="mt-1.5 px-3 py-1 rounded-full bg-white border theme-border-primary theme-text-primary text-xs sm:text-sm font-bold active:scale-95 transition">👀 הצגת המילה</button>
                 `;
-                speak(cleaned);
             }
             renderInput();
+            if (selectedLevel === 2) speak(cleaned);
+        }
+
+        // חשיפת המילה ב"שומעים בלבד" — מוצא אם ההשתקה/הדיבור לא עובדים
+        function revealWord() {
+            const display = document.getElementById('word-display');
+            display.innerHTML = `<h2 class="text-4xl sm:text-7xl font-black text-gray-800 tracking-wider transition-all text-center">${currentList[currentIndex]}</h2>`;
         }
 
         function renderInput() {
@@ -781,6 +834,8 @@
 
         function handleInput(char) {
             if (isWaiting) return;
+            if (!document.getElementById('quit-modal').classList.contains('hidden')) return;
+            if (document.getElementById('game-screen').classList.contains('hidden')) return;
             initAudio();
             
             const targetWord = cleanWord(currentList[currentIndex]);
@@ -812,16 +867,7 @@
                         playTone(900, 'triangle', 0.12);
                         later(() => playTone(1200, 'triangle', 0.22), 120);
 
-                        later(() => {
-                            successPending = false;
-                            document.getElementById('success-overlay').classList.add('hidden');
-                            currentIndex++;
-                            if (currentIndex < currentList.length) {
-                                loadWord();
-                            } else {
-                                finishGame();
-                            }
-                        }, 1400);
+                        later(advanceAfterSuccess, 1400);
                     }, 250);
                 }
             } else {
@@ -862,23 +908,42 @@
         }
 
         function showQuitModal() {
+            // עוצרים את טיימרי ההצלחה כדי שהמילה לא תתקדם מאחורי המודאל;
+            // successPending נשמר, והמעבר יתחדש בסגירת המודאל.
+            if (successPending) {
+                clearSuccessTimers(true);
+                document.getElementById('success-overlay').classList.add('hidden');
+            }
             document.getElementById('quit-modal').classList.remove('hidden');
             isWaiting = true;
         }
 
-        function hideQuitModal() {
+        function hideQuitModal(resume) {
             document.getElementById('quit-modal').classList.add('hidden');
             isWaiting = successPending;
+            if (resume !== false && successPending &&
+                !document.getElementById('game-screen').classList.contains('hidden')) {
+                later(advanceAfterSuccess, 400);
+            }
         }
 
         function confirmQuit() {
-            hideQuitModal();
+            hideQuitModal(false);
             returnToMain();
+        }
+
+        function stopConfetti() {
+            if (confettiRaf !== null) {
+                cancelAnimationFrame(confettiRaf);
+                confettiRaf = null;
+            }
         }
 
         function returnToMain() {
             clearSuccessTimers();
+            stopConfetti();
             stopSpeech();
+            document.getElementById('quit-modal').classList.add('hidden');
             document.getElementById('success-overlay').classList.add('hidden');
             document.getElementById('game-screen').classList.add('hidden');
             document.getElementById('end-screen').classList.add('hidden');
@@ -889,6 +954,7 @@
         }
 
         function finishGame() {
+            document.getElementById('quit-modal').classList.add('hidden');
             document.getElementById('game-screen').classList.add('hidden');
             document.getElementById('end-screen').classList.remove('hidden');
             
@@ -896,22 +962,36 @@
             const duration = 2800;
             const end = Date.now() + duration;
 
+            stopConfetti();
             (function frame() {
                 if (typeof confetti === 'function') {
-                    confetti({ particleCount: 4, angle: 60, spread: 55, origin: { x: 0 }, colors: confColors });
-                    confetti({ particleCount: 4, angle: 120, spread: 55, origin: { x: 1 }, colors: confColors });
+                    confetti({ particleCount: 4, angle: 60, spread: 55, origin: { x: 0 }, colors: confColors, disableForReducedMotion: true });
+                    confetti({ particleCount: 4, angle: 120, spread: 55, origin: { x: 1 }, colors: confColors, disableForReducedMotion: true });
                 }
-                if (Date.now() < end) requestAnimationFrame(frame);
+                if (Date.now() < end) {
+                    confettiRaf = requestAnimationFrame(frame);
+                } else {
+                    confettiRaf = null;
+                }
             }());
         }
 
         // תמיכה בהקלדה במקלדת פיזית
         window.addEventListener('keydown', (e) => {
+            if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
             if (document.getElementById('game-screen').classList.contains('hidden') || isWaiting) return;
+            if (!document.getElementById('quit-modal').classList.contains('hidden')) return;
+            if (!document.getElementById('end-screen').classList.contains('hidden')) return;
             const char = e.key;
-            if (/[\u05D0-\u05EA]/.test(char)) {
+            if (/^[\u05D0-\u05EA]$/.test(char)) {
                 handleInput(char);
             }
+        });
+
+        // כפתור שנלחץ לא נשאר בפוקוס, כדי שרווח לא יפעיל אותו שוב באמצע משחק
+        document.addEventListener('click', (e) => {
+            const btn = e.target.closest ? e.target.closest('button') : null;
+            if (btn) btn.blur();
         });
 
         // אתחול ערכת צבעים וקטגוריה ראשונית
