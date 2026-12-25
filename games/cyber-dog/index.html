@@ -37,6 +37,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
 .knob{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.85);position:absolute;left:27px;top:27px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
 .fire{width:92px;height:92px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#fca5a5,#dc2626 65%);color:#fff;font-size:36px;cursor:pointer;box-shadow:0 8px 22px rgba(220,38,38,.55);font-family:inherit;touch-action:none}
 .fire:active{transform:scale(.94)}
+.armorbar{height:6px;background:rgba(255,255,255,.15);border-radius:99px;margin-top:3px;overflow:hidden}.armorfill{height:100%;background:linear-gradient(90deg,#38bdf8,#2563eb);border-radius:99px;transition:width .25s}
 .hint{text-align:center;font-size:12px;color:#94a3b8;font-weight:700;flex:none}
 .hidden{display:none!important}
 @media(max-height:640px){.joy{width:84px;height:84px}.knob{left:20px;top:20px;width:40px;height:40px}.fire{width:76px;height:76px}.hint{display:none}}
@@ -49,13 +50,14 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 09:42</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 09:44</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
   </header>
   <div class="hud">
     <div class="pill" id="hearts">❤️❤️❤️</div>
+    <div class="pill" id="armorPill">🛡️ 0<div class="armorbar"><div class="armorfill" id="armorFill" style="width:0%"></div></div></div>
     <div class="pill" id="weapon">🔫 אקדח</div>
     <div class="pill" id="ammo">🧰 60</div>
     <div class="pill" id="mission">שלב 1</div>
@@ -95,7 +97,7 @@ const MAPS=[
  ["################","#..C....##.....#","#....#..##..C..#","#.##.#.........#","#.##.#####.###.#","#..............#","#..C..####..C..#","#.....#........#","###.#.#.######.#","#...#.#......#.#","#...#...C....#.#","#.#####.####...#","#.......#....C.#","#..##...#..##..#","#..##......##..#","#.....C........#","#..........#...#","################"],
 ];
 const T=30;
-let state='menu',level=1,score=0,weaponIdx=0,ammo=60,hearts=3,shake=0,toast='',toastT=0;
+let state='menu',level=1,score=0,weaponIdx=0,ammo=60,hearts=3,armor=2,maxArmor=3,shake=0,toast='',toastT=0;
 let walls=[],crates=[],enemies=[],bullets=[],ebullets=[],pickups=[],parts=[],docs=[];
 let player=null,keys={},joyVec={x:0,y:0},firing=false,lastShot=0,invuln=0;
 function rectsOverlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
@@ -112,20 +114,22 @@ function startLevel(lv){
  for(let i=0;i<nE;i++){const s=freeSpot(150);enemies.push({x:s.x,y:s.y,r:14,hp:2+Math.floor(lv/2),angle:Math.random()*6.28,walk:Math.random()*6,state:'patrol',tx:s.x,ty:s.y,wait:Math.random()*2,shoot:1+Math.random(),alertT:0,kind:i%3})}
  const nD=2+Math.min(3,lv);
  for(let i=0;i<nD;i++){const s=freeSpot(80);docs.push({x:s.x,y:s.y,taken:false,bob:Math.random()*6})}
- for(let i=0;i<3;i++){const s=freeSpot(60);pickups.push({x:s.x,y:s.y,type:i===0?'heart':'ammo',bob:Math.random()*6})}
+ ['medkit','armor','ammo','ammo'].forEach(t=>{const s=freeSpot(60);pickups.push({x:s.x,y:s.y,type:t,bob:Math.random()*6})})
  state='play';$('overlay').classList.add('hidden');updateHUD();
  toast='משימה: אספו '+nD+' מסמכים 📄 וחסלו אויבים!';toastT=3.4;
 }
 function updateHUD(){
  $('hearts').textContent='❤️'.repeat(Math.max(0,hearts))+'🖤'.repeat(Math.max(0,3-hearts));
+ $('armorPill').firstChild.textContent='🛡️ '+armor+'/'+maxArmor;
+ $('armorFill').style.width=(maxArmor?Math.round(armor/maxArmor*100):0)+'%';
  const w=WEAPONS[weaponIdx];$('weapon').textContent=w.icon+' '+w.name;
  $('ammo').textContent='🧰 '+ammo;
  const left=docs.filter(d=>!d.taken).length;
  $('mission').textContent='שלב '+level+' · 📄 '+left+' · ⭐ '+score;
 }
 function showCard(html){$('card').innerHTML=html;$('overlay').classList.remove('hidden')}
-function menu(){state='menu';showCard('<h2>🎖️ מבצע שטח</h2><p>משימה אחרי משימה במבוך: אספו מסמכים 📄, חסלו אויבים שמסתובבים ויורים, אספו מחסניות 🧰 ושדרגו נשק בין שלבים!</p><button class="big" id="startBtn">▶️ התחילו משימה</button>');
- $('startBtn').onclick=()=>{audio();hearts=3;score=0;weaponIdx=0;ammo=60;startLevel(1)}}
+function menu(){state='menu';showCard('<h2>🎖️ מבצע שטח</h2><p>משימה אחרי משימה במבוך: אספו מסמכים 📄, חסלו אויבים שמסתובבים ויורים, אספו מחסניות 🧰, שריון 🛡️ וערכות חיים 🩹, ושדרגו בין שלבים!</p><button class="big" id="startBtn">▶️ התחילו משימה</button>');
+ $('startBtn').onclick=()=>{audio();hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;startLevel(1)}}
 function levelComplete(){
  state='upgrade';score+=100*level;tone(660,.15,'triangle',.15);setTimeout(()=>tone(880,.2,'triangle',.15),140);
  const next=WEAPONS[Math.min(WEAPONS.length-1,weaponIdx+1)];
@@ -133,15 +137,17 @@ function levelComplete(){
  showCard('<h2>🎉 משימה הושלמה!</h2><p>שלב '+level+' נגמר · ניקוד ⭐ '+score+'<br>בחרו שדרוג:</p><div class="choices">'+
   (canUp?'<button class="choice" id="upW">'+next.icon+' נשק חדש: '+next.name+'</button>':'')+
   '<button class="choice" id="upA">🧰 תחמושת +80</button>'+
-  '<button class="choice" id="upH">❤️ לב נוסף (עד 5)</button></div>');
+  '<button class="choice" id="upArmor">🛡️ שריון משופר (+1 מקסימום ומילוי מלא)</button>'+
+  '<button class="choice" id="upH">🩹 מילוי חיים מלא + לב (עד 5)</button></div>');
  const go=()=>startLevel(level+1);
  if(canUp)$('upW').onclick=()=>{weaponIdx++;ammo+=40;go()};
  $('upA').onclick=()=>{ammo+=80;go()};
- $('upH').onclick=()=>{hearts=Math.min(5,hearts+1);go()};
+ $('upArmor').onclick=()=>{maxArmor=Math.min(8,maxArmor+1);armor=maxArmor;go()};
+ $('upH').onclick=()=>{hearts=Math.min(5,hearts+2);go()};
  updateHUD();
 }
 function gameOver(){state='over';noise(.4,.25);showCard('<h2>💥 המשימה נכשלה</h2><p>הגעתם לשלב '+level+' · ניקוד ⭐ '+score+'</p><button class="big" id="againBtn">🔄 נסו שוב</button>');
- $('againBtn').onclick=()=>{hearts=3;score=0;weaponIdx=0;ammo=60;startLevel(1)}}
+ $('againBtn').onclick=()=>{hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;startLevel(1)}}
 function burst(x,y,color,n=12){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=40+Math.random()*140;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.35,color,r:2+Math.random()*3})}}
 function shoot(now){
  const w=WEAPONS[weaponIdx];
@@ -159,7 +165,11 @@ function shoot(now){
 }
 function hurtPlayer(){
  if(invuln>0||state!=='play')return;
- hearts--;invuln=1.4;shake=7;burst(player.x,player.y,'#f87171',16);noise(.25,.22);tone(140,.3,'sawtooth',.14,-60);
+ invuln=1.4;shake=7;
+ if(armor>0){armor--;burst(player.x,player.y,'#38bdf8',18);noise(.18,.16);tone(520,.18,'triangle',.13,-220);
+  if(navigator.vibrate)navigator.vibrate(50);updateHUD();
+  toast=armor>0?'🛡️ השריון ספג! נותר '+armor:'🛡️ השריון נשבר!';toastT=1.8;return}
+ hearts--;burst(player.x,player.y,'#f87171',16);noise(.25,.22);tone(140,.3,'sawtooth',.14,-60);
  if(navigator.vibrate)navigator.vibrate(80);
  updateHUD();
  if(hearts<=0)gameOver();else{toast='נפגעתם! ❤️ נותרו '+hearts;toastT=1.8}
@@ -192,10 +202,10 @@ function update(dt,now){
  // bullets
  bullets=bullets.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(b.life<=0)return false;
   if(solidAt(b.x,b.y,2)){const c=crates.find(c=>c.hp>0&&b.x>c.x&&b.x<c.x+c.w&&b.y>c.y&&b.y<c.y+c.h);
-   if(c){c.hp-=b.dmg;burst(b.x,b.y,'#d97706',6);if(c.hp<=0){score+=15;burst(c.x+13,c.y+13,'#f59e0b',18);noise(.2,.18);if(Math.random()<.55)pickups.push({x:c.x+13,y:c.y+13,type:Math.random()<.3?'heart':'ammo',bob:0});updateHUD()}}
+   if(c){c.hp-=b.dmg;burst(b.x,b.y,'#d97706',6);if(c.hp<=0){score+=15;burst(c.x+13,c.y+13,'#f59e0b',18);noise(.2,.18);if(Math.random()<.55)pickups.push({x:c.x+13,y:c.y+13,type:['armor','medkit','ammo','ammo'][Math.floor(Math.random()*4)],bob:0});updateHUD()}}
    else burst(b.x,b.y,'#fde047',4);return false}
   for(const e of enemies){if(Math.hypot(e.x-b.x,e.y-b.y)<17){e.hp-=b.dmg;e.state='alert';burst(b.x,b.y,b.flame?'#fb923c':'#f87171',8);
-   if(e.hp<=0&&!e.dead){e.dead=true;score+=50;burst(e.x,e.y,'#ef4444',24);noise(.3,.22);tone(320,.25,'triangle',.12,-180);if(Math.random()<.5)pickups.push({x:e.x,y:e.y,type:Math.random()<.35?'heart':'ammo',bob:0});updateHUD()}
+   if(e.hp<=0&&!e.dead){e.dead=true;score+=50;burst(e.x,e.y,'#ef4444',24);noise(.3,.22);tone(320,.25,'triangle',.12,-180);if(Math.random()<.5)pickups.push({x:e.x,y:e.y,type:['armor','medkit','ammo','heart'][Math.floor(Math.random()*4)],bob:0});updateHUD()}
    return false}}
   return true});
  enemies=enemies.filter(e=>!e.dead);
@@ -203,8 +213,11 @@ function update(dt,now){
   if(Math.hypot(player.x-b.x,player.y-b.y)<15){hurtPlayer();return false}return true});
  docs.forEach(d=>{d.bob+=dt*4;if(!d.taken&&Math.hypot(player.x-d.x,player.y-d.y)<24){d.taken=true;score+=40;tone(880,.15,'triangle',.14);burst(d.x,d.y,'#38bdf8',14);toast='מסמך נאסף 📄';toastT=1.6;updateHUD()}});
  pickups=pickups.filter(p=>{p.bob+=dt*4;if(Math.hypot(player.x-p.x,player.y-p.y)<24){
-   if(p.type==='heart'){hearts=Math.min(5,hearts+1);toast='❤️ לב נוסף!'}else{ammo+=30;toast='🧰 +30 תחמושת'}
-   toastT=1.6;tone(720,.14,'triangle',.13);burst(p.x,p.y,p.type==='heart'?'#f87171':'#facc15',12);updateHUD();return false}return true});
+   if(p.type==='heart'){hearts=Math.min(5,hearts+1);toast='❤️ לב נוסף!'}
+   else if(p.type==='medkit'){hearts=Math.min(5,hearts+2);toast='🩹 חיים מולאו! ❤️ '+hearts}
+   else if(p.type==='armor'){armor=Math.min(maxArmor,armor+2);toast='🛡️ שריון +2 ('+armor+'/'+maxArmor+')'}
+   else{ammo+=30;toast='🧰 +30 תחמושת'}
+   toastT=1.6;tone(720,.14,'triangle',.13);burst(p.x,p.y,p.type==='armor'?'#38bdf8':p.type==='ammo'?'#facc15':'#f87171',12);updateHUD();return false}return true});
  parts=parts.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.9;p.vy*=.9;p.life-=dt;return p.life>0});
  if(docs.every(d=>d.taken)&&enemies.length===0)levelComplete();
 }
@@ -274,8 +287,8 @@ function draw(){
   ctx.fillStyle='rgba(56,189,248,.25)';ctx.beginPath();ctx.arc(d.x,d.y+bob,17,0,6.29);ctx.fill();
   ctx.font='24px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('📄',d.x,d.y+bob)});
  pickups.forEach(p=>{const bob=Math.sin(p.bob)*3;ctx.font='23px serif';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillStyle=p.type==='heart'?'rgba(248,113,113,.25)':'rgba(250,204,21,.25)';ctx.beginPath();ctx.arc(p.x,p.y+bob,16,0,6.29);ctx.fill();
-  ctx.fillText(p.type==='heart'?'❤️':'🧰',p.x,p.y+bob)});
+  ctx.fillStyle=p.type==='armor'?'rgba(56,189,248,.3)':p.type==='ammo'?'rgba(250,204,21,.25)':'rgba(248,113,113,.25)';ctx.beginPath();ctx.arc(p.x,p.y+bob,16,0,6.29);ctx.fill();
+  ctx.fillText(p.type==='heart'?'❤️':p.type==='medkit'?'🩹':p.type==='armor'?'🛡️':'🧰',p.x,p.y+bob)});
  // crates
  crates.forEach(c=>{if(c.hp<=0)return;ctx.fillStyle='#b45309';ctx.fillRect(c.x,c.y,c.w,c.h);
   ctx.strokeStyle='#78350f';ctx.lineWidth=3;ctx.strokeRect(c.x+1,c.y+1,c.w-2,c.h-2);
@@ -300,6 +313,7 @@ function draw(){
    ctx.strokeText('! ALERT',e.x,e.y-36);ctx.fillText('! ALERT',e.x,e.y-36)}});
  if(player&&(state==='play'||state==='upgrade'||state==='over')){
   if(!(invuln>0&&Math.floor(performance.now()/90)%2===0))drawChar(player.x,player.y,player.angle,player.walk,player.moving,'dog');
+  if(armor>0){ctx.strokeStyle='rgba(56,189,248,.75)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(player.x,player.y,20,-Math.PI/2,-Math.PI/2+6.283*(armor/maxArmor));ctx.stroke()}
   if(invuln>0){ctx.strokeStyle='rgba(56,189,248,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(player.x,player.y,22,0,6.29);ctx.stroke()}
  }
  parts.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life*2);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.29);ctx.fill();ctx.globalAlpha=1});
@@ -334,7 +348,7 @@ player={x:90,y:H-90,r:14,angle:-.6,walk:0,moving:false};
 walls=[];crates=[];const map=MAPS[0];
 map.forEach((row,y)=>{[...row].forEach((ch,x)=>{if(ch==='#')walls.push({x:x*T,y:y*T,w:T,h:T});if(ch==='C')crates.push({x:x*T+3,y:y*T+3,w:T-6,h:T-6,hp:3})})});
 enemies=[{x:340,y:150,r:14,hp:2,angle:2.6,walk:1,state:'patrol',alertT:0,kind:0},{x:390,y:380,r:14,hp:2,angle:-2,walk:3,state:'patrol',alertT:0,kind:1}];
-docs=[{x:240,y:110,taken:false,bob:0}];pickups=[{x:140,y:300,type:'ammo',bob:0}];
+docs=[{x:240,y:110,taken:false,bob:0}];pickups=[{x:140,y:300,type:'ammo',bob:0},{x:200,y:420,type:'armor',bob:1},{x:330,y:300,type:'medkit',bob:2}];
 function fit(){const st=document.querySelector('.stage');const aw=st.clientWidth,ah=st.clientHeight;const sc=Math.min(aw/W,ah/H);cv.style.width=(W*sc)+'px';cv.style.height=(H*sc)+'px'}
 addEventListener('resize',fit);fit();
 menu();updateHUD();requestAnimationFrame(loop);
