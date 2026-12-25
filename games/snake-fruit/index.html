@@ -399,7 +399,7 @@
           <div class="gb-text">
             <h1 class="gb-title">נחש פירות</h1>
             <div class="gb-sub">אכלו פירות וגדלו!</div>
-<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 09:13</div>
+<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 09:15</div>
           </div>
         </div>
         <div class="gb-actions">
@@ -479,6 +479,7 @@
         <span>🐌 האטה</span>
         <span>🧲 מגנט פירות</span>
         <span>👾 מפלצת = פסילה</span>
+        <span>🤖 נחש מחשב = פסילה</span>
       </div>
     </main>
 
@@ -775,6 +776,11 @@
         // whole body has exited — expiry itself never kills.
         var frameUntil = 0, ghostUntil = 0, frameGrace = false, ghostGrace = false;
         var shield = false, shieldBlinkUntil = 0, doubleUntil = 0;
+        // 🤖 computer snake (level 5+): emerges from the border, wanders
+        // safely for a few seconds, then heads into a wall and vanishes
+        // into it segment by segment. Touching it = crash (shield saves).
+        var aiSnake = null, aiPrev = null, aiDir = null, aiPhase = "";
+        var aiUntil = 0, aiNextMove = 0, nextAiAt = Infinity;
         var nextPickupAt = 0, pickupBag = [];
         // screen starts empty; fruit/bonuses spawn during play
         var initialSpawnPending = true, spawnAt = Infinity, pausedAt = 0;
@@ -845,6 +851,7 @@
           slowUntil = 0; magnetUntil = 0;
           frameUntil = 0; ghostUntil = 0; frameGrace = false; ghostGrace = false;
           shield = false; shieldBlinkUntil = 0; doubleUntil = 0;
+          aiSnake = null; aiPrev = null; aiPhase = ""; nextAiAt = Infinity;
           if (!keepScore) { score = 0; eaten = 0; }
           foods = []; pickups = [];
           initialSpawnPending = true; spawnAt = Infinity; nextPickupAt = Infinity;
@@ -865,6 +872,9 @@
           (foods || []).forEach(function (f) { occupied[f.x + "," + f.y] = true; });
           (pickups || []).forEach(function (pk) { occupied[pk.x + "," + pk.y] = true; });
           if (portal) occupied[portal.x + "," + portal.y] = true;
+          (aiSnake || []).forEach(function (sg) {
+            if (!sg.hidden) occupied[sg.x + "," + sg.y] = true;
+          });
           levelDef().walls.forEach(function (w) { occupied[w.x + "," + w.y] = true; });
           levelDef().monsters.forEach(function (m) {
             var mp = monsterPos(m, monsterClock);
@@ -1007,6 +1017,9 @@
           if (doubleUntil > 0) doubleUntil += delta;
           if (shieldBlinkUntil > 0) shieldBlinkUntil += delta;
           if (partyUntil > 0) partyUntil += delta;
+          if (aiUntil > 0) aiUntil += delta;
+          if (aiNextMove > 0) aiNextMove += delta;
+          if (isFinite(nextAiAt)) nextAiAt += delta;
           if (isFinite(spawnAt)) spawnAt += delta;
           if (isFinite(nextPickupAt)) nextPickupAt += delta;
           pickups.forEach(function (pk) { pk.born += delta; pk.expires += delta; });
@@ -1139,6 +1152,7 @@
             var wx = (nx + GRID) % GRID, wy = (ny + GRID) % GRID;
             if (walls[wx + "," + wy] && !ghostActive(now)) continue;
             if (snake.slice(0, -1).some(function (sg) { return sg.x === wx && sg.y === wy; })) continue;
+            if ((aiSnake || []).some(function (sg) { return !sg.hidden && sg.x === wx && sg.y === wy; })) continue;
             dir = cands[ci];
             break;
           }
@@ -1147,6 +1161,162 @@
             ["#60a5fa", "#ffffff", "#93c5fd"], 24, 4.2);
           sndBonus();
           if (navigator.vibrate) navigator.vibrate(60);
+        }
+
+        /* ---------------- 🤖 computer snake ---------------- */
+        function aiBlockedSet() {
+          var set = wallSet();
+          snake.forEach(function (sg) { set[sg.x + "," + sg.y] = true; });
+          (aiSnake || []).slice(0, -1).forEach(function (sg) {
+            if (!sg.hidden) set[sg.x + "," + sg.y] = true;
+          });
+          return set;
+        }
+        function aiFlood(x, y, set) {
+          var seen = {}, stack = [{ x: x, y: y }], count = 0;
+          seen[x + "," + y] = true;
+          while (stack.length && count < 70) {
+            var c = stack.pop(); count++;
+            [[1,0],[-1,0],[0,1],[0,-1]].forEach(function (d) {
+              var nx = c.x + d[0], ny = c.y + d[1], k = nx + "," + ny;
+              if (nx < 0 || ny < 0 || nx >= GRID || ny >= GRID) return;
+              if (seen[k] || set[k]) return;
+              seen[k] = true; stack.push({ x: nx, y: ny });
+            });
+          }
+          return count;
+        }
+        function spawnAi(now) {
+          var walls = wallSet();
+          for (var t = 0; t < 90; t++) {
+            var side = randInt(0, 3), pos = randInt(2, GRID - 3);
+            var head = side === 0 ? { x: pos, y: 0 } : side === 1 ? { x: pos, y: GRID - 1 }
+                     : side === 2 ? { x: 0, y: pos } : { x: GRID - 1, y: pos };
+            var d = side === 0 ? DIRS.down : side === 1 ? DIRS.up
+                  : side === 2 ? DIRS.right : DIRS.left;
+            if (Math.abs(head.x - snake[0].x) + Math.abs(head.y - snake[0].y) < 8) continue;
+            var clear = true;
+            for (var i = 0; i < 5; i++) {
+              var lx = head.x + d.x * i, ly = head.y + d.y * i;
+              if (walls[lx + "," + ly]) { clear = false; break; }
+              if (snake.some(function (sg) {
+                return Math.abs(sg.x - lx) + Math.abs(sg.y - ly) <= 2;
+              })) { clear = false; break; }
+            }
+            if (!clear) continue;
+            aiSnake = [];
+            for (var j = 0; j < 7; j++)
+              aiSnake.push({ x: head.x - d.x * j, y: head.y - d.y * j, hidden: j > 0 });
+            aiPrev = aiSnake.map(function (sg) { return { x: sg.x, y: sg.y, hidden: sg.hidden }; });
+            aiDir = d; aiPhase = "wander";
+            aiUntil = now + 9000 + Math.random() * 4000;
+            aiNextMove = now + 175;
+            addFloater(head, "🤖 נחש מחשב!", true);
+            spawnBurst(head.x + .5, head.y + .5, ["#a855f7", "#ec4899", "#ffffff"], 20, 3.8);
+            beep(440, .14, "square", .06); beep(660, .16, "square", .06, .12);
+            if (navigator.vibrate) navigator.vibrate(30);
+            return true;
+          }
+          return false;
+        }
+        /* Wander: safe cells only (no walls / self / player / food),
+           prefer open space and distance from the player's head. */
+        function aiWanderDir() {
+          var set = aiBlockedSet();
+          (foods || []).forEach(function (f) { set[f.x + "," + f.y] = true; });
+          (pickups || []).forEach(function (pk) { set[pk.x + "," + pk.y] = true; });
+          if (portal) set[portal.x + "," + portal.y] = true;
+          levelDef().monsters.forEach(function (m) {
+            var mp = monsterPos(m, monsterClock);
+            set[Math.round(mp.x) + "," + Math.round(mp.y)] = true;
+          });
+          var head = aiSnake[0], best = null, bestScore = -1e9;
+          [DIRS.up, DIRS.down, DIRS.left, DIRS.right].forEach(function (d) {
+            if (d.x === -aiDir.x && d.y === -aiDir.y) return;
+            var nx = head.x + d.x, ny = head.y + d.y;
+            if (nx < 0 || ny < 0 || nx >= GRID || ny >= GRID) return;
+            if (set[nx + "," + ny]) return;
+            var distP = Math.abs(nx - snake[0].x) + Math.abs(ny - snake[0].y);
+            if (distP < 3) return;               // never ambush the player
+            var score = aiFlood(nx, ny, set) * 2 + Math.min(distP, 9) * 5 +
+                        (d === aiDir ? 7 : 0) + Math.random() * 12;
+            if (score > bestScore) { bestScore = score; best = d; }
+          });
+          return best;
+        }
+        /* Exit: BFS to the nearest wall / border cell, first step only
+           (recomputed every move, so it adapts to the player). */
+        function aiExitDir() {
+          var walls = wallSet(), set = aiBlockedSet();
+          var head = aiSnake[0];
+          var seen = {}, queueB = [{ x: head.x, y: head.y, first: null }];
+          seen[head.x + "," + head.y] = true;
+          while (queueB.length) {
+            var c = queueB.shift();
+            var dirs = [DIRS.up, DIRS.down, DIRS.left, DIRS.right];
+            for (var i = 0; i < 4; i++) {
+              var d = dirs[i];
+              if (!c.first && d.x === -aiDir.x && d.y === -aiDir.y) continue;
+              var nx = c.x + d.x, ny = c.y + d.y;
+              var first = c.first || d;
+              if (nx < 0 || ny < 0 || nx >= GRID || ny >= GRID || walls[nx + "," + ny])
+                return first;                    // step into the wall
+              var k = nx + "," + ny;
+              if (seen[k] || set[k]) continue;
+              if (Math.abs(nx - snake[0].x) + Math.abs(ny - snake[0].y) < 2) continue;
+              seen[k] = true;
+              queueB.push({ x: nx, y: ny, first: first });
+            }
+          }
+          return null;
+        }
+        function moveAi(now) {
+          aiPrev = aiSnake.map(function (sg) { return { x: sg.x, y: sg.y, hidden: sg.hidden }; });
+          if (aiPhase !== "vanish") {
+            var d = aiPhase === "exit" ? (aiExitDir() || aiWanderDir()) : aiWanderDir();
+            if (d) aiDir = d;
+            else if (aiPhase === "wander") aiPhase = "exit"; // boxed in: leave
+          }
+          var head = aiSnake[0];
+          var nh = { x: head.x + aiDir.x, y: head.y + aiDir.y, hidden: false };
+          var intoWall = nh.x < 0 || nh.y < 0 || nh.x >= GRID || nh.y >= GRID ||
+                         !!wallSet()[nh.x + "," + nh.y];
+          if (intoWall || aiPhase === "vanish") {
+            if (aiPhase !== "vanish") {
+              aiPhase = "vanish";
+              var cx = Math.max(0, Math.min(GRID - 1, nh.x));
+              var cy = Math.max(0, Math.min(GRID - 1, nh.y));
+              spawnBurst(cx + .5, cy + .5, ["#a855f7", "#ec4899", "#ffffff"], 18, 3.4);
+              beep(660, .14, "square", .05); beep(440, .2, "square", .05, .12);
+            }
+            nh.hidden = true;                    // inside the wall: unseen
+          }
+          aiSnake.unshift(nh);
+          aiSnake.pop();
+          if (aiPhase === "vanish" && aiSnake.every(function (sg) { return sg.hidden; })) {
+            aiSnake = null; aiPrev = null; aiPhase = "";
+            nextAiAt = now + 18000 + Math.random() * 12000;
+          }
+        }
+        function updateAi(now) {
+          if (level < 5) return;
+          if (!aiSnake) {
+            if (portal) return;
+            if (!isFinite(nextAiAt)) nextAiAt = now + 7000 + Math.random() * 5000;
+            else if (now >= nextAiAt && !spawnAi(now)) nextAiAt = now + 3000;
+            return;
+          }
+          if (aiPhase === "wander" && now >= aiUntil) {
+            aiPhase = "exit";
+            addFloater(aiSnake[0], "🤖 בורח לקיר!", false);
+          }
+          var guard = 0;
+          while (aiSnake && now >= aiNextMove && guard < 3) {
+            moveAi(now);
+            aiNextMove += 175;
+            guard++;
+          }
+          if (aiSnake && now - aiNextMove > 175) aiNextMove = now + 175;
         }
 
         function step(now) {
@@ -1162,6 +1332,7 @@
             nextPickupAt = now + 3500 + Math.random() * 2500;
           }
           refreshEffects(now);
+          updateAi(now);
           if (queue.length) dir = queue.shift();
           prevSnake = snake.map(function (sg) { return { x: sg.x, y: sg.y }; });
           var head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
@@ -1187,6 +1358,10 @@
             return Math.abs(mp.x - head.x) < .72 && Math.abs(mp.y - head.y) < .72;
           });
           if (hitMonster && now >= shieldBlinkUntil) { crash(now); return; }
+          var hitAi = (aiSnake || []).some(function (sg) {
+            return !sg.hidden && sg.x === head.x && sg.y === head.y;
+          });
+          if (hitAi && now >= shieldBlinkUntil) { crash(now); return; }
 
           var eatenFood = null, eatenPickup = null;
           foods.forEach(function (f) { if (head.x === f.x && head.y === f.y) eatenFood = f; });
@@ -1282,7 +1457,8 @@
               var blocked = wallSet()[nx + "," + ny] ||
                 snake.some(function (sg) { return sg.x === nx && sg.y === ny; }) ||
                 foods.some(function (f) { return f !== food && f.x === nx && f.y === ny; }) ||
-                pickups.some(function (pk) { return pk.x === nx && pk.y === ny; });
+                pickups.some(function (pk) { return pk.x === nx && pk.y === ny; }) ||
+                (aiSnake || []).some(function (sg) { return !sg.hidden && sg.x === nx && sg.y === ny; });
               if ((tries[ti][0] || tries[ti][1]) && !blocked && nx >= 0 && ny >= 0 && nx < GRID && ny < GRID) {
                 food.x = nx; food.y = ny; break;
               }
@@ -1300,6 +1476,7 @@
             if (d >= 7) break;
           }
           portal = cell || freeCell() || { x: 15, y: 10 };
+          if (aiSnake && aiPhase === "wander") aiUntil = Math.min(aiUntil, now);
           foods = []; pickups = [];
           sndPortal();
           celebrate("הפורטל נפתח! 🌀", "היכנסו לפורטל לשלב " + (level + 1) + "!", 3, now);
@@ -1614,21 +1791,23 @@
           });
 
           // body
-          function strokePath(width, color) {
+          function strokePath(width, color, points) {
+            points = points || pts;
             ctx.strokeStyle = color;
             ctx.lineWidth = width;
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
             // draw in runs: no line across the board while part of the
-            // snake has wrapped through the frame and part has not
-            var run = [pts[pts.length - 1]];
+            // snake has wrapped through the frame and part has not,
+            // and no line through hidden (in-wall) computer segments
+            var run = [];
             function flush() {
               if (run.length === 1) {
                 ctx.fillStyle = color;
                 ctx.beginPath();
                 ctx.arc(run[0].x, run[0].y, width / 2, 0, Math.PI * 2);
                 ctx.fill();
-              } else {
+              } else if (run.length > 1) {
                 ctx.beginPath();
                 ctx.moveTo(run[0].x, run[0].y);
                 for (var j = 1; j < run.length; j++) ctx.lineTo(run[j].x, run[j].y);
@@ -1636,16 +1815,71 @@
               }
               run = [];
             }
-            for (var i = pts.length - 2; i >= 0; i--) {
-              var prev = pts[i + 1];
-              if (Math.abs(pts[i].x - prev.x) > cell * 1.6 ||
-                  Math.abs(pts[i].y - prev.y) > cell * 1.6) {
+            for (var i = points.length - 1; i >= 0; i--) {
+              if (points[i].hidden) { flush(); continue; }
+              var prev = run.length ? run[run.length - 1] : null;
+              if (prev && (Math.abs(points[i].x - prev.x) > cell * 1.6 ||
+                           Math.abs(points[i].y - prev.y) > cell * 1.6)) {
                 flush();
               }
-              run.push(pts[i]);
+              run.push(points[i]);
             }
             flush();
           }
+          // 🤖 computer snake — violet, distinct from the player's green
+          if (aiSnake && aiPrev) {
+            var aiAlpha = mode === "playing"
+              ? Math.min(1, Math.max(0, 1 - (aiNextMove - now) / 175)) : 1;
+            var aiPts = aiSnake.map(function (sg, i) {
+              var p = aiPrev[Math.min(i, aiPrev.length - 1)] || sg;
+              return {
+                x: (p.x + (sg.x - p.x) * aiAlpha + .5) * cell,
+                y: (p.y + (sg.y - p.y) * aiAlpha + .5) * cell,
+                hidden: sg.hidden && p.hidden
+              };
+            });
+            ctx.save();
+            ctx.translate(0, cell * 0.12);
+            ctx.globalAlpha = 0.18;
+            strokePath(cell * 0.74, "#000000", aiPts);
+            ctx.restore();
+            strokePath(cell * 0.74, "#6d28d9", aiPts);
+            strokePath(cell * 0.62, "#a855f7", aiPts);
+            ctx.save();
+            ctx.setLineDash([cell * 0.16, cell * 0.5]);
+            ctx.globalAlpha = 0.6;
+            strokePath(cell * 0.2, "#f5d0fe", aiPts);
+            ctx.restore();
+            if (!aiSnake[0].hidden) {
+              var ah = aiPts[0], ahr = cell * 0.46;
+              ctx.fillStyle = "#a855f7";
+              ctx.beginPath(); ctx.arc(ah.x, ah.y, ahr, 0, Math.PI * 2); ctx.fill();
+              ctx.strokeStyle = "#6d28d9";
+              ctx.lineWidth = cell * 0.07;
+              ctx.stroke();
+              // robot antenna + square eyes
+              ctx.strokeStyle = "#6d28d9";
+              ctx.lineWidth = cell * 0.08;
+              ctx.lineCap = "round";
+              ctx.beginPath();
+              ctx.moveTo(ah.x, ah.y - ahr * .8);
+              ctx.lineTo(ah.x, ah.y - ahr * 1.35);
+              ctx.stroke();
+              ctx.fillStyle = "#ec4899";
+              ctx.beginPath(); ctx.arc(ah.x, ah.y - ahr * 1.45, cell * .11, 0, Math.PI * 2); ctx.fill();
+              var aex = -aiDir.y, aey = aiDir.x;
+              [-1, 1].forEach(function (side) {
+                var exx = ah.x + aiDir.x * ahr * .28 + aex * side * ahr * .42;
+                var eyy = ah.y + aiDir.y * ahr * .28 + aey * side * ahr * .42;
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(exx - ahr * .26, eyy - ahr * .26, ahr * .52, ahr * .52);
+                ctx.fillStyle = "#2e1065";
+                ctx.fillRect(exx - ahr * .12 + aiDir.x * ahr * .08,
+                             eyy - ahr * .12 + aiDir.y * ahr * .08, ahr * .24, ahr * .24);
+              });
+            }
+          }
+
           // soft shadow under snake
           ctx.save();
           ctx.translate(0, cell * 0.12);
@@ -1797,6 +2031,9 @@
           pill("", "🧲", "מגנט", magnetUntil, false);
           pill("", "💎", "כפול", doubleUntil, false);
           if (shield) pills.push('<span class="effect-pill">🛡️ מגן</span>');
+          if (aiSnake) pills.push('<span class="effect-pill">🤖 נחש מחשב' +
+            (aiPhase === "wander" ? " " + Math.max(0, Math.ceil((aiUntil - now) / 1000)) + "ש" : " — בורח…") +
+            '</span>');
           var html = pills.join("");
           if (html !== lastEffectsHtml) { effectsEl.innerHTML = html; lastEffectsHtml = html; }
         }
