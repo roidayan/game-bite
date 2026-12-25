@@ -81,7 +81,7 @@
       <div class="gb-text">
         <h1 class="gb-title">מונית מערות</h1>
         <div class="gb-sub">אספו נוסעים, היזהרו מהדינו!</div>
-<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 14:53</div>
+<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 15:29</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -184,7 +184,10 @@
   function queueX(qi) { var c = activeCave(); return c.x + 86 + (2 - qi) * 26; }
   var WATER_Y = 640;
   var rocks = [ { x: 262, y: 624, r: 12 } ]; // one small rock, low and out of the way
-  var clouds = [ { x: 95, y: 54, s: .8 }, { x: 335, y: 38, s: .6 } ];
+  var clouds = [
+    { x: 55, y: 92, s: .55 }, { x: 95, y: 54, s: .8 }, { x: 205, y: 42, s: .5 },
+    { x: 335, y: 38, s: .6 }, { x: 415, y: 100, s: .45 }
+  ];
 
   var heli, dino, passenger, score, lives, fuel, state, delivered, particles, shake, lastTime;
   var basketPos = null; // smoothed rescue-basket position while a passenger is aboard
@@ -203,9 +206,9 @@
     if (alpha <= 0) return;
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.font = "800 15px Rubik, sans-serif";
+    ctx.font = "800 17px Rubik, sans-serif";
     ctx.direction = "rtl";
-    var bw = Math.max(minW || 46, ctx.measureText(text).width + 24), bh = 30;
+    var bw = Math.max(minW || 52, ctx.measureText(text).width + 28), bh = 34;
     var bx = leftX != null ? leftX + bw / 2 : centerX;
     bx = Math.max(bw / 2 + 6, Math.min(W - bw / 2 - 6, bx));
     var tailBase = Math.max(bx - bw / 2 + 14, Math.min(bx + bw / 2 - 14, tailX));
@@ -217,7 +220,7 @@
     ctx.lineTo(tailBase + 8, cy + bh / 2 - 2);
     ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.shadowColor = "rgba(15,23,42,.16)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
-    roundRect(bx - bw / 2, cy - bh / 2, bw, bh, 15); ctx.fill();
+    roundRect(bx - bw / 2, cy - bh / 2, bw, bh, 17); ctx.fill();
     ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
     ctx.stroke();
     ctx.fillStyle = "#1e293b";
@@ -888,11 +891,11 @@
         if (item.text === "💬") {
           ctx.save();
           ctx.globalAlpha = alpha;
-          emoji("💬", queueX(0) + 18, caveSurf - 44 + bobY, 17);
+          emoji("💬", queueX(0) + 18, caveSurf - 44 + bobY, 19);
           ctx.restore();
         } else {
           drawSpeechBubble(item.text, null, caveSurf - 62 + bobY,
-            queueX(0) + 9, caveSurf - 37, alpha, 46, queueX(0) + 10);
+            queueX(0) + 9, caveSurf - 37, alpha, 52, queueX(0) + 10);
         }
       };
       if (waitingBubble.previous) {
