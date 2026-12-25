@@ -86,7 +86,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 11:43</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 11:46</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -850,12 +850,10 @@ function draw(){
   ctx.strokeStyle='rgba(251,146,60,.4)';ctx.lineWidth=1.5;ctx.setLineDash([6,7]);
   ctx.beginPath();ctx.arc(g.tx,g.ty,88,0,6.29);ctx.stroke();ctx.setLineDash([]);
   ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(x,y+4,9-arc*3,3.5-arc,0,0,6.29);ctx.fill();
-  const gy=y-arc*30,gr=15+arc*4; // opaque disc + soft orange glow, balanced with pickups
-  ctx.save();ctx.globalAlpha=1;ctx.shadowColor='#fb923c';ctx.shadowBlur=8;
-  ctx.fillStyle='rgba(15,23,42,.94)';ctx.beginPath();ctx.arc(x,gy,gr,0,6.29);ctx.fill();ctx.shadowBlur=0;
-  ctx.strokeStyle='#fb923c';ctx.lineWidth=2.5;ctx.stroke();ctx.restore();
-  ctx.font=(21+arc*6)+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillText('💣',x,gy+1)});
+  const gy=y-arc*30; // small clear grenade, thin dark outline only — no disc
+  ctx.save();ctx.globalAlpha=1;ctx.font=(17+arc*3)+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.lineWidth=3;ctx.strokeStyle='rgba(15,23,42,.85)';ctx.strokeText('💣',x,gy+1);
+  ctx.fillText('💣',x,gy+1);ctx.restore()});
  // delicate blast-radius rings: faint fill + thin ring at the exact damage radius, expanding then fading
  barrels.forEach(b=>{if(b.dead||b.fuse<0)return;ctx.strokeStyle='rgba(251,146,60,.35)';ctx.lineWidth=1.5;ctx.setLineDash([6,7]);
   ctx.beginPath();ctx.arc(b.x,b.y,102,0,6.29);ctx.stroke();ctx.setLineDash([])});
