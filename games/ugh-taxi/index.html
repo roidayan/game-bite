@@ -81,7 +81,7 @@
       <div class="gb-text">
         <h1 class="gb-title">מונית מערות</h1>
         <div class="gb-sub">אספו נוסעים, היזהרו מהדינו!</div>
-<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 15:32</div>
+<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 15:42</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -103,7 +103,7 @@
     <div class="toast" id="toast"></div>
     <div class="overlay" id="overlay">
       <div class="big" id="overlayTitle">🚁 מונית מערות</div>
-      <div class="msg" id="overlayMsg">נחתו ליד המערה הפעילה כדי לאסוף נוסע, הטיסו אותו ליעד המסומן ⬇️, תדלקו בתחנה ⛽ — והיזהרו מהדינוזאור ומהמים! המערה והיעד משתנים, וכל 3 נוסעים עולים שלב ועונה 🏆</div>
+      <div class="msg" id="overlayMsg">נחתו ליד נוסע כדי לאסוף אותו, הטיסו אותו ליעד המסומן ⬇️, תדלקו בתחנה ⛽ — והיזהרו מהדינוזאור ומהמים! מתחילים במערה ויעד אחד, ובכל שלב מתווספים מערות, יעדים ונוסעים שיוצאים בהדרגה 🏆</div>
       <button class="play" id="playBtn" type="button">▶ שחקו</button>
     </div>
   </div>
@@ -156,32 +156,45 @@
   function sndOver() { [392, 330, 262, 196].forEach(function (f, i) { beep(f, .28, "triangle", .13, i * .16); }); }
 
   /* ---------- world ---------- */
-  // Portrait phone layout: 3 compact caves down the left, 3 destinations
-  // down the right, fuel at the bottom centre — wide pads and a big open
-  // flying lane in the middle. Heights stagger differently each level.
-  var LAYOUTS = [
-    { caveY: [165, 315, 465], destY: [240, 390, 540], fuelY: 605 },
-    { caveY: [240, 390, 540], destY: [165, 315, 465], fuelY: 605 },
-    { caveY: [190, 355, 505], destY: [275, 430, 555], fuelY: 605 },
-    { caveY: [275, 425, 550], destY: [180, 330, 480], fuelY: 605 }
-  ];
+  // Portrait phone layout: caves down the left, destinations down the
+  // right, fuel at the bottom centre — wide pads and a big open flying
+  // lane in the middle. Level 1 starts simple (1 cave, 1 destination),
+  // level 2 has 2 + 2, and from level 3 all 3 + 3 — with fresh random
+  // heights every level so the pads never sit in the same places twice.
   var CAVE_NAMES = ["מערה א׳", "מערה ב׳", "מערה ג׳"];
   var DEST_NAMES = ["יעד הר 🏔️", "יעד יער 🌲", "יעד חוף 🌴"];
   var platforms = [], caves = [], dests = [], fuelPlatform = null;
   var activeCaveId = 0;
+  function padCount() { return Math.min(3, level); } // caves = destinations
+  function passengersPerLevel() { return Math.min(6, 2 + level); } // 3,4,5,6,6...
+  function randomPadYs(count) {
+    // One pad per vertical band, jittered inside it: random heights with
+    // a guaranteed gap, clear of the sky top and the fuel/water strip.
+    var bands = count === 1 ? [[250, 410]] :
+                count === 2 ? [[175, 255], [390, 500]] :
+                              [[150, 205], [300, 365], [455, 535]];
+    return bands.map(function (b) { return Math.round(b[0] + Math.random() * (b[1] - b[0])); });
+  }
   function applyLayout() {
-    var lay = LAYOUTS[(level - 1) % LAYOUTS.length];
+    var count = padCount();
     platforms = [];
-    lay.caveY.forEach(function (y, i) { platforms.push({ x: 12, y: y, w: 150, kind: "cave", id: i }); });
-    lay.destY.forEach(function (y, i) { platforms.push({ x: 358, y: y, w: 150, kind: "dest", id: i }); });
-    platforms.push({ x: 185, y: lay.fuelY, w: 150, kind: "fuel" });
+    randomPadYs(count).forEach(function (y, i) { platforms.push({ x: 12, y: y, w: 150, kind: "cave", id: i }); });
+    randomPadYs(count).forEach(function (y, i) { platforms.push({ x: 358, y: y, w: 150, kind: "dest", id: i }); });
+    platforms.push({ x: 185, y: 605, w: 150, kind: "fuel" });
     caves = platforms.filter(function (p) { return p.kind === "cave"; });
     dests = platforms.filter(function (p) { return p.kind === "dest"; });
     fuelPlatform = platforms.filter(function (p) { return p.kind === "fuel"; })[0];
     if (activeCaveId >= caves.length) activeCaveId = 0;
   }
-  function activeCave() { return caves[activeCaveId]; }
-  function queueX(qi) { var c = activeCave(); return c.x + 86 + (2 - qi) * 26; }
+  function caveById(id) { return caves.filter(function (c) { return c.id === id; })[0] || caves[0]; }
+  function activeCave() { return caveById(activeCaveId); }
+  // Waiting spot qi (0 = front) at a given cave, queueing back toward it.
+  function queueX(qi, cave) { var c = cave || activeCave(); return c.x + 138 - qi * 27; }
+  function queueIndexAt(caveId) {
+    for (var i = 0; i < queue.length; i++) if (queue[i].caveId === caveId) return i;
+    return -1;
+  }
+  function syncActiveCave() { if (queue.length) activeCaveId = queue[0].caveId; }
   var WATER_Y = 640;
   var rocks = [ { x: 262, y: 624, r: 12 } ]; // one small rock, low and out of the way
   var clouds = [
@@ -237,7 +250,6 @@
   }
   var deliveryFlag = null; // {x, surfY, started, until} celebration flag after a delivery
   var level = 1, deliveredInLevel = 0, wind = 0;
-  var PASSENGERS_PER_LEVEL = 3;
   var PASSENGER_POOL = ["🧍", "🧍‍♀️", "🧍‍♂️", "🚶", "🚶‍♀️", "🚶‍♂️", "🕺", "💃"];
   // speech-bubble mood tiers by wait time: happy -> impatient -> annoyed
   var WAITING_PHRASES = [
@@ -245,7 +257,8 @@
     ["מחכה... 😐", "מתי מגיעים? ⌛", "יאללה! 🙄", "... 😐", "רוצה הביתה 🏠", "עוד הרבה זמן? ⌛", "הממ... 🙄"],
     ["נו כבר! 😤", "מה יהיה? 😠", "כמה זמן?! 💢", "רעב 🍔", "צמא 🥤", "אוף חם 🥵", "די כבר! 😤", "אני מתייבש פה 🥵"]
   ];
-  var queue = []; // waiting passengers {emoji, destId, phraseOffset, frontSince}, front first
+  var queue = []; // waiting passengers {emoji, destId, caveId, phraseOffset, frontSince}, oldest first
+  var spawnedInLevel = 0, spawnT = 0, spawnCaveOrder = [], lastSpawnDestId = -1;
   var THEMES = [
     { name: "אביב", icon: "🌸", sky: ["#7dd3fc", "#e0f2fe", "#fdf2f8"], body: "🌤️", bodyX: 468, bodyY: 52, bodySize: 38,
       mountains: "#bbf7d0", cliff: "#a16207", cliffDark: "#713f12", top: "#4ade80", ground: "#86efac",
@@ -284,31 +297,55 @@
   }
   function randomDestId(avoid) {
     var ids = dests.map(function (d) { return d.id; }).filter(function (id) { return id !== avoid; });
+    if (!ids.length) ids = dests.map(function (d) { return d.id; }); // single destination (level 1)
     return ids[Math.floor(Math.random() * ids.length)];
   }
   function setWaitingPassenger() {
-    if (!queue.length) return false;
-    queue[0].frontSince = performance.now(); // speech bubble starts after a few seconds at the front
-    passenger = { state: "waiting", emoji: queue[0].emoji, destId: queue[0].destId };
+    // The "current" passenger is whoever is aboard, else the longest-
+    // waiting one, else nobody (next passenger has not come out yet).
+    if (!queue.length) {
+      passenger = { state: "none", emoji: "", destId: -1, caveId: -1 };
+      updateStatus();
+      return false;
+    }
+    syncActiveCave();
+    passenger = { state: "waiting", emoji: queue[0].emoji,
+                  destId: queue[0].destId, caveId: queue[0].caveId };
     updateStatus();
     return true;
   }
-  function startLevelQueue() {
-    // Exactly one queue per level: it depletes as passengers are picked up
-    // and is only recreated when the next level starts.
-    queue = [];
-    while (queue.length < PASSENGERS_PER_LEVEL) {
-      var prev = queue.length ? queue[queue.length - 1].destId : -1;
-      queue.push({ emoji: randomPassengerEmoji(), destId: randomDestId(prev),
-        phraseOffset: Math.floor(Math.random() * 6), frontSince: 0 });
+  function spawnInterval() { return Math.max(5, 9 - level); } // seconds between new passengers
+  function spawnPassenger(announce) {
+    if (spawnedInLevel >= passengersPerLevel()) return false;
+    var caveId = spawnCaveOrder[spawnedInLevel % spawnCaveOrder.length];
+    var destId = randomDestId(lastSpawnDestId);
+    lastSpawnDestId = destId;
+    queue.push({ emoji: randomPassengerEmoji(), destId: destId, caveId: caveId,
+      phraseOffset: Math.floor(Math.random() * 6), frontSince: performance.now() });
+    spawnedInLevel++;
+    syncActiveCave();
+    if (passenger.state === "none") setWaitingPassenger();
+    if (announce) {
+      showToast("🧍 נוסע חדש יצא מ" + CAVE_NAMES[caveId]);
+      beep(740, .1, "triangle", .09);
     }
-    setWaitingPassenger();
+    return true;
   }
-  function switchActiveCave() {
-    if (caves.length < 2) return;
-    var next;
-    do { next = Math.floor(Math.random() * caves.length); } while (next === activeCaveId);
-    activeCaveId = next;
+  function startLevelQueue() {
+    // A finite cast per level (3 on level 1, up to 6): the first
+    // passenger is already out, the rest come out of different caves
+    // one by one during the level — never an endless stream.
+    queue = []; spawnedInLevel = 0; lastSpawnDestId = -1;
+    waitingBubble = null;
+    spawnCaveOrder = caves.map(function (c) { return c.id; });
+    for (var i = spawnCaveOrder.length - 1; i > 0; i--) { // shuffle
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = spawnCaveOrder[i]; spawnCaveOrder[i] = spawnCaveOrder[j]; spawnCaveOrder[j] = tmp;
+    }
+    passenger = { state: "none", emoji: "", destId: -1, caveId: -1 };
+    spawnPassenger(false);
+    spawnT = spawnInterval();
+    setWaitingPassenger();
   }
   function applyLevelDifficulty() {
     dino.speed = Math.min(64, 28 + (level - 1) * 6); // faster dino each level
@@ -321,12 +358,12 @@
              lungeT: 0, cooldown: 0, roared: false };
     applyLevelDifficulty();
     queue = []; passenger = null; wrongDestBubble = null; waitingBubble = null; deliveryFlag = null;
-    resetHeli(); startLevelQueue(); updateHud();
+    startLevelQueue(); resetHeli(); updateHud();
   }
   function updateStatus() { /* mission shown by bubbles/labels */ }
   function updateHud() {
     scoreEl.textContent = score;
-    levelEl.textContent = "🏆 שלב " + level + " " + theme().icon + " · " + deliveredInLevel + "/" + PASSENGERS_PER_LEVEL;
+    levelEl.textContent = "🏆 שלב " + level + " " + theme().icon + " · " + deliveredInLevel + "/" + passengersPerLevel();
     // Always 3 fixed heart slots: a lost life dims its slot instead of
     // removing it, so the pill (and the whole HUD row) never resizes.
     var hearts = "";
@@ -417,7 +454,8 @@
       // The carried passenger returns to the front of the queue, preserving
       // the level's remaining deliveries (including when the queue is empty).
       queue.unshift({ emoji: passenger.emoji, destId: passenger.destId,
-        phraseOffset: Math.floor(Math.random() * 6), frontSince: 0 });
+        caveId: passenger.caveId >= 0 ? passenger.caveId : 0,
+        phraseOffset: Math.floor(Math.random() * 6), frontSince: performance.now() });
       setWaitingPassenger();
     }
     if (lives <= 0) { gameOver(); return; }
@@ -507,6 +545,15 @@
     if (shake > 0) shake = Math.max(0, shake - dt * 30);
     if (state !== "playing") return;
 
+    // Next passenger comes out of another cave every few seconds,
+    // until the level's finite total has appeared. If nobody is
+    // waiting and nobody is aboard, they hurry out so play never stalls.
+    if (spawnedInLevel < passengersPerLevel()) {
+      spawnT -= dt;
+      if (passenger.state === "none") spawnT = Math.min(spawnT, 1.2);
+      if (spawnT <= 0) { spawnPassenger(true); spawnT = spawnInterval(); }
+    }
+
     var touchXs = Object.keys(pointers).map(function (id) { return pointers[id]; });
     var thrust = keys.thrust || touchXs.length > 0;
     var steer = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
@@ -523,16 +570,20 @@
         if (fuel >= 100) { sndFuel(); showToast("⛽ מיכל מלא!"); }
         updateHud();
       }
-      if (heli.landed.kind === "cave" && passenger.state === "waiting") {
-        if (heli.landed.id !== activeCaveId) {
-          showToast("🕳️ זו לא המערה הפעילה — הנוסעים ב" + CAVE_NAMES[activeCaveId]);
-        } else if (Math.abs(heli.x - queueX(0)) <= 92) {
-          var boarded = queue.shift();
-          passenger.emoji = boarded.emoji; passenger.destId = boarded.destId; passenger.state = "aboard";
-          if (queue.length) queue[0].frontSince = performance.now();
-          sndPickup(); burst(queueX(0), activeCave().y - 40, "✨", 6); updateStatus();
+      if (heli.landed.kind === "cave" && passenger.state !== "aboard") {
+        var qiHere = queueIndexAt(heli.landed.id);
+        if (qiHere === -1) {
+          showToast(spawnedInLevel < passengersPerLevel()
+            ? "🕳️ אין נוסע ב" + CAVE_NAMES[heli.landed.id] + " כרגע — עוד נוסע בדרך"
+            : "🕳️ אין נוסע ב" + CAVE_NAMES[heli.landed.id] + " — הנוסעים ב" + CAVE_NAMES[activeCaveId]);
+        } else if (Math.abs(heli.x - queueX(0, heli.landed)) <= 92) {
+          var boarded = queue.splice(qiHere, 1)[0];
+          passenger = { state: "aboard", emoji: boarded.emoji,
+                        destId: boarded.destId, caveId: boarded.caveId };
+          syncActiveCave();
+          sndPickup(); burst(queueX(0, heli.landed), heli.landed.y - 40, "✨", 6); updateStatus();
         } else {
-          showToast(passenger.emoji + " נחתו קרוב לנוסע כדי לאסוף אותו");
+          showToast(queue[qiHere].emoji + " נחתו קרוב לנוסע כדי לאסוף אותו");
         }
       }
       if (heli.landed.kind === "dest" && passenger.state === "aboard") {
@@ -565,21 +616,21 @@
           deliveryFlag = { x: pad.x + pad.w - 24, surfY: pad.y - 6,
                            started: nowMs, until: nowMs + 3000 };
           confettiBurst(pad.x + pad.w / 2, pad.y - 46, 42);
-          // The queue stays at the same cave and keeps depleting; it is only
-          // recreated, with 3 fresh passengers, when the next level starts.
           updateHud();
-          if (deliveredInLevel < PASSENGERS_PER_LEVEL) {
+          if (deliveredInLevel < passengersPerLevel()) {
             setWaitingPassenger();
           } else {
             level++; deliveredInLevel = 0;
             score += 50 * level;
             fuel = Math.min(100, fuel + 30);
-            applyLayout(); switchActiveCave(); applyLevelDifficulty(); sndLevel();
+            applyLayout(); applyLevelDifficulty(); sndLevel();
             startLevelQueue();
             resetHeli(); updateHud(); updateStatus();
             state = "levelup";
             overlayTitle.textContent = "🎉 שלב " + level + "!";
-            overlayMsg.textContent = "העונה והנוף משתנים: " + theme().name + " " + theme().icon + "! גם מיקומי המערות והיעדים התערבבו. הדינוזאור מהיר יותר" +
+            overlayMsg.textContent = "העונה והנוף משתנים: " + theme().name + " " + theme().icon + "! " +
+              (level <= 3 ? "עכשיו יש " + padCount() + " מערות ו־" + padCount() + " יעדים, " : "") +
+              passengersPerLevel() + " נוסעים ייצאו בהדרגה מהמערות, והמיקומים התערבבו. הדינוזאור מהיר יותר" +
               (level >= 2 ? ", יש רוחות צד 💨" : "") +
               " והדלק נגמר מהר יותר. קיבלתם בונוס נקודות ותדלוק חלקי ⛽";
             playBtn.textContent = "▶ המשיכו לשלב " + level;
@@ -779,7 +830,7 @@
       { peak: 62, half: 19, frame: "#d9e2cf", frameDim: "#a3b18a", tint: "rgba(134,239,172,.16)", decor: "vines" }        // ג׳ mossy vines
     ];
     caves.forEach(function (c) {
-      var surf = c.y - 6, active = c.id === activeCaveId;
+      var surf = c.y - 6, active = queueIndexAt(c.id) !== -1;
       var st = CAVE_STYLE[c.id % CAVE_STYLE.length];
       var cx = c.x + 32, top = surf - st.peak;
       ctx.save();
@@ -845,28 +896,34 @@
       }
       ctx.restore();
       label(CAVE_NAMES[c.id] + (active ? " ▼" : ""), c.x + 40, surf - 78);
-      if (active && passenger.state === "waiting") {
-        pulseRing(queueX(0), surf + 3, 30);
-        emoji("⬇️", queueX(0), surf - 58 + Math.sin(performance.now() / 240) * 4, 19);
+      if (active) {
+        pulseRing(queueX(0, c), surf + 3, 30);
+        emoji("⬇️", queueX(0, c), surf - 58 + Math.sin(performance.now() / 240) * 4, 19);
       }
     });
-    // queue of waiting passengers at the active cave, feet on the surface
-    var caveSurf = activeCave().y - 6;
+    // waiting passengers at their own caves, feet on the surface;
+    // each cave's front passenger gets the green halo
+    var caveSurf = queue.length ? caveById(queue[0].caveId).y - 6 : activeCave().y - 6;
+    var frontX = queue.length ? queueX(0, caveById(queue[0].caveId)) : queueX(0);
     ctx.save();
     ctx.globalAlpha = 1; // waiting passengers are fully opaque
-    queue.forEach(function (q, qi) {
-      var qx = queueX(qi);
+    var perCaveCount = {};
+    queue.forEach(function (q) {
+      var qi = perCaveCount[q.caveId] || 0;
+      perCaveCount[q.caveId] = qi + 1;
+      var qCave = caveById(q.caveId), qSurf = qCave.y - 6;
+      var qx = queueX(qi, qCave);
       ctx.fillStyle = "rgba(15,23,42,.22)";
-      ctx.beginPath(); ctx.ellipse(qx, caveSurf + 3, 12, 4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(qx, qSurf + 3, 12, 4, 0, 0, Math.PI * 2); ctx.fill();
       // bright halo so the pale person emojis read vivid, not transparent
       ctx.fillStyle = "rgba(255,255,255,.88)";
-      ctx.beginPath(); ctx.arc(qx, caveSurf - 19, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(qx, qSurf - 19, 17, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = qi === 0 ? "rgba(22,163,74,.9)" : "rgba(100,116,139,.45)";
       ctx.lineWidth = 2; ctx.stroke();
-      emojiOnGround(q.emoji, qx, caveSurf, qi === 0 ? 38 : 34);
+      emojiOnGround(q.emoji, qx, qSurf, qi === 0 ? 38 : 34);
     });
     ctx.restore();
-    if (passenger.state === "waiting" && queue[0]) {
+    if (queue[0]) {
       // Speech bubble: 💬 at first, then rotating Hebrew phrases. Each
       // bubble is chosen once, fades in, holds fully visible for
       // BUBBLE_HOLD_MS, then cross-fades into the next — the mood tier is
@@ -903,11 +960,11 @@
         if (item.text === "💬") {
           ctx.save();
           ctx.globalAlpha = alpha;
-          emoji("💬", queueX(0) + 18, caveSurf - 44 + bobY, 19);
+          emoji("💬", frontX + 18, caveSurf - 44 + bobY, 19);
           ctx.restore();
         } else {
           drawSpeechBubble(item.text, null, caveSurf - 62 + bobY,
-            queueX(0) + 9, caveSurf - 37, alpha, 52, queueX(0) + 10);
+            frontX + 9, caveSurf - 37, alpha, 52, frontX + 10);
         }
       };
       if (waitingBubble.previous) {
