@@ -21,9 +21,14 @@ body{font-family:'Rubik',system-ui,sans-serif;background:linear-gradient(160deg,
 .gh-upd{font-size:9.5px;color:#64748b;font-weight:600}
 .gh-btn{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:18px;background:#fff;color:#334155;border:1px solid #e2e8f0;cursor:pointer;text-decoration:none;font-family:inherit}
 .gh-home{background:#475569;color:#fff;border-color:#475569}
-.hud{display:flex;gap:5px;flex:none}#mission{flex:1.15;font-size:12px}#ammo{flex:.75}#weapon{flex:.95}
-#hearts{flex:1.25;letter-spacing:-5px;font-size:11px;padding-left:9px}
-.pill{flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:5px 4px;text-align:center;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden}
+.hud{display:flex;gap:4px;flex:none;flex-wrap:nowrap}
+#hearts{flex:1.15;letter-spacing:-5px;font-size:11px;padding-left:8px}
+#armorPill{flex:1.05;display:flex;align-items:center;gap:4px;padding:5px 8px}
+#weaponAmmo{flex:1.1}#docsPill{flex:.8;color:#fde047}#levelPill{flex:.85}
+.pill{flex:1;min-width:0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:5px 3px;text-align:center;font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;line-height:1.5}
+.armor-segs{flex:1;display:flex;gap:2px;min-width:0}
+.armor-seg{flex:1;height:7px;border-radius:2px;background:rgba(255,255,255,.16)}
+.armor-seg.on{background:linear-gradient(180deg,#7dd3fc,#2563eb)}
 .stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
 canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px}
@@ -38,7 +43,6 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
 .knob{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.85);position:absolute;left:27px;top:27px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
 .fire{width:92px;height:92px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#fca5a5,#dc2626 65%);color:#fff;font-size:36px;cursor:pointer;box-shadow:0 8px 22px rgba(220,38,38,.55);font-family:inherit;touch-action:none}
 .fire:active{transform:scale(.94)}
-.armorbar{height:6px;background:rgba(255,255,255,.15);border-radius:99px;margin-top:3px;overflow:hidden}.armorfill{height:100%;background:linear-gradient(90deg,#38bdf8,#2563eb);border-radius:99px;transition:width .25s}
 .hint{text-align:center;font-size:12px;color:#94a3b8;font-weight:700;flex:none}
 .hidden{display:none!important}
 @media(max-height:640px){.joy{width:84px;height:84px}.knob{left:20px;top:20px;width:40px;height:40px}.fire{width:76px;height:76px}.hint{display:none}}
@@ -51,17 +55,17 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 09:51</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 09:52</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
   </header>
   <div class="hud">
     <div class="pill" id="hearts">❤️❤️❤️🖤🖤</div>
-    <div class="pill" id="armorPill">🛡️ 0<div class="armorbar"><div class="armorfill" id="armorFill" style="width:0%"></div></div></div>
-    <div class="pill" id="weapon">🔫 אקדח</div>
-    <div class="pill" id="ammo">🧰 60</div>
-    <div class="pill" id="mission">שלב 1</div>
+    <div class="pill" id="armorPill" aria-label="שריון"><span>🛡️</span><span class="armor-segs" id="armorSegs"></span></div>
+    <div class="pill" id="weaponAmmo">🔫 60</div>
+    <div class="pill" id="docsPill">📄 0/3</div>
+    <div class="pill" id="levelPill">שלב 1</div>
   </div>
   <div class="stage">
     <canvas id="cv" width="480" height="540"></canvas>
@@ -121,12 +125,12 @@ function startLevel(lv){
 }
 function updateHUD(){
  $('hearts').textContent='❤️'.repeat(Math.max(0,hearts))+'🖤'.repeat(Math.max(0,5-hearts));
- $('armorPill').firstChild.textContent='🛡️ '+armor+'/'+maxArmor;
- $('armorFill').style.width=(maxArmor?Math.round(armor/maxArmor*100):0)+'%';
- const w=WEAPONS[weaponIdx];$('weapon').textContent=w.icon+' '+w.name;
- $('ammo').textContent='🧰 '+ammo;
- const left=docs.filter(d=>!d.taken).length;
- $('mission').textContent='שלב '+level+' · 📄 '+left+' · ⭐ '+score;
+ $('armorSegs').innerHTML=Array.from({length:maxArmor},(_,i)=>'<span class="armor-seg'+(i<armor?' on':'')+'"></span>').join('');
+ $('armorPill').title='שריון '+armor+'/'+maxArmor;
+ const w=WEAPONS[weaponIdx];$('weaponAmmo').textContent=w.icon+' '+ammo;
+ $('weaponAmmo').title=w.name+' · תחמושת '+ammo;
+ $('docsPill').textContent='📄 '+docs.filter(d=>d.taken).length+'/'+docs.length;
+ $('levelPill').textContent='שלב '+level;
 }
 function showCard(html){$('card').innerHTML=html;$('overlay').classList.remove('hidden')}
 function menu(){state='menu';showCard('<h2>🎖️ מבצע שטח</h2><p>משימה אחרי משימה במבוך: אספו מסמכים 📄, חסלו אויבים שמסתובבים ויורים, אספו מחסניות 🧰, שריון 🛡️ וערכות חיים 🩹, ושדרגו בין שלבים!</p><button class="big" id="startBtn">▶️ התחילו משימה</button>');
@@ -349,7 +353,7 @@ player={x:90,y:H-90,r:14,angle:-.6,walk:0,moving:false};
 walls=[];crates=[];const map=MAPS[0];
 map.forEach((row,y)=>{[...row].forEach((ch,x)=>{if(ch==='#')walls.push({x:x*T,y:y*T,w:T,h:T});if(ch==='C')crates.push({x:x*T+3,y:y*T+3,w:T-6,h:T-6,hp:3})})});
 enemies=[{x:340,y:150,r:14,hp:2,angle:2.6,walk:1,state:'patrol',alertT:0,kind:0},{x:390,y:380,r:14,hp:2,angle:-2,walk:3,state:'patrol',alertT:0,kind:1}];
-docs=[{x:240,y:110,taken:false,bob:0}];pickups=[{x:140,y:300,type:'ammo',bob:0},{x:200,y:420,type:'armor',bob:1},{x:330,y:300,type:'medkit',bob:2}];
+docs=[{x:240,y:110,taken:false,bob:0},{x:120,y:150,taken:false,bob:1},{x:360,y:460,taken:false,bob:2}];pickups=[{x:140,y:300,type:'ammo',bob:0},{x:200,y:420,type:'armor',bob:1},{x:330,y:300,type:'medkit',bob:2}];
 function fit(){const st=document.querySelector('.stage');const aw=st.clientWidth,ah=st.clientHeight;const sc=Math.min(aw/W,ah/H);cv.style.width=(W*sc)+'px';cv.style.height=(H*sc)+'px'}
 addEventListener('resize',fit);fit();
 menu();updateHUD();requestAnimationFrame(loop);
