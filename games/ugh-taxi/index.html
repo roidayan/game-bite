@@ -81,7 +81,7 @@
       <div class="gb-text">
         <h1 class="gb-title">מונית מערות</h1>
         <div class="gb-sub">אספו נוסעים, היזהרו מהדינו!</div>
-<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 15:45</div>
+<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 15:47</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -175,7 +175,11 @@
                               [[150, 205], [300, 365], [455, 535]];
     return bands.map(function (b) { return Math.round(b[0] + Math.random() * (b[1] - b[0])); });
   }
-  function applyLayout() {
+  function applyLayout(force) {
+    // Cave/destination positions are fixed for the whole level: a new
+    // layout is only ever rolled at a level boundary (new game or the
+    // level-up transition), never mid-level while passengers spawn.
+    if (!force && platforms.length) return;
     var count = padCount();
     platforms = [];
     randomPadYs(count).forEach(function (y, i) { platforms.push({ x: 12, y: y, w: 150, kind: "cave", id: i }); });
@@ -195,6 +199,21 @@
     return -1;
   }
   function syncActiveCave() { if (queue.length) activeCaveId = queue[0].caveId; }
+  // Passengers visibly walk out of the cave mouth to their waiting spot
+  // (and shuffle forward/back smoothly when the queue changes) instead
+  // of popping into existence at the spot.
+  function updateQueueWalk(dt) {
+    var perCaveCount = {};
+    queue.forEach(function (q) {
+      var qi = perCaveCount[q.caveId] || 0;
+      perCaveCount[q.caveId] = qi + 1;
+      var target = queueX(qi, caveById(q.caveId));
+      if (q.x == null) q.x = target;
+      var dx = target - q.x, step = 58 * dt; // walking speed px/s
+      if (Math.abs(dx) <= Math.max(step, 1)) { q.x = target; q.walking = false; }
+      else { q.x += Math.sign(dx) * step; q.walking = true; q.walkDir = Math.sign(dx); }
+    });
+  }
   var WATER_Y = 640;
   var rocks = [ { x: 262, y: 624, r: 12 } ]; // one small rock, low and out of the way
   var clouds = [
@@ -283,7 +302,7 @@
     ["מחכה... 😐", "מתי מגיעים? ⌛", "יאללה! 🙄", "... 😐", "רוצה הביתה 🏠", "עוד הרבה זמן? ⌛", "הממ... 🙄"],
     ["נו כבר! 😤", "מה יהיה? 😠", "כמה זמן?! 💢", "רעב 🍔", "צמא 🥤", "אוף חם 🥵", "די כבר! 😤", "אני מתייבש פה 🥵"]
   ];
-  var queue = []; // waiting passengers {emoji, destId, caveId, phraseOffset, frontSince}, oldest first
+  var queue = []; // waiting passengers {emoji, destId, caveId, x, walking, phraseOffset, frontSince}, oldest first
   var spawnedInLevel = 0, spawnT = 0, spawnCaveOrder = [], lastSpawnDestId = -1;
   var THEMES = [
     { name: "אביב", icon: "🌸", sky: ["#7dd3fc", "#e0f2fe", "#fdf2f8"], body: "🌤️", bodyX: 468, bodyY: 52, bodySize: 38,
@@ -346,7 +365,9 @@
     var caveId = spawnCaveOrder[spawnedInLevel % spawnCaveOrder.length];
     var destId = randomDestId(lastSpawnDestId);
     lastSpawnDestId = destId;
+    var cave = caveById(caveId);
     queue.push({ emoji: randomPassengerEmoji(), destId: destId, caveId: caveId,
+      x: cave.x + 32, walking: true, // starts in the cave mouth, walks out
       phraseOffset: Math.floor(Math.random() * 6), frontSince: performance.now() });
     spawnedInLevel++;
     syncActiveCave();
@@ -380,7 +401,7 @@
   function resetGame() {
     score = 0; lives = 3; fuel = 100; delivered = 0; particles = []; shake = 0;
     level = 1; deliveredInLevel = 0; wind = 0; activeCaveId = 0;
-    applyLayout();
+    applyLayout(true);
     dino = { x: 260, dir: 1, speed: 28, rest: 0, alertT: 0, warning: false,
              lungeT: 0, cooldown: 0, roared: false, calmT: 0, interestT: 0 };
     applyLevelDifficulty();
@@ -480,8 +501,9 @@
     if (passenger.state === "aboard") {
       // The carried passenger returns to the front of the queue, preserving
       // the level's remaining deliveries (including when the queue is empty).
+      var backCaveId = passenger.caveId >= 0 ? passenger.caveId : 0;
       queue.unshift({ emoji: passenger.emoji, destId: passenger.destId,
-        caveId: passenger.caveId >= 0 ? passenger.caveId : 0,
+        caveId: backCaveId, x: queueX(0, caveById(backCaveId)), walking: false,
         phraseOffset: Math.floor(Math.random() * 6), frontSince: performance.now() });
       setWaitingPassenger();
     }
@@ -610,6 +632,7 @@
       return p.life > 0;
     });
     if (shake > 0) shake = Math.max(0, shake - dt * 30);
+    updateQueueWalk(dt); // emerging passengers keep walking even behind overlays
     if (state !== "playing") return;
 
     // Next passenger comes out of another cave every few seconds,
@@ -643,6 +666,8 @@
           showToast(spawnedInLevel < passengersPerLevel()
             ? "🕳️ אין נוסע ב" + CAVE_NAMES[heli.landed.id] + " כרגע — עוד נוסע בדרך"
             : "🕳️ אין נוסע ב" + CAVE_NAMES[heli.landed.id] + " — הנוסעים ב" + CAVE_NAMES[activeCaveId]);
+        } else if (queue[qiHere].walking) {
+          showToast("🚶 הנוסע יוצא מהמערה — רגע אחד");
         } else if (Math.abs(heli.x - queueX(0, heli.landed)) <= 92) {
           var boarded = queue.splice(qiHere, 1)[0];
           passenger = { state: "aboard", emoji: boarded.emoji,
@@ -690,7 +715,7 @@
             level++; deliveredInLevel = 0;
             score += 50 * level;
             fuel = Math.min(100, fuel + 30);
-            applyLayout(); applyLevelDifficulty(); sndLevel();
+            applyLayout(true); applyLevelDifficulty(); sndLevel();
             startLevelQueue();
             resetHeli(); updateHud(); updateStatus();
             state = "levelup";
@@ -970,7 +995,7 @@
     // waiting passengers at their own caves, feet on the surface;
     // each cave's front passenger gets the green halo
     var caveSurf = queue.length ? caveById(queue[0].caveId).y - 6 : activeCave().y - 6;
-    var frontX = queue.length ? queueX(0, caveById(queue[0].caveId)) : queueX(0);
+    var frontX = queue.length && queue[0].x != null ? queue[0].x : queueX(0);
     ctx.save();
     ctx.globalAlpha = 1; // waiting passengers are fully opaque
     var perCaveCount = {};
@@ -978,15 +1003,16 @@
       var qi = perCaveCount[q.caveId] || 0;
       perCaveCount[q.caveId] = qi + 1;
       var qCave = caveById(q.caveId), qSurf = qCave.y - 6;
-      var qx = queueX(qi, qCave);
+      var qx = q.x != null ? q.x : queueX(qi, qCave);
+      var bob = q.walking ? -Math.abs(Math.sin(performance.now() / 95 + qi)) * 3 : 0;
       ctx.fillStyle = "rgba(15,23,42,.22)";
       ctx.beginPath(); ctx.ellipse(qx, qSurf + 3, 12, 4, 0, 0, Math.PI * 2); ctx.fill();
       // bright halo so the pale person emojis read vivid, not transparent
       ctx.fillStyle = "rgba(255,255,255,.88)";
-      ctx.beginPath(); ctx.arc(qx, qSurf - 19, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(qx, qSurf - 19 + bob, 17, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = qi === 0 ? "rgba(22,163,74,.9)" : "rgba(100,116,139,.45)";
       ctx.lineWidth = 2; ctx.stroke();
-      emojiOnGround(q.emoji, qx, qSurf, qi === 0 ? 38 : 34);
+      emojiOnGround(q.emoji, qx, qSurf + bob, qi === 0 ? 38 : 34, q.walking && q.walkDir > 0);
     });
     ctx.restore();
     if (queue[0]) {
