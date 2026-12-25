@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#f97316">
+<meta name="theme-color" content="#ea580c">
   <title>אלופי החשבון - כיתה ב'</title>
 
   <!-- תגיות מטא מותאמות לתצוגה מקדימה מלאה בוואטסאפ וברשתות חברתיות -->
@@ -81,8 +81,8 @@
       gap: 0.65rem;
     }
     .bg-pattern {
-      background-color: #f8fafc;
-      background-image: radial-gradient(#cbd5e1 1.2px, transparent 1.2px), radial-gradient(#e2e8f0 1.2px, #f8fafc 1.2px);
+      background-color: #fff7ed;
+      background-image: radial-gradient(#fed7aa 1.2px, transparent 1.2px), radial-gradient(#ffedd5 1.2px, #fff7ed 1.2px);
       background-size: 32px 32px;
       background-position: 0 0, 16px 16px;
     }
@@ -97,7 +97,7 @@
 <body class="bg-pattern min-h-screen text-slate-800 flex flex-col justify-between overflow-x-hidden">
 
   <!-- Header גולל עם הדף -->
-  <header class="bg-white/95 backdrop-blur-md border-b-4 border-indigo-400 px-2.5 sm:px-4 py-2 sm:py-3 shadow-sm">
+  <header class="bg-white/95 backdrop-blur-md border-b-4 border-orange-400 px-2.5 sm:px-4 py-2 sm:py-3 shadow-sm">
     <div class="max-w-5xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
 
       <!-- Brand -->
@@ -106,7 +106,7 @@
         <div class="min-w-0">
           <h1 class="text-[19px] font-black text-slate-900 leading-tight">חשבון ב׳</h1>
           <p class="text-sm whitespace-nowrap text-slate-500 leading-tight" style="font-size:14px;white-space:nowrap;letter-spacing:-.015em">חיבור וחיסור בכיף!</p>
-<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 17:09</div>
+<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 18:23</div>
         </div>
       </div>
 
@@ -130,7 +130,7 @@
         <span id="starsCount" class="font-black text-amber-600 text-xs sm:text-sm md:text-base">0</span>
       </div>
 
-      <button onclick="toggleScratchpad()" class="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-xl sm:rounded-2xl bg-indigo-100 hover:bg-indigo-200 border-2 border-indigo-300 text-indigo-700 flex items-center justify-center text-sm sm:text-base transition shrink-0" title="לוח טיוטה">
+      <button onclick="toggleScratchpad()" class="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-xl sm:rounded-2xl bg-orange-100 hover:bg-orange-200 border-2 border-orange-300 text-orange-700 flex items-center justify-center text-sm sm:text-base transition shrink-0" title="לוח טיוטה">
         ✏️
       </button>
 
@@ -146,11 +146,11 @@
     <div id="homeView" class="space-y-5 sm:space-y-6">
       
       <!-- Welcome Card -->
-      <div class="relative overflow-hidden bg-gradient-to-r from-indigo-600 via-indigo-500 to-purple-600 text-white rounded-3xl p-5 sm:p-8 shadow-xl border-4 border-indigo-300">
+      <div class="relative overflow-hidden bg-gradient-to-l from-orange-500 via-amber-500 to-rose-500 text-white rounded-3xl p-5 sm:p-8 shadow-xl border-4 border-orange-300">
         <div class="relative z-10 max-w-xl">
           <span class="inline-block tag-badge bg-white/20 text-white text-[11px] sm:text-sm font-bold px-2.5 py-1 rounded-full uppercase tracking-wider mb-2">שלום לומדים אלופים! 🎒</span>
           <h2 class="text-xl sm:text-3xl md:text-4xl font-black mb-2 leading-tight">באיזה נושא נתרגל היום?</h2>
-          <p class="text-indigo-100 text-xs sm:text-base font-medium leading-relaxed">
+          <p class="text-orange-50 text-xs sm:text-base font-medium leading-relaxed">
             בחרו פעילות, פתרו תרגילים עם עזרים חזותיים ובדידים, וצברו כוכבים ושיאים חדשים!
           </p>
         </div>
@@ -651,7 +651,7 @@
         const icons = ['🍎', '⭐', '🎈', '🐸', '🍪'];
         const icon = icons[rnd(0, icons.length - 1)];
         for (let g = 0; g < a; g++) {
-          groupsHtml += `<div class="bg-amber-50 border-2 border-amber-300 rounded-2xl px-2 py-1 text-sm sm:text-base font-bold flex items-center gap-1 shadow-sm">${icon.repeat(Math.min(b, 5))}</div>`;
+          groupsHtml += `<div class="bg-amber-50 border-2 border-amber-300 rounded-2xl px-2 py-1 text-xs sm:text-sm font-bold flex flex-wrap justify-center items-center gap-0.5 shadow-sm max-w-[150px]">${icon.repeat(b)}</div>`;
         }
         groupsHtml += '</div>';
         q.visual = groupsHtml;
@@ -736,7 +736,10 @@
       return q;
     }
 
+    let advanceTimer = null;
+    function cancelAdvance() { if (advanceTimer) { clearTimeout(advanceTimer); advanceTimer = null; } }
     function showView(view) {
+      cancelAdvance();
       document.getElementById('homeView').classList.toggle('hidden', view !== 'home');
       document.getElementById('exerciseView').classList.toggle('hidden', view !== 'exercise');
       document.getElementById('summaryView').classList.toggle('hidden', view !== 'summary');
@@ -876,9 +879,7 @@
 
         updateStatsUI();
 
-        setTimeout(() => {
-          nextQuestion(false);
-        }, 1200);
+        advanceTimer = setTimeout(() => { advanceTimer = null; nextQuestion(false); }, 1200);
 
       } else {
         playSound('wrong');
@@ -888,20 +889,19 @@
         updateStatsUI();
 
         allButtons.forEach(b => {
-          if (String(b.innerText).trim().startsWith(String(q.correctAnswer))) {
+          if (String(b.innerText).trim() === String(q.correctAnswer)) {
             b.classList.add('bg-emerald-100', 'border-emerald-500', 'text-emerald-800');
           }
         });
 
         feedbackBox.innerHTML = `<span class="text-rose-600">התשובה הנכונה היא ${q.correctAnswer}. לומדים מטעויות! 💪</span>`;
 
-        setTimeout(() => {
-          nextQuestion(false);
-        }, 2000);
+        advanceTimer = setTimeout(() => { advanceTimer = null; nextQuestion(false); }, 2000);
       }
     }
 
     function nextQuestion(skipped = false) {
+      cancelAdvance();
       if (skipped) {
         playSound('click');
         state.streak = 0;

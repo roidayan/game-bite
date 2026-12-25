@@ -187,6 +187,67 @@
             border-color: var(--primary);
             box-shadow: 0 4px 10px var(--theme-glow);
         }
+
+        /* מסך אחד: אנכי ואופקי בלי גלילה */
+        body { height: 100vh; height: 100svh; overflow: hidden; }
+        header { flex: none; }
+        #setup-screen, #game-screen { flex: 1 1 auto; min-height: 0; }
+        #setup-screen:not(.hidden) { display: flex; flex-direction: column; justify-content: center; overflow-y: auto; }
+        #game-screen:not(.hidden) { display: flex; }
+        #game-screen > .word-card { flex: 1 1 auto; min-height: 0; }
+        #virtual-keyboard { flex: none; }
+        .kb-key { height: clamp(40px, 7.5svh, 64px); }
+        #typing-area { flex-wrap: nowrap; }
+        .letter-box { flex: 1 1 0; min-width: 0; max-width: 62px; height: clamp(44px, 11svh, 82px); }
+
+        /* אנכי נמוך: דחיסה עדינה */
+        @media (orientation: portrait) and (max-height: 700px) {
+            #setup-screen { padding: 10px 16px; }
+            .setup-head { margin-bottom: 6px; }
+            #game-title { font-size: 24px; margin-bottom: 0; }
+            #game-subtitle { display: none; }
+            .setup-theme { padding: 8px; }
+            .setup-theme p { margin-bottom: 4px; }
+            .setup-theme, .setup-category { margin-bottom: 8px; }
+            .setup-category > p, .setup-level > p { margin-bottom: 4px; }
+            .setup-category .list-btn { padding: 8px; }
+            .setup-level { margin-bottom: 10px; }
+            .setup-level .level-box { padding: 6px; }
+            .setup-level .level-box span:first-child { font-size: 18px; }
+            #start-game-btn { padding: 10px; }
+            #word-display { min-height: 48px; margin-bottom: 8px; }
+            #word-display h2 { font-size: 36px; }
+        }
+
+        /* אופקי: הדר בשורה אחת, הגדרות בשתי עמודות, משחק לצד המקלדת */
+        @media (orientation: landscape) and (max-height: 500px) {
+            body { padding: 4px 10px; }
+            header { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; max-width: none; padding: 2px 0; margin-bottom: 4px; }
+            header > div:first-child { flex: 0 1 auto; min-width: 0; }
+            header .w-11 { width: 36px; height: 36px; }
+            header h1 { font-size: 16px; }
+            header p { display: none; }
+            header .theme-pills { margin-top: 0; flex: none; }
+            #setup-screen { max-width: 860px; padding: 10px 16px; }
+            #setup-screen:not(.hidden) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; align-content: center; }
+            .setup-head { display: none; }
+            #game-title { font-size: 26px; margin-bottom: 0; }
+            #game-subtitle { display: none; }
+            .setup-theme, .setup-category, .setup-level { margin-bottom: 6px; }
+            .setup-theme { padding: 8px; }
+            .setup-theme p, .setup-category > p, .setup-level > p { margin-bottom: 4px; font-size: 12px; }
+            .setup-category .list-btn { padding: 6px; }
+            .setup-level .level-box { padding: 6px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+            .setup-level .level-box span:first-child { font-size: 18px; }
+            #start-game-btn { padding: 10px; align-self: center; }
+            #game-screen:not(.hidden) { flex-direction: row; align-items: stretch; width: 100%; max-width: none; gap: 10px; padding-bottom: 4px; }
+            #game-screen > .word-card { flex: 1 1 0; min-width: 0; margin-bottom: 0; padding: 10px 14px; }
+            #virtual-keyboard { flex: none; width: 52%; justify-content: center; padding: 8px; }
+            .kb-key { height: clamp(42px, 17svh, 64px); font-size: 26px; }
+            #word-display { min-height: 0; margin-bottom: 6px; }
+            #word-display h2 { font-size: 42px; }
+            .letter-box { height: clamp(44px, 17svh, 72px); font-size: clamp(24px, 8svh, 44px); }
+        }
             @media (max-width: 430px) { header .w-11 { width: 40px; height: 40px; } header .w-10 { width: 36px; height: 36px; } header [class*="gap-"] { gap: 6px; } header[class*="px-"] { padding-left: 8px !important; padding-right: 8px !important; } }
 </style>
 </head>
@@ -201,7 +262,7 @@
                 <div class="min-w-0">
                     <h1 class="text-[19px] font-black text-slate-900 leading-tight">מילים דריה</h1>
                     <p class="text-sm whitespace-nowrap text-slate-500 leading-tight" style="font-size:14px;white-space:nowrap;letter-spacing:-.015em">איות והקלדה בעברית!</p>
-<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 18:22</div>
+<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 18:24</div>
                 </div>
             </div>
 
@@ -213,7 +274,7 @@
         </div>
 
         <!-- בורר ערכת צבעים: שורה שנייה מתחת להדר -->
-        <div class="flex justify-center gap-2 mt-2.5">
+        <div class="theme-pills flex justify-center gap-2 mt-2.5">
             <button onclick="setTheme('pink')" id="quick-theme-pink" class="rounded-full px-4 py-1.5 text-[13px] font-extrabold transition flex items-center gap-1.5 active:scale-95 bg-pink-500 text-white shadow-sm" title="ערכת ורוד">
                 <span>🎀</span>
                 <span>ורוד</span>
@@ -222,6 +283,9 @@
                 <span>💙</span>
                 <span>כחול</span>
             </button>
+            <button onclick="restartGame()" id="restart-pill" class="rounded-full px-4 py-1.5 text-[13px] font-extrabold transition flex items-center gap-1.5 active:scale-95 bg-white/90 text-slate-600 border border-slate-200 shadow-sm" title="התחלה מחדש">
+                ↻ מחדש
+            </button>
         </div>
     </header>
 
@@ -229,7 +293,7 @@
     <div id="setup-screen" class="w-full max-w-xl bg-white rounded-3xl shadow-xl p-4 sm:p-7 text-center border-b-[6px] theme-card-border my-auto transition-all">
         
         <!-- כותרת ראשית ומצב ערכה -->
-        <div class="mb-3">
+        <div class="setup-head mb-3">
             <h1 id="game-title" class="text-3xl sm:text-5xl font-black theme-text-primary mb-1 floating">
                 משחק מילים דריה 🌸
             </h1>
@@ -239,7 +303,7 @@
         </div>
 
         <!-- בורר ערכת צבעים מעוצב -->
-        <div class="mb-5 bg-slate-50 p-2.5 sm:p-3 rounded-2xl border border-slate-100">
+        <div class="setup-theme mb-5 bg-slate-50 p-2.5 sm:p-3 rounded-2xl border border-slate-100">
             <p class="text-xs sm:text-sm font-bold text-gray-600 mb-2">בחרו ערכת צבעים שאוהבים:</p>
             <div class="grid grid-cols-2 gap-2">
                 <button type="button" onclick="setTheme('pink')" id="setup-theme-pink" class="py-2.5 px-3 rounded-xl border-2 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-sm">
@@ -254,7 +318,7 @@
         </div>
         
         <!-- בחירת קטגוריית מילים -->
-        <div class="mb-5 text-right">
+        <div class="setup-category mb-5 text-right">
             <p class="text-sm sm:text-base font-bold text-gray-700 mb-2">במה נשחק היום?</p>
             <div class="grid grid-cols-2 gap-2 sm:gap-3">
                 <button onclick="setList('verbs')" class="p-3 bg-orange-50 hover:bg-orange-100 rounded-xl border-2 border-orange-100 font-bold list-btn ring-4 ring-orange-200 scale-105 transition" id="btn-verbs">
@@ -273,7 +337,7 @@
         </div>
 
         <!-- בחירת רמת קושי -->
-        <div class="mb-6 text-right">
+        <div class="setup-level mb-6 text-right">
             <p class="text-sm sm:text-base font-bold text-gray-700 mb-2">רמת קושי:</p>
             <div class="flex gap-2 sm:gap-3">
                 <label class="flex-1 cursor-pointer group relative">
@@ -303,14 +367,10 @@
     <div id="game-screen" class="hidden w-full max-w-2xl flex flex-col items-center h-full justify-between pb-2 my-auto">
         
         <!-- אזור תצוגה עליון -->
-        <div class="w-full bg-white rounded-2xl sm:rounded-3xl shadow-md p-3 sm:p-5 text-center border-b-4 theme-card-border mb-2.5 relative flex flex-col justify-between min-h-[220px] sm:min-h-[260px]">
+        <div class="word-card w-full bg-white rounded-2xl sm:rounded-3xl shadow-md p-3 sm:p-5 text-center border-b-4 theme-card-border mb-2.5 relative flex flex-col justify-between">
             
             <!-- סרגל סטטוס בתוך המשחק -->
             <div class="flex justify-between items-center mb-2">
-                <button onclick="showQuitModal()" class="text-gray-600 bg-gray-100 hover:bg-red-100 hover:text-red-500 h-8 px-3 rounded-full font-bold transition-colors flex items-center justify-center text-sm whitespace-nowrap" title="התחלה מחדש">
-                    ↻ מחדש
-                </button>
-                
                 <div class="theme-bg-light px-3.5 py-1 rounded-full border theme-border-primary text-xs sm:text-sm font-bold theme-text-primary">
                     מילה <span id="progress">1/10</span>
                 </div>
@@ -625,7 +685,7 @@
                 
                 row.forEach(key => {
                     const btn = document.createElement('div');
-                    btn.className = 'kb-key flex-1 h-11 sm:h-16 bg-white rounded-lg sm:rounded-xl flex items-center justify-center text-lg sm:text-3xl font-black text-gray-700 select-none cursor-pointer active:scale-95';
+                    btn.className = 'kb-key flex-1 bg-white rounded-lg sm:rounded-xl flex items-center justify-center text-lg sm:text-3xl font-black text-gray-700 select-none cursor-pointer active:scale-95';
                     btn.innerText = key;
                     btn.id = `key-${key}`;
                     
@@ -790,6 +850,14 @@
                     disableForReducedMotion: true,
                     colors: confColors
                 });
+            }
+        }
+
+        function restartGame() {
+            if (!document.getElementById('game-screen').classList.contains('hidden')) {
+                showQuitModal();
+            } else {
+                returnToMain();
             }
         }
 
