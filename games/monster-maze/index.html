@@ -68,7 +68,7 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
     <div class="gh-text">
       <h1 class="gh-title">מבוך המפלצות</h1>
       <p class="gh-sub">מבוך תלת־ממד ומפלצות!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 19:21</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 19:23</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -141,7 +141,7 @@ const G={
  px:1.5,py:1.5,angle:0,pitch:0,grid:[],size:13,doors:new Map(),monsters:[],pickups:[],
  projectiles:[],particles:[],exit:{x:0,y:0},theme:THEMES[0],kills:0,totalMonsters:0,
  time:0,levelTime:0,cool:0,flash:0,recoil:0,hitmark:0,hurt:0,shake:0,bob:0,fireHeld:false,
- toastT:0,lockedToastT:0,seed:1,rng:Math.random,faceT:0,
+ toastT:0,lockedToastT:0,spawnGrace:0,seed:1,rng:Math.random,faceT:0,
 };
 let W=360,H=460;const RAYS=168;const zbuf=new Float32Array(RAYS);
 
@@ -297,6 +297,14 @@ function genLevel(level,seed){
    const ew=grid[y][x-1]!==0&&grid[y][x+1]!==0,ns=grid[y-1][x]!==0&&grid[y+1][x]!==0;
    if(ew||ns){lockedCell=[x,y];off=path.length;break;}}}
  doors.set(lockedCell[0]+','+lockedCell[1],{x:lockedCell[0],y:lockedCell[1],open:0,locked:true,announced:false});
+ // spawn room: player always starts facing a closed door (path[1]);
+ // seal every open exit of the start cell with a spawn door monsters can't push
+ const startDoor=path[1]||[2,1];
+ for(const[dx,dy]of[[1,0],[0,1],[-1,0],[0,-1]]){
+  const nx=start.x+dx,ny=start.y+dy;
+  if(nx<0||ny<0||nx>=size||ny>=size||grid[ny][nx]!==0)continue;
+  if(doors.has(nx+','+ny))continue;
+  doors.set(nx+','+ny,{x:nx,y:ny,open:0,locked:false,spawn:true,announced:false});}
  // region reachable before locked door -> key goes there, far from start
  const before=bfs(grid,size,start.x,start.y,(x,y)=>x===lockedCell[0]&&y===lockedCell[1]);
  let keyCell=start,kd=-1;
@@ -335,7 +343,7 @@ function genLevel(level,seed){
  if(level>=2)typePool.push('spitter','ghost','crab','bat');
  if(level>=3)typePool.push('brute','spitter','ghost','crab');
  if(level>=4)typePool.push('brute','bee','ghost');
- for(let i=0;i<nMon;i++){const c=take(5,i<Math.ceil(nMon*.6)?undefined:false)||take(4);
+ for(let i=0;i<nMon;i++){const c=take(7,i<Math.ceil(nMon*.6)?undefined:false)||take(6);
   if(!c)break;const type=typePool[(rng()*typePool.length)|0];const def=MTYPES[type];
   const hp=def.hp+(level>=5&&type==='brute'?2:0);
   monsters.push({id:i,type,x:c.x+.5,y:c.y+.5,hp,hpMax:hp,state:'patrol',aggro:0,cool:rng(),
@@ -350,17 +358,18 @@ function genLevel(level,seed){
  addPickup('treasure',6,true);addPickup('treasure',7,false);
  G.grid=grid;G.size=size;G.doors=doors;G.monsters=monsters;G.pickups=pickups;
  G.exit=exit;G.theme=THEMES[(level-1)%THEMES.length];
- G.px=start.x+.5;G.py=start.y+.5;
  const nxt=path[1]||[2,1];G.angle=Math.atan2(nxt[1]-start.y,nxt[0]-start.x);G.pitch=0;
- G.hasKey=false;G.kills=0;G.totalMonsters=monsters.length;G.levelTime=0;
+ // stand back from the spawn door so it reads as a door, not a flat wall
+ G.px=start.x+.5-Math.cos(G.angle)*.26;G.py=start.y+.5-Math.sin(G.angle)*.26;
+ G.hasKey=false;G.kills=0;G.totalMonsters=monsters.length;G.levelTime=0;G.spawnGrace=4;
  G.projectiles=[];G.particles=[];G.cool=0;G.flash=0;G.hurt=0;
- return{size,grid,doors,exit,keyCell,lockedCell,path,start,before:before.dist,dist};
+ return{size,grid,doors,exit,keyCell,lockedCell,path,start,startDoor,before:before.dist,dist};
 }
 function cellSolid(cx,cy,forMonster){
  if(cx<0||cy<0||cx>=G.size||cy>=G.size)return true;
  if(G.grid[cy][cx]!==0)return true;
  const d=G.doors.get(cx+','+cy);
- if(d){if(d.locked)return true;if(forMonster)return false;return d.open<.7;}
+ if(d){if(d.locked)return true;if(forMonster)return !!d.spawn&&d.open<.7;return d.open<.7;}
  return false;
 }
 function solidAt(x,y,r,forMonster){
@@ -611,6 +620,12 @@ function render(){
    ctx.fillStyle=shade(d.locked?'#facc15':'#38bdf8',fog);
    ctx.fillRect(x,y0+wallH*.42,colW+1,Math.max(2,wallH*.07));
    ctx.fillRect(x,y0+wallH*.08,colW+1,Math.max(2,wallH*.05));
+   // panel insets + round handle so it reads as a door up close
+   if(fx>.14&&fx<.86){ctx.fillStyle=shade('#475569',fog);
+    ctx.fillRect(x,y0+wallH*.17,colW+1,wallH*.2);
+    ctx.fillRect(x,y0+wallH*.56,colW+1,wallH*.3);}
+   if(Math.abs(fx-.5)<.045){ctx.fillStyle=shade('#e2e8f0',fog);
+    ctx.fillRect(x,y0+wallH*.5,colW+1,Math.max(3,wallH*.045));}
    if(d.locked&&fx>.44&&fx<.56){ctx.fillStyle=shade('#fef08a',fog);
     ctx.fillRect(x,y0+wallH*.52,colW+1,wallH*.16);}
    continue;
@@ -939,11 +954,11 @@ function showMenu(){
 function startRun(){
  G.level=1;G.score=0;G.health=100;G.armor=100;G.ammo=24;G.weapon=0;G.owned=1;
  genLevel(1);G.state='playing';hideCard();
- toast('🏰 '+G.theme.name+' — מצאו את המפתח 🗝️',3000);updateHUD();
+ toast('🚪 ירו בדלת כדי לפתוח — מצאו את המפתח 🗝️',3200);updateHUD();
 }
 function nextLevel(){
  G.level++;genLevel(G.level);G.state='playing';hideCard();
- toast('🏰 שלב '+G.level+': '+G.theme.name+' — מצאו את המפתח 🗝️',3000);updateHUD();
+ toast('🚪 שלב '+G.level+': ירו בדלת כדי לפתוח 🗝️',3200);updateHUD();
 }
 function levelComplete(){
  G.state='complete';G.fireHeld=false;SFX.win();
@@ -1062,7 +1077,7 @@ function shoot(){
  }
  // noise attracts nearby monsters
  for(const m of G.monsters){
-  if(m.state==='patrol'&&Math.hypot(m.x-G.px,m.y-G.py)<6){m.aggro=4;m.state='chase';
+  if(G.spawnGrace<=0&&m.state==='patrol'&&Math.hypot(m.x-G.px,m.y-G.py)<6){m.aggro=4;m.state='chase';
    if(!m.alerted){m.alerted=true;monsterVoice(m,'alert');}}}
  updateHUD();
 }
@@ -1070,7 +1085,7 @@ function shoot(){
 /* ---------- updates ---------- */
 function monsterPath(m,tx,ty){
  const{prev,dist}=bfs(G.grid,G.size,Math.floor(m.x),Math.floor(m.y),
-  (x,y)=>{const d=G.doors.get(x+','+y);return d&&d.locked;});
+  (x,y)=>{const d=G.doors.get(x+','+y);return d&&(d.locked||d.spawn);}); // never path through spawn door
  if(!dist.has(tx+','+ty)){m.path=[];return;}
  m.path=pathTo(prev,Math.floor(m.x),Math.floor(m.y),tx,ty).slice(1)
   .map(([x,y])=>({x:x+.5,y:y+.5}));
@@ -1083,7 +1098,7 @@ function updateMonsters(dt){
   if(m.state==='dying'){m.dying+=dt;if(m.dying>.6)m.state='dead';continue;}
   const def=MTYPES[m.type];
   const dx=G.px-m.x,dy=G.py-m.y,dist=Math.hypot(dx,dy);
-  const canSee=dist<7.5&&los(m.x,m.y,G.px,G.py);
+  const canSee=G.spawnGrace<=0&&dist<7.5&&los(m.x,m.y,G.px,G.py);
   if(canSee){m.aggro=5;m.state='chase';
    if(!m.alerted){m.alerted=true;monsterVoice(m,'alert');}}
   else if(m.aggro>0){m.aggro-=dt;if(m.aggro<=0){m.state='patrol';m.alerted=false;}}
@@ -1139,7 +1154,7 @@ function updateDoors(dt){
   let want=0;
   if(d.hold>0){d.hold-=dt;want=1;} // opened by firing at it
   // monsters can push normal doors open
-  if(!d.locked)for(const m of G.monsters){
+  if(!d.locked&&!d.spawn)for(const m of G.monsters){
    if(m.state==='chase'&&Math.hypot(d.x+.5-m.x,d.y+.5-m.y)<1.1){want=1;break;}}
   const inCell=Math.floor(G.px)===d.x&&Math.floor(G.py)===d.y;
   if(inCell)want=1;
@@ -1208,26 +1223,51 @@ function joyMove(e){
  joyVec={x:dx,y:dy};
  knob.style.transform=`translate(${dx*30}px,${dy*30}px)`;
 }
-joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);joyMove(e);});
-joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e);});
+function joyStart(e){
+ if(joyId!==null)return;
+ joyId=e.pointerId;joyMove(e);audio();
+ try{joy.setPointerCapture(joyId);}catch(err){/* window listeners still track the drag */}
+}
 function joyEnd(e){if(e.pointerId!==joyId)return;joyId=null;joyVec={x:0,y:0};knob.style.transform='';}
-joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+joy.addEventListener('pointerdown',e=>{e.preventDefault();joyStart(e);});
+window.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e);},{passive:false});
+window.addEventListener('pointerup',joyEnd);
+window.addEventListener('pointercancel',joyEnd);
+// touch fallback (older browsers / pointer events swallowed): same vector, own id space
+let joyTouchId=null;
+joy.addEventListener('touchstart',e=>{e.preventDefault();
+ if(joyId!==null||joyTouchId!==null)return;
+ const t=e.changedTouches[0];joyTouchId=t.identifier;joyMove(t);audio();},{passive:false});
+window.addEventListener('touchmove',e=>{
+ if(joyTouchId===null)return;
+ for(const t of e.changedTouches)if(t.identifier===joyTouchId){e.preventDefault();joyMove(t);}},{passive:false});
+function joyTouchEnd(e){
+ if(joyTouchId===null)return;
+ for(const t of e.changedTouches)if(t.identifier===joyTouchId){
+  joyTouchId=null;joyVec={x:0,y:0};knob.style.transform='';}}
+window.addEventListener('touchend',joyTouchEnd);
+window.addEventListener('touchcancel',joyTouchEnd);
 // drag on canvas to look
 let lookId=null,lookX=0,lookY=0;
-cv.addEventListener('pointerdown',e=>{lookId=e.pointerId;lookX=e.clientX;lookY=e.clientY;
- cv.setPointerCapture(lookId);audio();});
-cv.addEventListener('pointermove',e=>{
+cv.addEventListener('pointerdown',e=>{e.preventDefault();
+ if(lookId!==null)return;
+ lookId=e.pointerId;lookX=e.clientX;lookY=e.clientY;audio();
+ try{cv.setPointerCapture(lookId);}catch(err){}});
+window.addEventListener('pointermove',e=>{
  if(e.pointerId!==lookId)return;
  G.angle+=(e.clientX-lookX)*.0052;
  G.pitch=clamp(G.pitch-(e.clientY-lookY)*.55,-46,46);
  lookX=e.clientX;lookY=e.clientY;
-});
+},{passive:false});
 function lookEnd(e){if(e.pointerId===lookId)lookId=null;}
-cv.addEventListener('pointerup',lookEnd);cv.addEventListener('pointercancel',lookEnd);
+window.addEventListener('pointerup',lookEnd);
+window.addEventListener('pointercancel',lookEnd);
 const fireBtn=$('fire');
 fireBtn.addEventListener('pointerdown',e=>{e.preventDefault();audio();G.fireHeld=true;});
 for(const ev of['pointerup','pointercancel','pointerleave'])
  fireBtn.addEventListener(ev,()=>{G.fireHeld=false;});
+window.addEventListener('pointerup',()=>{G.fireHeld=false;});
+window.addEventListener('pointercancel',()=>{G.fireHeld=false;});
 fireBtn.addEventListener('contextmenu',e=>e.preventDefault());
 // tap weapon in status bar to cycle owned weapons
 $('stWeapon').parentElement.addEventListener('click',()=>{
@@ -1272,7 +1312,7 @@ function frame(now){
  if(fpsT>=.5){$('fps').textContent='FPS '+Math.round(fpsCount/fpsT);fpsCount=0;fpsT=0;}
  if(G.state==='menu'){G.angle+=dt*.14;}
  if(G.state==='playing'){
-  G.levelTime+=dt;
+  G.levelTime+=dt;if(G.spawnGrace>0)G.spawnGrace-=dt;
   if(G.cool>0)G.cool-=dt;
   updatePlayer(dt);updateMonsters(dt);updateDoors(dt);
   updatePickups();updateProjectiles(dt);
@@ -1337,6 +1377,11 @@ if(params.get('test')){
   // doors exist: 1 locked + normals
   const locked=[...r.doors.values()].filter(d=>d.locked).length;
   if(locked!==1||r.doors.size<3){fails++;msgs.push('doors L'+level+'='+r.doors.size);}
+  // spawn: facing a closed spawn door, no monster within 6 path cells
+  const sd=r.doors.get(r.startDoor[0]+','+r.startDoor[1]);
+  if(!sd||!sd.spawn||sd.open!==0||sd.locked){fails++;msgs.push('no spawn door L'+level);}
+  for(const m of G.monsters){const d=r.dist.get(Math.floor(m.x)+','+Math.floor(m.y));
+   if(d===undefined||d<6){fails++;msgs.push('monster near spawn d='+d);}}
   // monsters/pickups on empty cells
   for(const m of G.monsters)if(G.grid[Math.floor(m.y)][Math.floor(m.x)]!==0){fails++;msgs.push('monster in wall');}
   for(const p of G.pickups)if(G.grid[Math.floor(p.y)][Math.floor(p.x)]!==0){fails++;msgs.push('pickup in wall');}
