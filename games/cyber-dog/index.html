@@ -86,7 +86,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 14:14</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 14:17</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -126,9 +126,6 @@ let AC=null;
 function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
 function tone(f,d,type='square',v=.12,slide=0){if(muted)return;const a=audio();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),a.currentTime+d);g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+d)}
 function noise(d=.12,v=.18){if(muted)return;const a=audio();if(!a)return;const b=a.createBuffer(1,a.sampleRate*d,a.sampleRate),ch=b.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*(1-i/ch.length);const s=a.createBufferSource(),g=a.createGain(),f=a.createBiquadFilter();s.buffer=b;f.type='lowpass';f.frequency.value=900;g.gain.value=v;s.connect(f).connect(g).connect(a.destination);s.start()}
-const DEATH_GROAN='data:audio/mpeg;base64,SUQzBAAAAAAIJUNPTU0AAAASAAADZW5nAEFJIEdlbmVyYXRlZABQUklWAAAHXAAAWE1QADw/eHBhY2tldCBiZWdpbj0nJyBpZD0nVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkJz8+Cjx4OnhtcG1ldGEgeG1sbnM6eD0nYWRvYmU6bnM6bWV0YS8nPgo8cmRmOlJERiB4bWxuczpyZGY9J2h0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMnPgo8cmRmOkRlc2NyaXB0aW9uIHJkZjphYm91dD0nJyB4bWxuczpJcHRjNHhtcEV4dD0naHR0cDovL2lwdGMub3JnL3N0ZC9JcHRjNHhtcEV4dC8yMDA4LTAyLTI5LycgeG1sbnM6ZGM9J2h0dHA6Ly9wdXJsLm9yZy9kYy9lbGVtZW50cy8xLjEvJyB4bWxuczp4bXA9J2h0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC8nIHhtbG5zOnhtcE1NPSdodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvbW0vJz4KPElwdGM0eG1wRXh0OkRpZ2l0YWxTb3VyY2VUeXBlPmh0dHA6Ly9jdi5pcHRjLm9yZy9uZXdzY29kZXMvZGlnaXRhbHNvdXJjZXR5cGUvdHJhaW5lZEFsZ29yaXRobWljTWVkaWE8L0lwdGM0eG1wRXh0OkRpZ2l0YWxTb3VyY2VUeXBlPgo8ZGM6cHVibGlzaGVyPjxyZGY6QmFnPjxyZGY6bGk+TWV0YTwvcmRmOmxpPjwvcmRmOkJhZz48L2RjOnB1Ymxpc2hlcj4KPElwdGM0eG1wRXh0OkFJU3lzdGVtVXNlZD5NdXNlPC9JcHRjNHhtcEV4dDpBSVN5c3RlbVVzZWQ+CjxJcHRjNHhtcEV4dDpBSVN5c3RlbVZlcnNpb25Vc2VkPjE8L0lwdGM0eG1wRXh0OkFJU3lzdGVtVmVyc2lvblVzZWQ+Cjx4bXA6Q3JlYXRlRGF0ZT4yMDI2LTEyLTI1VDEyOjEzOjM4WjwveG1wOkNyZWF0ZURhdGU+CjxkYzppZGVudGlmaWVyPnVybjp1dWlkOmFkZjQ1YjBlLTlkNjEtNDc0My1hNjNhLTA2MmMyYTIzYTIzZTwvZGM6aWRlbnRpZmllcj4KPHhtcE1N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'; // ~3KB recorded groan, embedded
-let lastGroan=0;
-function enemyDeathSound(){if(muted)return;const now=performance.now();if(now-lastGroan<120)return;lastGroan=now;try{const a=new Audio(DEATH_GROAN);a.playbackRate=.92+Math.random()*.16;a.volume=.95;a.play().catch(()=>{})}catch(e){}}
 const WEAPONS=[
  {id:'pistol',name:'אקדח',icon:'🔫',rate:.28,dmg:1,shots:1,spread:.03,speed:430,ammoUse:1},
  {id:'double',name:'רובה כפול',icon:'🔫🔫',rate:.22,dmg:1,shots:2,spread:.09,speed:450,ammoUse:2},
@@ -442,7 +439,7 @@ function explode(x,y,radius,enemyDmg){
  if(navigator.vibrate)navigator.vibrate(90);
  enemies.forEach(e=>{if(e.dead)return;const d=Math.hypot(e.x-x,e.y-y);
   if(d<radius){e.hp-=enemyDmg*(d<radius*.55?1:.55);e.state='alert';e.lastSeen={x:player.x,y:player.y};e.seenT=0;
-   if(e.hp<=0){e.dead=true;score+=50;burst(e.x,e.y,'#ef4444',24);enemyDeathSound()}}});
+   if(e.hp<=0){e.dead=true;score+=50;burst(e.x,e.y,'#ef4444',24)}}});
  crates.forEach(c=>{if(c.hp>0&&Math.hypot(c.x+13-x,c.y+13-y)<radius){c.hp=0;score+=15;burst(c.x+13,c.y+13,'#f59e0b',14)}});
  barrels.forEach(b=>{const d=Math.hypot(b.x-x,b.y-y); // chain reaction
   if(!b.dead&&b.fuse<0&&d>1&&d<radius)b.fuse=.16});
@@ -558,7 +555,7 @@ function update(dt,now){
     t.up=.55;t.cd=1.7;tone(900,.08,'square',.08,-300);
     if(Math.hypot(player.x-t.x,player.y-t.y)<20)hurtPlayer();
     enemies.forEach(e=>{if(!e.dead&&Math.hypot(e.x-t.x,e.y-t.y)<20){e.hp-=1;burst(e.x,e.y,'#f87171',8);
-     if(e.hp<=0){e.dead=true;score+=50;burst(e.x,e.y,'#ef4444',24);enemyDeathSound()}}});
+     if(e.hp<=0){e.dead=true;score+=50}}});
     updateHUD()}}});
  traps=traps.filter(t=>!t.dead);
  let mx=joyVec.x,my=joyVec.y;
@@ -653,7 +650,7 @@ function update(dt,now){
    if(c){c.hp-=b.dmg;burst(b.x,b.y,'#d97706',6);if(c.hp<=0){score+=15;burst(c.x+13,c.y+13,'#f59e0b',18);noise(.2,.18);if(Math.random()<.55)pickups.push({x:c.x+13,y:c.y+13,type:rollDrop(['armor','medkit','ammo','grenade','armor','medkit','ammo','weapon']),bob:0});updateHUD()}}
    else burst(b.x,b.y,'#fde047',4);return false}
   for(const e of enemies){if(Math.hypot(e.x-b.x,e.y-b.y)<17){e.hp-=b.dmg;e.state=e.state==='cover'?'cover':'alert';e.lastSeen={x:player.x,y:player.y};e.seenT=Math.min(e.seenT,.5);e.recentDmg=(e.recentDmg||0)+b.dmg;e.dmgT=1.6;burst(b.x,b.y,b.flame?'#fb923c':'#f87171',8);
-   if(e.hp<=0&&!e.dead){e.dead=true;score+=50;burst(e.x,e.y,'#ef4444',24);enemyDeathSound();if(Math.random()<.5)pickups.push({x:e.x,y:e.y,type:rollDrop(['armor','medkit','ammo','heart','armor','grenade','ammo','weapon']),bob:0});updateHUD()}
+   if(e.hp<=0&&!e.dead){e.dead=true;score+=50;burst(e.x,e.y,'#ef4444',24);noise(.3,.22);tone(320,.25,'triangle',.12,-180);if(Math.random()<.5)pickups.push({x:e.x,y:e.y,type:rollDrop(['armor','medkit','ammo','heart','armor','grenade','ammo','weapon']),bob:0});updateHUD()}
    return false}}
   return true});
  enemies=enemies.filter(e=>!e.dead);
