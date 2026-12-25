@@ -35,7 +35,7 @@
   .gb-round { width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid #e2e8f0; background: #fff; color: #0f172a; font: inherit; font-size: 17px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; box-shadow: 0 4px 14px rgba(15,23,42,.06); }
   .gb-round:active { transform: scale(.94); }
   .gb-home { background: #475569; border-color: #475569; color: #fff; }
-  .hud { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; flex: none; }
+  .hud { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; flex: none; }
   .stat {
     background: #fff; border: 1px solid #eef2f7; border-radius: 16px; padding: 7px 6px;
     text-align: center; box-shadow: 0 6px 18px rgba(15,23,42,.05);
@@ -89,7 +89,7 @@
       <div class="gb-text">
         <h1 class="gb-title">שובר הלבנים</h1>
         <div class="gb-sub">שברו את כל הלבנים ועלו שלבים!</div>
-<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 17:44</div>
+<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 23:10</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -100,6 +100,7 @@
 
   <div class="hud" aria-live="polite">
     <div class="stat"><div class="label">ניקוד</div><div class="value" id="score">0</div></div>
+    <div class="stat"><div class="label">שיא</div><div class="value" id="best">0</div></div>
     <div class="stat"><div class="label">שלב</div><div class="value" id="level">1</div></div>
     <div class="stat"><div class="label">חיים</div><div class="value" id="lives">❤️❤️❤️</div></div>
   </div>
@@ -132,6 +133,7 @@
   var ctx = canvas.getContext('2d');
   var stage = document.getElementById('stage');
   var scoreEl = document.getElementById('score');
+  var bestEl = document.getElementById('best');
   var levelEl = document.getElementById('level');
   var livesEl = document.getElementById('lives');
   var overlay = document.getElementById('overlay');
@@ -158,6 +160,8 @@
     bgStyle.hue = Math.floor(Math.random() * 360);
   }
   var score = 0, level = 1, lives = 3;
+  var best = 0;
+  try { best = parseInt(localStorage.getItem('game-bite-breakout-best'), 10) || 0; } catch (e) { best = 0; }
   var bricks = [], particles = [], powerups = [], bullets = [], floaters = [];
   var BASE_PADDLE_W = 86;
   var paddle = { w: BASE_PADDLE_W, h: 14, x: W / 2 - 43, y: H - 34, targetX: W / 2 };
@@ -452,7 +456,12 @@
     draw();
   }
   function updateHud() {
+    if (score > best) {
+      best = score;
+      try { localStorage.setItem('game-bite-breakout-best', String(best)); } catch (e) {}
+    }
     scoreEl.textContent = score;
+    bestEl.textContent = best;
     levelEl.textContent = level;
     livesEl.textContent = lives > 0 ? new Array(lives + 1).join('❤️') : '💔';
     actionBtn.textContent = state === 'playing' && anyStuck() ? '🚀 שחררו את הכדור' :
@@ -637,7 +646,7 @@
     updateHud();
     if (lives <= 0) {
       state = 'gameover';
-      showOverlay('💔', 'נגמר המשחק', 'הניקוד שלכם: <strong>' + score + '</strong> · הגעתם לשלב ' + level, '↻ שחקו שוב');
+      showOverlay('💔', 'נגמר המשחק', 'הניקוד שלכם: <strong>' + score + '</strong>' + (score >= best && score > 0 ? ' — שיא חדש! 🏆' : '') + ' · הגעתם לשלב ' + level, '↻ שחקו שוב');
     } else {
       state = 'ready';
       resetBall();
@@ -651,7 +660,7 @@
     updateHud();
     if (level >= 5) {
       state = 'win';
-      showOverlay('🏆', 'אלופים!', 'סיימתם את כל 5 השלבים!<br>ניקוד סופי: <strong>' + score + '</strong>', '↻ שחקו שוב');
+      showOverlay('🏆', 'אלופים!', 'סיימתם את כל 5 השלבים!<br>ניקוד סופי: <strong>' + score + '</strong>' + (score >= best && score > 0 ? ' — שיא חדש! 🏆' : ''), '↻ שחקו שוב');
     } else {
       level++;
       buildLevel(level);
