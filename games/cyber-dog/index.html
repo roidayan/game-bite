@@ -86,7 +86,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 12:09</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 14:04</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -138,7 +138,7 @@ const T=30;
 let state='menu',level=1,score=0,weaponIdx=0,ammo=60,hearts=3,armor=2,maxArmor=3,shake=0,toast='',toastT=0;
 let speedLvl=0,rapidLvl=0,regenLvl=0,magnetLvl=0,dmgLvl=0; // permanent run upgrades (alternative level-up choices)
 let walls=[],crates=[],enemies=[],bullets=[],ebullets=[],pickups=[],parts=[],docs=[],barrels=[],traps=[],doors=[],rooms=[],blasts=[],thrown=[];
-let grenades=3,maxGrenades=6,grenadeCd=0; // limited grenades, carried between levels
+let grenades=3,grenadeCd=0; // grenades accumulate without a cap, carried between levels
 let player=null,keys={},joyVec={x:0,y:0},firing=false,lastShot=0,invuln=0,armorRegenT=0,deathT=0,deathStart=0; // deathT/deathStart: visible death sequence timing (wall clock)
 // invisible perf only (no dynamic quality): spatial lookups, cached tiles/minimap, budgeted AI
 let frameNo=0,wallTile=null,minimapCv=null,minimapFrame=-99,bfsBudget=2;
@@ -327,22 +327,22 @@ function updateHUD(){
  $('weaponAmmo').title=w.name+' · תחמושת '+ammo;
  $('docsPill').textContent='📄 '+docs.filter(d=>d.taken).length+'/'+docs.length;
  $('levelPill').textContent='שלב '+level;
- $('gcount').textContent=grenades;$('grenade').classList.toggle('empty',grenades<=0);$('grenade').title='רימונים '+grenades+'/'+maxGrenades;
+ $('gcount').textContent=grenades;$('grenade').classList.toggle('empty',grenades<=0);$('grenade').title='רימונים '+grenades;
 }
 function showCard(html){$('card').className='card';$('card').innerHTML=html;$('overlay').classList.remove('hidden')}
 function menu(){state='menu';showCard('<h2>🎖️ מבצע שטח</h2><p>אספו מסמכים 📄 וחסלו את כל האויבים 🎖️<br>שדרגו נשק ורימונים 💣 בדרך — והיזהרו מחביות ומלכודות 💥</p><button class="big" id="startBtn">▶️ התחילו משימה</button>');
- $('startBtn').onclick=()=>{audio();hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;speedLvl=0;rapidLvl=0;regenLvl=0;magnetLvl=0;dmgLvl=0;grenades=3;maxGrenades=6;startLevel(1)}}
+ $('startBtn').onclick=()=>{audio();hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;speedLvl=0;rapidLvl=0;regenLvl=0;magnetLvl=0;dmgLvl=0;grenades=3;startLevel(1)}}
 function upgradeChoices(){
  // adaptive: never offer a choice that gives nothing (full hearts / max weapon /
- // max armor / plenty of ammo) — fill the slots with useful alternatives instead
+ // max armor) — fill the slots with useful alternatives instead; grenades and ammo accumulate uncapped
  const list=[];
  if(weaponIdx<WEAPONS.length-1){const next=WEAPONS[weaponIdx+1];
   list.push({id:'upW',cls:'choice-weapon',icon:next.icon,name:'נשק חדש',desc:next.name+' · +40 תחמושת',apply:()=>{weaponIdx++;ammo+=40}})}
- if(grenades<maxGrenades||maxGrenades<9)list.push({id:'upGrenade',cls:'choice-grenade',icon:'💣',name:'רימונים',desc:'+3 רימונים ומקסימום +1 (יש '+grenades+'/'+maxGrenades+')',apply:()=>{maxGrenades=Math.min(9,maxGrenades+1);grenades=Math.min(maxGrenades,grenades+3)}});
+ list.push({id:'upGrenade',cls:'choice-grenade',icon:'💣',name:'רימונים',desc:'+3 רימונים (יש '+grenades+')',apply:()=>{grenades+=3}});
  if(maxArmor<8)list.push({id:'upArmor',cls:'choice-armor',icon:'🛡️',name:'מקסימום שריון',desc:'+1 למקסימום ('+maxArmor+' ← '+(maxArmor+1)+')',apply:()=>{maxArmor++}});
  if(hearts<5){const gain=Math.min(2,5-hearts);
   list.push({id:'upH',cls:'choice-health',icon:'🩹',name:'מילוי חיים',desc:'+'+gain+(gain===1?' לב':' לבבות')+' ('+hearts+'/5)',apply:()=>{hearts=Math.min(5,hearts+2)}})}
- if(ammo<300)list.push({id:'upA',cls:'choice-ammo',icon:'🧰',name:'תחמושת',desc:'+80 קליעים (יש '+ammo+')',apply:()=>{ammo+=80}});
+ list.push({id:'upA',cls:'choice-ammo',icon:'🧰',name:'תחמושת',desc:'+80 קליעים (יש '+ammo+')',apply:()=>{ammo+=80}});
  while(list.length>4)list.pop(); // grid holds 4; lowest-priority core (ammo/hearts) yields to grenades
  const alts=[];
  if(speedLvl<6)alts.push({id:'upSpeed',cls:'choice-speed',icon:'👟',name:'מהירות',desc:'תנועה מהירה ב־6% (סה״כ +'+((speedLvl+1)*6)+'%)',apply:()=>{speedLvl++}});
@@ -389,7 +389,7 @@ function gameOver(){if(state==='dying'||state==='over')return;
  setTimeout(()=>{if(state==='dying')showGameOverCard()},2000);
 }
 function showGameOverCard(){state='over';showCard('<h2>💀 המשימה נכשלה</h2><p>הגעתם לשלב '+level+' · ניקוד ⭐ '+score+'</p><button class="big" id="againBtn">🔄 נסו שוב</button>');
- $('againBtn').onclick=()=>{hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;speedLvl=0;rapidLvl=0;regenLvl=0;magnetLvl=0;dmgLvl=0;grenades=3;maxGrenades=6;startLevel(1)}}
+ $('againBtn').onclick=()=>{hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;speedLvl=0;rapidLvl=0;regenLvl=0;magnetLvl=0;dmgLvl=0;grenades=3;startLevel(1)}}
 function rollDrop(types){const t=types[Math.floor(Math.random()*types.length)];return t==='weapon'&&weaponIdx>=WEAPONS.length-1?'ammo':t}
 function burst(x,y,color,n=12){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=40+Math.random()*140;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.35,color,r:2+Math.random()*3})}if(parts.length>240)parts.splice(0,parts.length-240)} // safety cap, never hit in normal play
 function shoot(now){
@@ -660,13 +660,13 @@ function update(dt,now){
   if(Math.hypot(player.x-b.x,player.y-b.y)<15){hurtPlayer();return false}return true});
  const collectR=24+8*magnetLvl; // magnet upgrade widens collect radius
  docs.forEach(d=>{d.bob+=dt*4;if(!d.taken&&Math.hypot(player.x-d.x,player.y-d.y)<collectR){d.taken=true;score+=40;tone(880,.15,'triangle',.14);burst(d.x,d.y,'#38bdf8',14);toast='מסמך נאסף 📄';toastT=1.6;updateHUD()}});
- pickups=pickups.filter(p=>{p.bob+=dt*4;if(p.type==='grenade'&&grenades>=maxGrenades)return true; // leave for later when full
+ pickups=pickups.filter(p=>{p.bob+=dt*4;
   if(Math.hypot(player.x-p.x,player.y-p.y)<collectR){
    if(p.type==='heart'){hearts=Math.min(5,hearts+1);toast='❤️ לב נוסף!'}
    else if(p.type==='medkit'){hearts=Math.min(5,hearts+2);toast='🩹 חיים מולאו! ❤️ '+hearts}
    else if(p.type==='armor'){armor=Math.min(maxArmor,armor+2);armorRegenT=0;toast='🛡️ שריון +2 ('+armor+'/'+maxArmor+')'}
    else if(p.type==='weapon'){score+=25;if(weaponIdx<WEAPONS.length-1){weaponIdx++;ammo+=40;toast=WEAPONS[weaponIdx].icon+' נשק שודרג: '+WEAPONS[weaponIdx].name+'!'}else{ammo+=80;toast='🧰 +80 תחמושת'}}
-   else if(p.type==='grenade'){grenades=Math.min(maxGrenades,grenades+2);toast='💣 +2 רימונים ('+grenades+'/'+maxGrenades+')'}
+   else if(p.type==='grenade'){grenades+=2;toast='💣 +2 רימונים ('+grenades+')'}
    else{ammo+=30;toast='🧰 +30 תחמושת'}
    toastT=1.6;tone(720,.14,'triangle',.13);burst(p.x,p.y,p.type==='armor'?'#38bdf8':p.type==='grenade'?'#fb923c':p.type==='ammo'||p.type==='weapon'?'#facc15':'#f87171',p.type==='weapon'?22:12);updateHUD();return false}return true});
  parts=parts.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.9;p.vy*=.9;p.life-=dt;return p.life>0});
