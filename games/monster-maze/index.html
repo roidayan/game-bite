@@ -69,6 +69,22 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
 #face.strained .mouth{display:none}
 #face.strained .m-grim{display:block}
 #face.hurt .skin{fill:#fbbf24}
+#face .brows-panic,#face .happy-eyes,#face .sparkles,#face .panic-sweat{display:none}
+/* panic when hit: raised brows, wide eyes, open O mouth, pale, sweat */
+#face.panic .skin{fill:#fef9c3}
+#face.panic .brows,#face.panic .brows-angry{display:none}
+#face.panic .brows-panic{display:block}
+#face.panic .eye{transform:scale(1.22)}
+#face.panic .mouth{display:none}
+#face.panic .m-panic{display:block}
+#face.panic .panic-sweat{display:block}
+/* enjoyment when collecting: closed happy eyes, open smile + tongue, sparkles */
+#face.happy .brows,#face.happy .brows-angry,#face.happy .eye{display:none}
+#face.happy .happy-eyes{display:block}
+#face.happy .mouth{display:none}
+#face.happy .m-yum{display:block}
+#face.happy .sparkles{display:block}
+#face.happy .strain-flush{display:block;fill:#f472b6;opacity:.65}
 @media(prefers-reduced-motion:reduce){#face .eye{transition:none}}
 .controls{flex:none;direction:ltr;display:flex;justify-content:space-between;align-items:center;gap:6px;padding:0 2px}
 .joy.look{width:84px;height:84px;border-color:rgba(165,180,252,.55);background:rgba(99,102,241,.14)}
@@ -97,7 +113,7 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
     <div class="gh-text">
       <h1 class="gh-title">מבוך המפלצות</h1>
       <p class="gh-sub">מבוך תלת־ממד ומפלצות!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 19:44</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 19:48</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -133,6 +149,12 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
         <path d="M10.5 13.5 L20.5 18"/><path d="M37.5 13.5 L27.5 18"/>
         <path d="M22.5 14.5 L23.2 18.5 M25.5 14.5 L24.8 18.5" stroke-width="1.8"/>
       </g>
+      <g class="brows-panic" stroke="#78350f" stroke-width="2.4" stroke-linecap="round" fill="none">
+        <path d="M11 12.5 Q16 9.5 20.5 12"/><path d="M27.5 12 Q32 9.5 37 12.5"/>
+      </g>
+      <g class="happy-eyes" stroke="#1c1917" stroke-width="2.8" stroke-linecap="round" fill="none">
+        <path d="M11.5 22.5 Q16 16.5 20.5 22.5"/><path d="M27.5 22.5 Q32 16.5 36.5 22.5"/>
+      </g>
       <ellipse class="strain-flush" cx="11.5" cy="29" rx="5" ry="3.6" fill="#ef4444" opacity=".5"/>
       <ellipse class="strain-flush" cx="36.5" cy="29" rx="5" ry="3.6" fill="#ef4444" opacity=".5"/>
       <g class="eye"><ellipse cx="16" cy="21" rx="4.6" ry="5.2" fill="#fff"/><circle class="pupil" cx="16" cy="21.6" r="2.3" fill="#1c1917"/><circle class="pupil" cx="16.8" cy="20.6" r=".8" fill="#fff"/></g>
@@ -149,6 +171,21 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
         <path d="M20 31 V37.5 M24 31 V37.5 M28 31 V37.5 M15.5 34.2 H32.5" stroke="#a8a29e" stroke-width="1.1"/>
       </g>
       <path class="mouth m-dead" d="M15 34 Q18 31 21 34 Q24 37 27 34 Q30 31 33 34" fill="none" stroke="#78350f" stroke-width="2.4" stroke-linecap="round"/>
+      <g class="mouth m-panic">
+        <ellipse cx="24" cy="34.5" rx="4.6" ry="5.6" fill="#7f1d1d" stroke="#78350f" stroke-width="1.8"/>
+        <ellipse cx="24" cy="37.8" rx="2.8" ry="1.9" fill="#f472b6"/>
+      </g>
+      <g class="mouth m-yum">
+        <path d="M14.5 30.5 Q24 42 33.5 30.5 Q24 35 14.5 30.5Z" fill="#7f1d1d" stroke="#78350f" stroke-width="1.8"/>
+        <path d="M19.5 35.6 Q24 39.6 28.5 35.6 Q24 37.4 19.5 35.6Z" fill="#f472b6"/>
+        <path d="M16.8 31.6 Q24 34.6 31.2 31.6 L30.2 34 Q24 36.4 17.8 34Z" fill="#fff"/>
+      </g>
+      <g class="sparkles" fill="#fde047" stroke="#d97706" stroke-width=".7">
+        <path d="M6 8 l1.4 3.4 L11 12.8 l-3.6 1.4 L6 17.6 l-1.4-3.4 L1 12.8 l3.6-1.4Z"/>
+        <path d="M42 6 l1.2 2.9 2.9 1.2-2.9 1.2L42 14.2l-1.2-2.9-2.9-1.2 2.9-1.2Z"/>
+        <path d="M43.5 33 l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1 2.4-1Z"/>
+      </g>
+      <path class="panic-sweat" d="M7 13 Q10.5 18.5 7 21 Q3.5 18.5 7 13Z" fill="#38bdf8" stroke="#0284c7" stroke-width=".8"/>
       <g class="scratches" stroke="#dc2626" stroke-width="1.7" stroke-linecap="round" opacity=".85">
         <path d="M8.5 25 L13 29.5"/><path d="M11 24 L15 28"/>
         <path d="M36 36.5 L40.5 40"/><path d="M33.5 37.5 L37.5 41"/>
@@ -212,7 +249,7 @@ const G={
  px:1.5,py:1.5,angle:0,grid:[],size:13,doors:new Map(),monsters:[],pickups:[],
  projectiles:[],particles:[],exit:{x:0,y:0},theme:THEMES[0],kills:0,totalMonsters:0,
  time:0,levelTime:0,cool:0,flash:0,recoil:0,hitmark:0,hurt:0,shake:0,bob:0,fireHeld:false,
- toastT:0,lockedToastT:0,spawnGrace:0,seed:1,rng:Math.random,faceT:0,hurtFaceT:0,strainFaceT:0,
+ toastT:0,lockedToastT:0,spawnGrace:0,seed:1,rng:Math.random,faceT:0,hurtFaceT:0,strainFaceT:0,happyFaceT:0,
 };
 let W=360,H=460;const RAYS=168;const zbuf=new Float32Array(RAYS);
 
@@ -1078,28 +1115,31 @@ function updateHUD(){
  updateFace(0);
 }
 
-/* HUD face: animated, reacts to health; strained/angry while firing
-   (strainFaceT / fireHeld) and when attacked (hurtFaceT, stronger shake) */
+/* HUD face: animated, reacts to health; panic when hit (hurtFaceT),
+   enjoyment when collecting (happyFaceT), strained/angry while firing.
+   Priority: panic > happy > firing. */
 let faceCls='';
 function updateFace(dt){
  G.faceT+=dt;
  if(G.hurtFaceT>0)G.hurtFaceT-=dt;
  if(G.strainFaceT>0)G.strainFaceT-=dt;
+ if(G.happyFaceT>0)G.happyFaceT-=dt;
  const el=$('face');if(!el)return;
  const tier=G.health<=0?'t-dead':G.health<=20?'t-critical':G.health<=40?'t-wounds':G.health<=60?'t-bandaid':'t-good';
  const hurt=G.hurtFaceT>0&&G.health>0;
- const firing=G.health>0&&G.state==='playing'&&(G.fireHeld||G.strainFaceT>0);
- const strained=hurt||firing;
- const blink=!strained&&G.health>0&&(G.faceT%3.4)>3.27;
- const cls=tier+(strained?' strained':'')+(hurt?' hurt':'')+(blink?' blink':'');
+ const happy=!hurt&&G.happyFaceT>0&&G.health>0;
+ const firing=!hurt&&!happy&&G.health>0&&G.state==='playing'&&(G.fireHeld||G.strainFaceT>0);
+ const strained=firing;
+ const blink=!strained&&!hurt&&!happy&&G.health>0&&(G.faceT%3.4)>3.27;
+ const cls=tier+(strained?' strained':'')+(hurt?' panic':'')+(happy?' happy':'')+(blink?' blink':'');
  if(cls!==faceCls){faceCls=cls;el.setAttribute('class',cls);}
  // pupils scan left/right when calm, lock forward while strained
- const look=strained?0:Math.sin(G.faceT*1.35)*2.1;
+ const look=hurt?Math.sin(G.faceT*38)*2.2:strained||happy?0:Math.sin(G.faceT*1.35)*2.1;
  const pupils=el.querySelectorAll('.pupil');
  for(const pu of pupils)pu.style.transform='translateX('+look.toFixed(2)+'px)';
- const bob=strained?Math.sin(G.faceT*34)*.7:Math.sin(G.faceT*2.1)*.9;
- const rot=hurt?Math.sin(G.faceT*55)*5:strained?Math.sin(G.faceT*40)*2.2:Math.sin(G.faceT*.9)*2;
- const sc=hurt?1.14:strained?1.07:1;
+ const bob=happy?-Math.abs(Math.sin(G.faceT*11))*2.2:strained||hurt?Math.sin(G.faceT*34)*.7:Math.sin(G.faceT*2.1)*.9;
+ const rot=hurt?Math.sin(G.faceT*55)*6:happy?Math.sin(G.faceT*11)*4:strained?Math.sin(G.faceT*40)*2.2:Math.sin(G.faceT*.9)*2;
+ const sc=hurt?1.16:happy?1.1:strained?1.07:1;
  el.style.transform='translateY('+bob.toFixed(2)+'px) rotate('+rot.toFixed(2)+'deg) scale('+sc+')';
 }
 function showCard(html){$('card').innerHTML=html;$('overlay').classList.remove('hidden');}
@@ -1143,7 +1183,7 @@ function levelComplete(){
     <span class="ci">${c.icon}</span>${c.name}<br><small>${c.desc}</small></button>`).join('')}
   </div>`);
  document.querySelectorAll('.choice').forEach(btn=>{
-  btn.addEventListener('click',()=>{choices[+btn.dataset.i].apply();nextLevel();});});
+  btn.addEventListener('click',()=>{choices[+btn.dataset.i].apply();G.happyFaceT=1.4;nextLevel();});});
  updateHUD();
 }
 function gameOver(){
@@ -1161,7 +1201,7 @@ function damagePlayer(amount){
  if(G.state!=='playing'||G.health<=0)return;
  let dmg=amount;
  if(G.armor>0){const absorbed=Math.min(G.armor,dmg*.6);G.armor-=absorbed;dmg-=absorbed;}
- G.health-=dmg;G.hurt=.65;G.hurtFaceT=.6;G.shake=Math.min(6,G.shake+3);
+ G.health-=dmg;G.hurt=.65;G.hurtFaceT=.75;G.happyFaceT=0;G.shake=Math.min(6,G.shake+3);
  SFX.hurt();if(navigator.vibrate)navigator.vibrate(35);
  updateHUD();
  if(G.health<=0){G.health=0;updateHUD();setTimeout(gameOver,650);}
@@ -1348,6 +1388,7 @@ function updatePickups(){
     toast(WEAPONS[G.weapon].icon+' נשק חדש: '+WEAPONS[G.weapon].name+'!',2600);}
    else{G.ammo+=24;SFX.pickup();toast('🧰 +24 תחמושת',1500);}
   }
+  G.happyFaceT=1.15;
   spawnParticles(p.x,p.y,['#fde047','#ffffff'],10,1.2);
   updateHUD();
  }
