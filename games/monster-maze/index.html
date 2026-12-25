@@ -61,10 +61,14 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
 #face.t-dead .m-dead{display:block}
 #face.t-dead .eye,#face.t-dead .brows{display:none}
 #face.t-dead .xeyes{display:block}
-#face.hurt .eye,#face.hurt .brows{display:none}
-#face.hurt .xeyes{display:block}
-#face.hurt .mouth{display:none}
-#face.hurt .m-grim{display:block}
+#face .brows-angry,#face .strain-flush{display:none}
+#face.strained .brows{display:none}
+#face.strained .brows-angry{display:block}
+#face.strained .strain-flush{display:block}
+#face.strained .eye{transform:scaleY(.62)}
+#face.strained .mouth{display:none}
+#face.strained .m-grim{display:block}
+#face.hurt .skin{fill:#fbbf24}
 @media(prefers-reduced-motion:reduce){#face .eye{transition:none}}
 .controls{flex:none;direction:ltr;display:flex;justify-content:space-between;align-items:center;gap:6px;padding:0 2px}
 .joy.look{width:84px;height:84px;border-color:rgba(165,180,252,.55);background:rgba(99,102,241,.14)}
@@ -93,7 +97,7 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
     <div class="gh-text">
       <h1 class="gh-title">מבוך המפלצות</h1>
       <p class="gh-sub">מבוך תלת־ממד ומפלצות!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 19:39</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 19:44</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -125,6 +129,12 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
       <g class="brows" stroke="#78350f" stroke-width="2.2" stroke-linecap="round" fill="none">
         <path d="M11 15.5 Q16 13 20.5 15"/><path d="M27.5 15 Q32 13 37 15.5"/>
       </g>
+      <g class="brows-angry" stroke="#7c2d12" stroke-width="3.2" stroke-linecap="round" fill="none">
+        <path d="M10.5 13.5 L20.5 18"/><path d="M37.5 13.5 L27.5 18"/>
+        <path d="M22.5 14.5 L23.2 18.5 M25.5 14.5 L24.8 18.5" stroke-width="1.8"/>
+      </g>
+      <ellipse class="strain-flush" cx="11.5" cy="29" rx="5" ry="3.6" fill="#ef4444" opacity=".5"/>
+      <ellipse class="strain-flush" cx="36.5" cy="29" rx="5" ry="3.6" fill="#ef4444" opacity=".5"/>
       <g class="eye"><ellipse cx="16" cy="21" rx="4.6" ry="5.2" fill="#fff"/><circle class="pupil" cx="16" cy="21.6" r="2.3" fill="#1c1917"/><circle class="pupil" cx="16.8" cy="20.6" r=".8" fill="#fff"/></g>
       <g class="eye"><ellipse cx="32" cy="21" rx="4.6" ry="5.2" fill="#fff"/><circle class="pupil" cx="32" cy="21.6" r="2.3" fill="#1c1917"/><circle class="pupil" cx="32.8" cy="20.6" r=".8" fill="#fff"/></g>
       <g class="xeyes" stroke="#1c1917" stroke-width="2.6" stroke-linecap="round">
@@ -202,7 +212,7 @@ const G={
  px:1.5,py:1.5,angle:0,grid:[],size:13,doors:new Map(),monsters:[],pickups:[],
  projectiles:[],particles:[],exit:{x:0,y:0},theme:THEMES[0],kills:0,totalMonsters:0,
  time:0,levelTime:0,cool:0,flash:0,recoil:0,hitmark:0,hurt:0,shake:0,bob:0,fireHeld:false,
- toastT:0,lockedToastT:0,spawnGrace:0,seed:1,rng:Math.random,faceT:0,hurtFaceT:0,
+ toastT:0,lockedToastT:0,spawnGrace:0,seed:1,rng:Math.random,faceT:0,hurtFaceT:0,strainFaceT:0,
 };
 let W=360,H=460;const RAYS=168;const zbuf=new Float32Array(RAYS);
 
@@ -423,7 +433,7 @@ function genLevel(level,seed){
  // stand back from the spawn door so it reads as a door, not a flat wall
  G.px=start.x+.5-Math.cos(G.angle)*.26;G.py=start.y+.5-Math.sin(G.angle)*.26;
  G.hasKey=false;G.kills=0;G.totalMonsters=monsters.length;G.levelTime=0;G.spawnGrace=4;
- G.projectiles=[];G.particles=[];G.cool=0;G.flash=0;G.hurt=0;G.hurtFaceT=0;
+ G.projectiles=[];G.particles=[];G.cool=0;G.flash=0;G.hurt=0;G.hurtFaceT=0;G.strainFaceT=0;
  return{size,grid,doors,exit,keyCell,lockedCell,path,start,startDoor,before:before.dist,dist};
 }
 function cellSolid(cx,cy,forMonster){
@@ -837,14 +847,15 @@ function project(x,y,proj,horizon){
  if(ty<.12)return null;
  return{sx:W/2*(1+tx/ty),ty,size:proj/ty,horizon};
 }
-function drawSpriteSlices(img,sx,size,ty,groundY){
- const colW=W/RAYS,x0=sx-size/2,y0=groundY-size;
- const startX=Math.max(0,Math.floor(x0)),endX=Math.min(W,Math.ceil(x0+size));
+function drawSpriteSlices(img,sx,size,ty,groundY,width){
+ const wdt=width||size;
+ const colW=W/RAYS,x0=sx-wdt/2,y0=groundY-size;
+ const startX=Math.max(0,Math.floor(x0)),endX=Math.min(W,Math.ceil(x0+wdt));
  for(let x=startX;x<endX;x+=3){
   const ray=clamp(Math.floor(x/colW),0,RAYS-1);
   if(ty>=zbuf[ray])continue;
-  const srcX=(x-x0)/size*img.width;
-  ctx.drawImage(img,srcX,0,3/size*img.width,img.height,x,y0,3.2,size);
+  const srcX=(x-x0)/wdt*img.width;
+  ctx.drawImage(img,srcX,0,3/wdt*img.width,img.height,x,y0,3.2,size);
  }
 }
 function drawSprites(proj,horizon){
@@ -865,16 +876,17 @@ function drawSprites(proj,horizon){
    const m=s.o,def=MTYPES[m.type];
    const frame=((G.time*5+m.seed*7)|0)%2;
    const img=drawMonsterSprite(m.type,frame,m.flash>0);
-   let size=pr.size*def.scale;
+   let size=pr.size*def.scale*.94;          // slightly smaller overall
+   let width=size*.76;                      // thinner, taller proportions
    const flyBob=def.fly?Math.sin(G.time*6+m.seed)*pr.size*.05:0;
    let gy=groundY-flyBob;
    if(m.state==='dying'){const t=clamp(m.dying/.55,0,1);
-    size*=1-t*.25;gy=groundY+pr.size*.32*t;
+    size*=1-t*.25;width*=1-t*.25;gy=groundY+pr.size*.32*t;
     ctx.globalAlpha=1-t*.85;}
-   drawSpriteSlices(img,pr.sx,size,pr.ty,gy);
+   drawSpriteSlices(img,pr.sx,size,pr.ty,gy,width);
    ctx.globalAlpha=1;
    if(m.hp<m.hpMax&&m.state!=='dying'&&pr.ty<7){
-    const bw=clamp(size*.62,18,90),bx=pr.sx-bw/2,by=gy-size-10;
+    const bw=clamp(width*.78,18,90),bx=pr.sx-bw/2,by=gy-size-10;
     ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx-1,by-1,bw+2,7);
     ctx.fillStyle=m.hp/m.hpMax>.4?'#4ade80':'#f87171';
     ctx.fillRect(bx,by,bw*clamp(m.hp/m.hpMax,0,1),5);}
@@ -1066,24 +1078,28 @@ function updateHUD(){
  updateFace(0);
 }
 
-/* HUD face: animated, reacts to health; hurt grimace is brief (hurtFaceT) */
+/* HUD face: animated, reacts to health; strained/angry while firing
+   (strainFaceT / fireHeld) and when attacked (hurtFaceT, stronger shake) */
 let faceCls='';
 function updateFace(dt){
  G.faceT+=dt;
  if(G.hurtFaceT>0)G.hurtFaceT-=dt;
+ if(G.strainFaceT>0)G.strainFaceT-=dt;
  const el=$('face');if(!el)return;
  const tier=G.health<=0?'t-dead':G.health<=20?'t-critical':G.health<=40?'t-wounds':G.health<=60?'t-bandaid':'t-good';
  const hurt=G.hurtFaceT>0&&G.health>0;
- const blink=!hurt&&G.health>0&&(G.faceT%3.4)>3.27;
- const cls=tier+(hurt?' hurt':'')+(blink?' blink':'');
+ const firing=G.health>0&&G.state==='playing'&&(G.fireHeld||G.strainFaceT>0);
+ const strained=hurt||firing;
+ const blink=!strained&&G.health>0&&(G.faceT%3.4)>3.27;
+ const cls=tier+(strained?' strained':'')+(hurt?' hurt':'')+(blink?' blink':'');
  if(cls!==faceCls){faceCls=cls;el.setAttribute('class',cls);}
- // pupils scan left/right; bob gently; shake while hurt
- const look=hurt?0:Math.sin(G.faceT*1.35)*2.1;
+ // pupils scan left/right when calm, lock forward while strained
+ const look=strained?0:Math.sin(G.faceT*1.35)*2.1;
  const pupils=el.querySelectorAll('.pupil');
  for(const pu of pupils)pu.style.transform='translateX('+look.toFixed(2)+'px)';
- const bob=Math.sin(G.faceT*2.1)*.9;
- const rot=hurt?Math.sin(G.faceT*55)*5:Math.sin(G.faceT*.9)*2;
- const sc=hurt?1.14:1;
+ const bob=strained?Math.sin(G.faceT*34)*.7:Math.sin(G.faceT*2.1)*.9;
+ const rot=hurt?Math.sin(G.faceT*55)*5:strained?Math.sin(G.faceT*40)*2.2:Math.sin(G.faceT*.9)*2;
+ const sc=hurt?1.14:strained?1.07:1;
  el.style.transform='translateY('+bob.toFixed(2)+'px) rotate('+rot.toFixed(2)+'deg) scale('+sc+')';
 }
 function showCard(html){$('card').innerHTML=html;$('overlay').classList.remove('hidden');}
@@ -1145,7 +1161,7 @@ function damagePlayer(amount){
  if(G.state!=='playing'||G.health<=0)return;
  let dmg=amount;
  if(G.armor>0){const absorbed=Math.min(G.armor,dmg*.6);G.armor-=absorbed;dmg-=absorbed;}
- G.health-=dmg;G.hurt=.65;G.hurtFaceT=.38;G.shake=Math.min(6,G.shake+3);
+ G.health-=dmg;G.hurt=.65;G.hurtFaceT=.6;G.shake=Math.min(6,G.shake+3);
  SFX.hurt();if(navigator.vibrate)navigator.vibrate(35);
  updateHUD();
  if(G.health<=0){G.health=0;updateHUD();setTimeout(gameOver,650);}
@@ -1193,6 +1209,7 @@ function tryOpenDoorByFire(){
  return true;
 }
 function shoot(){
+ G.strainFaceT=.45;
  if(tryOpenDoorByFire())return;
  const w=WEAPONS[G.weapon];
  if(G.weapon>0&&G.ammo<w.ammoUse){
