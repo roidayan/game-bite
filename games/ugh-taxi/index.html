@@ -85,7 +85,7 @@
       <div class="gb-text">
         <h1 class="gb-title">מונית מערות</h1>
         <div class="gb-sub">אספו נוסעים, היזהרו מהדינו!</div>
-<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 16:50</div>
+<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 16:55</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -582,7 +582,7 @@
   function updateRescue(dt) {
     if (rescueCan) {
       rescueCan.phase += dt;
-      rescueCan.y += 72 * dt; // gentle parachute descent
+      rescueCan.y += 92 * dt; // gentle parachute descent, from the top
       rescueCan.x += (heli.x + Math.sin(rescueCan.phase * 2.2) * 16 - rescueCan.x) * Math.min(1, dt * 2.5);
       if (rescueCan.y >= heli.y - 48) { // can (drawn +26) touches the heli
         rescueCan = null; rescueT = 0; rescueWarned = false;
@@ -600,7 +600,9 @@
     rescueT += dt;
     if (rescueT >= 3) {
       rescueT = 0;
-      rescueCan = { x: heli.x, y: Math.max(36, heli.y - 300), phase: 0 };
+      // enters from above the top edge (canopy top is y-36) and
+      // descends the whole way — never pops in mid-air
+      rescueCan = { x: heli.x, y: -42, phase: 0 };
     }
   }
 
