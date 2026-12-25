@@ -88,7 +88,7 @@
       <div class="gb-text">
         <h1 class="gb-title">שובר הלבנים</h1>
         <div class="gb-sub">שברו את כל הלבנים ועלו שלבים!</div>
-<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 14:53</div>
+<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 14:56</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -147,6 +147,15 @@
   var BRICK_W = (W - SIDE * 2 - BRICK_GAP * (COLS - 1)) / COLS;
 
   var state = 'ready'; // ready | playing | paused | levelclear | gameover | win
+  // Subtle playfield background, re-rolled every level: dots / diagonal
+  // stripes / gradient hue. Always very light so bricks and ball stay clear.
+  var BG_PATTERNS = ['dots', 'stripes', 'gradient'];
+  var bgStyle = { pattern: 'dots', hue: 230 };
+  function pickBackground() {
+    var options = BG_PATTERNS.filter(function (x) { return x !== bgStyle.pattern; });
+    bgStyle.pattern = options[Math.floor(Math.random() * options.length)];
+    bgStyle.hue = Math.floor(Math.random() * 360);
+  }
   var score = 0, level = 1, lives = 3;
   var bricks = [], particles = [], powerups = [], bullets = [], floaters = [];
   var BASE_PADDLE_W = 86;
@@ -403,6 +412,7 @@
 
   /* ---------- game setup ---------- */
   function buildLevel(lv) {
+    pickBackground();
     bricks = [];
     var rows = Math.min(4 + lv, 8);
     for (var r = 0; r < rows; r++) {
@@ -665,8 +675,41 @@
     ctx.arcTo(x, y, x + w, y, r);
     ctx.closePath();
   }
+  function drawBackground() {
+    var hue = bgStyle.hue;
+    if (bgStyle.pattern === 'gradient') {
+      var g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, 'hsl(' + hue + ',75%,96%)');
+      g.addColorStop(0.55, 'hsl(' + ((hue + 60) % 360) + ',75%,93%)');
+      g.addColorStop(1, 'hsl(' + ((hue + 130) % 360) + ',70%,95%)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      return;
+    }
+    var base = ctx.createLinearGradient(0, 0, 0, H);
+    base.addColorStop(0, 'hsl(' + hue + ',70%,97%)');
+    base.addColorStop(1, 'hsl(' + hue + ',65%,93%)');
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, W, H);
+    if (bgStyle.pattern === 'dots') {
+      ctx.fillStyle = 'hsla(' + hue + ',65%,78%,.45)';
+      for (var y = 14, row = 0; y < H; y += 26, row++) {
+        for (var x = 14 + (row % 2) * 13; x < W; x += 26) {
+          ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    } else { // diagonal stripes
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+      ctx.translate(W / 2, H / 2); ctx.rotate(-0.6);
+      ctx.fillStyle = 'hsla(' + hue + ',70%,84%,.5)';
+      for (var sx = -W; sx < W; sx += 36) ctx.fillRect(sx, -H, 13, H * 2);
+      ctx.restore();
+    }
+  }
   function draw() {
     ctx.clearRect(0, 0, W, H);
+    drawBackground();
     ctx.save();
     if (shakeT > 0) ctx.translate((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 10);
     // Bricks
