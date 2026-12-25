@@ -36,11 +36,11 @@
   .gh-home { background: #475569; color: #fff; border-color: #475569; }
   .scores { display: flex; gap: 8px; }
   .score-box {
-    background: #bbada0; color: #fff; border-radius: 10px; padding: 5px 14px 7px;
-    text-align: center; min-width: 74px; position: relative;
+    background: #9a8878; color: #fff; border-radius: 12px; padding: 6px 16px 8px;
+    text-align: center; min-width: 92px; box-shadow: inset 0 -3px 0 rgba(0,0,0,.12); position: relative;
   }
-  .score-box .label { font-size: 11px; font-weight: 700; color: #eee4da; letter-spacing: .04em; }
-  .score-box .value { font-size: 20px; font-weight: 900; line-height: 1.1; }
+  .score-box .label { font-size: 14px; font-weight: 800; color: #fff7ed; letter-spacing: .04em; }
+  .score-box .value { font-size: 30px; font-weight: 900; line-height: 1.1; }
   .gain {
     position: absolute; inset-inline: 0; top: 18px; font-weight: 900; font-size: 15px;
     color: rgba(119,110,101,.9); pointer-events: none; animation: gainFloat .7s ease-out forwards;
@@ -57,15 +57,15 @@
   .primary { background: #8f7a66; color: #f9f6f2; }
   .ghost { background: #eee4da; color: #776e65; padding: 9px 13px; }
   .board-wrap { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
-  @media (max-height: 560px) { .board { width: min(100%, calc(100svh - 213px)); } footer { display: none; } }
+  @media (max-height: 560px) { .board { width: min(100%, calc(100svh - 231px)); } footer { display: none; } }
   @media (max-width: 430px) {
     .wrap { padding: 12px 12px 14px; }
     .scores { gap: 6px; }
-    .score-box { min-width: 62px; padding: 4px 8px 5px; }
-    .score-box .value { font-size: 16px; }
+    .score-box { min-width: 86px; padding: 5px 10px 7px; }
+    .score-box .value { font-size: 25px; }
   }
   .board {
-    position: relative; width: min(100%, calc(100svh - 233px)); aspect-ratio: 1; direction: ltr;
+    position: relative; width: min(100%, calc(100svh - 251px)); aspect-ratio: 1; direction: ltr;
     background: #bbada0; border-radius: 14px; padding: 3%;
     touch-action: none; box-shadow: 0 14px 34px rgba(119,110,101,.22);
   }
@@ -77,7 +77,7 @@
   .tile {
     position: absolute; width: 21.1%; height: 21.1%;
     display: flex; align-items: center; justify-content: center;
-    border-radius: 9px; font-weight: 900; z-index: 2;
+    border-radius: 9px; font-weight: 900; z-index: 2; text-shadow: 0 1px 2px rgba(0,0,0,.22);
     transition: top .13s ease-in-out, left .13s ease-in-out;
     will-change: top, left;
   }
@@ -105,7 +105,7 @@
 <div class="wrap">
   <header class="gh">
     <div class="gh-icon" aria-hidden="true">🔢</div>
-    <div class="gh-text"><h1 class="gh-title">2048</h1><p class="gh-sub">מזגו מספרים והגיעו ל־2048!</p><div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 22:20</div></div>
+    <div class="gh-text"><h1 class="gh-title">2048</h1><p class="gh-sub">מזגו מספרים והגיעו ל־2048!</p><div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 22:25</div></div>
     <button class="gh-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="כיבוי צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
   </header>
@@ -162,13 +162,13 @@
   }
 
   var COLORS = {
-    2:    ['#eee4da', '#776e65'], 4:    ['#e6cf9f', '#6b5636'],
-    8:    ['#f2b179', '#ffffff'], 16:   ['#f08a3c', '#ffffff'],
-    32:   ['#ef6a4a', '#ffffff'], 64:   ['#e63946', '#ffffff'],
-    128:  ['#f2c230', '#5f4300'], 256:  ['#7fb069', '#ffffff'],
-    512:  ['#14919b', '#ffffff'], 1024: ['#3b6fd4', '#ffffff'],
-    2048: ['#7c3aed', '#ffffff'], 4096: ['#d6336c', '#ffffff'],
-    8192: ['#20242e', '#ffd166']
+    2:    ['#f3e5d3', '#5b4a38'], 4:    ['#ecd29a', '#5c4718'],
+    8:    ['#c2610a', '#ffffff'], 16:   ['#d94f04', '#ffffff'],
+    32:   ['#d63a1f', '#ffffff'], 64:   ['#c81e3a', '#ffffff'],
+    128:  ['#f5c518', '#4d3600'], 256:  ['#2f7d32', '#ffffff'],
+    512:  ['#0e7490', '#ffffff'], 1024: ['#1d4ed8', '#ffffff'],
+    2048: ['#6d28d9', '#ffffff'], 4096: ['#be185d', '#ffffff'],
+    8192: ['#111827', '#ffd166']
   };
 
   var tiles = [];        // {id, value, r, c, el, merged}
