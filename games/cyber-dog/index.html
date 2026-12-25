@@ -88,7 +88,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 17:17</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 17:28</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -130,11 +130,11 @@ function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioConte
 function tone(f,d,type='square',v=.12,slide=0){if(muted)return;const a=audio();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),a.currentTime+d);g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+d)}
 function noise(d=.12,v=.18){if(muted)return;const a=audio();if(!a)return;const b=a.createBuffer(1,a.sampleRate*d,a.sampleRate),ch=b.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*(1-i/ch.length);const s=a.createBufferSource(),g=a.createGain(),f=a.createBiquadFilter();s.buffer=b;f.type='lowpass';f.frequency.value=900;g.gain.value=v;s.connect(f).connect(g).connect(a.destination);s.start()}
 const WEAPONS=[
- {id:'pistol',name:'אקדח',icon:'🔫',rate:.28,dmg:1,shots:1,spread:.03,speed:430,ammoUse:1},
- {id:'double',name:'רובה כפול',icon:'🔫🔫',rate:.22,dmg:1,shots:2,spread:.09,speed:450,ammoUse:2},
- {id:'shotgun',name:'שוטגאן',icon:'💥',rate:.65,dmg:1,shots:6,spread:.34,speed:400,ammoUse:3},
- {id:'flame',name:'להביור',icon:'🔥',rate:.05,dmg:.3,shots:2,spread:.2,speed:330,ammoUse:1,flame:true,life:.58}, // reach ≈22+330*.58≈213px (was ≈102), still well under pistol/laser
- {id:'laser',name:'רובה לייזר',icon:'⚡',rate:.14,dmg:2,shots:1,spread:0,speed:720,ammoUse:1,laser:true},
+ {id:'pistol',name:'אקדח פשוט',icon:'🔫',rate:.48,dmg:1,shots:1,spread:.04,speed:430,ammoUse:0,baseAmmo:0},
+ {id:'double',name:'רובה כפול',icon:'🔫🔫',rate:.22,dmg:1,shots:2,spread:.09,speed:450,ammoUse:2,baseAmmo:40},
+ {id:'shotgun',name:'שוטגאן',icon:'💥',rate:.65,dmg:1,shots:6,spread:.34,speed:400,ammoUse:3,baseAmmo:30},
+ {id:'flame',name:'להביור',icon:'🔥',rate:.05,dmg:.3,shots:2,spread:.2,speed:330,ammoUse:1,flame:true,life:.58,baseAmmo:70}, // reach ≈22+330*.58≈213px (was ≈102), still well under pistol/laser
+ {id:'laser',name:'רובה לייזר',icon:'⚡',rate:.14,dmg:2,shots:1,spread:0,speed:720,ammoUse:1,laser:true,baseAmmo:50},
 ];
 // maps are generated per level (big maze, connectivity-checked)
 const T=30;
@@ -302,7 +302,7 @@ function startLevel(lv){
  player={x:75,y:WH-75,r:14,angle:-Math.PI/2,walk:0,moving:false};
  cam={x:0,y:WH-H};updateCam(0);
  const nE=6+Math.min(12,lv);let ei=0;
- const mkEnemy=s=>{const kind=(ei++)%3;const hp=3+Math.floor((lv-1)*2/3)+(kind===2?2:0);return{x:s.x,y:s.y,r:14,hp,hpMax:hp,angle:Math.random()*6.28,walk:Math.random()*6,state:'patrol',tx:s.x,ty:s.y,wait:Math.random()*2,shoot:.8+Math.random()*.8,alertT:0,kind,lastSeen:null,seenT:9,path:null,pathI:0,repathT:0,strafeDir:Math.random()<.5?-1:1,strafeT:1+Math.random(),coverT:0,coverCd:0,recentDmg:0,dmgT:0,retreated:false}};
+ const mkEnemy=s=>{const kind=(ei++)%3;const hp=3+Math.floor((lv-1)*2/3)+(kind===2?2:0);return{x:s.x,y:s.y,r:14,hp,hpMax:hp,angle:Math.random()*6.28,walk:Math.random()*6,state:'patrol',tx:s.x,ty:s.y,wait:Math.random()*2,shoot:.5+Math.random()*.5,alertT:0,kind,lastSeen:null,seenT:9,path:null,pathI:0,repathT:0,strafeDir:Math.random()<.5?-1:1,strafeT:1+Math.random(),coverT:0,coverCd:0,recentDmg:0,dmgT:0,retreated:false}};
  // every enclosed room guards content: enemies + a doc + a pickup inside, doors are the only way in
  rooms.forEach((room,ri)=>{const per=(lv>=3&&ri===0)?2:1;
   for(let i=0;i<per;i++)enemies.push(mkEnemy(roomSpot(room)))});
@@ -326,8 +326,8 @@ function updateHUD(){
  $('hearts').textContent='❤️'.repeat(Math.max(0,hearts))+'🖤'.repeat(Math.max(0,5-hearts));
  $('armorSegs').innerHTML=Array.from({length:maxArmor},(_,i)=>'<span class="armor-seg'+(i<armor?' on':'')+'"></span>').join('');
  $('armorPill').title='שריון '+armor+'/'+maxArmor;
- const w=WEAPONS[weaponIdx];$('weaponAmmo').textContent=w.icon+' '+ammo;
- $('weaponAmmo').title=w.name+' · תחמושת '+ammo;
+ const w=WEAPONS[weaponIdx];$('weaponAmmo').textContent=w.icon+' '+(w.ammoUse?ammo:'∞');
+ $('weaponAmmo').title=w.name+' · תחמושת '+(w.ammoUse?ammo:'ללא הגבלה');
  const fb=$('fire');fb.textContent=w.icon;fb.style.fontSize=w.icon.length>2?'25px':'36px';fb.title='ירי · '+w.name;fb.setAttribute('aria-label','ירי · '+w.name);
  $('docsPill').textContent='📄 '+docs.filter(d=>d.taken).length+'/'+docs.length;
  $('levelPill').textContent='שלב '+level;
@@ -397,11 +397,13 @@ function showGameOverCard(){state='over';showCard('<h2>💀 המשימה נכש�
  $('againBtn').onclick=()=>{hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;speedLvl=0;rapidLvl=0;regenLvl=0;magnetLvl=0;dmgLvl=0;grenades=3;startLevel(1)}}
 function rollDrop(types){const t=types[Math.floor(Math.random()*types.length)];return t==='weapon'&&weaponIdx>=WEAPONS.length-1?'ammo':t}
 function burst(x,y,color,n=12){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=40+Math.random()*140;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.35,color,r:2+Math.random()*3})}if(parts.length>240)parts.splice(0,parts.length-240)} // safety cap, never hit in normal play
+function downgradeWeapon(){if(weaponIdx<=0)return;weaponIdx--;ammo=WEAPONS[weaponIdx].baseAmmo||0;toast='⬇️ נגמרה התחמושת! ירדתם ל'+WEAPONS[weaponIdx].icon+' '+WEAPONS[weaponIdx].name;toastT=1.8;tone(300,.18,'square',.1,-150);updateHUD()}
 function shoot(now){
- const w=WEAPONS[weaponIdx];
+ let w=WEAPONS[weaponIdx];
+ if(w.ammoUse&&ammo<w.ammoUse){downgradeWeapon();w=WEAPONS[weaponIdx]}
  const effRate=w.rate*Math.pow(.92,rapidLvl); // rapid-fire upgrade
- if(now-lastShot<effRate||ammo<w.ammoUse){if(ammo<w.ammoUse&&now-lastShot>.4){tone(180,.08,'square',.08);toast='אין תחמושת! חפשו 🧰';toastT=1.6;lastShot=now}return}
- lastShot=now;ammo-=w.ammoUse;
+ if(now-lastShot<effRate)return;
+ lastShot=now;ammo-=w.ammoUse;if(w.ammoUse&&ammo<=0)downgradeWeapon();
  // shoot facing direction; small aim assist only if enemy within ~25° of facing (never backwards)
  let aim=player.angle,best=1e9;
  enemies.forEach(e=>{const d=Math.hypot(e.x-player.x,e.y-player.y);if(d<260&&los(player.x,player.y,e.x,e.y)){let da=Math.atan2(e.y-player.y,e.x-player.x)-player.angle;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;if(Math.abs(da)<0.436&&Math.abs(da)<best){best=Math.abs(da);aim=player.angle+da}}});
@@ -572,7 +574,7 @@ function update(dt,now){
  if(firing||keys.Space)shoot(now);
  updateCam(dt);
  // enemies (smarter AI: chase around walls, strafe, cover/retreat when hurt)
- const playerFiring=(firing||keys.Space)&&ammo>0;
+ const playerFiring=(firing||keys.Space);
  enemies.forEach(e=>{
   if(e.dead)return;
   if(e.hpMax===undefined){e.hpMax=e.hp;e.lastSeen=null;e.seenT=9;e.path=null;e.pathI=0;e.repathT=0;e.strafeDir=1;e.strafeT=1;e.coverT=0;e.coverCd=0;e.recentDmg=0;e.dmgT=0;e.retreated=false}
@@ -581,7 +583,7 @@ function update(dt,now){
   e.coverCd=Math.max(0,e.coverCd-dt);
   e.dmgT-=dt;if(e.dmgT<=0)e.recentDmg=0;
   if(seen){
-   if(e.state!=='alert'){e.state='alert';e.alertT=1.1;e.shoot=Math.max(e.shoot,.42-lvK*.012);tone(980,.12,'square',.07)} // fair reaction time
+   if(e.state!=='alert'){e.state='alert';e.alertT=1.1;e.shoot=Math.max(e.shoot,.3-lvK*.01);tone(980,.12,'square',.07)} // fair reaction time
    e.lastSeen={x:player.x,y:player.y};e.seenT=0;
   }else{
    e.seenT+=dt;
@@ -607,7 +609,8 @@ function update(dt,now){
     e.strafeT-=dt;if(e.strafeT<=0){e.strafeDir*=-1;e.strafeT=.8+Math.random()}
     const pa=e.angle+Math.PI/2*e.strafeDir;enemyMove(e,e.x+Math.cos(pa)*40,e.y+Math.sin(pa)*40,64+lvK*2,dt);
    }
-   if(e.coverT<=0){e.state='alert';e.shoot=Math.max(e.shoot,.45);e.recentDmg=0}
+   if(seen){e.shoot-=dt;if(e.shoot<=0){e.shoot=(.85+Math.random()*.5)*Math.max(.6,1-lvK*.04);const a=e.angle+(Math.random()-.5)*.18;const bs=285+lvK*6;ebullets.push({x:e.x+Math.cos(a)*22,y:e.y+Math.sin(a)*22,vx:Math.cos(a)*bs,vy:Math.sin(a)*bs,life:1.4});noise(.07,.07)}}
+   if(e.coverT<=0){e.state='alert';e.shoot=Math.max(e.shoot,.3);e.recentDmg=0}
   }
   else if(e.state==='alert'){
    const target=seen?player:e.lastSeen;
@@ -628,7 +631,7 @@ function update(dt,now){
       if(moved<.2)e.strafeDir*=-1;
      }
      e.shoot-=dt;
-     if(e.shoot<=0){e.shoot=(.95+Math.random()*.55)*Math.max(.62,1-lvK*.045)*(e.retreated?1.2:1);
+     if(e.shoot<=0){e.shoot=(.62+Math.random()*.42)*Math.max(.6,1-lvK*.04)*(e.retreated?1.2:1);
       const a=e.angle+(Math.random()-.5)*Math.max(.11,.16-lvK*.006); // tighter aim as levels rise, still dodgeable
       const bs=285+lvK*6;ebullets.push({x:e.x+Math.cos(a)*22,y:e.y+Math.sin(a)*22,vx:Math.cos(a)*bs,vy:Math.sin(a)*bs,life:1.4});noise(.07,.07)}
     }else{
