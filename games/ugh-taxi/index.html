@@ -81,7 +81,7 @@
       <div class="gb-text">
         <h1 class="gb-title">מונית מערות</h1>
         <div class="gb-sub">אספו נוסעים, היזהרו מהדינו!</div>
-<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 15:44</div>
+<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 15:45</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -208,6 +208,32 @@
     { x: 360, y: 18, dir: 1, speed: 33, size: 25, emoji: "🐡", phase: 4.2 },
     { x: 470, y: 30, dir: -1, speed: 22, size: 19, emoji: "🐟", phase: 1.3 }
   ];
+  // Seasonal fall (petals / leaves / snow): every particle is fully
+  // independent — random start position, fall speed, sideways drift,
+  // sway and tumble — so they never line up in diagonal rows the way
+  // an index-based formula made them. Re-scattered at each level.
+  function makeSeasonalParticle(anywhere) {
+    return {
+      x: -20 + Math.random() * (W + 40),
+      y: anywhere ? -20 + Math.random() * (WATER_Y + 20)
+                  : -20 - Math.random() * 50, // stagger re-entry from the top
+      vy: 18 + Math.random() * 34,            // own fall speed
+      drift: (Math.random() - .5) * 36,       // own sideways drift
+      sway: 8 + Math.random() * 22,           // sway width
+      swaySpeed: .7 + Math.random() * 1.6,    // sway rate
+      phase: Math.random() * Math.PI * 2,
+      rot: Math.random() * Math.PI * 2,
+      rotSpeed: (Math.random() - .5) * 2.4,   // own tumble
+      size: 11 + Math.random() * 8,
+      alpha: .65 + Math.random() * .3
+    };
+  }
+  var seasonalFall = [];
+  function scatterSeasonalFall() {
+    seasonalFall = [];
+    for (var i = 0; i < 18; i++) seasonalFall.push(makeSeasonalParticle(true));
+  }
+  scatterSeasonalFall();
 
   var heli, dino, passenger, score, lives, fuel, state, delivered, particles, shake, lastTime;
   var basketPos = null; // smoothed rescue-basket position while a passenger is aboard
@@ -337,6 +363,7 @@
     // one by one during the level — never an endless stream.
     queue = []; spawnedInLevel = 0; lastSpawnDestId = -1;
     waitingBubble = null;
+    scatterSeasonalFall(); // fresh random leaves/petals/snow every level
     spawnCaveOrder = caves.map(function (c) { return c.id; });
     for (var i = spawnCaveOrder.length - 1; i > 0; i--) { // shuffle
       var j = Math.floor(Math.random() * (i + 1));
@@ -556,6 +583,19 @@
       if (f.x > W + 32) f.x = -32;
       if (f.x < -32) f.x = W + 32;
     });
+    // Seasonal particles drift on their own paths (plus a share of the
+    // side wind); reaching the water respawns one at a random spot on
+    // top with fresh random speed/drift/sway.
+    for (var sfi = 0; sfi < seasonalFall.length; sfi++) {
+      var sfp = seasonalFall[sfi];
+      sfp.y += sfp.vy * dt;
+      sfp.x += (sfp.drift + wind * .35) * dt;
+      sfp.phase += sfp.swaySpeed * dt;
+      sfp.rot += sfp.rotSpeed * dt;
+      if (sfp.x < -50) sfp.x = W + 50;
+      if (sfp.x > W + 50) sfp.x = -50;
+      if (sfp.y > WATER_Y + 18) seasonalFall[sfi] = makeSeasonalParticle(false);
+    }
     particles = particles.filter(function (p) {
       p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
       if (p.confetti) {
@@ -796,18 +836,17 @@
     emoji(th.body, th.bodyX, th.bodyY, th.bodySize);
     if (!th.stars) clouds.forEach(function (c) { emoji("☁️", c.x, c.y, 34 * c.s); });
     if (th.fall) {
-      // gentle falling petals / leaves / snowflakes for the season
-      for (var ni = 0; ni < 18; ni++) {
-        var nx = (ni * 173 + performance.now() / 90 + Math.sin(performance.now() / 700 + ni) * 18) % (W + 40) - 20;
-        var ny = (ni * 97 + performance.now() / 34) % 630;
+      // gentle falling petals / leaves / snowflakes for the season —
+      // each one at its own random place, swaying and tumbling its way
+      seasonalFall.forEach(function (p) {
         ctx.save();
-        ctx.translate(nx, ny);
-        ctx.rotate(Math.sin(performance.now() / 600 + ni * 1.7) * .7);
-        ctx.font = (12 + (ni % 3) * 3) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.globalAlpha = .85;
+        ctx.translate(p.x + Math.sin(p.phase) * p.sway, p.y);
+        ctx.rotate(p.rot);
+        ctx.font = p.size + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.globalAlpha = p.alpha;
         ctx.fillText(th.fall, 0, 0);
         ctx.restore();
-      }
+      });
       ctx.globalAlpha = 1;
     }
     // distant mountains
