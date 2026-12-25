@@ -17,8 +17,8 @@ body{font-family:'Rubik',system-ui,sans-serif;background:linear-gradient(160deg,
 .gh{display:flex;align-items:center;gap:10px;flex:none}
 .gh-icon{width:44px;height:44px;border-radius:13px;background:#fef3c7;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
 .gh-text{flex:1;min-width:0}.gh-title{font-size:19px;font-weight:900;line-height:1.15;margin:0}
-.gh-sub{font-size:12px;font-weight:600;color:#94a3b8;margin:1px 0 0}
-.gh-upd{font-size:9.5px;color:#64748b;font-weight:600}
+.gh-sub{font-size:14px;font-weight:600;color:#94a3b8;margin:1px 0 0; white-space: nowrap; }
+.gh-upd{font-size:11.5px;color:#64748b;font-weight:600}
 .gh-btn{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:18px;background:#fff;color:#334155;border:1px solid #e2e8f0;cursor:pointer;text-decoration:none;font-family:inherit}
 .gh-home{background:#475569;color:#fff;border-color:#475569}
 .hud{display:flex;gap:4px;flex:none;flex-wrap:nowrap}
@@ -77,6 +77,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
 .hint{text-align:center;font-size:12px;color:#94a3b8;font-weight:700;flex:none}
 .hidden{display:none!important}
 @media(max-height:640px){.joy{width:84px;height:84px}.knob{left:20px;top:20px;width:40px;height:40px}.fire{width:76px;height:76px}.grenade{width:50px;height:50px;font-size:20px}.hint{display:none}}
+  @media (max-width: 430px) { .gh { gap: 6px; } .gh-icon { width: 40px; height: 40px; } .gh-btn { width: 36px; height: 36px; } .gh-sub { letter-spacing: -.015em; } }
 </style>
 </head>
 <body>
@@ -86,7 +87,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 14:17</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 16:46</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
