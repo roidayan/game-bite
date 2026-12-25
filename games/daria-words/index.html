@@ -264,7 +264,7 @@
                 <div class="min-w-0">
                     <h1 class="text-[19px] font-black text-slate-900 leading-tight">מילים דריה</h1>
                     <p class="text-sm whitespace-nowrap text-slate-500 leading-tight" style="font-size:14px;font-weight:600;margin-top:2px;white-space:nowrap;letter-spacing:-.015em">איות והקלדה בעברית!</p>
-<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 18:33</div>
+<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 18:34</div>
                 </div>
             </div>
 
@@ -472,6 +472,7 @@
         let lastInputChar = '';
         let lastInputAt = 0;
         const SAME_KEY_DEBOUNCE_MS = 1000;
+        let lastPraiseIndex = -1;
 
         // ערכות צבעים והגדרות טקסט
         const themes = {
@@ -483,7 +484,7 @@
                 subtitle: 'איזה כיף ללמוד להקליד ולשחק במילים!',
                 startBtn: 'דריה מתחילה לשחק! ▶',
                 quitMsg: 'הכוכבים של דריה יתאפסו',
-                success: 'אלופה! 🌟',
+                praises: ['אלופה! 🌟', 'כל הכבוד! 🎉', 'מעולה! 👏', 'מדהימה! 🦄', 'וואו! ✨', 'בדיוק! 🎯', 'נהדרת! 🌸', 'חכמה! 🧠', 'מצוינת! 🏆', 'הצלחת! 🚀', 'איזה יופי! 🦋', 'ממשיכה ככה! 💪'],
                 endTitle: 'כל הכבוד לדריה! 🎉',
                 confetti: ['#ec4899', '#fb7185', '#f472b6', '#3b82f6', '#10b981', '#fbcfe8']
             },
@@ -495,7 +496,7 @@
                 subtitle: 'איזה כיף ללמוד להקליד ולשחק במילים!',
                 startBtn: 'מתחילים לשחק! ▶',
                 quitMsg: 'הכוכבים שנצברו יתאפסו',
-                success: 'אלוף! 🌟',
+                praises: ['אלוף! 🌟', 'כל הכבוד! 🎉', 'מעולה! 👏', 'מדהים! 🦁', 'וואו! ✨', 'בדיוק! 🎯', 'נהדר! ⚽', 'חכם! 🧠', 'מצוין! 🏆', 'הצלחת! 🚀', 'איזה יופי! 🐬', 'ממשיך ככה! 💪'],
                 endTitle: 'כל הכבוד, אלוף! 🎉',
                 confetti: ['#2563eb', '#38bdf8', '#60a5fa', '#0284c7', '#ffffff', '#93c5fd']
             }
@@ -535,7 +536,7 @@
             document.getElementById('game-subtitle').innerText = conf.subtitle;
             document.getElementById('start-game-btn').innerText = conf.startBtn;
             document.getElementById('quit-message').innerText = conf.quitMsg;
-            document.getElementById('success-text').innerText = conf.success;
+            document.getElementById('success-text').innerText = conf.praises[0];
             document.getElementById('end-title').innerText = conf.endTitle;
 
 
@@ -887,6 +888,12 @@
 
                     later(() => {
                         fireConfetti();
+                        const praises = themes[currentTheme].praises;
+                        let praiseIndex;
+                        do { praiseIndex = Math.floor(Math.random() * praises.length); }
+                        while (praises.length > 1 && praiseIndex === lastPraiseIndex);
+                        lastPraiseIndex = praiseIndex;
+                        document.getElementById('success-text').innerText = praises[praiseIndex];
                         document.getElementById('success-overlay').classList.remove('hidden');
                         playTone(900, 'triangle', 0.12);
                         later(() => playTone(1200, 'triangle', 0.22), 120);
