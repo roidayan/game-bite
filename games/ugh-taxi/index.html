@@ -34,23 +34,26 @@
   .gb-home { background: #475569; border-color: #475569; color: #fff; }
   .restart-pill { font: inherit; color: #334155; cursor: pointer; }
   .restart-pill:active { transform: scale(.95); }
-  /* Fixed proportional columns: pill widths never depend on their content,
-     so losing a heart or burning fuel cannot resize/shift the HUD. */
-  .hud { display: grid; grid-template-columns: minmax(0,1.45fr) minmax(0,.78fr) minmax(0,.86fr) minmax(0,1.05fr) minmax(0,.82fr); align-items: stretch; gap: 8px; margin: 10px 0 8px; flex: none; }
-  .hud .pill { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; justify-content: center; text-align: center; }
+  /* Two-row HUD (option C): hearts / fuel bar / score, then a wide level
+     pill + restart. Fixed proportional columns: pill widths never depend
+     on their content, so losing a heart, burning fuel or a 5-digit score
+     cannot resize/shift the HUD. */
+  .hud { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); align-items: stretch; gap: 8px; margin: 10px 0 8px; flex: none; }
+  .hud .pill { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px 12px; font-size: 15px; }
+  .hud #level { grid-column: span 2; }
   .hud .score-num { min-width: 3ch; font-variant-numeric: tabular-nums; }
   .hud .heart { flex: none; width: 1.3em; text-align: center; }
   .hud .heart.lost { opacity: .32; filter: grayscale(1); }
   .toast { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 3; background: rgba(255,255,255,.95); border: 1px solid #eef2f7; border-radius: 999px; padding: 7px 16px; font-size: 14.5px; font-weight: 800; box-shadow: 0 6px 18px rgba(15,23,42,.12); pointer-events: none; white-space: nowrap; max-width: 94%; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity .25s; }
   .toast.show { opacity: 1; }
   .pill { background: #fff; border: 1px solid #eef2f7; border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 800; box-shadow: 0 4px 14px rgba(15,23,42,.05); }
-  .fuel { min-width: 0; background: #fff; border: 1px solid #eef2f7; border-radius: 999px; padding: 5px 12px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; box-shadow: 0 4px 14px rgba(15,23,42,.05); }
-  .fuel-bar { flex: 1 1 0; min-width: 0; height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .fuel { min-width: 0; background: #fff; border: 1px solid #eef2f7; border-radius: 999px; padding: 8px 12px; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; box-shadow: 0 4px 14px rgba(15,23,42,.05); }
+  .fuel-bar { flex: 1 1 0; min-width: 0; height: 12px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
   .fuel-fill { height: 100%; width: 100%; background: linear-gradient(90deg,#f59e0b,#22c55e); border-radius: 999px; transition: width .15s linear; }
   .fuel-fill.low { background: linear-gradient(90deg,#ef4444,#f59e0b); }
   .stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
   canvas {
-    width: min(100%, calc((100svh - 150px) * .7647)); height: auto; aspect-ratio: 52 / 68;
+    width: min(100%, calc((100svh - 198px) * .7647)); height: auto; aspect-ratio: 52 / 68;
     display: block; border-radius: 20px;
     box-shadow: 0 12px 32px rgba(15,23,42,.14); touch-action: none; background: #bae6fd;
   }
@@ -69,7 +72,7 @@
   }
   .play:active { transform: scale(.96); }
   .hint { text-align: center; font-size: 12px; color: #94a3b8; font-weight: 600; margin-top: 8px; }
-  @media (max-width: 430px) { .hud { grid-template-columns: minmax(0,1.55fr) minmax(0,.72fr) minmax(0,.82fr) minmax(0,.9fr) minmax(0,.78fr); gap: 4px; } .hud .pill { padding: 5px 4px; font-size: 11.5px; } .fuel { padding: 5px 7px; gap: 4px; } }
+  @media (max-width: 430px) { .hud { gap: 6px; } .hud .pill { padding: 8px 6px; font-size: 14.5px; } .fuel { padding: 8px 10px; gap: 6px; } }
   @media (max-height: 560px) { .hint { font-size: 11px; margin-top: 6px; } }
 </style>
 </head>
@@ -81,7 +84,7 @@
       <div class="gb-text">
         <h1 class="gb-title">מונית מערות</h1>
         <div class="gb-sub">אספו נוסעים, היזהרו מהדינו!</div>
-<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 16:15</div>
+<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 16:24</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -91,10 +94,10 @@
   </header>
 
   <div class="hud">
-    <span class="pill" id="level">🏆 שלב 1 · 0/3</span>
-    <span class="pill">⭐ <span class="score-num" id="score">0</span></span>
     <span class="pill" id="lives" aria-label="3 לבבות"><span class="heart">❤️</span><span class="heart">❤️</span><span class="heart">❤️</span></span>
     <div class="fuel">⛽<div class="fuel-bar"><div class="fuel-fill" id="fuelFill"></div></div></div>
+    <span class="pill">⭐ <span class="score-num" id="score">0</span></span>
+    <span class="pill" id="level">🏆 שלב 1 · 0/3</span>
     <button class="pill restart-pill" id="restartBtn" type="button">↻ מחדש</button>
   </div>
 
@@ -103,7 +106,7 @@
     <div class="toast" id="toast"></div>
     <div class="overlay" id="overlay">
       <div class="big" id="overlayTitle">🚁 מונית מערות</div>
-      <div class="msg" id="overlayMsg">נחתו ליד נוסע כדי לאסוף אותו, הטיסו אותו ליעד המסומן ⬇️, תדלקו בתחנה ⛽ — והיזהרו מהדינוזאור ומהמים! מתחילים במערה ויעד אחד, ובכל שלב מתווספים מערות, יעדים ונוסעים שיוצאים בהדרגה 🏆</div>
+      <div class="msg" id="overlayMsg">נחתו ליד נוסע כדי לאסוף אותו, הטיסו אותו ליעד המסומן ⬇️, תדלקו בתחנה ⛽ (נתקעתם בלי דלק? חילוץ יגיע 🪂) — והיזהרו מהדינוזאור ומהמים! מתחילים במערה ויעד אחד, ובכל שלב מתווספים מערות, יעדים ונוסעים שיוצאים בהדרגה 🏆</div>
       <button class="play" id="playBtn" type="button">▶ שחקו</button>
     </div>
   </div>
@@ -256,6 +259,7 @@
 
   var heli, dino, passenger, score, lives, fuel, state, delivered, particles, shake, lastTime;
   var basketPos = null; // smoothed rescue-basket position while a passenger is aboard
+  var rescueT = 0, rescueWarned = false, rescueCan = null; // stranded-without-fuel rescue
   var wrongDestBubble = null; // {text, started, until, padId} while parked on the wrong pad
   var waitingBubble = null; // {owner, count, current, previous, nextAt} front-of-queue speech
   // Every speech bubble fades in, then holds fully visible for at least
@@ -400,6 +404,7 @@
   }
   function resetGame() {
     score = 0; lives = 3; fuel = 100; delivered = 0; particles = []; shake = 0;
+    rescueT = 0; rescueWarned = false; rescueCan = null;
     level = 1; deliveredInLevel = 0; wind = 0; activeCaveId = 0;
     applyLayout(true);
     dino = { x: 260, dir: 1, speed: 28, rest: 0, alertT: 0, warning: false,
@@ -538,6 +543,34 @@
     return null;
   }
 
+  // Stranded rescue: parked with an empty tank anywhere but the fuel
+  // pad for 3 seconds and a jerry can parachutes down onto the heli —
+  // +45 fuel for 100 points, so running dry is never a dead end.
+  function updateRescue(dt) {
+    if (rescueCan) {
+      rescueCan.phase += dt;
+      rescueCan.y += 72 * dt; // gentle parachute descent
+      rescueCan.x += (heli.x + Math.sin(rescueCan.phase * 2.2) * 16 - rescueCan.x) * Math.min(1, dt * 2.5);
+      if (rescueCan.y >= heli.y - 48) { // can (drawn +26) touches the heli
+        rescueCan = null; rescueT = 0; rescueWarned = false;
+        fuel = Math.min(100, fuel + 45);
+        score = Math.max(0, score - 100);
+        sndFuel(); burst(heli.x, heli.y - 24, "⛽", 8);
+        showToast("🪂 חילוץ! +דלק · −100 ⭐");
+        updateHud();
+      }
+      return;
+    }
+    var stranded = heli.landed && heli.landed.kind !== "fuel" && fuel <= 0;
+    if (!stranded) { rescueT = 0; rescueWarned = false; return; }
+    if (!rescueWarned) { rescueWarned = true; showToast("🆘 אין דלק! חילוץ בדרך…"); }
+    rescueT += dt;
+    if (rescueT >= 3) {
+      rescueT = 0;
+      rescueCan = { x: heli.x, y: Math.max(36, heli.y - 300), phase: 0 };
+    }
+  }
+
   function step(dt) {
     // Dinosaur wanders a wide stretch of shore and naps at each far
     // end — but it is a real threat: fly (or park) low near it while it
@@ -644,6 +677,7 @@
       if (spawnT <= 0) { spawnPassenger(true); spawnT = spawnInterval(); }
     }
 
+    updateRescue(dt);
     var touchXs = Object.keys(pointers).map(function (id) { return pointers[id]; });
     var thrust = keys.thrust || touchXs.length > 0;
     var steer = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
@@ -1451,6 +1485,33 @@
     ctx.beginPath(); ctx.arc(0, 0, 2.6, 0, Math.PI * 2); ctx.fill(); // hub
     ctx.restore();
     ctx.restore();
+
+    // rescue jerry can under its parachute, swaying as it descends
+    if (rescueCan) {
+      var rcx = rescueCan.x, rcy = rescueCan.y;
+      var tilt = Math.sin(rescueCan.phase * 2.2) * .16;
+      ctx.save();
+      ctx.translate(rcx, rcy); ctx.rotate(tilt);
+      // canopy: red/white striped half-dome
+      for (var seg = 0; seg < 5; seg++) {
+        ctx.fillStyle = seg % 2 ? "#f8fafc" : "#ef4444";
+        ctx.beginPath();
+        ctx.moveTo(0, -6);
+        ctx.arc(0, -6, 30, Math.PI + seg * Math.PI / 5, Math.PI + (seg + 1) * Math.PI / 5);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.strokeStyle = "rgba(15,23,42,.35)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(0, -6, 30, Math.PI, Math.PI * 2); ctx.stroke();
+      // ropes down to the can
+      ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.8; ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-29, -8); ctx.lineTo(-7, 16);
+      ctx.moveTo(29, -8); ctx.lineTo(7, 16);
+      ctx.moveTo(0, -34); ctx.lineTo(0, 14);
+      ctx.stroke();
+      ctx.restore();
+      emoji("⛽", rcx, rcy + 26, 30);
+    }
 
     ctx.restore();
   }
