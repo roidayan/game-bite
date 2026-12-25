@@ -55,7 +55,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 10:24</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 10:25</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -319,13 +319,13 @@ function drawChar(x,y,angle,walk,moving,kind){
  ctx.save();ctx.rotate(angle);
  if(kind==='dog'){
   ctx.fillStyle='#f59e0b';
-  [[-4,-11],[ -4,11]].forEach(([ex,ey])=>{ctx.beginPath();ctx.ellipse(ex,ey,5,8,ey>0?.5:-.5,0,6.29);ctx.fill()}); // ears
+  [[-3,-9],[-3,9]].forEach(([ex,ey])=>{ctx.beginPath();ctx.ellipse(ex,ey,4,6,ey>0?.5:-.5,0,6.29);ctx.fill()}); // ears (same overall size as enemies)
   const hg=ctx.createRadialGradient(2,-3,2,0,0,12);hg.addColorStop(0,'#fef3c7');hg.addColorStop(1,'#f59e0b');
-  ctx.fillStyle=hg;ctx.beginPath();ctx.arc(0,0,11,0,6.29);ctx.fill();
-  ctx.fillStyle='#fde68a';ctx.beginPath();ctx.ellipse(9,0,7,5,0,0,6.29);ctx.fill(); // snout
-  ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(14,0,3,0,6.29);ctx.fill(); // nose
-  ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(4,-5,2,0,6.29);ctx.arc(4,5,2,0,6.29);ctx.fill(); // eyes
-  ctx.strokeStyle='#38bdf8';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,11,-.7,.7);ctx.stroke(); // cyber visor edge
+  ctx.fillStyle=hg;ctx.beginPath();ctx.arc(0,0,10,0,6.29);ctx.fill();
+  ctx.fillStyle='#fde68a';ctx.beginPath();ctx.ellipse(7,0,5,4,0,0,6.29);ctx.fill(); // snout
+  ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(11,0,2.5,0,6.29);ctx.fill(); // nose
+  ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(3.5,-4.5,1.8,0,6.29);ctx.arc(3.5,4.5,1.8,0,6.29);ctx.fill(); // eyes
+  ctx.strokeStyle='#38bdf8';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,10,-.7,.7);ctx.stroke(); // cyber visor edge
  }else{
   const hg=ctx.createRadialGradient(2,-3,2,0,0,12);hg.addColorStop(0,'#fde68a');hg.addColorStop(1,'#d6a35c');
   ctx.fillStyle=hg;ctx.beginPath();ctx.arc(0,0,10,0,6.29);ctx.fill();
