@@ -56,7 +56,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 10:41</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 10:51</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -103,7 +103,7 @@ const WEAPONS=[
 // maps are generated per level (big maze, connectivity-checked)
 const T=30;
 let state='menu',level=1,score=0,weaponIdx=0,ammo=60,hearts=3,armor=2,maxArmor=3,shake=0,toast='',toastT=0;
-let walls=[],crates=[],enemies=[],bullets=[],ebullets=[],pickups=[],parts=[],docs=[],barrels=[],traps=[],doors=[];
+let walls=[],crates=[],enemies=[],bullets=[],ebullets=[],pickups=[],parts=[],docs=[],barrels=[],traps=[],doors=[],rooms=[],blasts=[];
 let player=null,keys={},joyVec={x:0,y:0},firing=false,lastShot=0,invuln=0,armorRegenT=0;
 const ARMOR_REGEN_SEC=12; // armor slowly regenerates +1 every 12s; pickup jumps +2 instantly
 function rectsOverlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
@@ -114,50 +114,76 @@ let reachGrid=null;
 function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function buildWorld(lv){
  const cols=WW/T,rows=WH/T;
- for(let attempt=0;attempt<40;attempt++){
+ for(let attempt=0;attempt<60;attempt++){
   const rnd=mulberry(lv*7919+attempt*104729+13);
-  walls=[];crates=[];doors=[];
+  walls=[];crates=[];doors=[];rooms=[];
   const grid=Array.from({length:rows},()=>Array(cols).fill(0));
   for(let x=0;x<cols;x++){grid[0][x]=1;grid[rows-1][x]=1}
   for(let y=0;y<rows;y++){grid[y][0]=1;grid[y][cols-1]=1}
   const spawnClear=(x,y)=>x<6&&y>rows-7;
-  // wall segments (maze-like)
+  // enclosed rooms: solid perimeter, ONE door is the only entrance
+  const defs=[];
+  for(let tries=0;tries<400&&defs.length<3;tries++){
+   const w=7+Math.floor(rnd()*3),h=6+Math.floor(rnd()*2); // outer 7-9 x 6-7 tiles
+   const x=2+Math.floor(rnd()*(cols-w-3)),y=2+Math.floor(rnd()*(rows-h-3));
+   if(x<8&&y+h>rows-8)continue; // keep away from player spawn (bottom-left)
+   if(defs.some(r=>x<r.x+r.w+2&&x+w+2>r.x&&y<r.y+r.h+2&&y+h+2>r.y))continue;
+   const side=Math.floor(rnd()*4);let gx,gy;
+   if(side===0){gy=y;gx=x+1+Math.floor(rnd()*(w-2))}
+   else if(side===1){gy=y+h-1;gx=x+1+Math.floor(rnd()*(w-2))}
+   else if(side===2){gx=x;gy=y+1+Math.floor(rnd()*(h-2))}
+   else{gx=x+w-1;gy=y+1+Math.floor(rnd()*(h-2))}
+   defs.push({x,y,w,h,gx,gy,side});
+  }
+  if(defs.length<3)continue;
+  defs.forEach((r,ri)=>{
+   for(let yy=r.y;yy<r.y+r.h;yy++)for(let xx=r.x;xx<r.x+r.w;xx++){
+    const edge=xx===r.x||yy===r.y||xx===r.x+r.w-1||yy===r.y+r.h-1;
+    grid[yy][xx]=edge?1:4; // 4 = protected room interior (no maze/crates inside)
+   }
+   grid[r.gy][r.gx]=3; // the single door
+   doors.push({gx:r.gx,gy:r.gy,x:r.gx*T,y:r.gy*T,w:T,h:T,horiz:r.side<2,open:0,room:ri});
+  });
+  rooms=defs;
+  // clear entrance plaza outside each door (never removes walls, so rooms stay enclosed)
+  defs.forEach(r=>{
+   const dx=r.side===2?-1:r.side===3?1:0,dy=r.side===0?-1:r.side===1?1:0;
+   [[r.gx+dx,r.gy+dy],[r.gx+dx*2,r.gy+dy*2],[r.gx+dx+dy,r.gy+dy+dx],[r.gx+dx-dy,r.gy+dy-dx]].forEach(([x,y])=>{
+    if(x>0&&y>0&&x<cols-1&&y<rows-1&&grid[y][x]===0)grid[y][x]=4});
+  });
+  // wall segments (maze-like), never inside rooms / entrance plazas
   for(let i=0;i<30;i++){
    const horiz=rnd()<.5,len=3+Math.floor(rnd()*5);
    let x=2+Math.floor(rnd()*(cols-4)),y=2+Math.floor(rnd()*(rows-4));
    for(let k=0;k<len;k++){const gx=horiz?x+k:x,gy=horiz?y:y+k;
-    if(gx>0&&gy>0&&gx<cols-1&&gy<rows-1&&!spawnClear(gx,gy))grid[gy][gx]=1}
+    if(gx>0&&gy>0&&gx<cols-1&&gy<rows-1&&!spawnClear(gx,gy)&&grid[gy][gx]===0)grid[gy][gx]=1}
   }
   // some blocks
   for(let i=0;i<14;i++){const x=2+Math.floor(rnd()*(cols-5)),y=2+Math.floor(rnd()*(rows-5));
-   if(!spawnClear(x,y)){grid[y][x]=1;grid[y][x+1]=1;if(rnd()<.6)grid[y+1][x]=1}}
-  // crates on free cells
+   if(!spawnClear(x,y)){[[x,y],[x+1,y]].forEach(([gx,gy])=>{if(grid[gy][gx]===0)grid[gy][gx]=1});
+    if(rnd()<.6&&grid[y+1][x]===0)grid[y+1][x]=1}}
+  // crates on free cells (not inside rooms)
   let crateCells=[];
   for(let i=0;i<400&&crateCells.length<30;i++){const x=1+Math.floor(rnd()*(cols-2)),y=1+Math.floor(rnd()*(rows-2));
-   if(!grid[y][x]&&!spawnClear(x,y)){grid[y][x]=2;crateCells.push([x,y])}}
-  // connectivity from player start tile (2,rows-3)
-  const reach=Array.from({length:rows},()=>Array(cols).fill(false));
-  const q=[[2,rows-3]];reach[rows-3][2]=true;let reached=0,free=0;
-  while(q.length){const [x,y]=q.pop();reached++;
-   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;
-    if(nx>=0&&ny>=0&&nx<cols&&ny<rows&&!reach[ny][nx]&&grid[ny][nx]===0){reach[ny][nx]=true;q.push([nx,ny])}}}
-  grid.forEach(r=>r.forEach(c=>{if(c===0)free++}));
-  if(reached<free*.72)continue; // too fragmented, regenerate
-  reachGrid=reach;
-  // doors inside wall runs, free cells on both sides; slide open when player is near
-  const cand=[];
-  for(let y=2;y<rows-2;y++)for(let x=2;x<cols-2;x++){
-   if(grid[y][x]!==1||spawnClear(x,y))continue;
-   const horiz=grid[y][x-1]===1&&grid[y][x+1]===1&&grid[y-1][x]===0&&grid[y+1][x]===0;
-   const vert=grid[y-1][x]===1&&grid[y+1][x]===1&&grid[y][x-1]===0&&grid[y][x+1]===0;
-   if(horiz||vert)cand.push([x,y,horiz]);
-  }
-  for(let i=cand.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[cand[i],cand[j]]=[cand[j],cand[i]]}
-  for(const [x,y,horiz] of cand){
-   if(doors.length>=5)break;
-   if(doors.some(d=>Math.abs(d.gx-x)+Math.abs(d.gy-y)<7))continue;
-   grid[y][x]=3;doors.push({gx:x,gy:y,x:x*T,y:y*T,w:T,h:T,horiz,open:0});
-  }
+   if(grid[y][x]===0&&!spawnClear(x,y)){grid[y][x]=2;crateCells.push([x,y])}}
+  const passable=(c,doorsOpen)=>c===0||c===4||(doorsOpen&&c===3);
+  const flood=doorsOpen=>{
+   const reach=Array.from({length:rows},()=>Array(cols).fill(false));
+   const q=[[2,rows-3]];reach[rows-3][2]=true;let reached=0;
+   while(q.length){const [x,y]=q.pop();reached++;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;
+     if(nx>=0&&ny>=0&&nx<cols&&ny<rows&&!reach[ny][nx]&&passable(grid[ny][nx],doorsOpen)){reach[ny][nx]=true;q.push([nx,ny])}}}
+   return{reach,reached}};
+  let free=0;grid.forEach(r=>r.forEach(c=>{if(passable(c,true))free++}));
+  const open=flood(true);
+  if(open.reached<free*.72)continue; // too fragmented, regenerate
+  // solvability: every room interior reachable (through its door)
+  const roomCells=r=>{const cells=[];for(let yy=r.y+1;yy<r.y+r.h-1;yy++)for(let xx=r.x+1;xx<r.x+r.w-1;xx++)cells.push([xx,yy]);return cells};
+  if(defs.some(r=>roomCells(r).some(([x,y])=>!open.reach[y][x])))continue;
+  // enclosed: with doors closed, no room interior is reachable (door is the only way in)
+  const closed=flood(false);
+  if(defs.some(r=>roomCells(r).some(([x,y])=>closed.reach[y][x])))continue;
+  reachGrid=open.reach;
   grid.forEach((row,y)=>row.forEach((c,x)=>{
    if(c===1)walls.push({x:x*T,y:y*T,w:T,h:T});
    if(c===2)crates.push({x:x*T+3,y:y*T+3,w:T-6,h:T-6,hp:3})}));
@@ -172,6 +198,14 @@ function freeSpot(minD=90){
   if(!solidAt(x,y,16)&&Math.hypot(x-player.x,y-player.y)>minD&&!enemies.some(e=>Math.hypot(e.x-x,e.y-y)<36)&&!docs.some(d=>Math.hypot(d.x-x,d.y-y)<36)&&!pickups.some(o=>Math.hypot(o.x-x,o.y-y)<36)&&!barrels.some(b=>Math.hypot(b.x-x,b.y-y)<40)&&!traps.some(t=>Math.hypot(t.x-x,t.y-y)<40))return{x,y}}
  return{x:WW/2,y:90}
 }
+function roomAt(x,y){return rooms.find(r=>x>r.x*T&&x<(r.x+r.w)*T&&y>r.y*T&&y<(r.y+r.h)*T)||null}
+function roomSpot(room,ignore){
+ for(let k=0;k<250;k++){
+  const gx=room.x+1+Math.floor(Math.random()*(room.w-2)),gy=room.y+1+Math.floor(Math.random()*(room.h-2));
+  const x=gx*T+T/2,y=gy*T+T/2;
+  if(!solidAt(x,y,15)&&!enemies.some(e=>e!==ignore&&Math.hypot(e.x-x,e.y-y)<38)&&!docs.some(d=>Math.hypot(d.x-x,d.y-y)<38)&&!pickups.some(o=>Math.hypot(o.x-x,o.y-y)<38)&&!barrels.some(b=>Math.hypot(b.x-x,b.y-y)<40))return{x,y}}
+ return{x:(room.x+room.w/2)*T,y:(room.y+room.h/2)*T}
+}
 function updateCam(dt){
  const tx=Math.max(0,Math.min(WW-W,player.x-W/2));
  const ty=Math.max(0,Math.min(WH-H,player.y-H/2));
@@ -179,16 +213,22 @@ function updateCam(dt){
  cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
 }
 function startLevel(lv){
- level=lv;walls=[];crates=[];enemies=[];bullets=[];ebullets=[];pickups=[];parts=[];docs=[];barrels=[];traps=[];
+ level=lv;walls=[];crates=[];enemies=[];bullets=[];ebullets=[];pickups=[];parts=[];docs=[];barrels=[];traps=[];blasts=[];
  buildWorld(lv);
  player={x:75,y:WH-75,r:14,angle:-Math.PI/2,walk:0,moving:false};
  cam={x:0,y:WH-H};updateCam(0);
- const nE=6+Math.min(12,lv);
- for(let i=0;i<nE;i++){const s=freeSpot(260);const hp=2+Math.floor(lv/2);enemies.push({x:s.x,y:s.y,r:14,hp,hpMax:hp,angle:Math.random()*6.28,walk:Math.random()*6,state:'patrol',tx:s.x,ty:s.y,wait:Math.random()*2,shoot:1+Math.random(),alertT:0,kind:i%3,lastSeen:null,seenT:9,path:null,pathI:0,repathT:0,strafeDir:Math.random()<.5?-1:1,strafeT:1+Math.random(),coverT:0,coverCd:0,recentDmg:0,dmgT:0,retreated:false})}
+ const nE=6+Math.min(12,lv);let ei=0;
+ const mkEnemy=s=>{const hp=2+Math.floor(lv/2);return{x:s.x,y:s.y,r:14,hp,hpMax:hp,angle:Math.random()*6.28,walk:Math.random()*6,state:'patrol',tx:s.x,ty:s.y,wait:Math.random()*2,shoot:1+Math.random(),alertT:0,kind:(ei++)%3,lastSeen:null,seenT:9,path:null,pathI:0,repathT:0,strafeDir:Math.random()<.5?-1:1,strafeT:1+Math.random(),coverT:0,coverCd:0,recentDmg:0,dmgT:0,retreated:false}};
+ // every enclosed room guards content: enemies + a doc + a pickup inside, door is the only way in
+ rooms.forEach((room,ri)=>{const per=(lv>=3&&ri===0)?2:1;
+  for(let i=0;i<per;i++)enemies.push(mkEnemy(roomSpot(room)))});
+ while(enemies.length<nE)enemies.push(mkEnemy(freeSpot(260)));
  const nD=4+Math.min(4,lv);
- for(let i=0;i<nD;i++){const s=freeSpot(220);docs.push({x:s.x,y:s.y,taken:false,bob:Math.random()*6})}
- ['medkit','armor','ammo','ammo','armor','medkit','ammo'].forEach(t=>{const s=freeSpot(60);pickups.push({x:s.x,y:s.y,type:t,bob:Math.random()*6})});
- if(weaponIdx<WEAPONS.length-1){const s=freeSpot(200);pickups.push({x:s.x,y:s.y,type:'weapon',bob:0})} // guaranteed visible weapon upgrade in world
+ rooms.forEach(room=>{const s=roomSpot(room);docs.push({x:s.x,y:s.y,taken:false,bob:Math.random()*6})});
+ while(docs.length<nD){const s=freeSpot(220);docs.push({x:s.x,y:s.y,taken:false,bob:Math.random()*6})}
+ ['armor','medkit','ammo'].forEach((t,ri)=>{if(rooms[ri]){const s=roomSpot(rooms[ri]);pickups.push({x:s.x,y:s.y,type:t,bob:Math.random()*6})}});
+ ['medkit','ammo','armor','ammo'].forEach(t=>{const s=freeSpot(60);pickups.push({x:s.x,y:s.y,type:t,bob:Math.random()*6})});
+ if(weaponIdx<WEAPONS.length-1){const s=rooms.length?roomSpot(rooms[rooms.length-1]):freeSpot(200);pickups.push({x:s.x,y:s.y,type:'weapon',bob:0})} // weapon upgrade guarded inside a room
  // exploding barrels (some clustered so chain explosions happen), mines and floor spikes
  for(let i=0;i<8;i++){let s;
   if(i%3===2&&barrels.length){const b=barrels[barrels.length-1],a=Math.random()*6.28;
@@ -211,7 +251,7 @@ function updateHUD(){
  $('levelPill').textContent='שלב '+level;
 }
 function showCard(html){$('card').innerHTML=html;$('overlay').classList.remove('hidden')}
-function menu(){state='menu';showCard('<h2>🎖️ מבצע שטח</h2><p>משימה אחרי משימה במבוך: אספו מסמכים 📄, חסלו אויבים שמסתובבים ויורים, אספו מחסניות 🧰, שריון 🛡️, ערכות חיים 🩹 ושדרוגי נשק זוהרים ⬆️🔫 בעולם, ושדרגו גם בין שלבים! השריון מתחדש לאט מעצמו, ואיסוף 🛡️ מקפיץ אותו. ירו בחביות 🛢️ לפיצוץ שרשרת 💥, היזהרו ממלכודות ⚠️, ודלתות 🚪 נפתחות כשמתקרבים!</p><button class="big" id="startBtn">▶️ התחילו משימה</button>');
+function menu(){state='menu';showCard('<h2>🎖️ מבצע שטח</h2><p>משימה אחרי משימה במבוך: אספו מסמכים 📄, חסלו אויבים שמסתובבים ויורים, אספו מחסניות 🧰, שריון 🛡️, ערכות חיים 🩹 ושדרוגי נשק זוהרים ⬆️🔫 בעולם, ושדרגו גם בין שלבים! השריון מתחדש לאט מעצמו, ואיסוף 🛡️ מקפיץ אותו. ירו בחביות 🛢️ לפיצוץ שרשרת 💥, היזהרו ממלכודות ⚠️, ודלתות 🚪 הן הכניסה היחידה לחדרים סגורים עם מסמכים ואויבים בפנים!</p><button class="big" id="startBtn">▶️ התחילו משימה</button>');
  $('startBtn').onclick=()=>{audio();hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;startLevel(1)}}
 function levelComplete(){
  state='upgrade';score+=100*level;tone(660,.15,'triangle',.15);setTimeout(()=>tone(880,.2,'triangle',.15),140);
@@ -260,16 +300,17 @@ function hurtPlayer(){
 }
 
 function explode(x,y,radius,enemyDmg){
+ blasts.push({x,y,r:radius,t:0,life:.65}); // delicate ring marking the exact blast radius
  shake=Math.max(shake,10);noise(.45,.3);tone(90,.4,'sawtooth',.16,-40);
  burst(x,y,'#fb923c',34);burst(x,y,'#fde047',22);burst(x,y,'#78716c',16);
  if(navigator.vibrate)navigator.vibrate(90);
  enemies.forEach(e=>{if(e.dead)return;const d=Math.hypot(e.x-x,e.y-y);
-  if(d<radius+14){e.hp-=enemyDmg*(d<radius*.55?1:.55);e.state='alert';e.lastSeen={x:player.x,y:player.y};e.seenT=0;
+  if(d<radius){e.hp-=enemyDmg*(d<radius*.55?1:.55);e.state='alert';e.lastSeen={x:player.x,y:player.y};e.seenT=0;
    if(e.hp<=0){e.dead=true;score+=50;burst(e.x,e.y,'#ef4444',24)}}});
  crates.forEach(c=>{if(c.hp>0&&Math.hypot(c.x+13-x,c.y+13-y)<radius){c.hp=0;score+=15;burst(c.x+13,c.y+13,'#f59e0b',14)}});
  barrels.forEach(b=>{const d=Math.hypot(b.x-x,b.y-y); // chain reaction
-  if(!b.dead&&b.fuse<0&&d>1&&d<radius+18)b.fuse=.16});
- if(Math.hypot(player.x-x,player.y-y)<radius*.88)hurtPlayer();
+  if(!b.dead&&b.fuse<0&&d>1&&d<radius)b.fuse=.16});
+ if(Math.hypot(player.x-x,player.y-y)<radius)hurtPlayer();
  updateHUD();
 }
 function hitBarrel(b,dmg){if(b.dead||b.fuse>=0)return;b.hp-=dmg;burst(b.x,b.y,'#fb923c',6);if(b.hp<=0)b.fuse=.06}
@@ -305,6 +346,7 @@ function findCover(e,far){
   const a=i/28*6.283+Math.random()*.2,dist=far?170+Math.random()*150:80+Math.random()*110;
   const x=e.x+Math.cos(a)*dist,y=e.y+Math.sin(a)*dist;
   if(x<30||y<30||x>WW-30||y>WH-30||solidAt(x,y,15))continue;
+  if(roomAt(x,y)!==roomAt(e.x,e.y))continue; // cover must be reachable (same room, or both outside)
   const pd=Math.hypot(player.x-x,player.y-y);
   if(pd<(far?210:120))continue;
   const hidden=!los(player.x,player.y,x,y);
@@ -434,7 +476,7 @@ function update(dt,now){
   }
   else{ // patrol
    e.wait-=dt;
-   if(Math.hypot(e.tx-e.x,e.ty-e.y)<14||e.wait<-4){const s2=freeSpot(0);e.tx=s2.x;e.ty=s2.y;e.wait=2+Math.random()*3;e.path=null}
+   if(Math.hypot(e.tx-e.x,e.ty-e.y)<14||e.wait<-4){const er=roomAt(e.x,e.y);let s2;if(er)s2=roomSpot(er,e);else{s2=freeSpot(0);for(let g=0;roomAt(s2.x,s2.y)&&g<8;g++)s2=freeSpot(0)}e.tx=s2.x;e.ty=s2.y;e.wait=2+Math.random()*3;e.path=null}
    const a=Math.atan2(e.ty-e.y,e.tx-e.x);e.angle=a;
    const moved=followTo(e,e.tx,e.ty,sp,dt,true);
    if(moved<.15)e.wait=-5;
@@ -465,6 +507,7 @@ function update(dt,now){
    else{ammo+=30;toast='🧰 +30 תחמושת'}
    toastT=1.6;tone(720,.14,'triangle',.13);burst(p.x,p.y,p.type==='armor'?'#38bdf8':p.type==='ammo'||p.type==='weapon'?'#facc15':'#f87171',p.type==='weapon'?22:12);updateHUD();return false}return true});
  parts=parts.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.9;p.vy*=.9;p.life-=dt;return p.life>0});
+ blasts=blasts.filter(b=>(b.t+=dt)<b.life);
  if(docs.every(d=>d.taken)&&enemies.length===0)levelComplete();
 }
 function drawChar(x,y,angle,walk,moving,kind){
@@ -532,6 +575,9 @@ function draw(){
  const gx0=Math.floor(cam.x/30)*30,gy0=Math.floor(cam.y/30)*30;
  for(let x=gx0;x<=cam.x+W;x+=30){ctx.beginPath();ctx.moveTo(x,cam.y);ctx.lineTo(x,cam.y+H);ctx.stroke()}
  for(let y=gy0;y<=cam.y+H;y+=30){ctx.beginPath();ctx.moveTo(cam.x,y);ctx.lineTo(cam.x+W,y);ctx.stroke()}
+ // enclosed room floors (subtle tint so chambers read as rooms)
+ rooms.forEach(r=>{ctx.fillStyle='rgba(56,189,248,.08)';ctx.fillRect((r.x+1)*T,(r.y+1)*T,(r.w-2)*T,(r.h-2)*T);
+  ctx.strokeStyle='rgba(56,189,248,.22)';ctx.lineWidth=2;ctx.strokeRect((r.x+1)*T+1,(r.y+1)*T+1,(r.w-2)*T-2,(r.h-2)*T-2)});
  // traps (floor): mines with blinking warning light, spike plates
  traps.forEach(t=>{if(t.x<cam.x-40||t.x>cam.x+W+40||t.y<cam.y-40||t.y>cam.y+H+40)return;
   ctx.textAlign='center';ctx.textBaseline='middle';
@@ -637,6 +683,13 @@ function draw(){
   if(invuln>0){ctx.strokeStyle='rgba(56,189,248,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(player.x,player.y,22,0,6.29);ctx.stroke()}
  }
  parts.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life*2);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.29);ctx.fill();ctx.globalAlpha=1});
+ // delicate blast-radius rings: faint fill + thin ring at the exact damage radius, expanding then fading
+ barrels.forEach(b=>{if(b.dead||b.fuse<0)return;ctx.strokeStyle='rgba(251,146,60,.35)';ctx.lineWidth=1.5;ctx.setLineDash([6,7]);
+  ctx.beginPath();ctx.arc(b.x,b.y,102,0,6.29);ctx.stroke();ctx.setLineDash([])});
+ blasts.forEach(b=>{const k=Math.min(1,b.t/.14),fade=1-b.t/b.life,rr=b.r*(0.25+0.75*k);
+  ctx.fillStyle='rgba(251,146,60,'+(0.13*fade)+')';ctx.beginPath();ctx.arc(b.x,b.y,rr,0,6.29);ctx.fill();
+  ctx.strokeStyle='rgba(253,186,116,'+(0.9*fade)+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,rr,0,6.29);ctx.stroke();
+  ctx.strokeStyle='rgba(254,215,170,'+(0.45*fade)+')';ctx.lineWidth=1;ctx.beginPath();ctx.arc(b.x,b.y,rr*.72,0,6.29);ctx.stroke()});
  ctx.restore();
  // minimap (screen space): docs blue, enemies red, player yellow
  if(state==='play'||state==='upgrade'){
