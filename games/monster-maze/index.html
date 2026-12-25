@@ -113,7 +113,7 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
     <div class="gh-text">
       <h1 class="gh-title">מבוך המפלצות</h1>
       <p class="gh-sub">מבוך תלת־ממד ומפלצות!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 19:48</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 21:43</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -221,12 +221,18 @@ function hash2(a,b){let h=Math.sin(a*127.1+b*311.7)*43758.5453;return h-Math.flo
 function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=(n>>16)&255,g=(n>>8)&255,b=n&255;r=clamp(Math.round(r*f),0,255);g=clamp(Math.round(g*f),0,255);b=clamp(Math.round(b*f),0,255);return `rgb(${r},${g},${b})`;}
 
 const THEMES=[
- {name:'טירת האבן',pattern:'stone',wall:'#7c6aae',accent:'#5b4a8a',dark:'#463a6b',ceil:['#2e1065','#4c1d95'],floor:['#3b2f4f','#1c1529'],trim:'#facc15'},
- {name:'מערת האש',pattern:'lava',wall:'#9a5a3c',accent:'#7c3f21',dark:'#5c2d16',ceil:['#431407','#7c2d12'],floor:['#4a2a1a','#211109'],trim:'#fb923c'},
- {name:'ארמון הקרח',pattern:'crystal',wall:'#6db3d8',accent:'#3d7ea6',dark:'#2b5d7d',ceil:['#0c2d48','#155e75'],floor:['#33566b','#12242f'],trim:'#a5f3fc'},
- {name:'יער הקסמים',pattern:'wood',wall:'#4d8a52',accent:'#356b3d',dark:'#254f2d',ceil:['#052e16','#14532d'],floor:['#2c4a2e','#101f12'],trim:'#bef264'},
- {name:'תחנת החלל',pattern:'panel',wall:'#5b7a8c',accent:'#3d5a6b',dark:'#2b4250',ceil:['#082f3a','#0e4a5c'],floor:['#2c404c','#0f1c24'],trim:'#22d3ee'},
- {name:'מקדש הזהב',pattern:'rune',wall:'#b08a3e',accent:'#8a6828',dark:'#66501e',ceil:['#3a2a08','#6b4e12'],floor:['#4d3d1e','#201806'],trim:'#fde047'},
+ {name:'טירת האבן',pattern:'stone',wall:'#7c6aae',accent:'#5b4a8a',dark:'#463a6b',ceil:['#2e1065','#4c1d95'],floor:['#3b2f4f','#1c1529'],trim:'#facc15',
+  floorTiles:['#6a5896','#463763'],ceilTiles:['#463473','#2f2154'],grout:'#2a1f45',ceilGrout:'#211647'},
+ {name:'מערת האש',pattern:'lava',wall:'#9a5a3c',accent:'#7c3f21',dark:'#5c2d16',ceil:['#431407','#7c2d12'],floor:['#4a2a1a','#211109'],trim:'#fb923c',
+  floorTiles:['#7d4726','#502a15'],ceilTiles:['#5c2c13','#3d1a09'],grout:'#2e1508',ceilGrout:'#2a1005'},
+ {name:'ארמון הקרח',pattern:'crystal',wall:'#6db3d8',accent:'#3d7ea6',dark:'#2b5d7d',ceil:['#0c2d48','#155e75'],floor:['#33566b','#12242f'],trim:'#a5f3fc',
+  floorTiles:['#578cae','#38637f'],ceilTiles:['#265873','#173c52'],grout:'#bfe9f7',ceilGrout:'#0f2c40'},
+ {name:'יער הקסמים',pattern:'wood',wall:'#4d8a52',accent:'#356b3d',dark:'#254f2d',ceil:['#052e16','#14532d'],floor:['#2c4a2e','#101f12'],trim:'#bef264',
+  floorTiles:['#527f46','#33552c'],ceilTiles:['#265632','#173d20'],grout:'#223d1e',ceilGrout:'#0f2a16'},
+ {name:'תחנת החלל',pattern:'panel',wall:'#5b7a8c',accent:'#3d5a6b',dark:'#2b4250',ceil:['#082f3a','#0e4a5c'],floor:['#2c404c','#0f1c24'],trim:'#22d3ee',
+  floorTiles:['#55758a','#364e5e'],ceilTiles:['#355263','#213845'],grout:'#1b2c38',ceilGrout:'#14242f'},
+ {name:'מקדש הזהב',pattern:'rune',wall:'#b08a3e',accent:'#8a6828',dark:'#66501e',ceil:['#3a2a08','#6b4e12'],floor:['#4d3d1e','#201806'],trim:'#fde047',
+  floorTiles:['#8a6c33','#5d471c'],ceilTiles:['#635020','#40300f'],grout:'#3a2b10',ceilGrout:'#2c2009'},
 ];
 const WEAPONS=[
  {name:'אקדח',icon:'🔫',dmg:1,pellets:1,spread:.012,rate:.34,ammoUse:0,kick:5},
@@ -691,23 +697,99 @@ function resize(){
 }
 window.addEventListener('resize',resize);
 
+/* World-anchored floor/ceiling casting at half resolution (retro pixels,
+   matches the ray columns). Tiles are fixed to maze cells, so the ground
+   visibly streams past while walking instead of floating in space. */
+const rgbCache=new Map();
+function hexRgb(hex){let c=rgbCache.get(hex);
+ if(!c){const n=parseInt(hex.slice(1),16);c=[(n>>16)&255,(n>>8)&255,n&255];rgbCache.set(hex,c);}return c;}
+function cellHash(x,y,s){let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(s||0,974634211);
+ h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296;}
+let fc=null,fcx=null,fimg=null;
+function drawFloorCeil(th,proj,horizon,dirX,dirY,planeX,planeY){
+ const fw=Math.ceil(W/2),fh=Math.ceil(H/2);
+ if(!fc||fc.width!==fw||fc.height!==fh){
+  fc=document.createElement('canvas');fc.width=fw;fc.height=fh;
+  fcx=fc.getContext('2d');fimg=fcx.createImageData(fw,fh);}
+ const data=fimg.data,pat=th.pattern;
+ const ft=[hexRgb(th.floorTiles[0]),hexRgb(th.floorTiles[1])];
+ const ct=[hexRgb(th.ceilTiles[0]),hexRgb(th.ceilTiles[1])];
+ const fg=hexRgb(th.grout),cg=hexRgb(th.ceilGrout),trim=hexRgb(th.trim);
+ const rayX0=dirX-planeX,rayY0=dirY-planeY,rayX1=dirX+planeX,rayY1=dirY+planeY;
+ for(let ry=0;ry<fh;ry++){
+  const dy=(ry+.5)*2-horizon,ady=Math.abs(dy),isFloor=dy>0;
+  const dist=proj/(2*Math.max(ady,1.5));            // forward distance of this row
+  const fog=clamp(1.12-dist/10.5,.16,1)*(isFloor?1:.8); // near bright, far fogged
+  const fade=clamp((dist-6)/6,0,1)*.85;              // kill far aliasing shimmer
+  const gw=dist<3?.06:dist<6?.04:.022;               // grout width in cell units
+  const tiles=isFloor?ft:ct,grout=isFloor?fg:cg;
+  const avg=[(tiles[0][0]+tiles[1][0])/2,(tiles[0][1]+tiles[1][1])/2,(tiles[0][2]+tiles[1][2])/2];
+  let wx=G.px+dist*rayX0,wy=G.py+dist*rayY0;
+  const stepX=dist*(rayX1-rayX0)/W*2,stepY=dist*(rayY1-rayY0)/W*2;
+  let idx=ry*fw*4;
+  for(let rx=0;rx<fw;rx++,idx+=4,wx+=stepX,wy+=stepY){
+   const cellX=Math.floor(wx),cellY=Math.floor(wy),fx=wx-cellX,fy=wy-cellY;
+   let c=tiles[(cellX+cellY)&1],mul=1;
+   if(fx<gw||fx>1-gw||fy<gw||fy>1-gw)c=grout;        // tile seams / perspective grid
+   else if(isFloor){
+    if(pat==='lava'){
+     const ch=cellHash(cellX,cellY,7);
+     if(ch>.35){const crack=.2+ch*.55,dc=Math.abs(fx-crack);
+      if(dc<.02)c=[253,224,71];else if(dc<.045)c=[249,115,22];} // glowing crack
+     else if(cellHash(cellX*4+((fx*4)|0),cellY*4+((fy*4)|0),3)>.93)mul=1.35; // embers
+    }else if(pat==='crystal'){
+     if(((fx+fy)%0.5)<.045)mul=1.22;                // diagonal ice shine
+     else if(cellHash(cellX*5+((fx*5)|0),cellY*5+((fy*5)|0),5)>.96){c=[255,255,255];mul=.95;}
+    }else if(pat==='wood'){
+     const h=cellHash(cellX*6+((fx*6)|0),cellY*6+((fy*6)|0),9);
+     if(h>.86)mul=1.3;else if(h<.12)mul=.75;          // grass tufts / dirt
+    }else if(pat==='panel'){
+     if(fy<.035&&((cellY&1)===0)){c=trim;mul=.55;}   // glowing deck strip
+     else if(fx>.07&&fx<.15&&fy>.07&&fy<.15)mul=1.45; // rivet
+     else if(fx>.85&&fx<.93&&fy>.85&&fy<.93)mul=1.45;
+    }else if(pat==='rune'){
+     const d=Math.abs(fx-.5)+Math.abs(fy-.5);
+     if(Math.abs(d-.24)<.028){c=trim;mul=.6;}        // gold diamond inlay
+     else if(d<.05){c=trim;mul=.75;}
+    }else{                                           // stone
+     if(fx<.1||fx>.9||fy<.1||fy>.9)mul=1.12;         // tile bevel light
+     else if(cellHash(cellX*5+((fx*5)|0),cellY*5+((fy*5)|0),11)>.92)mul=.78; // chips
+    }
+   }else{                                            // ceiling
+    if(((cellX+cellY)%3+3)%3===0){                   // light fixtures overhead
+     const d=Math.hypot(fx-.5,fy-.5);
+     if(d<.04){c=[255,246,200];mul=1.15;}
+     else if(d<.075){c=trim;mul=.8;}
+     else if(d<.105)mul=.7;                           // fixture rim
+    }
+   }
+   const f=fog*mul;
+   data[idx]=clamp((c[0]*(1-fade)+avg[0]*fade)*f,0,255);
+   data[idx+1]=clamp((c[1]*(1-fade)+avg[1]*fade)*f,0,255);
+   data[idx+2]=clamp((c[2]*(1-fade)+avg[2]*fade)*f,0,255);
+   data[idx+3]=255;
+  }
+ }
+ fcx.putImageData(fimg,0,0);
+ ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(fc,0,0,W,H);
+ ctx.imageSmoothingEnabled=true;
+ // gentle darkening at the very bottom/top edges for depth
+ let grad=ctx.createLinearGradient(0,H*.82,0,H);
+ grad.addColorStop(0,'rgba(0,0,0,0)');grad.addColorStop(1,'rgba(0,0,0,.22)');
+ ctx.fillStyle=grad;ctx.fillRect(0,H*.82,W,H*.18);
+ grad=ctx.createLinearGradient(0,0,0,H*.14);
+ grad.addColorStop(0,'rgba(0,0,0,.2)');grad.addColorStop(1,'rgba(0,0,0,0)');
+ ctx.fillStyle=grad;ctx.fillRect(0,0,W,H*.14);
+}
+
 function render(){
  const th=G.theme,proj=W*.98,horizon=H/2+(G.state==='menu'?0:Math.sin(G.bob*2)*2);
- // ceiling / floor
- let grad=ctx.createLinearGradient(0,0,0,horizon);
- grad.addColorStop(0,th.ceil[0]);grad.addColorStop(1,th.ceil[1]);
- ctx.fillStyle=grad;ctx.fillRect(0,0,W,horizon+1);
- grad=ctx.createLinearGradient(0,horizon,0,H);
- grad.addColorStop(0,th.floor[0]);grad.addColorStop(1,th.floor[1]);
- ctx.fillStyle=grad;ctx.fillRect(0,horizon,W,H-horizon);
- // floor perspective bands
- ctx.strokeStyle='rgba(255,255,255,.06)';ctx.lineWidth=1;ctx.beginPath();
- for(let i=1;i<9;i++){const y=horizon+(H-horizon)*Math.pow(i/9,2.2);ctx.moveTo(0,y);ctx.lineTo(W,y);}
- ctx.stroke();
- // walls
  const colW=W/RAYS,fovPlane=.66;
  const dirX=Math.cos(G.angle),dirY=Math.sin(G.angle);
  const planeX=-dirY*fovPlane,planeY=dirX*fovPlane;
+ drawFloorCeil(th,proj,horizon,dirX,dirY,planeX,planeY);
+ // walls
  for(let i=0;i<RAYS;i++){
   const camX=2*(i+.5)/RAYS-1;
   const rayAngle=Math.atan2(dirY+planeY*camX,dirX+planeX*camX);
@@ -736,6 +818,10 @@ function render(){
     ctx.fillRect(x,y0+wallH*.5,colW+1,Math.max(3,wallH*.045));}
    if(d.locked&&fx>.44&&fx<.56){ctx.fillStyle=shade('#fef08a',fog);
     ctx.fillRect(x,y0+wallH*.52,colW+1,wallH*.16);}
+   ctx.fillStyle='rgba(0,0,0,.3)';                    // grounded base shadow
+   ctx.fillRect(x,y0+wallH*.94,colW+1,wallH*.06);
+   ctx.fillStyle='rgba(0,0,0,.22)';
+   ctx.fillRect(x,y0,colW+1,wallH*.035);
    continue;
   }
   const base=hit.hit===2?th.accent:th.wall;
@@ -853,6 +939,9 @@ function render(){
   // trim line near top of wall
   ctx.fillStyle=shade(th.trim,fog*.9);
   ctx.fillRect(x,y0+wallH*.045,colW+1,Math.max(1.5,wallH*.022));
+  // grounded junctions: dark base where wall meets floor, shade at ceiling
+  seg(.93,1,'rgba(0,0,0,.3)');
+  seg(0,.035,'rgba(0,0,0,.22)');
  }
  drawSprites(proj,horizon);
  drawParticles(proj,horizon);
@@ -909,6 +998,14 @@ function drawSprites(proj,horizon){
  for(const s of list){
   const pr=project(s.x,s.y,proj,horizon);if(!pr)continue;
   const groundY=horizon+pr.size/2;
+  // soft ground shadow so monsters/pickups sit on the floor, not float
+  if(s.kind!=='exit'&&s.kind!=='orb'){
+   const centerRay=clamp(Math.floor(pr.sx/(W/RAYS)),0,RAYS-1);
+   if(pr.ty<zbuf[centerRay]+.35){
+    const sw=pr.size*(s.kind==='monster'?.3:.2);
+    ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();
+    ctx.ellipse(pr.sx,groundY-pr.size*.015,sw,clamp(pr.size*.055,1.5,13),0,0,TAU);ctx.fill();}
+  }
   if(s.kind==='monster'){
    const m=s.o,def=MTYPES[m.type];
    const frame=((G.time*5+m.seed*7)|0)%2;
