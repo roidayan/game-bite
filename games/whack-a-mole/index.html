@@ -135,7 +135,7 @@
 <div class="wrap">
   <header class="gh">
     <div class="gh-icon" aria-hidden="true">🐹</div>
-    <div class="gh-text"><h1 class="gh-title">חפרפרות</h1><p class="gh-sub">הכו בחפרפרות, היזהרו מהפצצה!</p><div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 16:46</div></div>
+    <div class="gh-text"><h1 class="gh-title">חפרפרות</h1><p class="gh-sub">הכו בחפרפרות, היזהרו מהפצצה!</p><div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 17:09</div></div>
     <button class="gh-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="צליל פועל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
   </header>
@@ -144,6 +144,7 @@
     <div class="stat"><div class="label">⭐ נקודות</div><div class="value" id="score">0</div></div>
     <div class="stat" id="timeStat"><div class="label">⏰ זמן</div><div class="value" id="time">30</div></div>
     <div class="stat"><div class="label">🏆 שיא</div><div class="value" id="best">0</div></div>
+    <button class="stat" id="restartBtn" type="button" style="font:inherit;cursor:pointer;color:#14532d;font-weight:900;font-size:15px">↻ מחדש</button>
   </div>
   <div class="timebar" id="timebar"><div id="timeFill"></div></div>
 
@@ -430,6 +431,17 @@
     overlay.hidden = false;
   }
 
+  document.getElementById("restartBtn").addEventListener("click", function () {
+    playing = false;
+    clearTimeout(spawnTimer); clearInterval(tickTimer);
+    holes.forEach(function (_, idx) { hide(idx); });
+    score = 0; scoreEl.textContent = "0"; timeLeft = GAME_SECONDS; updateTime();
+    overlayEmoji.textContent = "🐹";
+    overlayTitle.textContent = "מוכנים?";
+    overlayText.innerHTML = "הכו בחפרפרות כשהן קופצות מהחורים!<br>יש לכם 30 שניות — והן נעשות מהירות יותר ויותר…";
+    startBtn.textContent = "▶️ התחילו";
+    overlay.hidden = false;
+  });
   startBtn.addEventListener("click", start);
   updateTime();
 })();

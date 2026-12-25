@@ -21,11 +21,11 @@ body{font-family:'Rubik',system-ui,sans-serif;background:linear-gradient(160deg,
 .gh-upd{font-size:11.5px;color:#64748b;font-weight:600}
 .gh-btn{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:18px;background:#fff;color:#334155;border:1px solid #e2e8f0;cursor:pointer;text-decoration:none;font-family:inherit}
 .gh-home{background:#475569;color:#fff;border-color:#475569}
-.hud{display:flex;gap:4px;flex:none;flex-wrap:nowrap}
-#hearts{flex:1.15;letter-spacing:-5px;font-size:11px;padding-left:8px}
-#armorPill{flex:1.05;display:flex;align-items:center;gap:4px;padding:5px 8px}
-#weaponAmmo{flex:1.1}#docsPill{flex:.8;color:#fde047}#levelPill{flex:.85}
-.pill{flex:1;min-width:0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:5px 3px;text-align:center;font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;line-height:1.5}
+.hud{display:flex;gap:3px;flex:none;flex-wrap:nowrap}
+#hearts{flex:1.05;letter-spacing:-6px;font-size:10.5px;padding-left:7px}
+#armorPill{flex:.95;display:flex;align-items:center;gap:3px;padding:5px 6px}
+#weaponAmmo{flex:1}#docsPill{flex:.72;color:#fde047}#levelPill{flex:.78}
+.pill{flex:1;min-width:0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:5px 2px;text-align:center;font-size:11.5px;font-weight:800;white-space:nowrap;overflow:hidden;line-height:1.5}
 .armor-segs{flex:1;display:flex;gap:2px;min-width:0}
 .armor-seg{flex:1;height:7px;border-radius:2px;background:rgba(255,255,255,.16)}
 .armor-seg.on{background:linear-gradient(180deg,#7dd3fc,#2563eb)}
@@ -74,6 +74,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
 .grenade:active{transform:scale(.92)}
 .grenade.empty{opacity:.4;filter:grayscale(.8)}
 .grenade .gcount{position:absolute;top:-4px;inset-inline-end:-4px;background:#f59e0b;color:#1c1917;font-size:12px;font-weight:900;min-width:20px;height:20px;line-height:20px;border-radius:999px;padding:0 4px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.restart-btn{flex:.95;min-width:0;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.14);color:#f8fafc;border-radius:999px;padding:5px 2px;font:inherit;font-size:11.5px;font-weight:900;cursor:pointer;white-space:nowrap;line-height:1.5}.restart-btn:active{transform:scale(.95)}
 .hint{text-align:center;font-size:12px;color:#94a3b8;font-weight:700;flex:none}
 .hidden{display:none!important}
 @media(max-height:640px){.joy{width:84px;height:84px}.knob{left:20px;top:20px;width:40px;height:40px}.fire{width:76px;height:76px}.grenade{width:50px;height:50px;font-size:20px}.hint{display:none}}
@@ -87,7 +88,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 16:46</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 17:11</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -98,6 +99,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="pill" id="weaponAmmo">🔫 60</div>
     <div class="pill" id="docsPill">📄 0/3</div>
     <div class="pill" id="levelPill">שלב 1</div>
+    <button class="restart-btn" id="restartBtn" type="button">↻ מחדש</button>
   </div>
   <div class="stage">
     <canvas id="cv" width="480" height="540"></canvas>
@@ -379,6 +381,7 @@ function levelComplete(){
  choices.forEach(c=>{$(c.id).onclick=pick(c.apply)});
  updateHUD();
 }
+$('restartBtn').onclick=()=>{firing=false;joyVec={x:0,y:0};keys={};hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;speedLvl=0;rapidLvl=0;regenLvl=0;magnetLvl=0;dmgLvl=0;grenades=3;level=1;updateHUD();menu()};
 function gameOver(){if(state==='dying'||state==='over')return;
  // visible death sequence first: player falls with a small 💀, NO dark overlay,
  // and the retry card/button only appears after 2 seconds (see update())

@@ -81,7 +81,7 @@
                 <div class="min-w-0">
                     <h1 class="text-[19px] font-black text-white leading-tight">חשבון ה׳</h1>
                     <p class="text-sm whitespace-nowrap text-slate-400 leading-tight" style="font-size:14px;white-space:nowrap;letter-spacing:-.015em">שאלות מילוליות וגאומטריה!</p>
-<div style="font-size:11.5px;color:#64748b;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 16:46</div>
+<div style="font-size:11.5px;color:#64748b;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 17:09</div>
                 </div>
             </div>
 
@@ -113,6 +113,7 @@
                 <span id="solvedCount" class="font-black math-font">0</span>
             </div>
             <div class="h-3.5 sm:h-4 w-px bg-slate-700"></div>
+            <button id="restartBtn" type="button" class="font-black text-slate-200 bg-slate-700/70 hover:bg-slate-700 border border-slate-600 rounded-full px-2.5 py-1 whitespace-nowrap cursor-pointer" title="התחלה מחדש">↻ מחדש</button>
             <!-- מתג מסך מלא -->
             <button id="toggleFullscreenBtn" class="hover:scale-110 active:scale-95 transition cursor-pointer p-1 text-slate-300 hover:text-white" title="החלף מצב מסך מלא">
                 ⛶
@@ -1222,6 +1223,18 @@
                 showFeedback(randomMsg, 'info');
             });
         }
+
+        document.getElementById('restartBtn').addEventListener('click', () => {
+            state.streak = 0; state.score = 0; state.solved = 0; state.selectedOp = 'all';
+            categoryButtons.forEach(b => {
+                const on = b.getAttribute('data-op') === 'all';
+                b.classList.toggle('bg-indigo-600', on); b.classList.toggle('text-white', on);
+                b.classList.toggle('shadow-md', on); b.classList.toggle('active', on);
+                b.classList.toggle('bg-slate-700/50', !on); b.classList.toggle('text-slate-300', !on);
+            });
+            if (userAnswerInput) userAnswerInput.value = '';
+            updateStats(); displayProblem(getNextProblem());
+        });
 
         // כפתורי מעבר בין קטגוריות
         const categoryButtons = document.querySelectorAll('.category-btn');

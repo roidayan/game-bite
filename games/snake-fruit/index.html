@@ -401,7 +401,7 @@
           <div class="gb-text">
             <h1 class="gb-title">נחש פירות</h1>
             <div class="gb-sub">אכלו פירות וגדלו!</div>
-<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 16:46</div>
+<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 17:09</div>
           </div>
         </div>
         <div class="gb-actions">
@@ -450,10 +450,7 @@
             <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="2.5" y="2" width="4" height="12" rx="1.2"/><rect x="9.5" y="2" width="4" height="12" rx="1.2"/></svg>
             <span id="pauseLabel">השהיה</span>
           </button>
-          <button class="ctl-btn" id="restartBtn" type="button">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.7 1.6v3h-3"/></svg>
-            מחדש
-          </button>
+          <button class="ctl-btn" id="restartBtn" type="button">↻ מחדש</button>
         </div>
         <div class="speed" role="group" aria-label="מהירות המשחק">
           <button type="button" data-speed="chill" aria-pressed="false">רגוע</button>
@@ -2192,7 +2189,12 @@
           else if (mode === "paused") resume();
           else start();
         });
-        document.getElementById("restartBtn").addEventListener("click", start);
+        document.getElementById("restartBtn").addEventListener("click", function () {
+          reset();
+          mode = "ready";
+          pauseLabel.textContent = "השהיה";
+          showOverlay("מוכנים לנשנש? 🐍", "אכלו פירות, גדלו מהר, וכשהפורטל נפתח — היכנסו אליו לשלב הבא! היזהרו מקירות וממפלצות 👾", "שחק ▶", null);
+        });
 
         soundBtn.addEventListener("click", function () {
           soundOn = !soundOn;

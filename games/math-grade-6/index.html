@@ -91,7 +91,7 @@
           <div class="min-w-0">
             <h1 class="text-[19px] font-black text-white leading-tight">חשבון ו׳</h1>
             <p class="text-sm whitespace-nowrap text-slate-400 leading-tight" style="font-size:14px;white-space:nowrap;letter-spacing:-.015em">אחוזים, שברים ומספרים מכוונים!</p>
-<div style="font-size:11.5px;color:#64748b;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 16:46</div>
+<div style="font-size:11.5px;color:#64748b;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 17:09</div>
           </div>
         </div>
 
@@ -127,6 +127,7 @@
 
         <div class="h-3.5 w-px bg-slate-700"></div>
 
+        <button onclick="restartAll()" class="font-black text-slate-100 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-full px-2.5 py-1 whitespace-nowrap" title="התחלה מחדש">↻ מחדש</button>
         <!-- Scratchpad -->
         <button onclick="toggleScratchpad()" class="p-1 hover:scale-110 text-emerald-300 transition" title="לוח טיוטה וחישוב">
           ✏️
@@ -522,6 +523,16 @@
       ratios: 'יחס, פרופורציה וקנה מידה',
       geometry: 'גאומטריה, שטחים ונפחים'
     };
+
+    function restartAll() {
+      score = 0; streak = 0;
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      timerActive = false;
+      const d = document.getElementById('timerDisplay');
+      if (d) d.classList.add('hidden');
+      updateScoreBoard();
+      setCategory('all');
+    }
 
     function setCategory(cat) {
       currentCategory = cat;

@@ -143,7 +143,7 @@
 <div class="wrap">
   <header class="gh">
     <div class="gh-icon" aria-hidden="true">🎨</div>
-    <div class="gh-text"><h1 class="gh-title">סיימון</h1><p class="gh-sub">זכרו את הרצף וחזרו עליו!</p><div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 16:46</div></div>
+    <div class="gh-text"><h1 class="gh-title">סיימון</h1><p class="gh-sub">זכרו את הרצף וחזרו עליו!</p><div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 17:09</div></div>
     <button class="gh-btn" id="muteBtn" type="button" aria-pressed="true" aria-label="צליל פועל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
   </header>
@@ -172,6 +172,7 @@
 
   <div class="controls">
     <button class="btn" id="startBtn" type="button">▶️ התחילו משחק</button>
+    <button class="btn" id="restartBtn" type="button" style="flex:none;background:#fff;color:#0f172a;border:1px solid #e2e8f0;box-shadow:none">↻ מחדש</button>
   </div>
   <p class="hint">בכל שלב מתווסף צבע לרצף והמהירות עולה! יש 3 לבבות, ובשלבים גבוהים מצטרפים צבעים חדשים 🌈</p>
 </div>
@@ -460,7 +461,20 @@
       onPad(i);
     });
   });
+  function resetToStart() {
+    clearTimers();
+    playing = false; accepting = false;
+    sequence = []; playerIndex = 0; score = 0; hearts = 3; unlocked = 4;
+    dancer.classList.remove("show");
+    overlay.classList.remove("show");
+    pads.forEach(function (p) { p.classList.remove("lit", "shake"); });
+    applyPads(); setPadsEnabled(false); updateStats();
+    startBtn.disabled = false;
+    startBtn.textContent = "▶️ התחילו משחק";
+    setStatus("צפו ברצף הצבעים והצלילים, וזכרו אותו!", "");
+  }
   startBtn.addEventListener("click", startGame);
+  document.getElementById("restartBtn").addEventListener("click", resetToStart);
   againBtn.addEventListener("click", startGame);
   muteBtn.addEventListener("click", function () {
     soundOn = !soundOn;
