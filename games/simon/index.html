@@ -142,7 +142,7 @@
 <div class="wrap">
   <header class="gh">
     <div class="gh-icon" aria-hidden="true">🎨</div>
-    <div class="gh-text"><h1 class="gh-title">סיימון</h1><p class="gh-sub">זכרו את הרצף וחזרו עליו!</p><div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 09:35</div></div>
+    <div class="gh-text"><h1 class="gh-title">סיימון</h1><p class="gh-sub">זכרו את הרצף וחזרו עליו!</p><div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 09:38</div></div>
     <button class="gh-btn" id="muteBtn" type="button" aria-pressed="true" aria-label="צליל פועל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
   </header>
@@ -373,7 +373,8 @@
     var newUnlock = newLevel >= 9 ? 6 : newLevel >= 5 ? 5 : 4;
     var justUnlocked = newUnlock > unlocked;
     unlocked = newUnlock; applyPads(justUnlocked ? unlocked - 1 : -1);
-    sequence.push(Math.floor(Math.random() * unlocked));
+    /* a newly unlocked pad must appear in this very sequence */
+    sequence.push(justUnlocked ? unlocked - 1 : Math.floor(Math.random() * unlocked));
     if (justUnlocked) {
       setStatus("🌈 צבע חדש הצטרף למשחק!", "");
       confetti(36); sndLevelUp();
