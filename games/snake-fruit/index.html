@@ -399,7 +399,7 @@
           <div class="gb-text">
             <h1 class="gb-title">נחש פירות</h1>
             <div class="gb-sub">אכלו פירות וגדלו!</div>
-<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 09:19</div>
+<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 09:26</div>
           </div>
         </div>
         <div class="gb-actions">
@@ -1715,6 +1715,48 @@
           ctx.restore();
         }
 
+        // 👾👹🦖 monsters: deliberately oversized and unmistakable on any
+        // level background — white disc for contrast, strong pulsing red
+        // halo, rotating dashed warning ring, big emoji with drop shadow.
+        function drawMonster(emoji, gx, gy, cell, now) {
+          var cx = (gx + .5) * cell;
+          var cy = (gy + .5) * cell + Math.sin(now / 260 + gx * 1.7) * cell * .06;
+          var pulse = reducedMotion.matches ? 0 : Math.sin(now / 190 + gx) * .5 + .5; // 0..1
+          ctx.save();
+          // outer pulsing red glow
+          var glowR = cell * (.95 + pulse * .22);
+          var grad = ctx.createRadialGradient(cx, cy, cell * .2, cx, cy, glowR);
+          grad.addColorStop(0, "rgba(239,68,68,.75)");
+          grad.addColorStop(.55, "rgba(220,38,38,.45)");
+          grad.addColorStop(1, "rgba(220,38,38,0)");
+          ctx.fillStyle = grad;
+          ctx.beginPath(); ctx.arc(cx, cy, glowR, 0, Math.PI * 2); ctx.fill();
+          // solid white disc so the emoji pops on dark AND light boards
+          ctx.fillStyle = "#ffffff";
+          ctx.shadowColor = "rgba(185,28,28,.85)";
+          ctx.shadowBlur = cell * .35;
+          ctx.beginPath(); ctx.arc(cx, cy, cell * .68, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0;
+          // thick red ring + rotating dashed warning ring outside it
+          ctx.strokeStyle = "#dc2626";
+          ctx.lineWidth = Math.max(2.5, cell * .11);
+          ctx.beginPath(); ctx.arc(cx, cy, cell * .68, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = pulse > .5 ? "#ef4444" : "#fca5a5";
+          ctx.lineWidth = Math.max(2, cell * .08);
+          ctx.setLineDash([cell * .28, cell * .18]);
+          ctx.lineDashOffset = reducedMotion.matches ? 0 : -now / 45;
+          ctx.beginPath(); ctx.arc(cx, cy, cell * .86 + pulse * cell * .05, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+          // the monster itself — much bigger than a fruit/bonus emoji
+          ctx.font = Math.round(cell * 1.34) + "px serif";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.shadowColor = "rgba(0,0,0,.45)";
+          ctx.shadowBlur = cell * .12;
+          ctx.shadowOffsetY = cell * .05;
+          ctx.fillText(emoji, cx, cy + cell * .04);
+          ctx.restore();
+        }
+
         function draw(now, alpha) {
           var size = canvas.width;
           if (!size) return;
@@ -2002,7 +2044,7 @@
           // monsters patrolling fixed paths
           levelDef().monsters.forEach(function (m) {
             var mp = monsterPos(m, monsterClock);
-            drawEmojiCell(m.emoji, mp.x, mp.y, cell, now, "rgba(230,57,70,.35)");
+            drawMonster(m.emoji, mp.x, mp.y, cell, now);
           });
 
           // 🪞 special glowing frame while the frame bonus is on
