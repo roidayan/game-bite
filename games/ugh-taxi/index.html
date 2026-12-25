@@ -41,7 +41,7 @@
   .hud .score-num { min-width: 3ch; font-variant-numeric: tabular-nums; }
   .hud .heart { flex: none; width: 1.3em; text-align: center; }
   .hud .heart.lost { opacity: .32; filter: grayscale(1); }
-  .toast { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 3; background: rgba(255,255,255,.95); border: 1px solid #eef2f7; border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 800; box-shadow: 0 6px 18px rgba(15,23,42,.12); pointer-events: none; white-space: nowrap; max-width: 94%; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity .25s; }
+  .toast { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 3; background: rgba(255,255,255,.95); border: 1px solid #eef2f7; border-radius: 999px; padding: 7px 16px; font-size: 14.5px; font-weight: 800; box-shadow: 0 6px 18px rgba(15,23,42,.12); pointer-events: none; white-space: nowrap; max-width: 94%; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity .25s; }
   .toast.show { opacity: 1; }
   .pill { background: #fff; border: 1px solid #eef2f7; border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 800; box-shadow: 0 4px 14px rgba(15,23,42,.05); }
   .fuel { min-width: 0; background: #fff; border: 1px solid #eef2f7; border-radius: 999px; padding: 5px 12px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; box-shadow: 0 4px 14px rgba(15,23,42,.05); }
@@ -81,7 +81,7 @@
       <div class="gb-text">
         <h1 class="gb-title">מונית מערות</h1>
         <div class="gb-sub">אספו נוסעים, היזהרו מהדינו!</div>
-<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 15:29</div>
+<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 15:32</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -187,6 +187,13 @@
   var clouds = [
     { x: 55, y: 92, s: .55 }, { x: 95, y: 54, s: .8 }, { x: 205, y: 42, s: .5 },
     { x: 335, y: 38, s: .6 }, { x: 415, y: 100, s: .45 }
+  ];
+  // a few fish swimming back and forth in the water strip at the bottom
+  var fish = [
+    { x: 70, y: 14, dir: 1, speed: 26, size: 23, emoji: "🐟", phase: 0 },
+    { x: 230, y: 27, dir: -1, speed: 19, size: 20, emoji: "🐠", phase: 2.1 },
+    { x: 360, y: 18, dir: 1, speed: 33, size: 25, emoji: "🐡", phase: 4.2 },
+    { x: 470, y: 30, dir: -1, speed: 22, size: 19, emoji: "🐟", phase: 1.3 }
   ];
 
   var heli, dino, passenger, score, lives, fuel, state, delivered, particles, shake, lastTime;
@@ -479,6 +486,11 @@
       dino.alertT = Math.max(0, dino.alertT - dt * 2);
     }
     clouds.forEach(function (c) { c.x += 6 * c.s * dt; if (c.x > W + 60) c.x = -60; });
+    fish.forEach(function (f) {
+      f.x += f.dir * f.speed * dt;
+      if (f.x > W + 32) f.x = -32;
+      if (f.x < -32) f.x = W + 32;
+    });
     particles = particles.filter(function (p) {
       p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
       if (p.confetti) {
@@ -748,10 +760,10 @@
       roundRect(p.x - 4, p.y - 6, p.w + 8, 14, 7); ctx.fill();
     });
     function label(text, x, y) {
-      ctx.font = "800 14px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      var w = ctx.measureText(text).width + 16;
+      ctx.font = "800 17px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      var w = ctx.measureText(text).width + 20;
       ctx.fillStyle = "rgba(255,255,255,.82)";
-      roundRect(x - w / 2, y - 11, w, 22, 11); ctx.fill();
+      roundRect(x - w / 2, y - 13.5, w, 27, 13.5); ctx.fill();
       ctx.fillStyle = "#1e293b"; ctx.fillText(text, x, y + 1);
     }
     function pulseRing(x, y, r, yRatio) {
@@ -832,7 +844,7 @@
         });
       }
       ctx.restore();
-      label(CAVE_NAMES[c.id] + (active ? " ▼" : ""), c.x + 40, surf - 74);
+      label(CAVE_NAMES[c.id] + (active ? " ▼" : ""), c.x + 40, surf - 78);
       if (active && passenger.state === "waiting") {
         pulseRing(queueX(0), surf + 3, 30);
         emoji("⬇️", queueX(0), surf - 58 + Math.sin(performance.now() / 240) * 4, 19);
@@ -978,7 +990,7 @@
     ctx.strokeStyle = "#f97316"; ctx.lineWidth = 3.5; ctx.stroke();
     emojiOnGround("⛽", fCx, fSurf - 4, 44);
     ctx.restore();
-    label("תדלוק", fCx, fSurf - 70);
+    label("תדלוק", fCx, fSurf - 74);
 
     // wide shore strip where the dino wanders + water
     ctx.fillStyle = th.ground; ctx.fillRect(48, WATER_Y - 8, 424, 8);
@@ -989,6 +1001,18 @@
     for (var wx = 30; wx < W; wx += 64) {
       ctx.fillText("〰️", wx + Math.sin(performance.now() / 500 + wx) * 4, WATER_Y + 22);
     }
+    // fish swimming in the water, bobbing and wiggling gently
+    // (fish emojis face left, so flip when swimming right)
+    fish.forEach(function (f) {
+      var bob = Math.sin(performance.now() / 480 + f.phase) * 2.2;
+      ctx.save();
+      ctx.translate(f.x, WATER_Y + f.y + bob);
+      if (f.dir > 0) ctx.scale(-1, 1);
+      ctx.rotate(Math.sin(performance.now() / 300 + f.phase) * .08);
+      ctx.font = f.size + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(f.emoji, 0, 0);
+      ctx.restore();
+    });
     rocks.forEach(function (r) { emoji("🪨", r.x, r.y, r.r * 1.7); });
     var lungeP = dino.lungeT > 0 ? Math.sin((.45 - dino.lungeT) / .45 * Math.PI) : 0;
     var dinoDrawX = dino.x + dino.dir * 22 * lungeP;
@@ -1003,7 +1027,7 @@
       // napping at the far end of the patrol — safe to refuel now.
       // White sleep bubble with 💤 Zzz bobbing gently above its head.
       var zzBob = Math.sin(performance.now() / 420) * 3;
-      var zzX = Math.max(52, Math.min(W - 52, dino.x + 26));
+      var zzX = Math.max(56, Math.min(W - 56, dino.x + 26));
       var zzY = WATER_Y - 64 + zzBob;
       ctx.save();
       // fade in/out over the nap (3.4s) instead of popping
@@ -1013,15 +1037,15 @@
       ctx.strokeStyle = "rgba(100,116,139,.4)"; ctx.lineWidth = 1.5;
       // tail down to the dino's head
       ctx.beginPath();
-      ctx.moveTo(zzX - 14, zzY + 13);
+      ctx.moveTo(zzX - 14, zzY + 15);
       ctx.lineTo(dino.x + 8, WATER_Y - 40);
-      ctx.lineTo(zzX + 2, zzY + 15);
+      ctx.lineTo(zzX + 2, zzY + 17);
       ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.shadowColor = "rgba(15,23,42,.16)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
-      roundRect(zzX - 38, zzY - 17, 76, 34, 17); ctx.fill();
+      roundRect(zzX - 42, zzY - 19, 84, 38, 19); ctx.fill();
       ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
       ctx.stroke();
-      ctx.font = "800 16px Rubik, sans-serif";
+      ctx.font = "800 18px Rubik, sans-serif";
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillStyle = "#334155";
       ctx.fillText("💤 Zzz", zzX, zzY + 1);
@@ -1029,8 +1053,8 @@
     }
 
     if (level >= 2 && Math.abs(wind) > 12 && state === "playing") {
-      ctx.font = "700 15px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#0369a1";
-      ctx.fillText("💨 רוח " + (wind > 0 ? "➡️" : "⬅️"), W / 2, 30);
+      ctx.font = "700 17px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#0369a1";
+      ctx.fillText("💨 רוח " + (wind > 0 ? "➡️" : "⬅️"), W / 2, 32);
     }
     // particles (emoji bursts + tumbling confetti rectangles)
     particles.forEach(function (p) {
@@ -1069,12 +1093,12 @@
         ctx.globalAlpha = .55; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(heli.x, heli.y + 20); ctx.lineTo(heli.x, guide.y - 8); ctx.stroke();
         ctx.globalAlpha = 1;
-        ctx.font = "900 15px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.font = "900 17px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
         var txt = risky ? "🔴 מהר מדי!" : (safe ? "🟢 נחיתה בטוחה" : "🟡 האטו קצת");
-        var tw = ctx.measureText(txt).width + 18;
+        var tw = ctx.measureText(txt).width + 22;
         ctx.fillStyle = "rgba(255,255,255,.88)";
-        roundRect(heli.x - tw / 2, heli.y - 52, tw, 24, 12); ctx.fill();
-        ctx.fillStyle = col; ctx.fillText(txt, heli.x, heli.y - 39);
+        roundRect(heli.x - tw / 2, heli.y - 56, tw, 28, 14); ctx.fill();
+        ctx.fillStyle = col; ctx.fillText(txt, heli.x, heli.y - 41);
         ctx.restore();
       }
     }
@@ -1143,11 +1167,11 @@
         ctx.save();
         ctx.globalAlpha = 1 - wrongAlpha;
         ctx.fillStyle = "rgba(255,255,255,.9)";
-        ctx.beginPath(); ctx.arc(bx + 24, bb - 42, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(bx + 25, bb - 44, 14, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath();
-        ctx.moveTo(bx + 16, bb - 34); ctx.lineTo(bx + 12, bb - 26); ctx.lineTo(bx + 22, bb - 32);
+        ctx.moveTo(bx + 17, bb - 35); ctx.lineTo(bx + 12, bb - 26); ctx.lineTo(bx + 23, bb - 33);
         ctx.closePath(); ctx.fill();
-        emoji(destIcon, bx + 24, bb - 42, 15);
+        emoji(destIcon, bx + 25, bb - 44, 17);
         ctx.restore();
       }
       if (wrongAlpha > 0) {
