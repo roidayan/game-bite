@@ -88,7 +88,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 17:28</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 17:29</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -302,7 +302,7 @@ function startLevel(lv){
  player={x:75,y:WH-75,r:14,angle:-Math.PI/2,walk:0,moving:false};
  cam={x:0,y:WH-H};updateCam(0);
  const nE=6+Math.min(12,lv);let ei=0;
- const mkEnemy=s=>{const kind=(ei++)%3;const hp=3+Math.floor((lv-1)*2/3)+(kind===2?2:0);return{x:s.x,y:s.y,r:14,hp,hpMax:hp,angle:Math.random()*6.28,walk:Math.random()*6,state:'patrol',tx:s.x,ty:s.y,wait:Math.random()*2,shoot:.5+Math.random()*.5,alertT:0,kind,lastSeen:null,seenT:9,path:null,pathI:0,repathT:0,strafeDir:Math.random()<.5?-1:1,strafeT:1+Math.random(),coverT:0,coverCd:0,recentDmg:0,dmgT:0,retreated:false}};
+ const mkEnemy=s=>{const kind=(ei++)%3;const hp=3+Math.floor((lv-1)*2/3)+(kind===2?2:0);const maxTier=Math.min(4,1+Math.floor(lv/2));const ew=Math.random()<Math.min(.45,.22+lv*.03)?1+Math.floor(Math.random()*maxTier):0;const eammo=[0,7,4,10,6][ew]+Math.floor(Math.random()*3);return{weaponIdx:ew,eammo,x:s.x,y:s.y,r:14,hp,hpMax:hp,angle:Math.random()*6.28,walk:Math.random()*6,state:'patrol',tx:s.x,ty:s.y,wait:Math.random()*2,shoot:.5+Math.random()*.5,alertT:0,kind,lastSeen:null,seenT:9,path:null,pathI:0,repathT:0,strafeDir:Math.random()<.5?-1:1,strafeT:1+Math.random(),coverT:0,coverCd:0,recentDmg:0,dmgT:0,retreated:false}};
  // every enclosed room guards content: enemies + a doc + a pickup inside, doors are the only way in
  rooms.forEach((room,ri)=>{const per=(lv>=3&&ri===0)?2:1;
   for(let i=0;i<per;i++)enemies.push(mkEnemy(roomSpot(room)))});
@@ -439,6 +439,23 @@ function hurtPlayer(){
  if(hearts<=0)gameOver();else{toast='נפגעתם! ❤️ נותרו '+hearts;toastT=1.8}
 }
 
+// enemies sometimes carry a better weapon with little ammo; when it runs out
+// they drop straight back to the basic pistol (icon above the enemy shows it)
+function enemyShoot(e,lvK,spread,baseInterval){
+ const wi=e.weaponIdx||0,w=WEAPONS[wi];
+ const bs=285+lvK*6;
+ const mk=(off,speed,life,extra)=>{const a=e.angle+off+(Math.random()-.5)*spread;
+  ebullets.push(Object.assign({x:e.x+Math.cos(a)*22,y:e.y+Math.sin(a)*22,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life},extra||{}))};
+ let factor=1;
+ if(wi===1){mk(-.06,bs+35,1.3);mk(.06,bs+35,1.3);factor=.8} // double gun
+ else if(wi===2){for(let i=0;i<5;i++)mk((i-2)*.11,bs+15,.55);factor=1.6} // shotgun, short range
+ else if(wi===3){for(let i=0;i<6;i++)mk((Math.random()-.5)*.3,235+Math.random()*40,.5,{flame:true,maxLife:.5});factor=.55} // flamethrower burst
+ else if(wi===4){mk(0,540,1.1,{laser:true});factor=.9} // laser, fast
+ else mk(0,bs,1.4); // basic pistol
+ e.shoot=baseInterval*factor;
+ noise(wi===3?.12:.07,.07);
+ if(wi>0){e.eammo--;if(e.eammo<=0){e.weaponIdx=0;e.eammo=0;burst(e.x,e.y-18,'#94a3b8',6)}}
+}
 function explode(x,y,radius,enemyDmg){
  blasts.push({x,y,r:radius,t:0,life:.65}); // delicate ring marking the exact blast radius
  shake=Math.max(shake,10);noise(.45,.3);tone(90,.4,'sawtooth',.16,-40);
@@ -609,7 +626,7 @@ function update(dt,now){
     e.strafeT-=dt;if(e.strafeT<=0){e.strafeDir*=-1;e.strafeT=.8+Math.random()}
     const pa=e.angle+Math.PI/2*e.strafeDir;enemyMove(e,e.x+Math.cos(pa)*40,e.y+Math.sin(pa)*40,64+lvK*2,dt);
    }
-   if(seen){e.shoot-=dt;if(e.shoot<=0){e.shoot=(.85+Math.random()*.5)*Math.max(.6,1-lvK*.04);const a=e.angle+(Math.random()-.5)*.18;const bs=285+lvK*6;ebullets.push({x:e.x+Math.cos(a)*22,y:e.y+Math.sin(a)*22,vx:Math.cos(a)*bs,vy:Math.sin(a)*bs,life:1.4});noise(.07,.07)}}
+   if(seen){e.shoot-=dt;if(e.shoot<=0)enemyShoot(e,lvK,.18,(.85+Math.random()*.5)*Math.max(.6,1-lvK*.04))}
    if(e.coverT<=0){e.state='alert';e.shoot=Math.max(e.shoot,.3);e.recentDmg=0}
   }
   else if(e.state==='alert'){
@@ -631,9 +648,7 @@ function update(dt,now){
       if(moved<.2)e.strafeDir*=-1;
      }
      e.shoot-=dt;
-     if(e.shoot<=0){e.shoot=(.62+Math.random()*.42)*Math.max(.6,1-lvK*.04)*(e.retreated?1.2:1);
-      const a=e.angle+(Math.random()-.5)*Math.max(.11,.16-lvK*.006); // tighter aim as levels rise, still dodgeable
-      const bs=285+lvK*6;ebullets.push({x:e.x+Math.cos(a)*22,y:e.y+Math.sin(a)*22,vx:Math.cos(a)*bs,vy:Math.sin(a)*bs,life:1.4});noise(.07,.07)}
+     if(e.shoot<=0)enemyShoot(e,lvK,Math.max(.11,.16-lvK*.006),(.62+Math.random()*.42)*Math.max(.6,1-lvK*.04)*(e.retreated?1.2:1))
     }else{
      // chase last known position, pathing around walls
      const arrived=Math.hypot(target.x-e.x,target.y-e.y)<24;
@@ -886,11 +901,19 @@ function draw(){
   else if(b.laser){ctx.strokeStyle='#22d3ee';ctx.lineWidth=4;ctx.shadowColor='#22d3ee';ctx.shadowBlur=10;
    ctx.beginPath();ctx.moveTo(b.x-b.vx*.03,b.y-b.vy*.03);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.shadowBlur=0}
   else{ctx.strokeStyle='#fde047';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(b.x-b.vx*.025,b.y-b.vy*.025);ctx.lineTo(b.x,b.y);ctx.stroke()}});
- ebullets.forEach(b=>{ctx.strokeStyle='#f87171';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(b.x-b.vx*.025,b.y-b.vy*.025);ctx.lineTo(b.x,b.y);ctx.stroke()});
+ ebullets.forEach(b=>{if(b.flame){const t=Math.max(0,b.life/(b.maxLife||b.life)),sc=.5+.5*t;
+   ctx.fillStyle='rgba(239,68,68,'+(.35+.5*t)+')';ctx.beginPath();ctx.arc(b.x,b.y,(7+Math.random()*5)*sc,0,6.29);ctx.fill();
+   ctx.fillStyle='rgba(251,146,60,'+(.4+.5*t)+')';ctx.beginPath();ctx.arc(b.x,b.y,3.5*sc,0,6.29);ctx.fill()}
+  else if(b.laser){ctx.strokeStyle='#f472b6';ctx.lineWidth=4;ctx.shadowColor='#f472b6';ctx.shadowBlur=10;
+   ctx.beginPath();ctx.moveTo(b.x-b.vx*.03,b.y-b.vy*.03);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.shadowBlur=0}
+  else{ctx.strokeStyle='#f87171';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(b.x-b.vx*.025,b.y-b.vy*.025);ctx.lineTo(b.x,b.y);ctx.stroke()}});
  enemies.forEach(e=>{if(e.x<cam.x-50||e.x>cam.x+W+50||e.y<cam.y-50||e.y>cam.y+H+50)return;drawChar(e.x,e.y,e.angle,e.walk,true,e.kind);
   // hp bar
   ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(e.x-14,e.y-26,28,5);
   ctx.fillStyle='#ef4444';ctx.fillRect(e.x-13,e.y-25,26*Math.max(0,e.hp/(e.hpMax||e.hp)),3);
+  if(e.weaponIdx>0){ctx.fillStyle='rgba(15,23,42,.85)';ctx.beginPath();ctx.arc(e.x+21,e.y-20,10,0,6.29);ctx.fill();
+   ctx.strokeStyle='#fbbf24';ctx.lineWidth=1.5;ctx.stroke();
+   ctx.font='12px Rubik';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(WEAPONS[e.weaponIdx].icon,e.x+21,e.y-19);ctx.textBaseline='alphabetic'}
   if(e.alertT>0){ctx.font='900 15px Rubik';ctx.textAlign='center';ctx.fillStyle='#f87171';ctx.strokeStyle='#7f1d1d';ctx.lineWidth=3;
    ctx.strokeText('! ALERT',e.x,e.y-36);ctx.fillText('! ALERT',e.x,e.y-36)}});
  if(player&&(state==='play'||state==='upgrade'||state==='dying'||state==='over')){
