@@ -81,7 +81,7 @@
       <div class="gb-text">
         <h1 class="gb-title">מונית מערות</h1>
         <div class="gb-sub">אספו נוסעים, היזהרו מהדינו!</div>
-<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 15:48</div>
+<div style="font-size:9.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 15:53</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -162,7 +162,7 @@
   // level 2 has 2 + 2, and from level 3 all 3 + 3 — with fresh random
   // heights every level so the pads never sit in the same places twice.
   var CAVE_NAMES = ["מערה א׳", "מערה ב׳", "מערה ג׳"];
-  var DEST_NAMES = ["יעד הר 🏔️", "יעד יער 🌲", "יעד חוף 🌴"];
+  var DEST_NAMES = ["יעד הר ⛰️", "יעד יער 🌲", "יעד חוף 🌴"];
   var platforms = [], caves = [], dests = [], fuelPlatform = null;
   var activeCaveId = 0;
   function padCount() { return Math.min(3, level); } // caves = destinations
@@ -685,7 +685,7 @@
           // even if the heli hops to another wrong pad meanwhile; a fresh
           // one only starts once the previous has completely finished.
           if (!wrongDestBubble || performance.now() >= wrongDestBubble.until) {
-            var wantedPhrase = ["רוצה להר 🏔️", "רוצה ליער 🌲", "רוצה לחוף 🌴"][passenger.destId];
+            var wantedPhrase = ["רוצה להר ⛰️", "רוצה ליער 🌲", "רוצה לחוף 🌴"][passenger.destId];
             var wrongPhrases = ["זה לא פה! 🙈", "לא כאן...", wantedPhrase,
                                 "טעית בכיוון 😅", "עוד קצת הלאה!"];
             var bubbleNow = performance.now();
@@ -913,20 +913,20 @@
       ctx.strokeStyle = "rgba(22,163,74,.9)"; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.ellipse(x, y, pr, pr * (yRatio || .32), 0, 0, Math.PI * 2); ctx.stroke();
     }
-    // cave openings (active one highlighted, others dimmed); each cave
-    // has a subtle character of its own: arch shape, rock shade, decor
+    // cave openings: identical drawing for the whole level, whether or
+    // not a passenger waits there (only the ▼/arrow/ring indicator moves);
+    // each cave has a subtle character: arch shape, rock shade, decor
     var CAVE_STYLE = [
-      { peak: 66, half: 17, frame: "#ddd6c9", frameDim: "#b0a696", tint: "rgba(217,180,120,.20)", decor: "stalactites" }, // א׳ tall, warm, stalactites
-      { peak: 57, half: 21, frame: "#d7dee8", frameDim: "#9aa7b8", tint: "rgba(147,197,253,.18)", decor: "crystals" },    // ב׳ wide, cool, crystals
-      { peak: 62, half: 19, frame: "#d9e2cf", frameDim: "#a3b18a", tint: "rgba(134,239,172,.16)", decor: "vines" }        // ג׳ mossy vines
+      { peak: 66, half: 17, frame: "#ddd6c9", tint: "rgba(217,180,120,.20)", decor: "stalactites" }, // א׳ tall, warm, stalactites
+      { peak: 57, half: 21, frame: "#d7dee8", tint: "rgba(147,197,253,.18)", decor: "crystals" },    // ב׳ wide, cool, crystals
+      { peak: 62, half: 19, frame: "#d9e2cf", tint: "rgba(134,239,172,.16)", decor: "vines" }        // ג׳ mossy vines
     ];
     caves.forEach(function (c) {
       var surf = c.y - 6, active = queueIndexAt(c.id) !== -1;
       var st = CAVE_STYLE[c.id % CAVE_STYLE.length];
       var cx = c.x + 32, top = surf - st.peak;
       ctx.save();
-      if (!active) ctx.globalAlpha = .55;
-      // rock mound
+      // rock mound (never dimmed: the cave itself must not change)
       ctx.fillStyle = th.cliffDark;
       ctx.beginPath();
       ctx.moveTo(c.x + 2, surf);
@@ -943,7 +943,7 @@
       ctx.beginPath(); ctx.ellipse(c.x + 22, surf - 44, 12, 7, -.5, 0, Math.PI * 2); ctx.fill();
       // stone frame + dark arched doorway, base exactly on the surface
       var fh = st.half + 2, ft = top + 10;
-      ctx.fillStyle = active ? st.frame : st.frameDim;
+      ctx.fillStyle = st.frame;
       ctx.beginPath();
       ctx.moveTo(cx - fh, surf); ctx.lineTo(cx - fh, surf - 32);
       ctx.quadraticCurveTo(cx - fh, ft, cx, ft);
@@ -1067,27 +1067,24 @@
         (nowMs - waitingBubble.current.started) / BUBBLE_FADE_MS);
     }
     // destination pads (the passenger's target is highlighted); each
-    // pad wears its own scenery at the corners — snowy peaks, trees,
+    // pad wears its own scenery at the corners — brown peaks, trees,
     // or palm + beach umbrella on sand — clear of the landing centre
     function destDecor(d, surf) {
       var left = d.x + 19, right = d.x + d.w - 19;
       // ground tint that matches the destination
-      ctx.fillStyle = d.id === 0 ? "rgba(148,163,184,.55)" :
+      ctx.fillStyle = d.id === 0 ? "rgba(74,222,128,.35)" :
                       d.id === 1 ? "rgba(74,222,128,.45)" : "rgba(253,224,171,.85)";
       ctx.beginPath(); ctx.ellipse(d.x + d.w / 2, surf + 3, 72, 9, 0, 0, Math.PI * 2); ctx.fill();
-      if (d.id === 0) { // יעד הר: little snowy peaks at both corners
-        [[left, 44, 46, "#64748b"], [right, 36, 34, "#94a3b8"]].forEach(function (m) {
+      if (d.id === 0) { // יעד הר: little brown peaks at both corners (no snow — green grass fits)
+        [[left, 44, 46, "#92400e", "#b45309"], [right, 36, 34, "#a16207", "#ca8a04"]].forEach(function (m) {
           ctx.fillStyle = m[3];
           ctx.beginPath();
           ctx.moveTo(m[0] - m[1] / 2, surf + 2); ctx.lineTo(m[0], surf + 2 - m[2]);
           ctx.lineTo(m[0] + m[1] / 2, surf + 2); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = "#f8fafc"; // snow cap
+          ctx.fillStyle = m[4]; // sunlit facet
           ctx.beginPath();
-          ctx.moveTo(m[0] - m[1] * .16, surf + 2 - m[2] * .68); ctx.lineTo(m[0], surf + 2 - m[2]);
-          ctx.lineTo(m[0] + m[1] * .16, surf + 2 - m[2] * .68);
-          ctx.lineTo(m[0] + m[1] * .05, surf + 2 - m[2] * .58);
-          ctx.lineTo(m[0] - m[1] * .05, surf + 2 - m[2] * .62);
-          ctx.closePath(); ctx.fill();
+          ctx.moveTo(m[0], surf + 2 - m[2]); ctx.lineTo(m[0] + m[1] / 2, surf + 2);
+          ctx.lineTo(m[0], surf + 2); ctx.closePath(); ctx.fill();
         });
       } else if (d.id === 1) { // יעד יער: trees at the corners + a bush
         emojiOnGround("🌲", left, surf + 2, 42);
@@ -1348,7 +1345,7 @@
       var wrongAlpha = wrongDestBubble ?
         bubbleAlpha(wrongDestBubble.started, wrongDestBubble.until, basketNow) : 0;
       if (wrongAlpha < 1) {
-        var destIcon = ["🏔️", "🌲", "🌴"][passenger.destId];
+        var destIcon = ["⛰️", "🌲", "🌴"][passenger.destId];
         ctx.save();
         ctx.globalAlpha = 1 - wrongAlpha;
         ctx.fillStyle = "rgba(255,255,255,.9)";
