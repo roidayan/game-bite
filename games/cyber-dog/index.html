@@ -55,7 +55,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 09:52</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 09:57</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -104,7 +104,8 @@ const MAPS=[
 const T=30;
 let state='menu',level=1,score=0,weaponIdx=0,ammo=60,hearts=3,armor=2,maxArmor=3,shake=0,toast='',toastT=0;
 let walls=[],crates=[],enemies=[],bullets=[],ebullets=[],pickups=[],parts=[],docs=[];
-let player=null,keys={},joyVec={x:0,y:0},firing=false,lastShot=0,invuln=0;
+let player=null,keys={},joyVec={x:0,y:0},firing=false,lastShot=0,invuln=0,armorRegenT=0;
+const ARMOR_REGEN_SEC=12; // armor slowly regenerates +1 every 12s; pickup jumps +2 instantly
 function rectsOverlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
 function solidAt(x,y,r){const box={x:x-r,y:y-r,w:r*2,h:r*2};return walls.some(w=>rectsOverlap(box,w))||crates.some(c=>c.hp>0&&rectsOverlap(box,c))}
 function moveEntity(e,dx,dy){if(!solidAt(e.x+dx,e.y,e.r))e.x+=dx;if(!solidAt(e.x,e.y+dy,e.r))e.y+=dy;e.x=Math.max(e.r,Math.min(W-e.r,e.x));e.y=Math.max(e.r,Math.min(H-e.r,e.y))}
@@ -120,7 +121,7 @@ function startLevel(lv){
  const nD=2+Math.min(3,lv);
  for(let i=0;i<nD;i++){const s=freeSpot(80);docs.push({x:s.x,y:s.y,taken:false,bob:Math.random()*6})}
  ['medkit','armor','ammo','ammo'].forEach(t=>{const s=freeSpot(60);pickups.push({x:s.x,y:s.y,type:t,bob:Math.random()*6})})
- state='play';$('overlay').classList.add('hidden');updateHUD();
+ armorRegenT=0;state='play';$('overlay').classList.add('hidden');updateHUD();
  toast='משימה: אספו '+nD+' מסמכים 📄 וחסלו אויבים!';toastT=3.4;
 }
 function updateHUD(){
@@ -133,7 +134,7 @@ function updateHUD(){
  $('levelPill').textContent='שלב '+level;
 }
 function showCard(html){$('card').innerHTML=html;$('overlay').classList.remove('hidden')}
-function menu(){state='menu';showCard('<h2>🎖️ מבצע שטח</h2><p>משימה אחרי משימה במבוך: אספו מסמכים 📄, חסלו אויבים שמסתובבים ויורים, אספו מחסניות 🧰, שריון 🛡️ וערכות חיים 🩹, ושדרגו בין שלבים!</p><button class="big" id="startBtn">▶️ התחילו משימה</button>');
+function menu(){state='menu';showCard('<h2>🎖️ מבצע שטח</h2><p>משימה אחרי משימה במבוך: אספו מסמכים 📄, חסלו אויבים שמסתובבים ויורים, אספו מחסניות 🧰, שריון 🛡️ וערכות חיים 🩹, ושדרגו בין שלבים! השריון מתחדש לאט מעצמו, ואיסוף 🛡️ מקפיץ אותו.</p><button class="big" id="startBtn">▶️ התחילו משימה</button>');
  $('startBtn').onclick=()=>{audio();hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;startLevel(1)}}
 function levelComplete(){
  state='upgrade';score+=100*level;tone(660,.15,'triangle',.15);setTimeout(()=>tone(880,.2,'triangle',.15),140);
@@ -170,7 +171,7 @@ function shoot(now){
 }
 function hurtPlayer(){
  if(invuln>0||state!=='play')return;
- invuln=1.4;shake=7;
+ invuln=1.4;shake=7;armorRegenT=0;
  if(armor>0){armor--;burst(player.x,player.y,'#38bdf8',18);noise(.18,.16);tone(520,.18,'triangle',.13,-220);
   if(navigator.vibrate)navigator.vibrate(50);updateHUD();
   toast=armor>0?'🛡️ השריון ספג! נותר '+armor:'🛡️ השריון נשבר!';toastT=1.8;return}
@@ -182,6 +183,9 @@ function hurtPlayer(){
 function update(dt,now){
  if(state!=='play')return;
  invuln=Math.max(0,invuln-dt);toastT=Math.max(0,toastT-dt);shake=Math.max(0,shake-dt*22);
+ // armor slowly regenerates on its own; collecting 🛡️ jumps it +2 instantly
+ if(armor<maxArmor){armorRegenT+=dt;if(armorRegenT>=ARMOR_REGEN_SEC){armorRegenT=0;armor++;burst(player.x,player.y,'#38bdf8',10);tone(640,.16,'triangle',.09,160);toast='🛡️ השריון התחדש ('+armor+'/'+maxArmor+')';toastT=1.4;updateHUD()}}
+ else armorRegenT=0;
  let mx=joyVec.x,my=joyVec.y;
  if(keys.ArrowLeft||keys.KeyA)mx-=1;if(keys.ArrowRight||keys.KeyD)mx+=1;
  if(keys.ArrowUp||keys.KeyW)my-=1;if(keys.ArrowDown||keys.KeyS)my+=1;
@@ -220,7 +224,7 @@ function update(dt,now){
  pickups=pickups.filter(p=>{p.bob+=dt*4;if(Math.hypot(player.x-p.x,player.y-p.y)<24){
    if(p.type==='heart'){hearts=Math.min(5,hearts+1);toast='❤️ לב נוסף!'}
    else if(p.type==='medkit'){hearts=Math.min(5,hearts+2);toast='🩹 חיים מולאו! ❤️ '+hearts}
-   else if(p.type==='armor'){armor=Math.min(maxArmor,armor+2);toast='🛡️ שריון +2 ('+armor+'/'+maxArmor+')'}
+   else if(p.type==='armor'){armor=Math.min(maxArmor,armor+2);armorRegenT=0;toast='🛡️ שריון +2 ('+armor+'/'+maxArmor+')'}
    else{ammo+=30;toast='🧰 +30 תחמושת'}
    toastT=1.6;tone(720,.14,'triangle',.13);burst(p.x,p.y,p.type==='armor'?'#38bdf8':p.type==='ammo'?'#facc15':'#f87171',12);updateHUD();return false}return true});
  parts=parts.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.9;p.vy*=.9;p.life-=dt;return p.life>0});
