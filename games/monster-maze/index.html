@@ -93,7 +93,7 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
     <div class="gh-text">
       <h1 class="gh-title">מבוך המפלצות</h1>
       <p class="gh-sub">מבוך תלת־ממד ומפלצות!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 19:36</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 19:38</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -1301,7 +1301,12 @@ function updateDoors(dt){
   if(!d.locked&&!d.spawn)for(const m of G.monsters){
    if(m.state==='chase'&&Math.hypot(d.x+.5-m.x,d.y+.5-m.y)<1.1){want=1;break;}}
   const inCell=Math.floor(G.px)===d.x&&Math.floor(G.py)===d.y;
-  if(inCell)want=1;
+  // never close on the player: if the door was opened and the player is in
+  // or near the doorway, stay/reopen instead of trapping them in the passage
+  if(inCell||(dist<1.45&&(d.open>.05||d.hold>0))){want=1;d.hold=Math.max(d.hold||0,.8);}
+  // same for a monster standing in the doorway
+  if(!want&&d.open>.05)for(const m of G.monsters){
+   if(m.state!=='dead'&&m.state!=='dying'&&Math.hypot(d.x+.5-m.x,d.y+.5-m.y)<.95){want=1;break;}}
   const before=d.open;
   d.open=clamp(d.open+(want?dt*1.7:-dt*1.3),0,1);
   if(want&&before===0)SFX.doorOpen(d.x+.5,d.y+.5);
