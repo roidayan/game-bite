@@ -32,6 +32,7 @@ body{font-family:'Rubik',system-ui,sans-serif;background:linear-gradient(160deg,
 .stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
 canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px}
+.fps{position:absolute;left:6px;bottom:6px;z-index:5;pointer-events:none;direction:ltr;font-size:10px;font-weight:700;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.8);background:rgba(15,23,42,.55);border-radius:999px;padding:2px 7px}
 .card{background:rgba(15,23,42,.94);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:20px;text-align:center;max-width:360px;width:100%;box-shadow:0 16px 40px rgba(0,0,0,.5)}
 .card h2{margin:0 0 8px;font-size:26px}.card p{color:#cbd5e1;font-weight:600;line-height:1.5;margin:6px 0 14px}
 .big{background:linear-gradient(180deg,#22c55e,#16a34a);color:#fff;border:0;border-radius:999px;padding:13px 30px;font-size:18px;font-weight:900;cursor:pointer;font-family:inherit;box-shadow:0 8px 20px rgba(34,197,94,.4)}
@@ -55,7 +56,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 10:34</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 10:41</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -72,6 +73,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="overlay" id="overlay">
       <div class="card" id="card"></div>
     </div>
+    <div class="fps" id="fps">FPS --</div>
   </div>
   <div class="controls">
     <div class="joy" id="joy"><div class="knob" id="knob"></div></div>
@@ -101,20 +103,20 @@ const WEAPONS=[
 // maps are generated per level (big maze, connectivity-checked)
 const T=30;
 let state='menu',level=1,score=0,weaponIdx=0,ammo=60,hearts=3,armor=2,maxArmor=3,shake=0,toast='',toastT=0;
-let walls=[],crates=[],enemies=[],bullets=[],ebullets=[],pickups=[],parts=[],docs=[];
+let walls=[],crates=[],enemies=[],bullets=[],ebullets=[],pickups=[],parts=[],docs=[],barrels=[],traps=[],doors=[];
 let player=null,keys={},joyVec={x:0,y:0},firing=false,lastShot=0,invuln=0,armorRegenT=0;
 const ARMOR_REGEN_SEC=12; // armor slowly regenerates +1 every 12s; pickup jumps +2 instantly
 function rectsOverlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
-function solidAt(x,y,r){const box={x:x-r,y:y-r,w:r*2,h:r*2};return walls.some(w=>rectsOverlap(box,w))||crates.some(c=>c.hp>0&&rectsOverlap(box,c))}
+function solidAt(x,y,r,ignoreBarrels){const box={x:x-r,y:y-r,w:r*2,h:r*2};return walls.some(w=>rectsOverlap(box,w))||crates.some(c=>c.hp>0&&rectsOverlap(box,c))||doors.some(d=>d.open<.7&&rectsOverlap(box,d))||(!ignoreBarrels&&barrels.some(b=>!b.dead&&rectsOverlap(box,{x:b.x-12,y:b.y-12,w:24,h:24})))}
 function moveEntity(e,dx,dy){if(!solidAt(e.x+dx,e.y,e.r))e.x+=dx;if(!solidAt(e.x,e.y+dy,e.r))e.y+=dy;e.x=Math.max(e.r,Math.min(WW-e.r,e.x));e.y=Math.max(e.r,Math.min(WH-e.r,e.y))}
-function los(x1,y1,x2,y2){const steps=28;for(let i=1;i<steps;i++){const t=i/steps;if(solidAt(x1+(x2-x1)*t,y1+(y2-y1)*t,2))return false}return true}
+function los(x1,y1,x2,y2){const steps=28;for(let i=1;i<steps;i++){const t=i/steps;if(solidAt(x1+(x2-x1)*t,y1+(y2-y1)*t,2,true))return false}return true}
 let reachGrid=null;
 function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function buildWorld(lv){
  const cols=WW/T,rows=WH/T;
  for(let attempt=0;attempt<40;attempt++){
   const rnd=mulberry(lv*7919+attempt*104729+13);
-  walls=[];crates=[];
+  walls=[];crates=[];doors=[];
   const grid=Array.from({length:rows},()=>Array(cols).fill(0));
   for(let x=0;x<cols;x++){grid[0][x]=1;grid[rows-1][x]=1}
   for(let y=0;y<rows;y++){grid[y][0]=1;grid[y][cols-1]=1}
@@ -142,6 +144,20 @@ function buildWorld(lv){
   grid.forEach(r=>r.forEach(c=>{if(c===0)free++}));
   if(reached<free*.72)continue; // too fragmented, regenerate
   reachGrid=reach;
+  // doors inside wall runs, free cells on both sides; slide open when player is near
+  const cand=[];
+  for(let y=2;y<rows-2;y++)for(let x=2;x<cols-2;x++){
+   if(grid[y][x]!==1||spawnClear(x,y))continue;
+   const horiz=grid[y][x-1]===1&&grid[y][x+1]===1&&grid[y-1][x]===0&&grid[y+1][x]===0;
+   const vert=grid[y-1][x]===1&&grid[y+1][x]===1&&grid[y][x-1]===0&&grid[y][x+1]===0;
+   if(horiz||vert)cand.push([x,y,horiz]);
+  }
+  for(let i=cand.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[cand[i],cand[j]]=[cand[j],cand[i]]}
+  for(const [x,y,horiz] of cand){
+   if(doors.length>=5)break;
+   if(doors.some(d=>Math.abs(d.gx-x)+Math.abs(d.gy-y)<7))continue;
+   grid[y][x]=3;doors.push({gx:x,gy:y,x:x*T,y:y*T,w:T,h:T,horiz,open:0});
+  }
   grid.forEach((row,y)=>row.forEach((c,x)=>{
    if(c===1)walls.push({x:x*T,y:y*T,w:T,h:T});
    if(c===2)crates.push({x:x*T+3,y:y*T+3,w:T-6,h:T-6,hp:3})}));
@@ -153,7 +169,7 @@ function freeSpot(minD=90){
  for(let k=0;k<300;k++){const gx=1+Math.floor(Math.random()*(cols-2)),gy=1+Math.floor(Math.random()*(rows-2));
   if(reachGrid&&!reachGrid[gy][gx])continue;
   const x=gx*T+T/2,y=gy*T+T/2;
-  if(!solidAt(x,y,16)&&Math.hypot(x-player.x,y-player.y)>minD)return{x,y}}
+  if(!solidAt(x,y,16)&&Math.hypot(x-player.x,y-player.y)>minD&&!enemies.some(e=>Math.hypot(e.x-x,e.y-y)<36)&&!docs.some(d=>Math.hypot(d.x-x,d.y-y)<36)&&!pickups.some(o=>Math.hypot(o.x-x,o.y-y)<36)&&!barrels.some(b=>Math.hypot(b.x-x,b.y-y)<40)&&!traps.some(t=>Math.hypot(t.x-x,t.y-y)<40))return{x,y}}
  return{x:WW/2,y:90}
 }
 function updateCam(dt){
@@ -163,7 +179,7 @@ function updateCam(dt){
  cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
 }
 function startLevel(lv){
- level=lv;walls=[];crates=[];enemies=[];bullets=[];ebullets=[];pickups=[];parts=[];docs=[];
+ level=lv;walls=[];crates=[];enemies=[];bullets=[];ebullets=[];pickups=[];parts=[];docs=[];barrels=[];traps=[];
  buildWorld(lv);
  player={x:75,y:WH-75,r:14,angle:-Math.PI/2,walk:0,moving:false};
  cam={x:0,y:WH-H};updateCam(0);
@@ -173,6 +189,15 @@ function startLevel(lv){
  for(let i=0;i<nD;i++){const s=freeSpot(220);docs.push({x:s.x,y:s.y,taken:false,bob:Math.random()*6})}
  ['medkit','armor','ammo','ammo','armor','medkit','ammo'].forEach(t=>{const s=freeSpot(60);pickups.push({x:s.x,y:s.y,type:t,bob:Math.random()*6})});
  if(weaponIdx<WEAPONS.length-1){const s=freeSpot(200);pickups.push({x:s.x,y:s.y,type:'weapon',bob:0})} // guaranteed visible weapon upgrade in world
+ // exploding barrels (some clustered so chain explosions happen), mines and floor spikes
+ for(let i=0;i<8;i++){let s;
+  if(i%3===2&&barrels.length){const b=barrels[barrels.length-1],a=Math.random()*6.28;
+   s={x:b.x+Math.cos(a)*58,y:b.y+Math.sin(a)*58};
+   if(s.x<45||s.y<45||s.x>WW-45||s.y>WH-45||solidAt(s.x,s.y,15)||Math.hypot(s.x-player.x,s.y-player.y)<150)s=freeSpot(150)}
+  else s=freeSpot(150);
+  barrels.push({x:s.x,y:s.y,r:13,hp:2,fuse:-1,dead:false})}
+ for(let i=0;i<5;i++){const s=freeSpot(180);traps.push({x:s.x,y:s.y,type:'mine',fuse:-1,dead:false,blink:Math.random()*6})}
+ for(let i=0;i<5;i++){const s=freeSpot(180);traps.push({x:s.x,y:s.y,type:'spikes',up:0,cd:0,dead:false})}
  armorRegenT=0;state='play';$('overlay').classList.add('hidden');updateHUD();
  toast='משימה: אספו '+nD+' מסמכים 📄 וחסלו אויבים!';toastT=3.4;
 }
@@ -186,7 +211,7 @@ function updateHUD(){
  $('levelPill').textContent='שלב '+level;
 }
 function showCard(html){$('card').innerHTML=html;$('overlay').classList.remove('hidden')}
-function menu(){state='menu';showCard('<h2>🎖️ מבצע שטח</h2><p>משימה אחרי משימה במבוך: אספו מסמכים 📄, חסלו אויבים שמסתובבים ויורים, אספו מחסניות 🧰, שריון 🛡️, ערכות חיים 🩹 ושדרוגי נשק זוהרים ⬆️🔫 בעולם, ושדרגו גם בין שלבים! השריון מתחדש לאט מעצמו, ואיסוף 🛡️ מקפיץ אותו.</p><button class="big" id="startBtn">▶️ התחילו משימה</button>');
+function menu(){state='menu';showCard('<h2>🎖️ מבצע שטח</h2><p>משימה אחרי משימה במבוך: אספו מסמכים 📄, חסלו אויבים שמסתובבים ויורים, אספו מחסניות 🧰, שריון 🛡️, ערכות חיים 🩹 ושדרוגי נשק זוהרים ⬆️🔫 בעולם, ושדרגו גם בין שלבים! השריון מתחדש לאט מעצמו, ואיסוף 🛡️ מקפיץ אותו. ירו בחביות 🛢️ לפיצוץ שרשרת 💥, היזהרו ממלכודות ⚠️, ודלתות 🚪 נפתחות כשמתקרבים!</p><button class="big" id="startBtn">▶️ התחילו משימה</button>');
  $('startBtn').onclick=()=>{audio();hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;startLevel(1)}}
 function levelComplete(){
  state='upgrade';score+=100*level;tone(660,.15,'triangle',.15);setTimeout(()=>tone(880,.2,'triangle',.15),140);
@@ -234,8 +259,23 @@ function hurtPlayer(){
  if(hearts<=0)gameOver();else{toast='נפגעתם! ❤️ נותרו '+hearts;toastT=1.8}
 }
 
+function explode(x,y,radius,enemyDmg){
+ shake=Math.max(shake,10);noise(.45,.3);tone(90,.4,'sawtooth',.16,-40);
+ burst(x,y,'#fb923c',34);burst(x,y,'#fde047',22);burst(x,y,'#78716c',16);
+ if(navigator.vibrate)navigator.vibrate(90);
+ enemies.forEach(e=>{if(e.dead)return;const d=Math.hypot(e.x-x,e.y-y);
+  if(d<radius+14){e.hp-=enemyDmg*(d<radius*.55?1:.55);e.state='alert';e.lastSeen={x:player.x,y:player.y};e.seenT=0;
+   if(e.hp<=0){e.dead=true;score+=50;burst(e.x,e.y,'#ef4444',24)}}});
+ crates.forEach(c=>{if(c.hp>0&&Math.hypot(c.x+13-x,c.y+13-y)<radius){c.hp=0;score+=15;burst(c.x+13,c.y+13,'#f59e0b',14)}});
+ barrels.forEach(b=>{const d=Math.hypot(b.x-x,b.y-y); // chain reaction
+  if(!b.dead&&b.fuse<0&&d>1&&d<radius+18)b.fuse=.16});
+ if(Math.hypot(player.x-x,player.y-y)<radius*.88)hurtPlayer();
+ updateHUD();
+}
+function hitBarrel(b,dmg){if(b.dead||b.fuse>=0)return;b.hp-=dmg;burst(b.x,b.y,'#fb923c',6);if(b.hp<=0)b.fuse=.06}
+
 // --- smarter enemy AI helpers ---
-function tileSolid(gx,gy){if(gx<0||gy<0||gx>=WW/T||gy>=WH/T)return true;return solidAt(gx*T+T/2,gy*T+T/2,11)}
+function tileSolid(gx,gy){if(gx<0||gy<0||gx>=WW/T||gy>=WH/T)return true;return solidAt(gx*T+T/2,gy*T+T/2,11,true)}
 function bfsPath(sx,sy,tx,ty){
  const cols=WW/T,rows=WH/T;
  const sgx=Math.max(0,Math.min(cols-1,Math.floor(sx/T))),sgy=Math.max(0,Math.min(rows-1,Math.floor(sy/T)));
@@ -296,6 +336,27 @@ function update(dt,now){
  // armor slowly regenerates on its own; collecting 🛡️ jumps it +2 instantly
  if(armor<maxArmor){armorRegenT+=dt;if(armorRegenT>=ARMOR_REGEN_SEC){armorRegenT=0;armor++;burst(player.x,player.y,'#38bdf8',10);tone(640,.16,'triangle',.09,160);toast='🛡️ השריון התחדש ('+armor+'/'+maxArmor+')';toastT=1.4;updateHUD()}}
  else armorRegenT=0;
+ // doors slide open when the player is near (closed doors block enemies and bullets via solidAt)
+ doors.forEach(d=>{const cx=d.x+15,cy=d.y+15;
+  const near=Math.hypot(player.x-cx,player.y-cy)<92;
+  const occupied=(Math.abs(player.x-cx)<30&&Math.abs(player.y-cy)<30)||enemies.some(e=>Math.abs(e.x-cx)<28&&Math.abs(e.y-cy)<28);
+  const target=(near||occupied)?1:0;
+  if(target&&d.open===0)tone(340,.18,'triangle',.06,180);
+  d.open=Math.max(0,Math.min(1,d.open+(target?dt*3:-dt*2.2)))});
+ barrels.forEach(b=>{if(b.dead||b.fuse<0)return;b.fuse-=dt;
+  if(b.fuse<=0){b.dead=true;explode(b.x,b.y,102,5);toast='💥 חבית התפוצצה!';toastT=Math.max(toastT,1.2)}});
+ traps.forEach(t=>{if(t.dead)return;
+  if(t.type==='mine'){t.blink+=dt*(t.fuse>=0?16:4);
+   if(t.fuse<0&&(Math.hypot(player.x-t.x,player.y-t.y)<27||enemies.some(e=>!e.dead&&Math.hypot(e.x-t.x,e.y-t.y)<27))){t.fuse=.55;tone(1250,.09,'square',.1)}
+   else if(t.fuse>=0){t.fuse-=dt;if(t.fuse<=0){t.dead=true;explode(t.x,t.y,64,3)}}}
+  else{t.cd=Math.max(0,t.cd-dt);t.up=Math.max(0,t.up-dt);
+   if(t.cd<=0&&(Math.hypot(player.x-t.x,player.y-t.y)<17||enemies.some(e=>!e.dead&&Math.hypot(e.x-t.x,e.y-t.y)<17))){
+    t.up=.55;t.cd=1.7;tone(900,.08,'square',.08,-300);
+    if(Math.hypot(player.x-t.x,player.y-t.y)<20)hurtPlayer();
+    enemies.forEach(e=>{if(!e.dead&&Math.hypot(e.x-t.x,e.y-t.y)<20){e.hp-=1;burst(e.x,e.y,'#f87171',8);
+     if(e.hp<=0){e.dead=true;score+=50}}});
+    updateHUD()}}});
+ traps=traps.filter(t=>!t.dead);
  let mx=joyVec.x,my=joyVec.y;
  if(keys.ArrowLeft||keys.KeyA)mx-=1;if(keys.ArrowRight||keys.KeyD)mx+=1;
  if(keys.ArrowUp||keys.KeyW)my-=1;if(keys.ArrowDown||keys.KeyS)my+=1;
@@ -307,6 +368,7 @@ function update(dt,now){
  // enemies (smarter AI: chase around walls, strafe, cover/retreat when hurt)
  const playerFiring=(firing||keys.Space)&&ammo>0;
  enemies.forEach(e=>{
+  if(e.dead)return;
   if(e.hpMax===undefined){e.hpMax=e.hp;e.lastSeen=null;e.seenT=9;e.path=null;e.pathI=0;e.repathT=0;e.strafeDir=1;e.strafeT=1;e.coverT=0;e.coverCd=0;e.recentDmg=0;e.dmgT=0;e.retreated=false}
   const d=Math.hypot(player.x-e.x,player.y-e.y),seen=d<285&&los(e.x,e.y,player.x,player.y);
   e.coverCd=Math.max(0,e.coverCd-dt);
@@ -381,6 +443,7 @@ function update(dt,now){
  });
  // bullets
  bullets=bullets.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(b.life<=0)return false;
+  const bb=barrels.find(o=>!o.dead&&Math.hypot(o.x-b.x,o.y-b.y)<15);if(bb){hitBarrel(bb,b.dmg);return false}
   if(solidAt(b.x,b.y,2)){const c=crates.find(c=>c.hp>0&&b.x>c.x&&b.x<c.x+c.w&&b.y>c.y&&b.y<c.y+c.h);
    if(c){c.hp-=b.dmg;burst(b.x,b.y,'#d97706',6);if(c.hp<=0){score+=15;burst(c.x+13,c.y+13,'#f59e0b',18);noise(.2,.18);if(Math.random()<.55)pickups.push({x:c.x+13,y:c.y+13,type:rollDrop(['armor','medkit','ammo','ammo','armor','medkit','ammo','weapon']),bob:0});updateHUD()}}
    else burst(b.x,b.y,'#fde047',4);return false}
@@ -389,7 +452,9 @@ function update(dt,now){
    return false}}
   return true});
  enemies=enemies.filter(e=>!e.dead);
- ebullets=ebullets.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(b.life<=0||solidAt(b.x,b.y,2))return false;
+ ebullets=ebullets.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(b.life<=0)return false;
+  const bb=barrels.find(o=>!o.dead&&Math.hypot(o.x-b.x,o.y-b.y)<15);if(bb){hitBarrel(bb,1);return false}
+  if(solidAt(b.x,b.y,2))return false;
   if(Math.hypot(player.x-b.x,player.y-b.y)<15){hurtPlayer();return false}return true});
  docs.forEach(d=>{d.bob+=dt*4;if(!d.taken&&Math.hypot(player.x-d.x,player.y-d.y)<24){d.taken=true;score+=40;tone(880,.15,'triangle',.14);burst(d.x,d.y,'#38bdf8',14);toast='מסמך נאסף 📄';toastT=1.6;updateHUD()}});
  pickups=pickups.filter(p=>{p.bob+=dt*4;if(Math.hypot(player.x-p.x,player.y-p.y)<24){
@@ -467,6 +532,30 @@ function draw(){
  const gx0=Math.floor(cam.x/30)*30,gy0=Math.floor(cam.y/30)*30;
  for(let x=gx0;x<=cam.x+W;x+=30){ctx.beginPath();ctx.moveTo(x,cam.y);ctx.lineTo(x,cam.y+H);ctx.stroke()}
  for(let y=gy0;y<=cam.y+H;y+=30){ctx.beginPath();ctx.moveTo(cam.x,y);ctx.lineTo(cam.x+W,y);ctx.stroke()}
+ // traps (floor): mines with blinking warning light, spike plates
+ traps.forEach(t=>{if(t.x<cam.x-40||t.x>cam.x+W+40||t.y<cam.y-40||t.y>cam.y+H+40)return;
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  if(t.type==='mine'){
+   ctx.strokeStyle=t.fuse>=0?'rgba(248,113,113,.9)':'rgba(250,204,21,.65)';ctx.lineWidth=2;ctx.setLineDash([5,5]);
+   ctx.beginPath();ctx.arc(t.x,t.y,20,0,6.29);ctx.stroke();ctx.setLineDash([]);
+   ctx.fillStyle='#1f2937';ctx.beginPath();ctx.arc(t.x,t.y,12,0,6.29);ctx.fill();
+   ctx.strokeStyle='#facc15';ctx.lineWidth=2.5;ctx.stroke();
+   ctx.fillStyle='#374151';ctx.beginPath();ctx.arc(t.x,t.y,7,0,6.29);ctx.fill();
+   if(Math.sin(t.blink)>0){ctx.fillStyle='#ef4444';ctx.shadowColor='#ef4444';ctx.shadowBlur=9;
+    ctx.beginPath();ctx.arc(t.x,t.y,3.4,0,6.29);ctx.fill();ctx.shadowBlur=0}
+   ctx.font='11px serif';ctx.fillText('⚠️',t.x+15,t.y-14);
+  }else{
+   ctx.fillStyle='#334155';ctx.beginPath();ctx.roundRect(t.x-15,t.y-15,30,30,5);ctx.fill();
+   ctx.strokeStyle='#facc15';ctx.lineWidth=2;ctx.stroke();
+   ctx.fillStyle='#0f172a';
+   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){ctx.beginPath();ctx.arc(t.x+i*9,t.y+j*9,2.4,0,6.29);ctx.fill()}
+   if(t.up>0){const h=11*Math.min(1,t.up*4);
+    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+     ctx.fillStyle='#cbd5e1';ctx.beginPath();
+     ctx.moveTo(t.x+i*9-3.4,t.y+j*9+3);ctx.lineTo(t.x+i*9,t.y+j*9-h);ctx.lineTo(t.x+i*9+3.4,t.y+j*9+3);ctx.closePath();ctx.fill();
+     ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(t.x+i*9,t.y+j*9-h,1.5,0,6.29);ctx.fill()}}
+   ctx.font='11px serif';ctx.fillText('⚠️',t.x+16,t.y-15);
+  }});
  // docs
  docs.forEach(d=>{if(d.taken)return;const bob=Math.sin(d.bob)*3;
   ctx.fillStyle='rgba(56,189,248,.25)';ctx.beginPath();ctx.arc(d.x,d.y+bob,17,0,6.29);ctx.fill();
@@ -480,6 +569,41 @@ function draw(){
  walls.forEach(w=>{if(w.x<cam.x-40||w.x>cam.x+W+40||w.y<cam.y-40||w.y>cam.y+H+40)return;const g=ctx.createLinearGradient(w.x,w.y,w.x,w.y+w.h);g.addColorStop(0,'#64748b');g.addColorStop(1,'#334155');
   ctx.fillStyle=g;ctx.fillRect(w.x,w.y,w.w,w.h);ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=1;ctx.strokeRect(w.x+.5,w.y+.5,w.w-1,w.h-1);
   ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(w.x+3,w.y+3,4,4);ctx.fillRect(w.x+w.w-7,w.y+3,4,4)});
+ // doors: steel panel slides into the wall when the player is near
+ doors.forEach(d=>{if(d.x<cam.x-60||d.x>cam.x+W+60||d.y<cam.y-60||d.y>cam.y+H+60)return;
+  ctx.fillStyle='#111827';ctx.fillRect(d.x,d.y,d.w,d.h); // doorway
+  const off=d.open*26,px=d.horiz?d.x+off:d.x,py=d.horiz?d.y:d.y+off;
+  const g=ctx.createLinearGradient(px,py,px+(d.horiz?30:0),py+(d.horiz?0:30));
+  g.addColorStop(0,'#94a3b8');g.addColorStop(.5,'#64748b');g.addColorStop(1,'#475569');
+  ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(px+1,py+1,28,28,4);ctx.fill();
+  ctx.strokeStyle='#1e293b';ctx.lineWidth=2;ctx.stroke();
+  ctx.strokeStyle='rgba(15,23,42,.5)';ctx.lineWidth=2;
+  if(d.horiz){ctx.beginPath();ctx.moveTo(px+15,py+3);ctx.lineTo(px+15,py+27);ctx.stroke()}
+  else{ctx.beginPath();ctx.moveTo(px+3,py+15);ctx.lineTo(px+27,py+15);ctx.stroke()}
+  // yellow/black warning stripe
+  ctx.save();ctx.beginPath();ctx.roundRect(px+1,py+1,28,28,4);ctx.clip();
+  ctx.fillStyle='#facc15';if(d.horiz)ctx.fillRect(px+1,py+21,28,6);else ctx.fillRect(px+21,py+1,6,28);
+  ctx.fillStyle='#111827';
+  for(let i=0;i<4;i++){if(d.horiz)ctx.fillRect(px+3+i*8,py+21,4,6);else ctx.fillRect(px+21,py+3+i*8,6,4)}
+  ctx.restore();
+  // status light + direction arrows
+  ctx.fillStyle=d.open>.7?'#22c55e':'#ef4444';ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=7;
+  ctx.beginPath();ctx.arc(px+15,py+8,3.2,0,6.29);ctx.fill();ctx.shadowBlur=0;
+  ctx.fillStyle='#f8fafc';ctx.font='900 11px Rubik';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(d.horiz?'◀▶':'▲▼',px+15,py+16)});
+ // exploding barrels
+ barrels.forEach(b=>{if(b.dead||b.x<cam.x-40||b.x>cam.x+W+40||b.y<cam.y-40||b.y>cam.y+H+40)return;
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(b.x,b.y+13,14,5,0,0,6.29);ctx.fill();
+  const flash=b.fuse>=0&&Math.floor(performance.now()/70)%2===0;
+  const g=ctx.createLinearGradient(b.x-12,b.y,b.x+12,b.y);
+  if(flash){g.addColorStop(0,'#fde047');g.addColorStop(1,'#f97316')}
+  else{g.addColorStop(0,'#f87171');g.addColorStop(.5,'#dc2626');g.addColorStop(1,'#7f1d1d')}
+  ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(b.x-12,b.y-14,24,28,7);ctx.fill();
+  ctx.strokeStyle='#450a0a';ctx.lineWidth=2;ctx.stroke();
+  ctx.strokeStyle='rgba(69,10,10,.75)';ctx.lineWidth=3;
+  [-7,7].forEach(dy=>{ctx.beginPath();ctx.moveTo(b.x-12,b.y+dy);ctx.lineTo(b.x+12,b.y+dy);ctx.stroke()});
+  ctx.fillStyle='#facc15';ctx.beginPath();ctx.ellipse(b.x,b.y-14,10,3.6,0,0,6.29);ctx.fill();
+  ctx.font='14px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🛢️',b.x,b.y+1)});
  pickups.forEach(p=>{const bob=Math.sin(p.bob)*3;ctx.textAlign='center';ctx.textBaseline='middle';
   if(p.type==='weapon'){const nw=WEAPONS[Math.min(WEAPONS.length-1,weaponIdx+1)],pulse=1+Math.sin(p.bob*1.6)*.1;
    ctx.save();ctx.translate(p.x,p.y+bob);ctx.scale(pulse,pulse);
@@ -523,6 +647,8 @@ function draw(){
   walls.forEach(w=>ctx.fillRect(mx+w.x*sx,my+w.y*sy,Math.max(1.6,w.w*sx),Math.max(1.6,w.h*sy)));
   docs.forEach(d=>{if(!d.taken){ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(mx+d.x*sx,my+d.y*sy,3,0,6.29);ctx.fill()}});
   pickups.forEach(p=>{if(p.type==='weapon'){ctx.fillStyle='#fb923c';ctx.strokeStyle='#facc15';ctx.beginPath();ctx.arc(mx+p.x*sx,my+p.y*sy,3.4,0,6.29);ctx.fill();ctx.stroke()}});
+  doors.forEach(d=>{ctx.fillStyle='#38bdf8';ctx.fillRect(mx+d.x*sx,my+d.y*sy,Math.max(2,d.w*sx),Math.max(2,d.h*sy))});
+  barrels.forEach(b=>{if(!b.dead){ctx.fillStyle='#fb923c';ctx.beginPath();ctx.arc(mx+b.x*sx,my+b.y*sy,2.4,0,6.29);ctx.fill()}});
   enemies.forEach(e=>{ctx.fillStyle='#f87171';ctx.beginPath();ctx.arc(mx+e.x*sx,my+e.y*sy,2.6,0,6.29);ctx.fill()});
   if(player){ctx.fillStyle='#facc15';ctx.strokeStyle='#713f12';ctx.beginPath();ctx.arc(mx+player.x*sx,my+player.y*sy,3.6,0,6.29);ctx.fill();ctx.stroke()}
   ctx.strokeStyle='rgba(255,255,255,.5)';ctx.strokeRect(mx+cam.x*sx,my+cam.y*sy,W*sx,H*sy);
@@ -533,7 +659,10 @@ function draw(){
   ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.fillText(toast,W/2,32)}
 }
 let last=performance.now();
-function loop(t){const dt=Math.min(.033,(t-last)/1000);last=t;update(dt,t/1000);draw();requestAnimationFrame(loop)}
+let fpsFrames=0,fpsLast=performance.now();
+function loop(t){const dt=Math.min(.033,(t-last)/1000);last=t;update(dt,t/1000);draw();
+ fpsFrames++;if(t-fpsLast>=1000){$('fps').textContent='FPS '+Math.round(fpsFrames*1000/(t-fpsLast));fpsFrames=0;fpsLast=t}
+ requestAnimationFrame(loop)}
 // input
 addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});
 addEventListener('keyup',e=>keys[e.code]=false);
@@ -557,6 +686,8 @@ buildWorld(1);
 player={x:75,y:WH-75,r:14,angle:-.6,walk:0,moving:false};
 cam={x:0,y:WH-H};
 enemies=[{x:340,y:WH-390,r:14,hp:2,angle:2.6,walk:1,state:'patrol',alertT:0,kind:0},{x:390,y:WH-160,r:14,hp:2,angle:-2,walk:3,state:'patrol',alertT:0,kind:1}];
+barrels=[{x:190,y:WH-300,r:13,hp:2,fuse:-1,dead:false},{x:248,y:WH-300,r:13,hp:2,fuse:-1,dead:false}];
+traps=[{x:300,y:WH-430,type:'mine',fuse:-1,dead:false,blink:0},{x:120,y:WH-150,type:'spikes',up:0,cd:0,dead:false}];
 docs=[{x:240,y:WH-430,taken:false,bob:0},{x:120,y:WH-390,taken:false,bob:1},{x:360,y:WH-80,taken:false,bob:2}];pickups=[{x:140,y:WH-240,type:'ammo',bob:0},{x:200,y:WH-120,type:'armor',bob:1},{x:330,y:WH-240,type:'medkit',bob:2},{x:270,y:WH-330,type:'weapon',bob:0}];
 function fit(){const st=document.querySelector('.stage');const aw=st.clientWidth,ah=st.clientHeight;const sc=Math.min(aw/W,ah/H);cv.style.width=(W*sc)+'px';cv.style.height=(H*sc)+'px'}
 addEventListener('resize',fit);fit();
