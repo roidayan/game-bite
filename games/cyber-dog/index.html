@@ -86,7 +86,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 11:29</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 11:35</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -751,9 +751,16 @@ function draw(){
    ctx.font='11px serif';ctx.fillText('⚠️',t.x+16,t.y-15);
   }});
  // docs
- docs.forEach(d=>{if(d.taken)return;const bob=Math.sin(d.bob)*3;
-  ctx.fillStyle='rgba(56,189,248,.25)';ctx.beginPath();ctx.arc(d.x,d.y+bob,17,0,6.29);ctx.fill();
-  ctx.font='24px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('📄',d.x,d.y+bob)});
+ docs.forEach(d=>{if(d.taken)return;const bob=Math.sin(d.bob)*3,pulse=1+Math.sin(d.bob*1.6)*.08;
+  ctx.save();
+  ctx.shadowColor='rgba(56,189,248,.95)';ctx.shadowBlur=18;
+  ctx.fillStyle='#f8fafc';ctx.beginPath();ctx.arc(d.x,d.y+bob,19*pulse,0,6.29);ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.strokeStyle='#0284c7';ctx.lineWidth=3;ctx.stroke();
+  ctx.strokeStyle='rgba(125,211,252,.9)';ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.lineDashOffset=-d.bob*8;
+  ctx.beginPath();ctx.arc(d.x,d.y+bob,24*pulse,0,6.29);ctx.stroke();ctx.setLineDash([]);
+  ctx.font='27px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('📄',d.x,d.y+bob+1);
+  ctx.restore()});
  // crates
  crates.forEach(c=>{if(c.hp<=0||c.x<cam.x-40||c.x>cam.x+W+40||c.y<cam.y-40||c.y>cam.y+H+40)return;ctx.fillStyle='#b45309';ctx.fillRect(c.x,c.y,c.w,c.h);
   ctx.strokeStyle='#78350f';ctx.lineWidth=3;ctx.strokeRect(c.x+1,c.y+1,c.w-2,c.h-2);
