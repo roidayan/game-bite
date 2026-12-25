@@ -51,7 +51,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 09:47</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 09:51</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -154,9 +154,9 @@ function shoot(now){
  const w=WEAPONS[weaponIdx];
  if(now-lastShot<w.rate||ammo<w.ammoUse){if(ammo<w.ammoUse&&now-lastShot>.4){tone(180,.08,'square',.08);toast='אין תחמושת! חפשו 🧰';toastT=1.6;lastShot=now}return}
  lastShot=now;ammo-=w.ammoUse;
- // aim assist: nearest visible enemy within cone
+ // shoot facing direction; small aim assist only if enemy within ~25° of facing (never backwards)
  let aim=player.angle,best=1e9;
- enemies.forEach(e=>{const d=Math.hypot(e.x-player.x,e.y-player.y);if(d<260&&los(player.x,player.y,e.x,e.y)){let da=Math.atan2(e.y-player.y,e.x-player.x)-player.angle;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;if(Math.abs(da)<1.1&&d<best){best=d;aim=Math.atan2(e.y-player.y,e.x-player.x)}}});
+ enemies.forEach(e=>{const d=Math.hypot(e.x-player.x,e.y-player.y);if(d<260&&los(player.x,player.y,e.x,e.y)){let da=Math.atan2(e.y-player.y,e.x-player.x)-player.angle;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;if(Math.abs(da)<0.436&&Math.abs(da)<best){best=Math.abs(da);aim=player.angle+da}}});
  for(let i=0;i<w.shots;i++){const a=aim+(Math.random()-.5)*2*w.spread+(w.shots>1?(i/(w.shots-1)-.5)*w.spread:0);
   bullets.push({x:player.x+Math.cos(a)*22,y:player.y+Math.sin(a)*22,vx:Math.cos(a)*w.speed,vy:Math.sin(a)*w.speed,dmg:w.dmg,life:w.flame?.32:.9,flame:!!w.flame,laser:!!w.laser})}
  if(w.flame)noise(.08,.06);else if(w.laser)tone(1200,.12,'sawtooth',.07,-800);else{noise(.1,.16);tone(220,.07,'square',.08,-120)}
