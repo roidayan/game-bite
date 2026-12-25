@@ -21,7 +21,9 @@ body{font-family:'Rubik',system-ui,sans-serif;background:linear-gradient(160deg,
 .gh-upd{font-size:11.5px;color:#64748b;font-weight:600}
 .gh-btn{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:18px;background:#fff;color:#334155;border:1px solid #e2e8f0;cursor:pointer;text-decoration:none;font-family:inherit}
 .gh-home{background:#475569;color:#fff;border-color:#475569}
-.hud{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;flex:none}
+.hud{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;flex:none}
+.hud>*{grid-column:span 4}.hud>.row2{grid-column:span 3;font-size:13.5px}
+#scorePill{color:#fde047}
 #hearts{letter-spacing:-4px;font-size:13px;padding-left:8px}
 #armorPill{display:flex;align-items:center;gap:4px;padding:7px 8px}
 #docsPill{color:#fde047}
@@ -89,7 +91,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 17:39</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 23:35</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -98,9 +100,10 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="pill" id="hearts">❤️❤️❤️🖤🖤</div>
     <div class="pill" id="armorPill" aria-label="שריון"><span>🛡️</span><span class="armor-segs" id="armorSegs"></span></div>
     <div class="pill" id="weaponAmmo">🔫 60</div>
-    <div class="pill" id="docsPill">📄 0/3</div>
-    <div class="pill" id="levelPill">שלב 1</div>
-    <button class="restart-btn" id="restartBtn" type="button">↻ מחדש</button>
+    <div class="pill row2" id="docsPill">📄 0/3</div>
+    <div class="pill row2" id="levelPill">שלב 1</div>
+    <div class="pill row2" id="scorePill" aria-label="ניקוד">⭐ 0</div>
+    <button class="restart-btn row2" id="restartBtn" type="button">↻ מחדש</button>
   </div>
   <div class="stage">
     <canvas id="cv" width="480" height="540"></canvas>
@@ -331,7 +334,7 @@ function updateHUD(){
  $('weaponAmmo').title=w.name+' · תחמושת '+(w.ammoUse?ammo:'ללא הגבלה');
  const fb=$('fire'),fi=$('fireIcon');fi.textContent=w.icon;fi.style.fontSize=w.icon.length>2?'36px':'54px';fb.title='ירי · '+w.name;fb.setAttribute('aria-label','ירי · '+w.name);
  $('docsPill').textContent='📄 '+docs.filter(d=>d.taken).length+'/'+docs.length;
- $('levelPill').textContent='שלב '+level;
+ $('levelPill').textContent='שלב '+level;$('scorePill').textContent='⭐ '+score;shownScore=score;
  $('gcount').textContent=grenades;$('grenade').classList.toggle('empty',grenades<=0);$('grenade').title='רימונים '+grenades;
 }
 function showCard(html){$('card').className='card';$('card').innerHTML=html;$('overlay').classList.remove('hidden')}
@@ -979,9 +982,9 @@ function draw(){
   ctx.beginPath();ctx.roundRect(W/2-w/2,14,w,34,17);ctx.fill();
   ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.fillText(toast,W/2,32)}
 }
-let last=performance.now();
+let last=performance.now(),shownScore=-1;
 let fpsFrames=0,fpsLast=performance.now();
-function loop(t){const dt=Math.min(.033,(t-last)/1000);last=t;update(dt,t/1000);draw();
+function loop(t){const dt=Math.min(.033,(t-last)/1000);last=t;update(dt,t/1000);if(score!==shownScore)updateHUD();draw();
  fpsFrames++;
  if(t-fpsLast>=1000){$('fps').textContent='FPS '+Math.round(fpsFrames*1000/(t-fpsLast));fpsFrames=0;fpsLast=t}
  requestAnimationFrame(loop)}
