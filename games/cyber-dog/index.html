@@ -67,7 +67,8 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
 .controls{display:flex;justify-content:space-between;align-items:center;flex:none;padding:0 6px}
 .joy{width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);position:relative;touch-action:none}
 .knob{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.85);position:absolute;left:27px;top:27px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
-.fire{width:92px;height:92px;border-radius:50%;border:3px solid rgba(251,191,36,.85);background:radial-gradient(circle at 35% 30%,#fca5a5,#dc2626 65%);color:#fff;font-size:36px;cursor:pointer;box-shadow:0 8px 22px rgba(220,38,38,.55);font-family:inherit;touch-action:none}
+.fire{width:92px;height:92px;border-radius:50%;border:3px solid rgba(251,191,36,.9);background:radial-gradient(circle at 35% 30%,#f87171,#b91c1c 70%);color:#fff;cursor:pointer;box-shadow:0 8px 22px rgba(220,38,38,.55),inset 0 2px 6px rgba(255,255,255,.35);font-family:inherit;touch-action:none;display:flex;align-items:center;justify-content:center;padding:0}
+.fire .wicon{width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#334155,#0f172a 75%);border:2px solid rgba(255,255,255,.85);box-shadow:0 3px 10px rgba(0,0,0,.55),inset 0 1px 4px rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:40px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.7))}
 .fire:active{transform:scale(.94)}
 .action-btns{display:flex;align-items:center;gap:8px}
 .grenade{width:58px;height:58px;border-radius:50%;border:2px solid rgba(251,191,36,.7);background:radial-gradient(circle at 35% 30%,#78716c,#292524 70%);color:#fff;font-size:24px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.5);font-family:inherit;touch-action:none;position:relative;flex:none;padding:0}
@@ -88,7 +89,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 17:29</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 17:35</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -112,7 +113,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="joy" id="joy"><div class="knob" id="knob"></div></div>
     <div class="action-btns">
       <button class="grenade" id="grenade" aria-label="זריקת רימון">💣<span class="gcount" id="gcount">3</span></button>
-      <button class="fire" id="fire" aria-label="ירי">🔫</button>
+      <button class="fire" id="fire" aria-label="ירי"><span class="wicon" id="fireIcon">🔫</span></button>
     </div>
   </div>
   <div class="hint">🕹️ תנועה · ירי · 💣 רימון · WASD + רווח + G</div>
@@ -328,7 +329,7 @@ function updateHUD(){
  $('armorPill').title='שריון '+armor+'/'+maxArmor;
  const w=WEAPONS[weaponIdx];$('weaponAmmo').textContent=w.icon+' '+(w.ammoUse?ammo:'∞');
  $('weaponAmmo').title=w.name+' · תחמושת '+(w.ammoUse?ammo:'ללא הגבלה');
- const fb=$('fire');fb.textContent=w.icon;fb.style.fontSize=w.icon.length>2?'25px':'36px';fb.title='ירי · '+w.name;fb.setAttribute('aria-label','ירי · '+w.name);
+ const fb=$('fire'),fi=$('fireIcon');fi.textContent=w.icon;fi.style.fontSize=w.icon.length>2?'27px':'40px';fb.title='ירי · '+w.name;fb.setAttribute('aria-label','ירי · '+w.name);
  $('docsPill').textContent='📄 '+docs.filter(d=>d.taken).length+'/'+docs.length;
  $('levelPill').textContent='שלב '+level;
  $('gcount').textContent=grenades;$('grenade').classList.toggle('empty',grenades<=0);$('grenade').title='רימונים '+grenades;
