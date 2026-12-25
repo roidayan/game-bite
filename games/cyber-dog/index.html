@@ -86,7 +86,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 25.12.2026 · 12:05</div>
+      <div class="gh-upd">עודכן 25.12.2026 · 12:09</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -673,15 +673,20 @@ function update(dt,now){
  blasts=blasts.filter(b=>(b.t+=dt)<b.life);
  if(docs.every(d=>d.taken)&&enemies.length===0)levelComplete();
 }
-function drawChar(x,y,angle,walk,moving,kind){
+function drawChar(x,y,angle,walk,moving,kind,dead){
  ctx.save();ctx.translate(x,y);
- // shadow
- ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(0,13,15,6,0,0,6.29);ctx.fill();
+ // shadow (lying: soft shadow along the tipped-over body axis)
+ ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();
+ if(dead)ctx.ellipse(0,5,22,11,angle,0,6.29);else ctx.ellipse(0,13,15,6,0,0,6.29);
+ ctx.fill();
  const sw=moving?Math.sin(walk)*8:0;
  // legs (animated, oriented to facing/walking direction: feet trail behind, step along facing axis)
  ctx.save();ctx.rotate(angle);
  ctx.strokeStyle=kind==='dog'?'#92400e':'#334155';ctx.lineWidth=6;ctx.lineCap='round';
- [[-6,sw],[6,-sw]].forEach(([oy,s])=>{ctx.beginPath();ctx.moveTo(-5,oy);ctx.lineTo(-17+s*.8,oy);ctx.stroke();
+ if(dead){ // same legs, relaxed and slightly spread
+  [-1,1].forEach(s=>{ctx.beginPath();ctx.moveTo(-5,s*6);ctx.lineTo(-18,s*10);ctx.stroke();
+   ctx.fillStyle='#78350f';ctx.beginPath();ctx.ellipse(-16,s*10,5,3,0,0,6.29);ctx.fill()});
+ }else [[-6,sw],[6,-sw]].forEach(([oy,s])=>{ctx.beginPath();ctx.moveTo(-5,oy);ctx.lineTo(-17+s*.8,oy);ctx.stroke();
   ctx.fillStyle=kind==='dog'?'#78350f':'#0f172a';ctx.beginPath();ctx.ellipse(-17+s*.8+2,oy,5,3,0,0,6.29);ctx.fill()});
  ctx.restore();
  // body
@@ -697,14 +702,19 @@ function drawChar(x,y,angle,walk,moving,kind){
  ctx.save();ctx.rotate(angle);ctx.beginPath();ctx.arc(0,0,11,Math.PI-1.15,Math.PI+1.15);ctx.stroke();ctx.restore();
  // arms + weapon rotating to aim
  ctx.save();ctx.rotate(angle);
- ctx.strokeStyle=kind==='dog'?'#b45309':'#475569';ctx.lineWidth=5;
- const asw=moving?Math.sin(walk)*3:0;
- ctx.beginPath();ctx.moveTo(4,-9);ctx.lineTo(15,-4+asw*.3);ctx.stroke();
- ctx.beginPath();ctx.moveTo(4,9);ctx.lineTo(16,4-asw*.3);ctx.stroke();
- // gun
- ctx.fillStyle='#111827';ctx.fillRect(12,-3,20,6);
- ctx.fillStyle='#374151';ctx.fillRect(26,-2,8,4);
- ctx.fillStyle=kind==='dog'?'#facc15':'#f87171';ctx.fillRect(30,-1.5,4,3);
+ ctx.strokeStyle=kind==='dog'?'#b45309':'#475569';ctx.lineWidth=5;ctx.lineCap='round';
+ if(dead){ // same arms, flopped out to the sides; gun is dropped separately
+  ctx.beginPath();ctx.moveTo(4,-9);ctx.lineTo(-3,-19);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(4,9);ctx.lineTo(-3,19);ctx.stroke();
+ }else{
+  const asw=moving?Math.sin(walk)*3:0;
+  ctx.beginPath();ctx.moveTo(4,-9);ctx.lineTo(15,-4+asw*.3);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(4,9);ctx.lineTo(16,4-asw*.3);ctx.stroke();
+  // gun
+  ctx.fillStyle='#111827';ctx.fillRect(12,-3,20,6);
+  ctx.fillStyle='#374151';ctx.fillRect(26,-2,8,4);
+  ctx.fillStyle=kind==='dog'?'#facc15':'#f87171';ctx.fillRect(30,-1.5,4,3);
+ }
  ctx.restore();
  // head
  ctx.save();ctx.rotate(angle);
@@ -715,7 +725,12 @@ function drawChar(x,y,angle,walk,moving,kind){
   ctx.fillStyle=hg;ctx.beginPath();ctx.arc(0,0,10,0,6.29);ctx.fill();
   ctx.fillStyle='#fde68a';ctx.beginPath();ctx.ellipse(7,0,5,4,0,0,6.29);ctx.fill(); // snout
   ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(11,0,2.5,0,6.29);ctx.fill(); // nose
-  ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(3.5,-4.5,1.8,0,6.29);ctx.arc(3.5,4.5,1.8,0,6.29);ctx.fill(); // eyes
+  if(dead){ // X X eyes + little tongue, same head otherwise
+   ctx.fillStyle='#f9a8d4';ctx.beginPath();ctx.ellipse(8,5,4,2,.6,0,6.29);ctx.fill();
+   ctx.strokeStyle='#111827';ctx.lineWidth=1.8;ctx.lineCap='round';
+   [[3.5,-4.5],[3.5,4.5]].forEach(([ex,ey])=>{ctx.beginPath();
+    ctx.moveTo(ex-2,ey-2);ctx.lineTo(ex+2,ey+2);ctx.moveTo(ex+2,ey-2);ctx.lineTo(ex-2,ey+2);ctx.stroke()});
+  }else{ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(3.5,-4.5,1.8,0,6.29);ctx.arc(3.5,4.5,1.8,0,6.29);ctx.fill()} // eyes
   ctx.strokeStyle='#38bdf8';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,10,-.7,.7);ctx.stroke(); // cyber visor edge
  }else{
   const hg=ctx.createRadialGradient(2,-3,2,0,0,12);hg.addColorStop(0,'#fde68a');hg.addColorStop(1,'#d6a35c');
@@ -728,46 +743,19 @@ function drawChar(x,y,angle,walk,moving,kind){
  ctx.restore();
  ctx.restore();
 }
-function drawDeadPlayer(k){ // clearly lying on the floor: elongated flattened body, limbs spread, greyed, X eyes, gun dropped
- const e=1-Math.pow(1-k,3),spread=.35+.65*e;
- ctx.save();ctx.translate(player.x,player.y);
- // big flat shadow under the whole body
- ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(0,6,40,15,player.angle,0,6.29);ctx.fill();
- // dropped gun beside the body, away from the hands
- ctx.save();ctx.translate(Math.cos(player.angle+1.9)*30,Math.sin(player.angle+1.9)*30);ctx.rotate(player.angle+.8);
- ctx.globalAlpha=.55+.45*e;ctx.fillStyle='#111827';ctx.fillRect(-11,-3,22,6);ctx.fillStyle='#4b5563';ctx.fillRect(6,-2,8,4);ctx.restore();
- ctx.rotate(player.angle);ctx.scale(1,1-.28*e); // flattened against the floor
- ctx.lineCap='round';
- // legs spread in a V behind the torso
- ctx.strokeStyle='#78716c';ctx.lineWidth=7;
- [-1,1].forEach(s=>{ctx.beginPath();ctx.moveTo(-13,s*6);ctx.lineTo(-13-19*spread,s*(6+13*spread));ctx.stroke();
-  ctx.fillStyle='#57534e';ctx.beginPath();ctx.ellipse(-13-21*spread,s*(6+14*spread),6,3.5,s*.5,0,6.29);ctx.fill()});
- // arms flopped out to the sides
- ctx.strokeStyle='#a8a29e';ctx.lineWidth=6;
- [-1,1].forEach(s=>{ctx.beginPath();ctx.moveTo(6,s*9);ctx.lineTo(2,s*(9+15*spread));ctx.lineTo(10,s*(12+17*spread));ctx.stroke();
-  ctx.fillStyle='#d6d3d1';ctx.beginPath();ctx.arc(10,s*(12+17*spread),4,0,6.29);ctx.fill()});
- // elongated greyed torso
- const tg=ctx.createRadialGradient(-4,-5,3,0,0,24);tg.addColorStop(0,'#d6d3d1');tg.addColorStop(1,'#78716c');
- ctx.fillStyle=tg;ctx.beginPath();ctx.ellipse(0,0,21,14,0,0,6.29);ctx.fill();
- ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=2;ctx.stroke();
- ctx.strokeStyle='rgba(71,85,105,.8)';ctx.lineWidth=5; // muted vest band
- ctx.beginPath();ctx.ellipse(-3,0,13,12,0,Math.PI*.6,Math.PI*1.4);ctx.stroke();
- // head at the front end, tipped to one side
- ctx.save();ctx.translate(24,3*e);ctx.rotate(.5*e);
- ctx.fillStyle='#78716c';
- [[-3,-9],[-3,9]].forEach(([ex,ey])=>{ctx.beginPath();ctx.ellipse(ex,ey,4,6,ey>0?.9:-.9,0,6.29);ctx.fill()}); // flopped ears
- const hg=ctx.createRadialGradient(2,-3,2,0,0,12);hg.addColorStop(0,'#e7e5e4');hg.addColorStop(1,'#a8a29e');
- ctx.fillStyle=hg;ctx.beginPath();ctx.arc(0,0,10.5,0,6.29);ctx.fill();
- ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1.5;ctx.stroke();
- ctx.fillStyle='#d6d3d1';ctx.beginPath();ctx.ellipse(7,0,5,4,0,0,6.29);ctx.fill(); // snout
- ctx.fillStyle='#292524';ctx.beginPath();ctx.arc(11,0,2.5,0,6.29);ctx.fill(); // nose
- ctx.fillStyle='#f9a8d4';ctx.beginPath();ctx.ellipse(8,6,4.5,2.2,.7,0,6.29);ctx.fill(); // tongue out
- // X X eyes
- ctx.strokeStyle='#1c1917';ctx.lineWidth=2;
- [[3.5,-4.5],[3.5,4.5]].forEach(([ex,ey])=>{ctx.beginPath();
-  ctx.moveTo(ex-2.2,ey-2.2);ctx.lineTo(ex+2.2,ey+2.2);ctx.moveTo(ex+2.2,ey-2.2);ctx.lineTo(ex-2.2,ey+2.2);ctx.stroke()});
+function drawDeadPlayer(k){ // the SAME regular character, tipped over ~90° onto its side, X eyes
+ const e=1-Math.pow(1-k,3); // ease-out: falls fast, settles
+ const tip=e*Math.PI/2; // rotate a full quarter turn from the facing direction
+ // dropped gun beside the body, sliding out as he falls
+ ctx.save();
+ ctx.translate(player.x+Math.cos(player.angle+1.9)*(14+16*e),player.y+Math.sin(player.angle+1.9)*(14+16*e));
+ ctx.rotate(player.angle+.8*e);ctx.globalAlpha=.4+.6*e;
+ ctx.fillStyle='#111827';ctx.fillRect(-11,-3,22,6);
+ ctx.fillStyle='#374151';ctx.fillRect(6,-2,8,4);
+ ctx.fillStyle='#facc15';ctx.fillRect(11,-1.5,4,3);
  ctx.restore();
- ctx.restore();
+ // regular sprite, same colors/features, just rotated to lying + dead details inside drawChar
+ drawChar(player.x,player.y+2*e,player.angle+tip,0,false,'dog',true);
 }
 function draw(){
  ctx.save();
@@ -902,7 +890,7 @@ function draw(){
    // fallen: tips over sideways over ~0.45s and stays down, small 💀 floats above.
    // No dark overlay — the scene stays fully visible during the 2s death sequence.
    const k=state==='over'?1:Math.min(1,deathT/.45);
-   drawDeadPlayer(k); // lying flat, limbs spread, greyed — not the normal standing sprite
+   drawDeadPlayer(k); // same character tipped over ~90°, X eyes, gun dropped
    const bob=Math.sin(performance.now()/280)*2.5;
    ctx.save();ctx.globalAlpha=state==='over'?1:Math.min(1,deathT*2.2);
    ctx.font='20px serif';ctx.textAlign='center';ctx.textBaseline='middle';
