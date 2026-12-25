@@ -70,6 +70,7 @@
         body { background: radial-gradient(900px 500px at 85% -10%, rgba(99,102,241,.35), transparent 60%), radial-gradient(700px 420px at 0% 110%, rgba(168,85,247,.22), transparent 60%), #0f172a; }
             @media (max-width: 430px) { header .w-11 { width: 40px; height: 40px; } header .w-10 { width: 36px; height: 36px; } header [class*="gap-"] { gap: 6px; } header[class*="px-"] { padding-left: 8px !important; padding-right: 8px !important; } }
     header { font-family: 'Rubik', sans-serif; }
+    .bidi-math { direction: ltr; unicode-bidi: isolate; }
 </style>
 </head>
 
@@ -83,7 +84,7 @@
                 <div class="min-w-0">
                     <h1 class="text-[19px] font-black text-white leading-tight">חשבון ה׳</h1>
                     <p class="text-sm whitespace-nowrap text-slate-400 leading-tight" style="font-size:14px;white-space:nowrap;letter-spacing:-.015em">שאלות מילוליות וגאומטריה!</p>
-<div style="font-size:11.5px;color:#64748b;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 18:40</div>
+<div style="font-size:11.5px;color:#64748b;font-weight:600;line-height:1.3">עודכן 25.12.2026 · 18:43</div>
                 </div>
             </div>
 
@@ -106,7 +107,7 @@
             <div class="flex items-center gap-1 text-indigo-400" title="ניקוד מצטבר: נקודה אחת לכל תרגיל">
                 <span class="text-base sm:text-lg">⭐</span>
                 <span id="scoreCount" class="font-black math-font">0</span>
-                <span class="text-[10px] sm:text-[11px] text-slate-400 font-normal">נק'</span>
+                <span class="text-[11px] sm:text-xs text-slate-400 font-normal">נק'</span>
             </div>
             <div class="h-3.5 sm:h-4 w-px bg-slate-700"></div>
             <!-- סה"כ נפתרו -->
@@ -128,32 +129,32 @@
         <!-- בורר פעולות וקטגוריות עם צלמיות צבעוניות מעוצבות -->
         <div class="w-full bg-slate-800/70 p-1 sm:p-1.5 rounded-2xl border border-slate-700/70 grid grid-cols-3 sm:grid-cols-6 gap-1 sm:gap-1.5 shadow-md">
             <!-- כפתור הכל -->
-            <button data-op="all" class="category-btn py-1.5 sm:py-2 px-1.5 sm:px-2 text-xs sm:text-sm font-semibold rounded-xl transition cursor-pointer bg-indigo-600 text-white shadow-md active flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap min-h-[42px]">
+            <button data-op="all" class="category-btn py-1.5 sm:py-2 px-1.5 sm:px-2 text-[13px] sm:text-sm font-semibold rounded-xl transition cursor-pointer bg-indigo-600 text-white shadow-md active flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap min-h-[42px]">
                 <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-lg bg-indigo-500/30 text-indigo-200 text-xs flex items-center justify-center border border-indigo-400/40 shadow-sm shrink-0">✨</span>
                 <span>הכל</span>
             </button>
             <!-- כפתור חיבור -->
-            <button data-op="add" class="category-btn py-1.5 sm:py-2 px-1.5 sm:px-2 text-xs sm:text-sm font-semibold rounded-xl transition cursor-pointer bg-slate-700/50 text-slate-300 hover:bg-slate-700 flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap min-h-[42px]">
+            <button data-op="add" class="category-btn py-1.5 sm:py-2 px-1.5 sm:px-2 text-[13px] sm:text-sm font-semibold rounded-xl transition cursor-pointer bg-slate-700/50 text-slate-300 hover:bg-slate-700 flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap min-h-[42px]">
                 <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-lg bg-emerald-500/25 text-emerald-300 font-black text-xs sm:text-sm flex items-center justify-center border border-emerald-400/50 shadow-sm leading-none shrink-0">+</span>
                 <span>חיבור</span>
             </button>
             <!-- כפתור חיסור -->
-            <button data-op="sub" class="category-btn py-1.5 sm:py-2 px-1.5 sm:px-2 text-xs sm:text-sm font-semibold rounded-xl transition cursor-pointer bg-slate-700/50 text-slate-300 hover:bg-slate-700 flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap min-h-[42px]">
+            <button data-op="sub" class="category-btn py-1.5 sm:py-2 px-1.5 sm:px-2 text-[13px] sm:text-sm font-semibold rounded-xl transition cursor-pointer bg-slate-700/50 text-slate-300 hover:bg-slate-700 flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap min-h-[42px]">
                 <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-lg bg-sky-500/25 text-sky-300 font-black text-xs sm:text-sm flex items-center justify-center border border-sky-400/50 shadow-sm leading-none shrink-0">−</span>
                 <span>חיסור</span>
             </button>
             <!-- כפתור כפל -->
-            <button data-op="mul" class="category-btn py-1.5 sm:py-2 px-1.5 sm:px-2 text-xs sm:text-sm font-semibold rounded-xl transition cursor-pointer bg-slate-700/50 text-slate-300 hover:bg-slate-700 flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap min-h-[42px]" title="כפל">
+            <button data-op="mul" class="category-btn py-1.5 sm:py-2 px-1.5 sm:px-2 text-[13px] sm:text-sm font-semibold rounded-xl transition cursor-pointer bg-slate-700/50 text-slate-300 hover:bg-slate-700 flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap min-h-[42px]" title="כפל">
                 <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-lg bg-amber-500/25 text-amber-300 font-black text-xs sm:text-sm flex items-center justify-center border border-amber-400/50 shadow-sm leading-none shrink-0">✕</span>
                 <span>כפל</span>
             </button>
             <!-- כפתור חילוק -->
-            <button data-op="div" class="category-btn py-1.5 sm:py-2 px-1.5 sm:px-2 text-xs sm:text-sm font-semibold rounded-xl transition cursor-pointer bg-slate-700/50 text-slate-300 hover:bg-slate-700 flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap min-h-[42px]">
+            <button data-op="div" class="category-btn py-1.5 sm:py-2 px-1.5 sm:px-2 text-[13px] sm:text-sm font-semibold rounded-xl transition cursor-pointer bg-slate-700/50 text-slate-300 hover:bg-slate-700 flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap min-h-[42px]">
                 <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-lg bg-purple-500/25 text-purple-300 font-black text-xs sm:text-sm flex items-center justify-center border border-purple-400/50 shadow-sm leading-none shrink-0">÷</span>
                 <span>חילוק</span>
             </button>
             <!-- כפתור מילולי -->
-            <button data-op="word" class="category-btn py-1.5 sm:py-2 px-1.5 sm:px-2 text-xs sm:text-sm font-semibold rounded-xl transition cursor-pointer bg-slate-700/50 text-slate-300 hover:bg-slate-700 flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap min-h-[42px]">
+            <button data-op="word" class="category-btn py-1.5 sm:py-2 px-1.5 sm:px-2 text-[13px] sm:text-sm font-semibold rounded-xl transition cursor-pointer bg-slate-700/50 text-slate-300 hover:bg-slate-700 flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap min-h-[42px]">
                 <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-lg bg-pink-500/25 text-pink-300 text-xs flex items-center justify-center border border-pink-400/50 shadow-sm shrink-0">📖</span>
                 <span>מילולי</span>
             </button>
@@ -163,10 +164,10 @@
             
             <!-- תגיות נושא ורמה -->
             <div class="flex items-center justify-between mb-3 sm:mb-4 pb-2 sm:pb-3 border-b border-slate-700/60">
-                <span id="topicTag" class="text-xs sm:text-sm font-bold text-indigo-400 bg-indigo-500/10 border border-indigo-500/30 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full">
+                <span id="topicTag" class="text-sm sm:text-base font-bold text-indigo-400 bg-indigo-500/10 border border-indigo-500/30 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full">
                     חיבור רב-ספרתי
                 </span>
-                <span id="difficultyLabel" class="text-[11px] sm:text-xs text-slate-400 font-medium">
+                <span id="difficultyLabel" class="text-xs sm:text-sm text-slate-400 font-medium">
                     רמת כיתה ה'
                 </span>
             </div>
@@ -183,11 +184,11 @@
             <!-- תצוגת בעיה מילולית -->
             <div id="wordProblemDisplay" class="my-3 sm:my-6 hidden text-right">
                 <div class="bg-indigo-950/40 border border-indigo-500/30 rounded-2xl p-3.5 sm:p-5 shadow-inner">
-                    <p id="wordStoryText" class="text-sm sm:text-lg text-slate-200 leading-relaxed font-medium">
+                    <p id="wordStoryText" class="text-base sm:text-xl text-slate-200 leading-relaxed font-medium">
                         טוען בעיה מילולית...
                     </p>
                     <div class="mt-3 flex items-center gap-2">
-                        <span id="wordUnitBadge" class="text-xs font-bold bg-indigo-500/20 text-indigo-300 px-2.5 py-1 rounded-lg border border-indigo-500/30">
+                        <span id="wordUnitBadge" class="text-sm font-bold bg-indigo-500/20 text-indigo-300 px-2.5 py-1 rounded-lg border border-indigo-500/30">
                             יחידות: שטרות
                         </span>
                     </div>
@@ -199,7 +200,7 @@
                 <div class="flex flex-col gap-2.5 sm:gap-3 w-full">
                     <input 
                         type="number" 
-                        id="userAnswer" 
+                        id="userAnswer"
                         inputmode="numeric" 
                         step="any"
                         placeholder="רשמו את התוצאה..." 
@@ -221,7 +222,7 @@
                     <button 
                         type="button" 
                         id="skipBtn"
-                        class="text-xs sm:text-sm font-semibold text-slate-400 hover:text-slate-200 bg-slate-800/80 hover:bg-slate-700/60 border border-slate-700 py-1.5 sm:py-2 px-3 sm:px-3.5 rounded-xl transition cursor-pointer flex items-center gap-1.5 active:scale-95">
+                        class="text-sm font-semibold text-slate-400 hover:text-slate-200 bg-slate-800/80 hover:bg-slate-700/60 border border-slate-700 py-1.5 sm:py-2 px-3 sm:px-3.5 rounded-xl transition cursor-pointer flex items-center gap-1.5 active:scale-95">
                         <span>דילוג</span>
                         <span>⏭️</span>
                     </button>
@@ -230,13 +231,13 @@
                         <button 
                             type="button" 
                             id="toggleNumpadBtn"
-                            class="text-xs sm:text-sm font-semibold text-slate-400 hover:text-slate-200 bg-slate-800/80 hover:bg-slate-700/60 border border-slate-700 py-1.5 sm:py-2 px-3 rounded-xl transition cursor-pointer flex items-center gap-1 active:scale-95 sm:hidden">
+                            class="text-sm font-semibold text-slate-400 hover:text-slate-200 bg-slate-800/80 hover:bg-slate-700/60 border border-slate-700 py-1.5 sm:py-2 px-3 rounded-xl transition cursor-pointer flex items-center gap-1 active:scale-95 sm:hidden">
                             <span>⌨️ מקלדת</span>
                         </button>
                         <button 
                             type="button" 
                             id="openScratchpadBtn"
-                            class="text-xs sm:text-sm font-semibold text-indigo-300 hover:text-indigo-100 bg-indigo-950/40 hover:bg-indigo-900/50 border border-indigo-500/40 py-1.5 sm:py-2 px-3 sm:px-3.5 rounded-xl transition cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-sm">
+                            class="text-sm font-semibold text-indigo-300 hover:text-indigo-100 bg-indigo-950/40 hover:bg-indigo-900/50 border border-indigo-500/40 py-1.5 sm:py-2 px-3 sm:px-3.5 rounded-xl transition cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-sm">
                             <span>לוח טיוטה</span>
                             <span>✏️</span>
                         </button>
@@ -244,7 +245,7 @@
                 </div>
 
                 <!-- תיבת משוב חיה (הצלחה / שגיאה / מידע) -->
-                <div id="feedbackMessage" class="hidden w-full text-center py-2 sm:py-2.5 px-3 sm:px-4 rounded-xl font-bold text-xs sm:text-base flex items-center justify-center gap-2 transition-all">
+                <div id="feedbackMessage" class="hidden w-full text-center py-2 sm:py-2.5 px-3 sm:px-4 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-all">
                 </div>
             </form>
         </div>
@@ -260,7 +261,7 @@
             <button type="button" class="numpad-btn bg-slate-700 hover:bg-slate-600 text-white font-bold text-lg py-2.5 rounded-xl active:scale-95 transition">7</button>
             <button type="button" class="numpad-btn bg-slate-700 hover:bg-slate-600 text-white font-bold text-lg py-2.5 rounded-xl active:scale-95 transition">8</button>
             <button type="button" class="numpad-btn bg-slate-700 hover:bg-slate-600 text-white font-bold text-lg py-2.5 rounded-xl active:scale-95 transition">9</button>
-            <button type="button" id="numClearBtn" class="bg-rose-900/50 text-rose-300 hover:bg-rose-800/60 font-bold text-xs py-2.5 rounded-xl active:scale-95 transition">נקה</button>
+            <button type="button" id="numClearBtn" class="bg-rose-900/50 text-rose-300 hover:bg-rose-800/60 font-bold text-sm py-2.5 rounded-xl active:scale-95 transition">נקה</button>
             <button type="button" class="numpad-btn bg-slate-700 hover:bg-slate-600 text-white font-bold text-lg py-2.5 rounded-xl active:scale-95 transition">0</button>
             <button type="button" id="numBackBtn" class="bg-slate-700/80 hover:bg-slate-600 text-white font-bold text-lg py-2.5 rounded-xl active:scale-95 transition">⌫</button>
         </div>
@@ -289,7 +290,7 @@
                 <canvas id="scratchCanvas" class="w-full h-full block"></canvas>
             </div>
             <!-- תחתית לוח הטיוטה -->
-            <div class="px-3 py-2 bg-slate-800/80 border-t border-slate-700/60 text-center text-[11px] sm:text-xs text-slate-400">
+            <div class="px-3 py-2 bg-slate-800/80 border-t border-slate-700/60 text-center text-xs sm:text-sm text-slate-400">
                 רשת המשבצות נועדה לסייע בסידור טורים מדויק לחיבור, חיסור, כפל ארוך או חילוק
             </div>
         </div>
@@ -312,7 +313,7 @@
                 <p id="streakMilestoneText" class="text-base sm:text-lg text-amber-200 font-bold mt-2">
                     הגעתם לרצף של 10 תשובות נכונות! 🔥
                 </p>
-                <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+                <p class="text-sm sm:text-base text-slate-300 mt-2 leading-relaxed">
                     איזה דיוק, מהירות וריכוז מדהימים! המשיכו לכבוש את הפסגה 🏆
                 </p>
             </div>
@@ -320,13 +321,13 @@
                 <button id="closeMilestoneBtn" class="w-full bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 active:scale-95 text-slate-950 font-black text-sm sm:text-base py-2.5 sm:py-3 px-6 rounded-xl sm:rounded-2xl shadow-lg shadow-amber-500/30 transition cursor-pointer">
                     קדימה, לתרגיל הבא! 🚀
                 </button>
-                <span id="milestoneTimerText" class="text-[11px] sm:text-xs text-slate-400 font-medium">עובר אוטומטית בעוד 4 שניות...</span>
+                <span id="milestoneTimerText" class="text-xs sm:text-sm text-slate-400 font-medium">עובר אוטומטית בעוד 4 שניות...</span>
             </div>
         </div>
     </div>
 
     <!-- תחתית הדף (Footer) -->
-    <footer class="text-center py-2.5 sm:py-4 px-2 text-[11px] sm:text-xs text-slate-500 border-t border-slate-800">
+    <footer class="text-center py-2.5 sm:py-4 px-2 text-xs sm:text-sm text-slate-500 border-t border-slate-800">
         תרגול מתמטיקה חכם • מותאם לתוכנית הלימודים של משרד החינוך לכיתה ה' • <span class="text-slate-400 font-mono">v1.9.2</span>
     </footer>
 
@@ -483,6 +484,18 @@
         const equationDisplay = document.getElementById('equationDisplay');
         const wordProblemDisplay = document.getElementById('wordProblemDisplay');
         const wordStoryText = document.getElementById('wordStoryText');
+    // בידוד ביטויים מתמטיים בתוך טקסט עברי (מינוס/אחוז/מעלות לא מתהפכים)
+    function wrapMath(html) {
+      var NUM = '(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?';
+      var TERM = '(?:\\(-?' + NUM + '(?:\\s*[-+×÷=<>:/]\\s*-?' + NUM + ')*\\)|(?<![\\u05d0-\\u05ea])-?' + NUM + '|' + NUM + ')';
+      var re = new RegExp(TERM + '(?:\\s*[-+\u00d7\u00f7=<>:/]\\s*' + TERM + ')*(?:[%\u00b0])?|&gt;\\s*,\\s*&lt;', 'g');
+      return String(html).split(/(<[^>]*>)/g).map(function(part) {
+        if (part.charAt(0) === '<') return part;
+        var esc = part.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return esc.replace(re, function(m) { return '<bdi dir="ltr" class="bidi-math">' + m + '</bdi>'; });
+      }).join('');
+    }
+
         const wordUnitBadge = document.getElementById('wordUnitBadge');
 
         function getRandomInt(min, max) {
@@ -797,13 +810,13 @@
             state.wrongAttempts = 0;
             state.isLocked = false;
 
-            if (topicTagEl) topicTagEl.textContent = problem.title;
+            if (topicTagEl) topicTagEl.innerHTML = wrapMath(problem.title);
             if (difficultyLabelEl) difficultyLabelEl.textContent = problem.diff;
 
             if (problem.isWord) {
                 if (equationDisplay) equationDisplay.classList.add('hidden');
                 if (wordProblemDisplay) wordProblemDisplay.classList.remove('hidden');
-                if (wordStoryText) wordStoryText.innerHTML = problem.story;
+                if (wordStoryText) wordStoryText.innerHTML = wrapMath(problem.story);
                 if (wordUnitBadge) wordUnitBadge.textContent = problem.unit ? `יחידות: ${problem.unit}` : 'תשובה מספרית';
                 if (userAnswerInput) userAnswerInput.placeholder = problem.unit ? `רשמו מספר (${problem.unit})...` : 'רשמו את התשובה...';
             } else {
@@ -827,7 +840,7 @@
             }
 
             if (feedbackMessage) {
-                feedbackMessage.className = 'hidden w-full text-center py-2 sm:py-2.5 px-3 sm:px-4 rounded-xl font-bold text-xs sm:text-base flex items-center justify-center gap-2';
+                feedbackMessage.className = 'hidden w-full text-center py-2 sm:py-2.5 px-3 sm:px-4 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-2';
             }
             if (exerciseCard) {
                 exerciseCard.classList.remove('border-emerald-500', 'border-rose-500', 'pop-success', 'shake');
@@ -1031,13 +1044,13 @@
 
             if (type === 'success') {
                 feedbackMessage.classList.add('bg-emerald-500/20', 'text-emerald-300', 'border', 'border-emerald-500/40');
-                feedbackMessage.innerHTML = `<span>✓</span> <span>${text}</span>`;
+                feedbackMessage.innerHTML = `<span>✓</span> <span>${wrapMath(text)}</span>`;
             } else if (type === 'error') {
                 feedbackMessage.classList.add('bg-rose-500/20', 'text-rose-300', 'border', 'border-rose-500/40');
-                feedbackMessage.innerHTML = `<span>✕</span> <span>${text}</span>`;
+                feedbackMessage.innerHTML = `<span>✕</span> <span>${wrapMath(text)}</span>`;
             } else {
                 feedbackMessage.classList.add('bg-amber-500/20', 'text-amber-300', 'border', 'border-amber-500/40');
-                feedbackMessage.innerHTML = `<span>ℹ️</span> <span>${text}</span>`;
+                feedbackMessage.innerHTML = `<span>ℹ️</span> <span>${wrapMath(text)}</span>`;
             }
         }
 
