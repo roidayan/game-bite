@@ -94,7 +94,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 12:34</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 12:37</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -116,7 +116,7 @@ canvas{display:block;width:100%;height:100%}
       <h2>🚀 חלל פנימי</h2>
       <p>החללית קטנה, החלל ענקי ועגול 🌀<br>יוצאים מצד אחד — חוזרים מהצד השני!<br>אספו צלמיות, גררו בהוק, היזהרו מווירוסים ומפיראטים — ואל תירו בצלמיות!<br>טוסו לתחנת החנות 🏪 למכור ולקנות שדרוגים<br>חור שחור 🕳️ מושך הכול ובולע למקום אחר — בלי נזק!</p>
       <button class="bigbtn" id="startBtn">▶ ממריאים</button>
-      <p style="font-size:12.5px">ג׳ויסטיק = דחיפה · 🔴 ירי · 🪝 הוק (לחיצה נוספת משחררת / זורקת אסטרואיד)</p>
+      <p style="font-size:12.5px">ג׳ויסטיק = דחיפה · 🔴 ירי · 🪝 הוק (לחיצה נוספת משחררת / זורקת אסטרואיד)<br>הדחף שלכם חזק מהמחשב — גם בהוק אתם גוררים אותם 💪</p>
     </div>
     <div id="shopOv" class="hidden">
       <div id="shopPanel"><h2>🛒 חנות חלל</h2><div class="hint">מוכרים צלמיות · קונים שדרוגים</div><div id="shopItems"></div></div>
@@ -160,6 +160,11 @@ function angDiff(a,b){let d=a-b;while(d>Math.PI)d-=TAU;while(d<-Math.PI)d+=TAU;r
 function dist2(a,b){const dx=wrapDelta(b.x-a.x,WORLD.w),dy=wrapDelta(b.y-a.y,WORLD.h);return dx*dx+dy*dy;}
 
 const WORLD={w:3600,h:2600}; // bigger, round (toroidal): fly out one side, come back the other
+// Thrust tug-of-war: the player's engine is stronger than any computer ship.
+// Rope force (max 340) sits between the two: stronger than AI thrust (205),
+// so a resisting AI still gets dragged, but weaker than player thrust (340
+// on a heavier ship), so even a pirate hook cannot drag a thrusting player.
+const THRUST_PLAYER=340,THRUST_AI=205,ROPE_MAX=340,MASS_PLAYER=1.4;
 function wrapCoord(v,size){return ((v%size)+size)%size;}
 function wrapDelta(d,size){return wrapCoord(d+size/2,size)-size/2;} // shortest signed delta on the round world
 function deltaTo(a,b){return{x:wrapDelta(b.x-a.x,WORLD.w),y:wrapDelta(b.y-a.y,WORLD.h)};}
@@ -908,7 +913,7 @@ function update(dt){
   if(!holeTripping&&mag>0&&p.fuel>0){
     const targetA=Math.atan2(iy,ix);
     p.a+=clamp(angDiff(targetA,p.a),-7*dt,7*dt);
-    const acc=300*mag;
+    const acc=THRUST_PLAYER*mag;
     p.vx+=Math.cos(p.a)*acc*dt;p.vy+=Math.sin(p.a)*acc*dt;
     p.fuel=Math.max(0,p.fuel-2.0*mag*dt);p.thrust=mag;
     if(rnd()<.8)G.parts.push({x:p.x-Math.cos(p.a)*15,y:p.y-Math.sin(p.a)*15,vx:-Math.cos(p.a)*rr(60,120)+rr(-14,14),vy:-Math.sin(p.a)*rr(60,120)+rr(-14,14),rot:0,vr:0,life:rr(.25,.5),max:.5,kind:'flame',c:pick(['#f59e0b','#facc15','#38bdf8']),s:rr(3,6)});
@@ -964,7 +969,7 @@ function updateHook(owner,who,dt){
     if(!hit&&who==='player')for(const r of G.rocks)if(!r.dead&&distW(r,h)<r.r+8){hit=r;break;}
     if(hit){h.mode='attached';h.target=hit;if(hit!=='player')hit.hookedBy=who;SFX.latch();
       if(who==='player')addText(h.x,h.y-24,'🪝 נתפס!','#fde68a',14);
-      if(hit==='player'){G.msg='🪝 פיראט גרר אתכם! ירו בו!';G.msgT=2.2;}}
+      if(hit==='player'){G.msg='🪝 נתפסתם! תנו דחף — אתם חזקים יותר 💪';G.msgT=2.2;}}
     else if(h.len>230)h.mode='back';
   }else if(h.mode==='back'){
     const hd2=deltaTo(h,owner),dx=hd2.x,dy=hd2.y,d=Math.hypot(dx,dy)||1;
@@ -976,10 +981,21 @@ function updateHook(owner,who,dt){
     const tx=t==='player'?G.p.x:t.x,ty=t==='player'?G.p.y:t.y;
     h.x=tx;h.y=ty;
     const dx=wrapDelta(owner.x-tx,WORLD.w),dy=wrapDelta(owner.y-ty,WORLD.h),d=Math.hypot(dx,dy)||1;
-    const rest=who==='player'?64:120;
-    if(d>rest){const f=(d-rest)*3.4;
-      if(t==='player'){G.p.vx+=dx/d*f*dt*1.6;G.p.vy+=dy/d*f*dt*1.6;}
-      else{const isRock=t.seed!==undefined&&!t.type,mass=isRock?clamp(26/t.r,.55,1.5):1;
+    const rest=who==='player'?64:110;
+    if(d>rest){
+      if(t==='player'||t.kind){ // ship <-> ship rope: equal and opposite pull
+        // Damped spring, capped: ROPE_MAX beats AI thrust but not the player's,
+        // and the player ship is heavier, so it is pulled less per unit force.
+        const ux=dx/d,uy=dy/d; // from target toward owner
+        const tvx=t==='player'?G.p.vx:t.vx,tvy=t==='player'?G.p.vy:t.vy;
+        const sepRate=ux*(owner.vx-tvx)+uy*(owner.vy-tvy); // >0 while separating
+        const F=clamp((d-rest)*4.5+sepRate*1.4,0,ROPE_MAX);
+        const tMass=t==='player'?MASS_PLAYER:1,oMass=who==='player'?MASS_PLAYER:1;
+        if(t==='player'){G.p.vx+=ux*F/tMass*dt;G.p.vy+=uy*F/tMass*dt;}
+        else{t.vx+=ux*F/tMass*dt;t.vy+=uy*F/tMass*dt;}
+        owner.vx-=ux*F/oMass*dt;owner.vy-=uy*F/oMass*dt; // reaction: owner is dragged too
+      }else{const f=(d-rest)*3.4; // icons / asteroids keep the old drag feel
+        const isRock=t.seed!==undefined&&!t.type,mass=isRock?clamp(26/t.r,.55,1.5):1;
         t.vx+=dx/d*f*dt*2.2*mass;t.vy+=dy/d*f*dt*2.2*mass;
         owner.vx-=dx/d*f*dt*(isRock?.6:.35);owner.vy-=dy/d*f*dt*(isRock?.6:.35);}
     }
@@ -1015,11 +1031,17 @@ function updateShips(dt){
       for(const v of G.viruses)if(distW(v,s)<300&&s.fireCd<=0){const vd=deltaTo(s,v);
         shoot('friend',s.x,s.y,Math.atan2(vd.y,vd.x));s.fireCd=1.6;}
     }
+    // Tug-of-war: a ship hooked by the player, or hooking the player,
+    // thrusts straight away from the player and tries to drag / break free.
+    // Its engine is weaker, so full player thrust still wins and drags it.
+    if((p.hook.mode==='attached'&&p.hook.target===s)||(s.hook.mode==='attached'&&s.hook.target==='player')){
+      const away=deltaTo(p,s);tx=wrapCoord(s.x+away.x*4,WORLD.w);ty=wrapCoord(s.y+away.y*4,WORLD.h);wantThrust=1;}
     const ta=Math.atan2(wrapDelta(ty-s.y,WORLD.h),wrapDelta(tx-s.x,WORLD.w));
     s.a+=clamp(angDiff(ta,s.a),-2.6*dt,2.6*dt);
     s.thrust=Math.abs(angDiff(ta,s.a))<1?wantThrust:0;
-    s.vx+=Math.cos(s.a)*210*s.thrust*dt;s.vy+=Math.sin(s.a)*210*s.thrust*dt;
+    s.vx+=Math.cos(s.a)*THRUST_AI*s.thrust*dt;s.vy+=Math.sin(s.a)*THRUST_AI*s.thrust*dt;
     s.vx*=Math.pow(.6,dt);s.vy*=Math.pow(.6,dt);
+    {const ssp=Math.hypot(s.vx,s.vy);if(ssp>270){s.vx*=270/ssp;s.vy*=270/ssp;}} // slower than the player (330)
     s.px=s.x;s.py=s.y;s.x+=s.vx*dt;s.y+=s.vy*dt;bounceWalls(s,16);
     const sMax=s.kind==='pirate'?55:70;
     if(s.hull<sMax*.45&&rnd()<.55){const sx=-Math.sin(s.a),sy=Math.cos(s.a);G.parts.push({x:s.x-Math.cos(s.a)*7+sx*10+rr(-3,3),y:s.y-Math.sin(s.a)*7+sy*10+rr(-3,3),vx:-s.vx*.25+sx*20-Math.cos(s.a)*16+rr(-8,8),vy:-s.vy*.25+sy*20-Math.sin(s.a)*16-10,rot:rr(0,TAU),vr:rr(-1,1),life:rr(.8,1.4),max:1.4,kind:'smoke',c:'#475569',s:rr(6,11)});}
