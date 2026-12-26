@@ -112,7 +112,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 19:08</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 19:17</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -577,7 +577,7 @@ const SFX={
   release(){tone(950,.16,'square',.055,260);},
   latch(){tone(1200,.08,'square',.1);tone(800,.12,'square',.09,null,.06);},
   fuel(){tone(440,.14,'triangle',.16);tone(587,.18,'triangle',.16,null,.1);},
-  boost(){noiseBurst(.45,.22,1600);tone(220,.45,'sawtooth',.07,880);tone(440,.4,'triangle',.08,1320,.03);},
+  boost(){tone(220,.45,'triangle',.05,880);tone(440,.4,'sine',.06,1320,.03);}, // soft rising whoosh, no explosion noise burst
   alarm(){tone(1046,.14,'square',.09);tone(1046,.14,'square',.09,null,.2);},
   coin(){tone(988,.1,'square',.09);tone(1319,.18,'square',.09,null,.07);tone(1568,.24,'sine',.1,null,.15);},
   virus(){tone(220,.4,'sawtooth',.1,90);tone(233,.4,'sawtooth',.08,95,.05);},
@@ -1465,7 +1465,7 @@ function update(dt){
   if(!wantBoost||p.boost>5)p._boostWarned=false;
   if(p.fuel<=0&&!p._fuelWarned){p._fuelWarned=true;G.msg='⛽ נגמר הדלק! זזים לאט על אדים — חפשו מיכל';G.msgT=2.6;SFX.alarm();}
   if(p.fuel>5)p._fuelWarned=false;
-  if(thrustGain)thrustGain.gain.value=muted?0:Math.min(.3,p.thrust*.16);
+  if(thrustGain){const tg=muted?0:Math.min(.3,p.thrust*.16);thrustGain.gain.value+=(tg-thrustGain.gain.value)*Math.min(1,dt*7);} // ramp, no pop on boost press
   // drag + move (position is driven by the black-hole animation while tripping)
   if(!holeTripping){
     p.vx*=Math.pow(.55,dt);p.vy*=Math.pow(.55,dt);
