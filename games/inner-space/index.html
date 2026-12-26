@@ -105,7 +105,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 13:31</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 13:32</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -125,7 +125,7 @@ canvas{display:block;width:100%;height:100%}
     <div id="fps">-- FPS</div>
     <div class="overlay" id="menu">
       <h2>🚀 חלל פנימי</h2>
-      <p>החללית קטנה, החלל ענקי ועגול 🌀<br>יוצאים מצד אחד — חוזרים מהצד השני!<br>אספו צלמיות, גררו בהוק, היזהרו מווירוסים ומפיראטים — ואל תירו בצלמיות!<br>טוסו לתחנת החנות 🏪 למכור ולקנות שדרוגים<br>חור שחור 🕳️ מושך הכול ובולע למקום אחר — בלי נזק!<br>מי שמתפוצץ מפזר את הצלמיות שאסף 📁</p>
+      <p>החללית קטנה, החלל ענקי ועגול 🌀<br>יוצאים מצד אחד — חוזרים מהצד השני!<br>אספו צלמיות, גררו בהוק, היזהרו מווירוסים ומפיראטים — ואל תירו בצלמיות!<br>טוסו לתחנת החנות 🏪 למכור ולקנות שדרוגים<br>חור שחור 🕳️ מושך הכול ובולע למקום אחר — בלי נזק!<br>מי שמתפוצץ מפזר את הצלמיות שאסף 📁<br>😠 עוין · 😐 נייטרלי · 🤝 בעדכם — היחס משתנה לפי המעשים שלכם!</p>
       <button class="bigbtn" id="startBtn">▶ ממריאים</button>
       <p style="font-size:12.5px">ג׳ויסטיק = דחיפה · 🔴 ירי · 🪝 הוק (לחיצה נוספת משחררת / זורקת אסטרואיד)<br>בחנות שדרוגים: מנוע 🔥 מיכל ⛽ מגנט 🧲 שריון 🛡️ הוק ארוך 🪝 · הדחף שלכם חזק מהמחשב — גם בהוק אתם גוררים אותם 💪 · בלי דלק זזים לאט על אדים ⛽</p>
     </div>
@@ -277,18 +277,95 @@ function spawnWave(){
   // Computer players: always 4 in total (2 pirates + 2 friends).
   // A killed ship is replaced through a wormhole, so later waves keep the same count.
   if(!G.ships.length&&!G.wormholes.length){
-    for(let i=0;i<2;i++)G.ships.push(makeShip('pirate'));
-    for(let i=0;i<2;i++)G.ships.push(makeShip('friend'));
+    // A living mix from the start: one hostile, two neutral, one ally.
+    const mix=[['pirate','hostile'],['pirate','neutral'],['friend','ally'],['friend','neutral']];
+    for(const [kind,mood] of mix){const sh=makeShip(kind);setMood(sh,mood,null,true);G.ships.push(sh);}
   }
 }
 function makeIcon(x,y){const t=pick(ICON_TYPES);return{x,y,px:x,py:y,vx:rr(-9,9),vy:rr(-9,9),type:t,r:17,hp:2,infected:false,rot:rr(-.12,.12),vr:rr(-.15,.15),p:rr(0,TAU),spawn:0,dropT:0,hookedBy:null};}
+let shipSeq=1;
+const SHIP_NAMES=['זיק','נובה','קפטן־כוכב','פיקסל','אוריון','שביט','לונה','ווקטור','ביט','אסטרו'];
 function makeShip(kind,pos){
   const a=rr(0,TAU),d=rr(520,850);
   const sx0=pos?pos.x:wrapCoord(G.p.x+Math.cos(a)*d,WORLD.w),sy0=pos?pos.y:wrapCoord(G.p.y+Math.sin(a)*d,WORLD.h);
-  return{kind,x:sx0,y:sy0,px:sx0,py:sy0,
+  // Personality baseline: pirates lean hostile, friends lean friendly,
+  // but any of them can be neutral — and actions move them from there.
+  const baseAtt=kind==='pirate'?pick([-75,-70,-15,-5,10]):pick([60,45,15,5,-10]);
+  const sh={kind,id:shipSeq++,name:pick(SHIP_NAMES),x:sx0,y:sy0,px:sx0,py:sy0,
     vx:0,vy:0,a:rr(0,TAU),hull:kind==='pirate'?55:70,fireCd:rr(1,2.4),hookCd:rr(2,5),ramCd:0,knockT:0,knockSpin:0,think:0,tx:0,ty:0,thrust:0,inv:0,holeTrip:null,holeScale:1,holeSpin:0,holeCd:0,
     hook:{mode:'idle',x:0,y:0,vx:0,vy:0,target:null,len:0},loot:[],
+    mood:'neutral',attitude:baseAtt,baseAtt,moodT:rr(18,38),lastAttacker:null,lastAttackT:-99,prey:null,preyT:0,
     col:kind==='pirate'?pick(['#ef4444','#a855f7','#f97316']):pick(['#22c55e','#eab308','#06b6d4'])};
+  sh.mood=moodFromAttitude(sh.attitude);
+  return sh;
+}
+// ---------- AI moods: hostile / neutral / ally, changed by actions ----------
+// 😠 hostile attacks the player (or prey). 😐 neutral minds its own business.
+// 🤝 ally helps: shoots hostiles and viruses, escorts the player.
+// Shooting / hooking / ramming a ship angers it. Helping a ship by hitting
+// whoever was attacking it earns gratitude. Moods also drift back toward
+// personality over time and occasionally swing on their own.
+function moodFromAttitude(att){return att<=-35?'hostile':att>=35?'ally':'neutral';}
+function moodEmoji(m){return m==='hostile'?'😠':m==='ally'?'🤝':'😐';}
+function moodColor(m){return m==='hostile'?'#f87171':m==='ally'?'#4ade80':'#facc15';}
+function setMood(sh,mood,why,silent){
+  const before=sh.mood;sh.mood=mood;
+  sh.attitude=mood==='hostile'?Math.min(sh.attitude,-70):mood==='ally'?Math.max(sh.attitude,65):clamp(sh.attitude,-15,15);
+  if(mood!=='hostile'&&sh.hook&&sh.hook.mode==='attached'&&sh.hook.target==='player'){sh.hook.mode='idle';sh.hook.target=null;}
+  if(!silent&&before!==mood&&G&&distW(sh,G.p)<760){
+    const txt=why||(mood==='hostile'?`😠 ${sh.name} כועס עליכם!`:mood==='ally'?`🤝 ${sh.name} בעדכם!`:`😐 ${sh.name} נרגע`);
+    addText(sh.x,sh.y-52,txt,moodColor(mood),15);}
+}
+function adjustAttitude(sh,delta,why){
+  if(!sh||sh.dead)return;
+  sh.attitude=clamp(sh.attitude+delta,-100,100);
+  const m=moodFromAttitude(sh.attitude);
+  if(m!==sh.mood)setMood(sh,m,why);
+  else sh.mood=m;
+}
+function updateMood(sh,dt){
+  // drift back toward personality: anger cools, gratitude fades slowly
+  const drift=(sh.mood==='ally'?.45:1.05)*dt;
+  if(sh.attitude<sh.baseAtt)sh.attitude=Math.min(sh.baseAtt,sh.attitude+drift);
+  else if(sh.attitude>sh.baseAtt)sh.attitude=Math.max(sh.baseAtt,sh.attitude-drift);
+  const m=moodFromAttitude(sh.attitude);
+  if(m!==sh.mood)setMood(sh,m);
+  sh.moodT-=dt;
+  if(sh.moodT>0)return;
+  sh.moodT=rr(20,42);
+  const dp=distW(sh,G.p);
+  // Temptation: a neutral pirate near a rich / wounded player may turn.
+  if(sh.kind==='pirate'&&sh.mood==='neutral'&&dp<620&&(G.inv.length>=4||G.p.hull<45)&&rnd()<.75){
+    setMood(sh,'hostile',`😠 ${sh.name} רוצה את הצלמיות שלכם!`);return;}
+  // Random mood swing, weighted by personality.
+  const r=rnd();
+  if(sh.mood==='hostile'&&r<.4)setMood(sh,'neutral');
+  else if(sh.mood==='ally'&&r<.3)setMood(sh,'neutral');
+  else if(sh.mood==='neutral'){
+    if(sh.kind==='pirate'&&r<.3)setMood(sh,'hostile',`😠 ${sh.name} התעצבן סתם!`);
+    else if(sh.kind==='friend'&&r>.82)setMood(sh,'ally',`🤝 ${sh.name} מצטרף אליכם!`);}
+}
+// Who should this ship fight (besides possibly the player)?
+function shipEnemy(sh){
+  const recent=sh.lastAttacker&&sh.lastAttacker!=='player'&&!sh.lastAttacker.dead&&(G.t-sh.lastAttackT)<9;
+  if(recent&&sh.mood!=='ally')return sh.lastAttacker; // self-defence
+  if(sh.mood==='ally'){
+    let best=null,bd=1e12;
+    for(const o of G.ships){if(o===sh||o.dead||o.holeTrip)continue;
+      const threat=o.mood==='hostile'||o===G.p.lastAttacker||o.lastAttacker===sh;
+      if(!threat)continue;const d=dist2(sh,o);if(d<bd){bd=d;best=o;}}
+    return bd<680*680?best:null;}
+  if(sh.mood==='hostile'&&sh.kind==='pirate'){
+    // Sometimes a pirate picks on another computer ship instead of you,
+    // especially one carrying loot — that is your chance to earn an ally.
+    if(sh.prey&&!sh.prey.dead&&sh.preyT>G.t&&distW(sh,sh.prey)<720)return sh.prey;
+    let best=null,bd=1e12;
+    for(const o of G.ships){if(o===sh||o.dead||o.holeTrip||o.mood==='hostile')continue;
+      const d=dist2(sh,o)-((o.loot&&o.loot.length)?90000:0);
+      if(d<bd){bd=d;best=o;}}
+    if(best&&distW(sh,best)<540&&rnd()<.012){sh.prey=best;sh.preyT=G.t+rr(7,13);return best;}
+    return null;}
+  return null;
 }
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 function setupDemo(){
@@ -305,7 +382,7 @@ function setupDemo(){
   const pir=makeShip('pirate');pir.x=p.x-116;pir.y=p.y-72;pir.a=Math.atan2(p.y-pir.y,p.x-pir.x);pir.col='#ef4444';
   pir.hook={mode:'attached',x:p.x,y:p.y,vx:0,vy:0,target:'player',len:Math.hypot(116,72)};
   const fr=makeShip('friend');fr.x=p.x+112;fr.y=p.y+108;fr.a=-2.2;fr.col='#22c55e';pir.loot=ICON_TYPES.slice(7,9);fr.loot=ICON_TYPES.slice(9,12);
-  G.ships.push(pir,fr);
+  setMood(pir,'hostile',null,true);setMood(fr,'ally',null,true);G.ships.push(pir,fr);
   G.viruses=[{x:p.x+52,y:p.y+138,vx:8,vy:-6,r:15,p:1,hp:2},{x:p.x-160,y:p.y+150,vx:-6,vy:-9,r:15,p:3,hp:2}];
   G.rocks=G.rocks.slice(0,7);
   G.pickups=[{x:p.x-105,y:p.y+95,vx:0,vy:0,kind:'fuel',p:0},{x:p.x+240,y:p.y-175,vx:0,vy:0,kind:'repair',p:2}];
@@ -583,17 +660,20 @@ function fireHook(){
   h.mode='out';h.x=p.x+Math.cos(p.a)*16;h.y=p.y+Math.sin(p.a)*16;
   const hsp=G.up.longHook?580:460;h.vx=Math.cos(p.a)*hsp+p.vx;h.vy=Math.sin(p.a)*hsp+p.vy;h.len=0;SFX.hook();
 }
-function shoot(from,x,y,a,col){
+function shoot(from,x,y,a,col,owner,targetShip){
+  const mk=(x,y)=>({x,y,vx:Math.cos(a)*450,vy:Math.sin(a)*450,from,life:1.1,col,
+    owner:owner||null,targetShip:targetShip||null,
+    hostileToPlayer:!!(owner&&owner.mood==='hostile')});
   if(from==='player'&&G.up.cannon){ // twin wing cannons
     const px=-Math.sin(a),py=Math.cos(a);
-    for(const side of[-1,1])G.bullets.push({x:x+Math.cos(a)*14+px*13*side,y:y+Math.sin(a)*14+py*13*side,
-      vx:Math.cos(a)*450,vy:Math.sin(a)*450,from,life:1.1,col});
-  }else G.bullets.push({x:x+Math.cos(a)*16,y:y+Math.sin(a)*16,vx:Math.cos(a)*450,vy:Math.sin(a)*450,from,life:1.1,col});
+    for(const side of[-1,1])G.bullets.push(mk(x+Math.cos(a)*14+px*13*side,y+Math.sin(a)*14+py*13*side));
+  }else G.bullets.push(mk(x+Math.cos(a)*16,y+Math.sin(a)*16));
   if(from==='player')SFX.shoot();else SFX.eshoot();
 }
 function knockPlayer(srcA,strength){const p=G.p;p.knockT=Math.max(p.knockT||0,.65);p.knockSpin=(Math.sin((srcA||0)-p.a)>=0?1:-1)*rr(5.5,8)*(strength||1);for(let i=0;i<7;i++)G.parts.push({x:p.x+rr(-8,8),y:p.y+rr(-8,8),vx:-Math.cos(srcA||0)*rr(90,220)+rr(-30,30),vy:-Math.sin(srcA||0)*rr(90,220)+rr(-30,30),rot:srcA||0,vr:0,life:rr(.25,.5),max:.5,kind:'streak',c:'#bae6fd',s:rr(7,13)});}
-function damagePlayer(dmg,srcA,label){
+function damagePlayer(dmg,srcA,label,attacker){
   const p=G.p;if(p.inv>0||p.dead||G.state!=='play')return;
+  if(attacker){p.lastAttacker=attacker;p.lastAttackT=G.t;}
   knockPlayer(srcA,G.up.armor?.6:1);if(label)addText(p.x,p.y-38,label,'#fca5a5',15);
   if(G.up.shield&&G.shieldHp>0){ // bubble shield absorbs first
     const absorbed=Math.min(G.shieldHp,dmg);G.shieldHp-=absorbed;dmg-=absorbed;G.shieldCd=5;p.inv=.35;
@@ -629,8 +709,8 @@ function dropIcons(x,y,types,vx,vy){
 function aiCollectIcon(s,ic){
   if(!ic||ic.dead)return;ic.dead=true;if(!s.loot)s.loot=[];s.loot.push(ic.type);
   burst(ic.x,ic.y,ic.type.c2,10,'spark');
-  addText(ic.x,ic.y-24,s.kind==='pirate'?'☠️ פיראט גנב צלמית':'🤝 חבר אסף',
-    s.kind==='pirate'?'#fca5a5':'#86efac',13);
+  addText(ic.x,ic.y-24,s.mood==='hostile'?'☠️ גנב צלמית':s.mood==='ally'?'🤝 בעל ברית אסף':'😐 אסף צלמית',
+    moodColor(s.mood),13);
   scheduleIconRenewal(); // a replacement still drifts in, so the goal stays reachable
 }
 // Player death: the ship breaks apart and its icons scatter, the world
@@ -726,15 +806,38 @@ function splitRock(r,bvx,bvy,byPlayer){
     if(byPlayer){G.score+=20;addText(r.x,r.y-r.r-8,'☄️ התפרק! +20','#e7e5e4',14);}
   }else if(byPlayer){G.score+=30;addText(r.x,r.y-r.r-8,'☄️ +30','#e7e5e4',14);}
 }
-function hurtShip(s,dmg,srcX,srcY){
-  if(s.dead||s.holeTrip)return;s.hull-=dmg;burst(s.x,s.y,'#fbbf24',12,'spark');SFX.hit();
+function hurtShip(s,dmg,srcX,srcY,attacker){
+  if(s.dead||s.holeTrip)return;
+  const wasMood=s.mood;
+  if(attacker==='player'){
+    // Helping whoever this ship was attacking earns gratitude -> ally.
+    for(const o of G.ships){if(o===s||o.dead)continue;
+      if(o.lastAttacker===s&&(G.t-o.lastAttackT)<14)
+        adjustAttitude(o,55,`🤝 ${o.name}: תודה שעזרתם!`);
+      else if(wasMood!=='hostile'&&distW(o,s)<560)
+        adjustAttitude(o,-24,`😠 ${o.name} ראה את זה!`);} // witnesses dislike bullying
+    s.lastAttacker='player';s.lastAttackT=G.t;
+    adjustAttitude(s,-60,`😠 ${s.name} כועס עליכם!`);
+  }else if(attacker&&attacker.kind){
+    s.lastAttacker=attacker;s.lastAttackT=G.t;
+    if(attacker.mood==='ally'&&wasMood==='hostile'&&distW(s,G.p)<620)
+      addText(attacker.x,attacker.y-46,`🤝 ${attacker.name} עוזר לכם!`,'#86efac',14);
+  }
+  s.hull-=dmg;burst(s.x,s.y,'#fbbf24',12,'spark');SFX.hit();
   G.parts.push({x:s.x,y:s.y,vx:rr(-120,120),vy:rr(-120,120),rot:0,vr:rr(-8,8),life:2.2,max:2.2,kind:pick(['wing','panel','fin']),c:s.col,s:rr(8,13)});
   if(s.hook.mode==='attached'&&s.hook.target==='player'){s.hook.mode='idle';s.hook.target=null;addText(G.p.x,G.p.y-34,'🪝 השתחררתם!','#fde68a',15);}
   if(s.hull<=0){s.dead=true;burst(s.x,s.y,s.col,26,'frag');burst(s.x,s.y,'#f59e0b',18,'spark');SFX.boom(true);G.shake=8;
     if(s.hook.target&&s.hook.target!=='player')s.hook.target.hookedBy=null;
     dropIcons(s.x,s.y,s.loot,s.vx,s.vy);s.loot=[]; // everything it collected flies out
-    if(s.kind==='pirate'){G.score+=250;addText(s.x,s.y-30,'+250 פיראט הובס!','#fde68a',16);}
-    else addText(s.x,s.y-30,'😢 חבר נפל','#fca5a5',15);
+    if(wasMood==='hostile'){
+      const pts=attacker==='player'?250:(attacker&&attacker.mood==='ally'?100:0);
+      if(pts){G.score+=pts;addText(s.x,s.y-30,`+${pts} ${s.name} הובס!`,'#fde68a',16);}
+      else addText(s.x,s.y-30,`💥 ${s.name} נפל`,'#fde68a',15);
+    }else if(attacker==='player'){
+      G.score=Math.max(0,G.score-150);
+      addText(s.x,s.y-30,`😢 פגעתם ב${s.name} ${wasMood==='ally'?'החבר':'הנייטרלי'}! -150`,'#fca5a5',15);
+      for(const o of G.ships)if(o!==s&&!o.dead&&distW(o,s)<700)adjustAttitude(o,-45,`😠 ${o.name} כועס עליכם!`);
+    }else addText(s.x,s.y-30,`😢 ${s.name} נפל`,'#fca5a5',15);
     scheduleWormhole(s.kind);}
 }
 
@@ -791,8 +894,7 @@ function updateWormholes(dt){
       ship.a=a;ship.vx=Math.cos(a)*155;ship.vy=Math.sin(a)*155;ship.thrust=.85;ship.inv=1.2;
       G.ships.push(ship);
       burst(w.x,w.y,'#22d3ee',18,'spark');burst(w.x,w.y,ship.col,12,'frag');
-      addText(w.x,w.y-34,w.kind==='pirate'?'☠️ פיראט חדש הגיע!':'🤝 חבר חדש הגיע!',
-        w.kind==='pirate'?'#fca5a5':'#86efac',15);
+      addText(w.x,w.y-34,`${moodEmoji(ship.mood)} ${ship.name} הגיע!`,moodColor(ship.mood),15);
       SFX.wormhole();
     }
   }
@@ -1000,14 +1102,14 @@ function collideShipRock(s,isPlayer){
     burst(cx,cy,'#d6d3d1',approach>65?16:9,'frag');burst(cx,cy,'#fbbf24',8,'spark');
     G.shake=Math.min(9,G.shake+(approach>65?5:2.5));
     addText(cx,cy-18,isPlayer?'☄️ פגעת באסטרואיד!':'☄️ התנגשות!','#fde68a',15);
-    const credit=isPlayer||s.hookedBy==='player'||r.hookedBy==='player';
+    const credit=isPlayer||s.hookedBy==='player'||r.hookedBy==='player'||r.thrownT>0;
     if(approach>65){ // hard crash: ship damaged AND asteroid splits apart
       const dmg=Math.round(clamp(7+(approach-65)*.07+r.r*.28,9,30));
-      if(isPlayer)damagePlayer(dmg,Math.atan2(ny,nx));else hurtShip(s,dmg,r.x,r.y);
+      if(isPlayer)damagePlayer(dmg,Math.atan2(ny,nx));else hurtShip(s,dmg,r.x,r.y,credit?'player':undefined);
       if(!r.dead)splitRock(r,s.vx,s.vy,credit);
     }else{ // medium bump: ship damaged, asteroid cracks (second bump breaks it)
       const dmg=Math.round(clamp(2+approach*.05,3,7));
-      if(isPlayer)damagePlayer(dmg,Math.atan2(ny,nx));else hurtShip(s,dmg,r.x,r.y);
+      if(isPlayer)damagePlayer(dmg,Math.atan2(ny,nx));else hurtShip(s,dmg,r.x,r.y,credit?'player':undefined);
       r.hp=(r.hp===undefined?(r.r>22?2:1):r.hp)-1;r.cracked=true;
       if(r.hp<=0&&!r.dead)splitRock(r,s.vx,s.vy,credit);else SFX.hit();
     }
@@ -1042,7 +1144,7 @@ function update(dt){
   if(G.up.missiles){G.missileCd-=dt;
     if(G.missileCd<=0){G.missileCd=2.4;
       let tgt=null,bd=1e12;
-      for(const s of G.ships)if(s.kind==='pirate'&&!s.dead){const d=dist2(p,s);if(d<bd){bd=d;tgt=s;}}
+      for(const s of G.ships)if(s.mood==='hostile'&&!s.dead){const d=dist2(p,s);if(d<bd){bd=d;tgt=s;}}
       if(!tgt)for(const v of G.viruses)if(!v.dead){const d=dist2(p,v);if(d<bd){bd=d;tgt=v;}}
       if(tgt&&bd<620*620)for(const side of[-1,1]){
         const a=p.a+side*1.15;
@@ -1126,10 +1228,14 @@ function updateHook(owner,who,dt){
     // latch onto icon / player / ship
     let hit=null;
     for(const ic of G.icons)if(!ic.dead&&!(ic.spawn>0)&&!(ic.dropT>0)&&distW(ic,h)<24){hit=ic;break;}
-    if(!hit&&who!=='player'&&distW(G.p,h)<19)hit='player';
+    if(!hit&&who!=='player'&&owner.mood==='hostile'&&distW(G.p,h)<19)hit='player';
+    if(!hit&&who!=='player')for(const s of G.ships)
+      if(s!==owner&&!s.dead&&!s.holeTrip&&distW(s,h)<19&&(owner.targetShip===s||owner.mood==='hostile')){hit=s;break;}
     if(!hit&&who==='player')for(const s of G.ships)if(distW(s,h)<19){hit=s;break;}
     if(!hit&&who==='player')for(const r of G.rocks)if(!r.dead&&distW(r,h)<r.r+8){hit=r;break;}
     if(hit){h.mode='attached';h.target=hit;if(hit!=='player')hit.hookedBy=who;SFX.latch();
+      if(who==='player'&&hit.kind)adjustAttitude(hit,-38,`😠 ${hit.name} כועס על ההוק!`);
+      if(who!=='player'&&hit.kind){hit.lastAttacker=owner;hit.lastAttackT=G.t;}
       if(who==='player')addText(h.x,h.y-24,'🪝 נתפס!','#fde68a',14);
       if(hit==='player'){G.msg=G.p.fuel>0?'🪝 נתפסתם! תנו דחף — אתם חזקים יותר 💪':'🪝 נתפסתם! על אדים קשה להשתחרר — ירו בפיראט!';G.msgT=2.2;}}
     else if(h.len>(who==='player'&&G.up.longHook?380:230))h.mode='back';
@@ -1172,27 +1278,55 @@ function updateShips(dt){
     if(s.inv>0)s.inv-=dt;if(s.fireCd>0)s.fireCd-=dt;if(s.hookCd>0)s.hookCd-=dt;if(s.ramCd>0)s.ramCd-=dt;if(s.knockT>0)s.knockT-=dt;s.think-=dt;
     if(s.holeTrip)continue; // being swallowed / ejected: no flying, shooting or ramming
     const dp=distW(p,s),pd=deltaTo(s,p);
+    updateMood(s,dt);
     let tx=s.tx,ty=s.ty,wantThrust=.55;
-    if(s.kind==='pirate'){
+    const enemy=shipEnemy(s);s.targetShip=enemy;
+    const sMax0=s.kind==='pirate'?55:70, hurt=s.hull<sMax0*.32;
+    const playerAttackedMe=s.lastAttacker==='player'&&(G.t-s.lastAttackT)<10;
+    // Hostile ships attack the player — but only when actually hostile and
+    // in range (or freshly provoked). Neutral ships never do, allies help.
+    const attackPlayer=s.mood==='hostile'&&G.state==='play'&&!p.holeTrip&&dp<(playerAttackedMe?900:560)&&!enemy;
+    // touch-collect a clean icon (allies leave icons near the player for them)
+    if(!(s.mood==='ally'&&dp<270))
       for(const ic of G.icons)if(!ic.dead&&!ic.infected&&!(ic.spawn>0)&&!(ic.dropT>0)&&!ic.hookedBy&&dist2(s,ic)<1156){aiCollectIcon(s,ic);break;}
-      if(G.state==='play'&&dp<560){tx=p.x;ty=p.y;wantThrust=dp>190?.95:.25;
-        // shoot with lead
-        if(dp<430&&s.fireCd<=0){const lead=dp/450;
-          shoot('pirate',s.x,s.y,Math.atan2(pd.y+p.vy*lead,pd.x+p.vx*lead)+rr(-.07,.07));s.fireCd=rr(1.1,1.9);}
-        // hook the player or a nearby icon
-        if(s.hook.mode==='idle'&&s.hookCd<=0&&dp>130&&dp<300){
-          s.hook={mode:'out',x:s.x,y:s.y,vx:Math.cos(Math.atan2(pd.y,pd.x))*460,vy:Math.sin(Math.atan2(pd.y,pd.x))*460,target:null,len:0};
-          s.hookCd=rr(4,7);SFX.hook();}
-      }else if(s.think<=0){s.think=rr(2,4);const q=nearPos(s.x,s.y,250,950);s.tx=q.x;s.ty=q.y;tx=s.tx;ty=s.ty;}
-    }else{ // friend: collect icons, flee pirates, occasionally zap virus
+    if(attackPlayer){
+      tx=p.x;ty=p.y;wantThrust=dp>190?.95:.25;
+      if(dp<430&&s.fireCd<=0){const lead=dp/450;
+        shoot(s.kind,s.x,s.y,Math.atan2(pd.y+p.vy*lead,pd.x+p.vx*lead)+rr(-.07,.07),null,s);s.fireCd=rr(1.1,1.9);}
+      if(s.hook.mode==='idle'&&s.hookCd<=0&&dp>130&&dp<300){
+        s.hook={mode:'out',x:s.x,y:s.y,vx:Math.cos(Math.atan2(pd.y,pd.x))*460,vy:Math.sin(Math.atan2(pd.y,pd.x))*460,target:null,len:0};
+        s.hookCd=rr(4,7);SFX.hook();}
+    }else if(enemy&&!enemy.dead){
+      // Fight another computer ship: ally defending you, pirate picking on
+      // prey, or anyone defending itself.
+      const ed=deltaTo(s,enemy),distE=Math.hypot(ed.x,ed.y);
+      tx=enemy.x;ty=enemy.y;wantThrust=distE>200?.95:.3;
+      if(distE<430&&s.fireCd<=0){const lead=distE/450;
+        shoot(s.kind,s.x,s.y,Math.atan2(ed.y+enemy.vy*lead,ed.x+enemy.vx*lead)+rr(-.08,.08),null,s,enemy);
+        s.fireCd=s.mood==='ally'?rr(1.2,1.9):rr(1.3,2.1);}
+      if(s.mood==='hostile'&&s.hook.mode==='idle'&&s.hookCd<=0&&distE>130&&distE<300){
+        s.hook={mode:'out',x:s.x,y:s.y,vx:Math.cos(Math.atan2(ed.y,ed.x))*460,vy:Math.sin(Math.atan2(ed.y,ed.x))*460,target:null,len:0};
+        s.hookCd=rr(5,8);SFX.hook();}
+    }else{
+      // Peaceful behaviour: collect icons, wander, allies escort the player.
       let best=null,bd=1e12;
       for(const ic of G.icons)if(!ic.dead&&!ic.infected&&!(ic.spawn>0)&&!(ic.dropT>0)&&!ic.hookedBy){const d=dist2(s,ic);if(d<bd){bd=d;best=ic;}}
-      if(best){tx=best.x;ty=best.y;wantThrust=.7;
-        if(bd<900)aiCollectIcon(s,best);}
-      for(const o of G.ships)if(o.kind==='pirate'&&distW(o,s)<260){const od=deltaTo(s,o);tx=wrapCoord(s.x-od.x,WORLD.w);ty=wrapCoord(s.y-od.y,WORLD.h);wantThrust=1;}
-      for(const v of G.viruses)if(distW(v,s)<300&&s.fireCd<=0){const vd=deltaTo(s,v);
-        shoot('friend',s.x,s.y,Math.atan2(vd.y,vd.x));s.fireCd=1.6;}
+      if(best&&!(s.mood==='ally'&&dp<270&&bd<dp*dp)){tx=best.x;ty=best.y;wantThrust=.7;}
+      else if(s.mood==='ally'&&G.state==='play'){ // escort: keep a friendly distance
+        if(dp>330){tx=p.x;ty=p.y;wantThrust=.8;}
+        else if(dp<170){tx=wrapCoord(s.x-pd.x,WORLD.w);ty=wrapCoord(s.y-pd.y,WORLD.h);wantThrust=.5;}
+        else{tx=wrapCoord(p.x-pd.y*.6,WORLD.w);ty=wrapCoord(p.y+pd.x*.6,WORLD.h);wantThrust=.45;}}
+      else if(s.think<=0){s.think=rr(2,4);const q=nearPos(s.x,s.y,250,950);s.tx=q.x;s.ty=q.y;tx=s.tx;ty=s.ty;}
+      // allies and neutrals zap viruses; hostile pirates mostly ignore them
+      if(s.mood!=='hostile')for(const v of G.viruses)if(distW(v,s)<320&&s.fireCd<=0){const vd=deltaTo(s,v);
+        shoot(s.kind,s.x,s.y,Math.atan2(vd.y,vd.x),null,s);s.fireCd=1.6;break;}
     }
+    // Flee when badly hurt or when a hostile ship (not your target) is close.
+    let fleeFrom=null;
+    if(hurt&&s.mood!=='hostile')fleeFrom=(s.lastAttacker&&s.lastAttacker!=='player'&&!s.lastAttacker.dead)?s.lastAttacker:(playerAttackedMe?p:null);
+    if(!fleeFrom&&s.mood==='neutral')
+      for(const o of G.ships)if(o!==s&&o.mood==='hostile'&&distW(o,s)<250){fleeFrom=o;break;}
+    if(fleeFrom){const fd=deltaTo(fleeFrom,s);tx=wrapCoord(s.x+fd.x*3,WORLD.w);ty=wrapCoord(s.y+fd.y*3,WORLD.h);wantThrust=1;}
     // Tug-of-war: a ship hooked by the player, or hooking the player,
     // thrusts straight away from the player and tries to drag / break free.
     // Its engine is weaker, so full player thrust still wins and drags it.
@@ -1229,8 +1363,10 @@ function updateShips(dt){
           s.knockT=.65;s.knockSpin=(Math.sin(Math.atan2(-ny2,-nx2)-s.a)>=0?1:-1)*rr(5,7.5);
           burst((p.x+s.x)/2,(p.y+s.y)/2,'#fbbf24',12,'spark');
           G.shake=Math.min(9,G.shake+4);SFX.hit();
-          if(s.kind==='pirate')damagePlayer(closing>130?11:7,Math.atan2(ny2,nx2),'☠️ פיראט נגח בכם!');
-          else knockPlayer(Math.atan2(ny2,nx2),.7),addText(p.x,p.y-38,'🤝 נתקלתם בחבר','#a7f3d0',14);
+          if(s.mood==='hostile')damagePlayer(closing>130?11:7,Math.atan2(ny2,nx2),`😠 ${s.name} נגח בכם!`,s);
+          else{knockPlayer(Math.atan2(ny2,nx2),.7);
+            addText(p.x,p.y-38,`${moodEmoji(s.mood)} נתקלתם ב${s.name}`,'#a7f3d0',14);
+            if(closing>150)adjustAttitude(s,-22,`😠 ${s.name} כועס על הנגיחה!`);}
         }
       }
     }
@@ -1335,10 +1471,18 @@ function updateBullets(dt){
     if(b.dead)continue;
     if(b.from==='player'){
       for(const s of G.ships)if(!s.dead&&!s.holeTrip&&distW(s,b)<17){
-        b.dead=true;hurtShip(s,b.kind==='missile'?30:16,b.x,b.y);if(b.kind==='missile')burst(b.x,b.y,'#f59e0b',16,'spark');break;}
-    }else if(b.from==='pirate'&&G.state==='play'&&!p.holeTrip&&distW(p,b)<15){
-      b.dead=true;p.vx+=Math.cos(Math.atan2(b.vy,b.vx))*65;p.vy+=Math.sin(Math.atan2(b.vy,b.vx))*65;
-      damagePlayer(9,Math.atan2(b.vy,b.vx),'💥 נפגעתם מירי פיראט!');
+        b.dead=true;hurtShip(s,b.kind==='missile'?30:16,b.x,b.y,'player');if(b.kind==='missile')burst(b.x,b.y,'#f59e0b',16,'spark');break;}
+    }else{
+      // Computer fire: hits its intended ship target, and the player only
+      // if the shooter was hostile when it fired.
+      if(b.owner)for(const s of G.ships)
+        if(s!==b.owner&&!s.dead&&!s.holeTrip&&distW(s,b)<17&&
+           (b.targetShip===s||s===b.owner.lastAttacker||(b.owner.mood==='ally'&&s.mood==='hostile'))){
+          b.dead=true;hurtShip(s,13,b.x,b.y,b.owner);break;}
+      if(!b.dead&&b.hostileToPlayer&&G.state==='play'&&!p.holeTrip&&distW(p,b)<15){
+        b.dead=true;p.vx+=Math.cos(Math.atan2(b.vy,b.vx))*65;p.vy+=Math.sin(Math.atan2(b.vy,b.vx))*65;
+        damagePlayer(9,Math.atan2(b.vy,b.vx),`💥 נפגעתם מירי ${b.owner?b.owner.name:'פיראט'}!`,b.owner);
+      }
     }
   }
   G.bullets=G.bullets.filter(b=>!b.dead);
@@ -1430,7 +1574,7 @@ function draw(){
   // hooks under ships
   drawHook(p,'#fbbf24');
   for(const s of G.ships)drawHook(s,s.kind==='pirate'?'#f87171':'#4ade80');
-  for(const s of G.ships)if(!s.dead)drawShipLoot(s);
+  for(const s of G.ships)if(!s.dead){drawShipLoot(s);drawShipMood(s);}
   for(const s of G.ships)if(s.holeScale!==0)drawShip(s.x,s.y,s.a+(s.holeSpin||0)+((s.knockT>0)?Math.sin((0.65-s.knockT)/0.65*Math.PI)*(s.knockSpin||0)*0.16:0),s.col,s.thrust,s.hull/(s.kind==='pirate'?55:70),s.kind,false,null,s.holeScale===undefined?1:s.holeScale);
   if(G.state!=='over'&&G.state!=='dying'){const dockScale=G.state==='dock'
       ?1-.58*smooth01((G.dockT/DOCK_T-.66)/.34):1; // shrink as it slips into the door
@@ -1444,7 +1588,7 @@ function draw(){
       ctx.fillStyle='#dc2626';ctx.beginPath();ctx.moveTo(9,-3.4);ctx.lineTo(15,0);ctx.lineTo(9,3.4);ctx.closePath();ctx.fill();
       ctx.fillStyle='#f97316';ctx.beginPath();ctx.moveTo(-9,-2.4);ctx.lineTo(-15-Math.sin(G.t*40)*3,0);ctx.lineTo(-9,2.4);ctx.closePath();ctx.fill();
       ctx.restore();continue;}
-    const c=b.from==='player'?'#fde68a':b.from==='pirate'?'#f87171':'#4ade80';
+    const c=b.from==='player'?'#fde68a':b.owner?moodColor(b.owner.mood):b.from==='pirate'?'#f87171':'#4ade80';
     ctx.shadowColor=c;ctx.shadowBlur=9;ctx.fillStyle=c;rrPath(-8,-2.2,16,4.4,2.2);ctx.fill();
     ctx.fillStyle='#fff';rrPath(-3,-1.1,8,2.2,1.1);ctx.fill();ctx.restore();}
   drawParts();
@@ -2091,6 +2235,15 @@ function drawShipLoot(s){ // mini stacked icons + count: this ship is carrying l
   const lab='×'+s.loot.length;ctx.strokeText(lab,4,4);ctx.fillStyle='#fde68a';ctx.fillText(lab,4,4);
   ctx.restore();
 }
+function drawShipMood(s){ // 😠 hostile · 😐 neutral · 🤝 ally, above the ship
+  const y=s.y-((s.loot&&s.loot.length)?54:40);
+  ctx.save();ctx.translate(s.x,y);
+  ctx.fillStyle='rgba(2,6,23,.72)';ctx.strokeStyle=moodColor(s.mood);ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.arc(0,0,12,0,TAU);ctx.fill();ctx.stroke();
+  ctx.font='14px Rubik';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(moodEmoji(s.mood),0,1);
+  ctx.restore();
+}
 function drawShip(x,y,a,col,thrust,hullFrac,kind,blink,up,scale){
   scale=scale||1;
   // bubble shield around the player ship
@@ -2244,7 +2397,7 @@ function drawMinimap(camX,camY){
   ctx.restore();
   for(const ic of G.icons){ctx.fillStyle=ic.infected?'#4ade80':'#facc15';
     ctx.beginPath();ctx.arc(x0+ic.x*sx,y0+ic.y*sy,2.2,0,TAU);ctx.fill();}
-  for(const s of G.ships){ctx.fillStyle=s.kind==='pirate'?'#f87171':'#4ade80';
+  for(const s of G.ships){ctx.fillStyle=moodColor(s.mood);
     ctx.beginPath();ctx.arc(x0+s.x*sx,y0+s.y*sy,2.6,0,TAU);ctx.fill();}
   ctx.font='11px Rubik';ctx.textAlign='center';ctx.fillText('🏪',x0+G.station.x*sx,y0+G.station.y*sy+4);
   if(G.hole){ctx.fillStyle='#c084fc';ctx.beginPath();ctx.arc(x0+G.hole.x*sx,y0+G.hole.y*sy,3.4,0,TAU);ctx.fill();
