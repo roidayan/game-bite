@@ -40,11 +40,11 @@ body{font-family:'Rubik',system-ui,sans-serif;background:radial-gradient(120% 90
 @keyframes shopHintBounce{0%,100%{margin-bottom:0}50%{margin-bottom:5px}}
 #shopPanel h2{margin:0;font-size:18px;text-align:center}
 #shopPanel .hint{text-align:center;color:#fde68a;font-size:11px;font-weight:800;margin:2px 0 7px}
-.shopItem{display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:2.5px 3px;margin-bottom:3.5px}
-.shopItem .ic{font-size:15px;width:25px;height:25px;border-radius:9px;display:grid;place-items:center;flex:none}
-.shopItem .tx{flex:1;min-width:0}.shopItem b{font-size:12px;display:block;line-height:1.12}
-.shopItem small{color:#a5c8ff;font-size:10.5px;font-weight:700;white-space:nowrap}
-.buyBtn{border:0;border-radius:9px;padding:6px 5px;font-family:inherit;font-weight:900;font-size:10.5px;white-space:nowrap;color:#082f49;background:linear-gradient(#fde68a,#f59e0b);box-shadow:0 3px 0 #92400e;cursor:pointer}
+.shopItem{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:4px;margin-bottom:4px}
+.shopItem .ic{font-size:15px;width:24px;height:24px;border-radius:9px;display:grid;place-items:center;flex:none}
+.shopItem b{flex:1;min-width:0;font-size:12.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.coin{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fef3c7,#facc15 52%,#b45309);border:1.5px solid #451a03;color:#451a03;font-size:8.5px;font-weight:900;line-height:1;vertical-align:-2px;box-shadow:inset 0 0 0 1.5px rgba(69,26,3,.45),0 1px 2px rgba(0,0,0,.35)}
+.buyBtn{border:0;border-radius:9px;padding:6px 5px;font-family:inherit;font-weight:900;font-size:11px;white-space:nowrap;color:#082f49;background:linear-gradient(#fde68a,#f59e0b);box-shadow:0 3px 0 #92400e;cursor:pointer}
 .buyBtn:active{transform:translateY(2px);box-shadow:none}
 .buyBtn:disabled{opacity:.45;cursor:default}
 .buyBtn.owned{background:linear-gradient(#86efac,#22c55e);color:#052e16;box-shadow:0 3px 0 #166534;opacity:1}
@@ -86,7 +86,7 @@ canvas{display:block;width:100%;height:100%}
 #hookBtn svg{width:26px;height:26px}
 #hookBtn::after{border-color:rgba(251,191,36,.55)}
 #hookBtn.held{box-shadow:0 0 0 5px rgba(245,158,11,.35),0 0 30px rgba(245,158,11,.9),inset 0 -4px 10px rgba(0,0,0,.3)}
-@media (max-height:680px){#shopPanel{padding:7px}#shopPanel h2{font-size:16px}#shopPanel .hint{margin-bottom:5px}.shopItem{padding:3px;margin-bottom:4px}.shopItem .ic{width:24px;height:24px;font-size:15px}.buyBtn{padding:5px 4px}}
+@media (max-height:680px){#shopPanel{padding:7px}#shopPanel h2{font-size:16px}#shopPanel .hint{margin-bottom:5px}.shopItem{padding:3px;margin-bottom:3px}.shopItem .ic{width:24px;height:24px;font-size:15px}.shopItem b{font-size:12.5px}.buyBtn{padding:5px 4px}}
 @media (max-height:640px){.joy{width:88px;height:88px}.abtn{width:62px;height:62px}.abtn svg{width:25px;height:25px}#hookBtn{width:54px;height:54px}#hookBtn svg{width:22px;height:22px}}
 </style>
 </head>
@@ -98,7 +98,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 12:58</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 13:04</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -109,7 +109,7 @@ canvas{display:block;width:100%;height:100%}
   <div class="hud">
     <div class="pill"><div class="lab">⭐ ניקוד</div><div class="val" id="hScore">0</div></div>
     <div class="pill"><div class="lab">📁 צלמיות</div><div class="stack" id="hStack"></div></div>
-    <div class="pill"><div class="lab">🪙 כסף</div><div class="val" id="hCoins">0</div></div>
+    <div class="pill"><div class="lab"><span class="coin">★</span> כסף</div><div class="val" id="hCoins">0</div></div>
     <div class="pill"><div class="lab">⛽ דלק</div><div class="bar"><i id="hFuel" style="width:100%"></i></div><div class="val" id="hFuelN" style="font-size:13px">100</div></div>
     <div class="pill"><div class="lab">🛡️ גוף</div><div class="bar hull"><i id="hHull" style="width:100%"></i></div><div class="val" id="hHullN" style="font-size:13px">100</div></div>
   </div>
@@ -415,31 +415,27 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&G.state
 
 // ---------- shop ----------
 const SHOP=[
- {id:'sell',ic:'📦',bg:'#334155',name:'מכירה',desc:()=>G.inv.length+' צלמיות',price:()=>G.inv.length*15,sell:true,
-  can:()=>G.inv.length>0,buy(){const n=G.inv.length;G.coins+=n*15;G.inv=[];return '+'+(n*15)+' 🪙 נמכרו '+n+' צלמיות!';}},
- {id:'repair',ic:'🔧',bg:'#7f1d1d',name:'תיקון גוף',desc:()=>'גוף '+Math.ceil(G.p.hull)+'/100',
-  price:()=>Math.max(10,Math.ceil((100-G.p.hull)*.8)),can:()=>G.p.hull<100,
+ {id:'sell',ic:'📦',bg:'#334155',name:'מכירה',price:()=>G.inv.length*15,sell:true,
+  can:()=>G.inv.length>0,buy(){const n=G.inv.length;G.coins+=n*15;G.inv=[];return '+'+(n*15)+' <span class="coin">★</span> נמכרו '+n+' צלמיות!';}},
+ {id:'repair',ic:'🔧',bg:'#7f1d1d',name:'תיקון גוף',price:()=>Math.max(10,Math.ceil((100-G.p.hull)*.8)),can:()=>G.p.hull<100,
   buy(){G.p.hull=100;return '🔧 הגוף תוקן לגמרי!';}},
- {id:'fuel',ic:'⛽',bg:'#713f12',name:'דלק מלא',desc:()=>'דלק '+Math.ceil(G.p.fuel)+'/'+fuelMax(),
-  price:()=>Math.max(8,Math.ceil((fuelMax()-G.p.fuel)*.6)),can:()=>G.p.fuel<fuelMax(),
+ {id:'fuel',ic:'⛽',bg:'#713f12',name:'דלק מלא',price:()=>Math.max(8,Math.ceil((fuelMax()-G.p.fuel)*.6)),can:()=>G.p.fuel<fuelMax(),
   buy(){G.p.fuel=fuelMax();return '⛽ המיכל מלא!';}},
- {id:'tank',ic:'🛢️',bg:'#854d0e',name:'מיכל דלק גדול',desc:()=>tankLevel()>=3?'מקסימום':'עד '+TANK_LEVELS[tankLevel()+1].cap,
-  price:()=>tankLevel()>=3?0:TANK_LEVELS[tankLevel()+1].price,
+ {id:'tank',ic:'🛢️',bg:'#854d0e',name:'מיכל גדול',price:()=>tankLevel()>=3?0:TANK_LEVELS[tankLevel()+1].price,
   can:()=>tankLevel()<3,owned:()=>tankLevel()>=3,ownedLabel:'מקסימום ✓',
   buy(){G.up.tank=tankLevel()+1;G.p.fuel=fuelMax();return '🛢️ מיכל גדול רמה '+G.up.tank+' הותקן ומולא ל־'+fuelMax()+'!';}},
- {id:'engine',ic:'🔥',bg:'#7c2d12',name:'מנוע דחף',desc:()=>engineLevel()>=3?'מקסימום':'רמה '+engineLevel()+'/3',
-  price:()=>engineLevel()>=3?0:ENGINE_LEVELS[engineLevel()+1].price,
+ {id:'engine',ic:'🔥',bg:'#7c2d12',name:'מנוע דחף',price:()=>engineLevel()>=3?0:ENGINE_LEVELS[engineLevel()+1].price,
   can:()=>engineLevel()<3,owned:()=>engineLevel()>=3,ownedLabel:'מקסימום ✓',
   buy(){G.up.engine=engineLevel()+1;return '🔥 מנוע דחף רמה '+G.up.engine+' הותקן!';}},
- {id:'cannon',ic:'🔫',bg:'#1e3a8a',name:'תותח כפול',desc:()=>'על הכנפיים',price:()=>120,
+ {id:'cannon',ic:'🔫',bg:'#1e3a8a',name:'תותח כפול',price:()=>120,
   can:()=>!G.up.cannon,owned:()=>G.up.cannon,buy(){G.up.cannon=true;return '🔫 תותח כפול הותקן!';}},
- {id:'shield',ic:'🫧',bg:'#164e63',name:'מגן בועה',desc:()=>'סופג ומתחדש',price:()=>150,
+ {id:'shield',ic:'🫧',bg:'#164e63',name:'מגן בועה',price:()=>150,
   can:()=>!G.up.shield,owned:()=>G.up.shield,buy(){G.up.shield=true;G.shieldHp=40;return '🫧 מגן בועה הותקן!';}},
- {id:'missiles',ic:'🚀',bg:'#4a044e',name:'טילי צד',desc:()=>'מתבייתים לבד',price:()=>180,
+ {id:'missiles',ic:'🚀',bg:'#4a044e',name:'טילי צד',price:()=>180,
   can:()=>!G.up.missiles,owned:()=>G.up.missiles,buy(){G.up.missiles=true;return '🚀 טילי צד הותקנו!';}}
 ];
 let shopToastTimer=null;
-function shopToast(msg){const el=document.getElementById('shopToast');el.textContent=msg;el.style.opacity=1;
+function shopToast(msg){const el=document.getElementById('shopToast');el.innerHTML=msg;el.style.opacity=1;
   clearTimeout(shopToastTimer);shopToastTimer=setTimeout(()=>el.style.opacity=0,2200);}
 function updateShopScrollHint(){const p=document.getElementById('shopPanel'),h=document.getElementById('shopScrollHint');
   const max=p.scrollHeight-p.clientHeight;
@@ -450,10 +446,10 @@ window.addEventListener('resize',updateShopScrollHint);
 function renderShop(){
   document.getElementById('shopItems').innerHTML=SHOP.map(it=>{
     const owned=it.owned&&it.owned(),price=it.price();
-    const label=owned?(it.ownedLabel||'מותקן ✓'):(it.sell?'+'+price+' 🪙':price+' 🪙');
+    const label=owned?(it.ownedLabel||'מותקן ✓'):`<span dir="ltr">${it.sell?'+':''}${price} <span class="coin">★</span></span>`;
     const dis=!it.can()||(!it.sell&&G.coins<price);
     return `<div class="shopItem"><div class="ic" style="background:${it.bg}">${it.ic}</div>`+
-      `<div class="tx"><b>${it.name}</b><small>${it.desc()}</small></div>`+
+      `<b>${it.name}</b>`+
       `<button class="buyBtn${it.sell?' sell':''}${owned?' owned':''}" data-shop="${it.id}" ${dis?'disabled':''}>${label}</button></div>`;
   }).join('');
   document.querySelectorAll('[data-shop]').forEach(b=>b.onclick=()=>{
@@ -1603,9 +1599,14 @@ function drawHangar(){
       ctx.beginPath();ctx.arc(-11+i*11,34,3.4,0,TAU);ctx.fill();}ctx.shadowBlur=0;}
   ctx.restore();
   // coins sparkle near the panel
-  ctx.font='15px Rubik';ctx.textAlign='center';
+  ctx.font='900 8px Rubik';ctx.textAlign='center';ctx.textBaseline='middle';
   for(let i=0;i<5;i++){const x=W*.60+((i*29)%40),y=110+((i*47+t*34)%140);
-    ctx.globalAlpha=.5+.5*Math.sin(t*5+i);ctx.fillText('🪙',x,y);}
+    ctx.globalAlpha=.65+.35*Math.sin(t*5+i);
+    const cg2=ctx.createRadialGradient(x-2,y-2,1,x,y,8);
+    cg2.addColorStop(0,'#fef3c7');cg2.addColorStop(.55,'#facc15');cg2.addColorStop(1,'#b45309');
+    ctx.fillStyle=cg2;ctx.beginPath();ctx.arc(x,y,7.5,0,TAU);ctx.fill();
+    ctx.strokeStyle='#451a03';ctx.lineWidth=1.6;ctx.stroke();
+    ctx.fillStyle='#451a03';ctx.fillText('★',x,y+.5);}
   ctx.globalAlpha=1;
 }
 function drawHole(h){
