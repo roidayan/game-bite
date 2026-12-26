@@ -105,7 +105,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 13:37</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 13:38</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -293,7 +293,7 @@ function makeShip(kind,pos){
   const sh={kind,id:shipSeq++,name:pick(SHIP_NAMES),x:sx0,y:sy0,px:sx0,py:sy0,
     vx:0,vy:0,a:rr(0,TAU),hull:kind==='pirate'?55:70,fireCd:rr(1,2.4),hookCd:rr(2,5),ramCd:0,knockT:0,knockSpin:0,think:0,tx:0,ty:0,thrust:0,inv:0,holeTrip:null,holeScale:1,holeSpin:0,holeCd:0,
     hook:{mode:'idle',x:0,y:0,vx:0,vy:0,target:null,len:0},loot:[],
-    mood:'neutral',attitude:baseAtt,baseAtt,moodT:rr(18,38),lastAttacker:null,lastAttackT:-99,prey:null,preyT:0,
+    mood:'neutral',attitude:baseAtt,baseAtt,moodT:rr(18,38),badgeOff:rr(0,10),badgeFlash:-99,lastAttacker:null,lastAttackT:-99,prey:null,preyT:0,
     col:kind==='pirate'?pick(['#ef4444','#a855f7','#f97316']):pick(['#22c55e','#eab308','#06b6d4'])};
   sh.mood=moodFromAttitude(sh.attitude);
   return sh;
@@ -309,6 +309,7 @@ function moodEmoji(m){return m==='hostile'?'😠':m==='ally'?'🤝':'😐';}
 function moodColor(m){return m==='hostile'?'#f87171':m==='ally'?'#4ade80':'#facc15';}
 function setMood(sh,mood,why,silent){
   const before=sh.mood;sh.mood=mood;
+  if(!silent&&before!==mood&&typeof G!=='undefined'&&G)sh.badgeFlash=G.t; // show the new face right away
   sh.attitude=mood==='hostile'?Math.min(sh.attitude,-70):mood==='ally'?Math.max(sh.attitude,65):clamp(sh.attitude,-15,15);
   if(mood!=='hostile'&&sh.hook&&sh.hook.mode==='attached'&&sh.hook.target==='player'){sh.hook.mode='idle';sh.hook.target=null;}
   if(!silent&&before!==mood&&G&&distW(sh,G.p)<760){
@@ -706,7 +707,7 @@ function dropIcons(x,y,types,vx,vy){
   return n;
 }
 function aiCollectIcon(s,ic){
-  if(!ic||ic.dead)return;ic.dead=true;if(!s.loot)s.loot=[];s.loot.push(ic.type);
+  if(!ic||ic.dead)return;ic.dead=true;if(!s.loot)s.loot=[];s.loot.push(ic.type);s.badgeFlash=G.t; // peek at the new loot
   burst(ic.x,ic.y,ic.type.c2,10,'spark');
   addText(ic.x,ic.y-24,s.mood==='hostile'?'☠️ גנב צלמית':s.mood==='ally'?'🤝 בעל ברית אסף':'😐 אסף צלמית',
     moodColor(s.mood),13);
@@ -2269,10 +2270,24 @@ function drawHook(owner,c){
   ctx.fillStyle=longH?'#f59e0b':c;ctx.beginPath();ctx.arc(0,0,longH?5:3.6,0,TAU);ctx.fill();
   ctx.restore();
 }
+// Mood face + loot badge only peek out occasionally: fade/pop in, stay a
+// few seconds, fade away — instead of hovering over the ship all the time.
+// They also flash immediately when the mood changes or loot is collected.
+function shipBadgeAnim(s){
+  const SHOW=3.4,CYCLE=10;
+  let ph=(G.t+(s.badgeOff||0))%CYCLE;
+  const sinceFlash=G.t-(s.badgeFlash===undefined?-99:s.badgeFlash);
+  if(sinceFlash>=0&&sinceFlash<SHOW)ph=sinceFlash;
+  if(ph>=SHOW)return null;
+  const a=ph<.45?ph/.45:ph>SHOW-.65?Math.max(0,(SHOW-ph)/.65):1;
+  const pop=ph<.45?.65+.45*(ph/.45)*(2-ph/.45):1; // gentle overshoot pop-in
+  return{alpha:a,scale:pop,rise:(1-a)*7};
+}
 function drawShipLoot(s){ // mini stacked icons + count: this ship is carrying loot
   if(!s.loot||!s.loot.length)return;
+  const anim=shipBadgeAnim(s);if(!anim)return;
   const show=s.loot.slice(-3);
-  ctx.save();ctx.translate(s.x,s.y-31);
+  ctx.save();ctx.globalAlpha=anim.alpha;ctx.translate(s.x,s.y-31+anim.rise);ctx.scale(anim.scale,anim.scale);
   show.forEach((t,i)=>{const g=ctx.createLinearGradient(0,-6,0,6);
     g.addColorStop(0,t.c1);g.addColorStop(1,t.c2);ctx.fillStyle=g;
     rrPath(-13+i*5,-6,12,12,3.5);ctx.fill();
@@ -2283,8 +2298,9 @@ function drawShipLoot(s){ // mini stacked icons + count: this ship is carrying l
   ctx.restore();
 }
 function drawShipMood(s){ // 😠 hostile · 😐 neutral · 🤝 ally, above the ship
-  const y=s.y-((s.loot&&s.loot.length)?54:40);
-  ctx.save();ctx.translate(s.x,y);
+  const anim=shipBadgeAnim(s);if(!anim)return;
+  const y=s.y-((s.loot&&s.loot.length)?54:40)+anim.rise;
+  ctx.save();ctx.globalAlpha=anim.alpha;ctx.translate(s.x,y);ctx.scale(anim.scale,anim.scale);
   ctx.fillStyle='rgba(2,6,23,.72)';ctx.strokeStyle=moodColor(s.mood);ctx.lineWidth=1.6;
   ctx.beginPath();ctx.arc(0,0,12,0,TAU);ctx.fill();ctx.stroke();
   ctx.font='14px Rubik';ctx.textAlign='center';ctx.textBaseline='middle';
