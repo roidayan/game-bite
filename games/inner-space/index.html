@@ -110,7 +110,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 19:33</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 19:37</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -623,8 +623,15 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&G.state
 const SHOP=[
  {id:'sell',ic:'📦',bg:'#334155',name:'מכירה',price:()=>G.inv.length*15,sell:true,
   can:()=>G.inv.length>0,buy(){const n=G.inv.length;G.coins+=n*15;G.inv=[];return '+'+(n*15)+' <span class="coin">★</span> נמכרו '+n+' צלמיות!';}},
- {id:'repair',ic:'🔧',bg:'#7f1d1d',name:'תיקון גוף',price:()=>Math.max(10,Math.ceil((hullMax()-G.p.hull)*.8)),can:()=>G.p.hull<hullMax(),
-  buy(){G.p.hull=hullMax();return '🔧 הגוף תוקן לגמרי!';}},
+ {id:'repair',ic:'🔧',bg:'#7f1d1d',
+  // Full repair when affordable; otherwise spend the coins at hand on a
+  // partial repair instead of leaving a badly damaged ship stuck 🔧
+  name:()=>G.coins>0&&G.coins<Math.max(10,Math.ceil((hullMax()-G.p.hull)*.8))?'תיקון חלקי':'תיקון גוף',
+  price:()=>{const full=Math.max(10,Math.ceil((hullMax()-G.p.hull)*.8));return G.coins>0?Math.min(G.coins,full):full;},
+  can:()=>G.p.hull<hullMax()&&G.coins>0,
+  buy(paid){const missing=hullMax()-G.p.hull,gain=Math.min(missing,Math.floor(paid/.8));
+    G.p.hull+=gain;
+    return G.p.hull>=hullMax()?'🔧 הגוף תוקן לגמרי!':'🔧 תוקן חלקית ‎+'+Math.round(gain)+'‎ לגוף';}},
  {id:'fuel',ic:'⛽',bg:'#713f12',name:'דלק מלא',price:()=>Math.max(8,Math.ceil((fuelMax()-G.p.fuel)*.6)),can:()=>G.p.fuel<fuelMax(),
   buy(){G.p.fuel=fuelMax();return '⛽ המיכל מלא!';}},
  {id:'boostFill',ic:'🚀',bg:'#3b0764',name:'מילוי בוסט',price:()=>Math.max(8,Math.ceil((boostMax()-G.p.boost)*.45)),can:()=>G.p.boost<boostMax(),
@@ -675,14 +682,15 @@ function renderShop(){
     const dis=!it.can()||(!it.sell&&G.coins<price);
     const badge=it.badge?`<span style="position:absolute;bottom:-5px;inset-inline-end:-7px;background:#0284c7;color:#fff;font-size:8px;font-weight:900;border:1px solid rgba(255,255,255,.65);border-radius:99px;padding:0 3.5px;line-height:1.45" dir="ltr">${it.badge()}</span>`:'';
     return `<div class="shopItem"><div class="ic" style="background:${it.bg};position:relative">${it.ic}${badge}</div>`+
-      `<b>${it.name}</b>`+
+      `<b>${typeof it.name==='function'?it.name():it.name}</b>`+
       `<button class="buyBtn${it.sell?' sell':''}${owned?' owned':''}" data-shop="${it.id}" ${dis?'disabled':''}>${label}</button></div>`;
   }).join('');
   document.querySelectorAll('[data-shop]').forEach(b=>b.onclick=()=>{
     if(G.shopT<1.45)return; // still landing
     const it=SHOP.find(x=>x.id===b.dataset.shop);if(!it||!it.can())return;
-    if(!it.sell){if(G.coins<it.price())return;G.coins-=it.price();}
-    shopToast(it.buy());SFX.coin();renderShop();updateHud();});
+    const paid=it.sell?0:it.price();
+    if(!it.sell){if(G.coins<paid)return;G.coins-=paid;}
+    shopToast(it.buy(paid));SFX.coin();renderShop();updateHud();});
   requestAnimationFrame(updateShopScrollHint);
 }
 // Station entry is a short autopilot sequence, not an instant screen swap:
