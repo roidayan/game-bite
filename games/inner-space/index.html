@@ -72,6 +72,7 @@ canvas{display:block;width:100%;height:100%}
 .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(4,8,24,.72);backdrop-filter:blur(3px);text-align:center;padding:20px;z-index:5}
 .overlay h2{margin:0;font-size:30px;font-weight:900}
 .overlay p{margin:0;font-size:15px;font-weight:600;color:#bfdbfe;line-height:1.55;max-width:300px}
+.menuBest{background:rgba(69,26,3,.72);border:1.5px solid rgba(250,204,21,.75);color:#fde68a;border-radius:999px;padding:6px 18px;font-size:15px;font-weight:900;box-shadow:0 0 18px rgba(250,204,21,.28)}
 .bigbtn{border:0;border-radius:999px;padding:13px 34px;font-family:inherit;font-size:18px;font-weight:900;color:#082f49;background:linear-gradient(180deg,#7dd3fc,#38bdf8);box-shadow:0 8px 22px rgba(56,189,248,.45);cursor:pointer}
 .bigbtn:active{transform:scale(.96)}
 .hidden{display:none!important}
@@ -112,7 +113,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 19:55</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 21:13</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -133,6 +134,7 @@ canvas{display:block;width:100%;height:100%}
     <div class="overlay" id="menu">
       <h2>🚀 חלל פנימי</h2>
       <p>אספו צלמיות, מכרו בחנות ושדרגו 🏪<br>ג׳ויסטיק דחיפה · 🔴 ירי · 🪝 הוק · 🚀 בוסט</p>
+      <div class="menuBest hidden" id="menuBest"></div>
       <button class="bigbtn" id="startBtn">▶ ממריאים</button>
     </div>
     <div id="shopOv" class="hidden">
@@ -311,6 +313,7 @@ function newGame(){
   G.p={x:WORLD.w/2,y:WORLD.h/2,vx:0,vy:0,a:-Math.PI/2,hull:100,fuel:100,boost:BOOST_MAX,boosting:false,boostBlend:0,fireCd:0,inv:0,thrust:0,dead:0,holeTrip:null,holeScale:1,holeSpin:0,holeCd:0,
        hook:{mode:'idle',x:0,y:0,vx:0,vy:0,target:null,len:0},px:WORLD.w/2,py:WORLD.h/2,knockT:0,knockSpin:0,infectT:0,infectTick:0};
   spawnWave();
+  paintMenuBest();
   if(DEMO)setupDemo();
 }
 // Icons belong to the whole round world, not just a ring around the
@@ -617,6 +620,7 @@ document.getElementById('startBtn').onclick=()=>{audio();startPlay();};
 document.getElementById('resetBtn').onclick=()=>{newGame();document.getElementById('menu').classList.remove('hidden');document.getElementById('overOv').classList.add('hidden');document.getElementById('pauseOv').classList.add('hidden');document.getElementById('shopOv').classList.add('hidden');if(thrustGain)thrustGain.gain.value=0;};
 document.getElementById('againBtn').onclick=()=>{audio();newGame();startPlay();};
 document.getElementById('resumeBtn').onclick=()=>{if(G.state==='pause'){G.state='play';document.getElementById('pauseOv').classList.add('hidden');}};
+function paintMenuBest(){const el=document.getElementById('menuBest');if(!el)return;const b=G?G.best:0;el.textContent=b>0?'🏆 השיא שלי: '+b.toLocaleString('he-IL'):'';el.classList.toggle('hidden',!(b>0));}
 function startPlay(){G.state='play';document.getElementById('menu').classList.add('hidden');document.getElementById('overOv').classList.add('hidden');}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&G.state==='play'&&!DEMO){G.state='pause';document.getElementById('pauseOv').classList.remove('hidden');if(thrustGain)thrustGain.gain.value=0;}});
 
