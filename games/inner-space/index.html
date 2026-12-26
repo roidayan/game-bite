@@ -105,7 +105,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 13:51</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 13:52</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -2118,11 +2118,6 @@ function drawIcon(ic){
       ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=9;
       ctx.beginPath();ctx.arc(0,0,15+30*ru,0,TAU);ctx.stroke();}
     ctx.shadowBlur=0;ctx.globalAlpha=Math.min(1,.15+sp*1.8);}
-  // ground shadow: drawn unrotated, always under the icon — rotating it
-  // with the tile turned it into a black blob beside the icon
-  ctx.save();ctx.scale(Math.max(.05,back),Math.max(.05,back));
-  ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(0,24,16,4.6,0,0,TAU);ctx.fill();
-  ctx.restore();
   ctx.rotate(ic.rot+(sp<1?(1-sp)*1.4:0));ctx.scale(Math.max(.05,back),Math.max(.05,back));
   ctx.shadowColor=ic.infected?'#22c55e':ic.type.c2;ctx.shadowBlur=13;
   const g=ctx.createLinearGradient(0,-19,0,19);
