@@ -77,7 +77,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="pbbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#312e81"/><stop offset=".55" stop-color="#581c87"/><stop offset="1" stop-color="#9d174d"/></linearGradient><linearGradient id="pbfield" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e1b4b"/><stop offset="1" stop-color="#701a4d"/></linearGradient><radialGradient id="pbball" cx=".32" cy=".26" r=".9"><stop offset="0" stop-color="#fff"/><stop offset=".28" stop-color="#f1f5f9"/><stop offset=".55" stop-color="#94a3b8"/><stop offset=".8" stop-color="#475569"/><stop offset="1" stop-color="#1e293b"/></radialGradient><linearGradient id="pbflame" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#dc2626"/><stop offset=".55" stop-color="#f97316"/><stop offset="1" stop-color="#fde047"/></linearGradient><clipPath id="pbclip"><rect width="100" height="100" rx="24"/></clipPath></defs><g clip-path="url(#pbclip)"><rect width="100" height="100" fill="url(#pbbg)"/><circle cx="13" cy="14" r="1.7" fill="#fff"/><circle cx="88" cy="18" r="1.4" fill="#fde68a"/><circle cx="84" cy="66" r="1.5" fill="#a5f3fc"/><path d="M24 5 L76 5 L91 96 L9 96Z" fill="url(#pbfield)" stroke="#22d3ee" stroke-width="3" stroke-linejoin="round"/><path d="M30 12 L16 92 M70 12 L84 92" stroke="#38bdf8" stroke-width="2" opacity=".55"/><path d="M25 31 Q50 3 75 31" fill="none" stroke="#facc15" stroke-width="4" stroke-linecap="round"/><circle cx="33" cy="36" r="11" fill="#0f172a"/><circle cx="33" cy="36" r="8.8" fill="#ec4899"/><circle cx="33" cy="36" r="6.4" fill="#fbcfe8"/><circle cx="30.6" cy="32.9" r="2.2" fill="#fff" opacity=".9"/><circle cx="67" cy="36" r="11" fill="#0f172a"/><circle cx="67" cy="36" r="8.8" fill="#06b6d4"/><circle cx="67" cy="36" r="6.4" fill="#cffafe"/><circle cx="64.6" cy="32.9" r="2.2" fill="#fff" opacity=".9"/><path d="M38 70 C28 62 27 50 36 42 C34 52 40 55 43 50 C46 58 44 66 38 70Z" fill="url(#pbflame)"/><circle cx="54" cy="66" r="16" fill="url(#pbball)"/><path d="M40.4 72.1 Q54 66.8 67.6 72.1 L63.9 78.5 Q54 82 44.1 78.5Z" fill="#db2777" opacity=".55"/><ellipse cx="48.2" cy="59" rx="5.4" ry="2.9" fill="#fff" transform="rotate(-28 48.2 59)"/><circle cx="60.7" cy="63.1" r="1.6" fill="#fff" opacity=".85"/><g stroke-linecap="round"><path d="M24 90 L45 82" stroke="#0f172a" stroke-width="11"/><path d="M24 90 L45 82" stroke="#f8fafc" stroke-width="7.5"/><path d="M24 90 L45 82" stroke="#facc15" stroke-width="3"/><path d="M76 90 L55 82" stroke="#0f172a" stroke-width="11"/><path d="M76 90 L55 82" stroke="#f8fafc" stroke-width="7.5"/><path d="M76 90 L55 82" stroke="#facc15" stroke-width="3"/></g><circle cx="23" cy="90" r="4.6" fill="#ef4444" stroke="#fff" stroke-width="1.6"/><circle cx="77" cy="90" r="4.6" fill="#ef4444" stroke="#fff" stroke-width="1.6"/></g></svg>
-  <div><h1>פינבול משוגע</h1><div class="sub">מכונה ענקית · בוס ומערה</div><div class="gb-stamp">עודכן 26.12.2026 · 16:09</div></div>
+  <div><h1>פינבול משוגע</h1><div class="sub">מכונה ענקית · בוס ומערה</div><div class="gb-stamp">עודכן 26.12.2026 · 16:13</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -173,8 +173,12 @@ const sfx={
 const segs=[];   // {x1,y1,x2,y2,r:restitution,kind}
 function seg(x1,y1,x2,y2,kind='wall',rest=.42){segs.push({x1,y1,x2,y2,kind,rest})}
 // outer shell + top arc (field 60..782, plunger lane 782..862)
+// the arc is the machine's outer top wall: it meets BOTH side walls (60 and 862),
+// so there is no open gap/hole at the top of the plunger lane
 seg(60,500,60,3000); seg(862,500,862,3000);
-(function(){let px=60,py=500;for(let i=1;i<=16;i++){const a=Math.PI-(i/16)*Math.PI;const x=441+Math.cos(a)*381,y=500-Math.sin(a)*330;seg(px,py,x,y,'orbit',.05);px=x;py=y}})();
+const ARC={cx:461,cy:500,rx:401,ry:330};
+const arcY=x=>{const u=clamp((x-ARC.cx)/ARC.rx,-1,1);return ARC.cy-ARC.ry*Math.sqrt(1-u*u)};
+(function(){let px=60,py=500;for(let i=1;i<=20;i++){const a=Math.PI-(i/20)*Math.PI;const x=ARC.cx+Math.cos(a)*ARC.rx,y=ARC.cy-Math.sin(a)*ARC.ry;seg(px,py,x,y,'orbit',.05);px=x;py=y}})();
 // plunger lane divider (one-way: top slants into field)
 seg(782,540,782,3000); seg(782,540,694,630,'gate',.2);
 // upper floor: rollover lane dividers
@@ -403,7 +407,7 @@ function stepBall(b,dt){
   b.vy+=grav*dt;
   const drag=power.kind==='ice'?.55:.22;
   b.vx*=Math.exp(-drag*dt);b.vy*=Math.exp(-drag*.35*dt);
-  const sp=Math.hypot(b.vx,b.vy),MAX=2950;
+  const sp=Math.hypot(b.vx,b.vy),MAX=3450;
   if(sp>MAX){b.vx*=MAX/sp;b.vy*=MAX/sp}
   b.x+=b.vx*dt;b.y+=b.vy*dt;b.spin+=b.vx*dt*.045;
   // trail (hero chrome / fire / ice) — timed, not per substep
@@ -582,7 +586,7 @@ function launchUp(src='kbd'){
   if(launchSources.size>0)return; // another finger still holding
   if(!plunger.charging)return;plunger.charging=false;
   const b=balls.find(x=>x.held);
-  if(b){b.held=false;b.vy=-(1520+plunger.charge*1280);b.vx=0;sfx.launch();shake=Math.max(shake,4)}
+  if(b){b.held=false;b.vy=-(1650+plunger.charge*1650);b.vx=0;sfx.launch();shake=Math.max(shake,4)} // strong enough to loop the top arc; weak charge falls back for a re-launch
   plunger.charge=0;
 }
 bindHold($('launchBtn'),launchDown,launchUp);
@@ -691,9 +695,40 @@ const RAMP_P=[[706,1155],[755,710],[194,650],[157,1070]];
 const RAMP_PTS=Array.from({length:41},(_,i)=>{const t=i/40,u=1-t;return[
   u*u*u*RAMP_P[0][0]+3*u*u*t*RAMP_P[1][0]+3*u*t*t*RAMP_P[2][0]+t*t*t*RAMP_P[3][0],
   u*u*u*RAMP_P[0][1]+3*u*u*t*RAMP_P[1][1]+3*u*t*t*RAMP_P[2][1]+t*t*t*RAMP_P[3][1]-Math.sin(t*Math.PI)*36]});
-let floorGrads={},vignetteGrad=null;const ballGrads={};
+let floorGrads={},vignetteGrad=null,cabinetGrad=null;const ballGrads={};
 function rr2(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
 function circle(x,y,r,fill){ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fillStyle=fill;ctx.fill()}
+// cabinet: everything OUTSIDE the playfield (above the top arc, side strips,
+// below the drain) is closed machine body with marquee lights — never an
+// empty floor-colored hole at the top of the machine
+function drawCabinet(){
+  const th=T();
+  if(!cabinetGrad){cabinetGrad=ctx.createLinearGradient(0,0,0,560);
+    cabinetGrad.addColorStop(0,'#070313');cabinetGrad.addColorStop(.65,'#150a38');cabinetGrad.addColorStop(1,'#241057')}
+  ctx.fillStyle=cabinetGrad;
+  const y0=Math.max(0,cam.y-60),yh=viewH+120;
+  ctx.fillRect(0,y0,60,yh);ctx.fillRect(862,y0,W-862,yh); // side cabinet strips
+  if(cam.y+viewH>3000)ctx.fillRect(0,3018,W,H-3018);     // below the drain
+  if(cam.y<560){ // top panel above the arc
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(W,0);ctx.lineTo(W,500);ctx.lineTo(862,500);
+    for(let x=862;x>=60;x-=24)ctx.lineTo(x,arcY(x));
+    ctx.lineTo(60,500);ctx.lineTo(0,500);ctx.closePath();ctx.fill();
+    // stars / rivets on the panel
+    for(let i=0;i<80;i++){
+      const x=hash(i+701)*W,y=hash(i+801)*470;
+      if(x>54&&x<868&&y>arcY(clamp(x,60,862))-16)continue;
+      ctx.globalAlpha=.25+.55*Math.abs(Math.sin(time*1.6+hash(i+901)*6.28));
+      circle(x,y,1.6+hash(i+601)*2.4,i%6===0?th.accent:'#e0e7ff');
+    }
+    ctx.globalAlpha=1;
+    // marquee chase bulbs: top row + a row following the arc
+    const bulb=(x,y,i)=>{const on=Math.floor(time*4+i)%2===0;
+      if(on){ctx.globalAlpha=.30;circle(x,y,15,th.accent);ctx.globalAlpha=1}
+      circle(x,y,on?8:6,on?th.accent:th.glow)};
+    for(let i=0,x=92;x<=830;x+=64,i++)bulb(x,42,i);
+    for(let i=0,x=104;x<=820;x+=56,i++){const y=arcY(x)-32;if(y>74)bulb(x,y,i+1)}
+  }
+}
 function drawFloor(){
   const th=T(),zones=[[0,1180,0],[1180,2100,1],[2100,H,2]];
   const fg=floorGrads[themeKey]||(floorGrads[themeKey]=zones.map(([y0,y1,i])=>{
@@ -728,19 +763,19 @@ function drawFloor(){
     ctx.restore();
   }
   }
-  // chase bulbs along both rails
+  drawCabinet(); // closed machine body outside the playfield (no top hole)
+  // chase bulbs on the cabinet strips beside both rails
   for(let y=430;y<2940;y+=64){
     if(y<cam.y-40||y>cam.y+viewH+40)continue;
     const on=Math.floor(time*4+y/64)%2===0;
-    for(const x of[36,796]){
-      if(x===796&&y>640)continue;
+    for(const x of[30,891]){
       if(on){ctx.globalAlpha=.30;circle(x,y,15,th.accent);ctx.globalAlpha=1}
       circle(x,y,on?8:6,on?th.accent:th.glow);
     }
   }
   // zone titles last, on top of decor, kept inside the camera view
   ctx.textAlign='center';
-  const titles=[[th.title,205],[th.mid,1455],[th.low,2288]]; // mid title below the mini flippers // low title sits above the boss health bar
+  const titles=[[th.title,112],[th.mid,1455],[th.low,2288]]; // top title on the cabinet panel above the arc // mid title below the mini flippers // low title sits above the boss health bar
   for(const[txt,y]of titles){if(!inViewY(y,70))continue;
     const tx=clamp(421,cam.x+162,cam.x+viewW-162);
     ctx.font='900 30px system-ui';ctx.fillStyle='#00000088';ctx.fillText(txt,tx+3,y+3);
