@@ -41,6 +41,7 @@ body{font-family:'Rubik',system-ui,sans-serif;background:linear-gradient(160deg,
 .stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
 canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px}
+.overlay.pause{background:rgba(15,23,42,.45);z-index:6}
 .fps{position:absolute;left:6px;bottom:6px;z-index:5;pointer-events:none;direction:ltr;font-size:10px;font-weight:700;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.8);background:rgba(15,23,42,.55);border-radius:999px;padding:2px 7px}
 .card{background:rgba(15,23,42,.94);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:20px;text-align:center;max-width:360px;width:100%;box-shadow:0 16px 40px rgba(0,0,0,.5)}
 .card h2{margin:0 0 8px;font-size:26px}.card p{color:#cbd5e1;font-weight:600;line-height:1.5;margin:6px 0 14px}
@@ -98,7 +99,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 26.12.2026 · 19:15</div>
+      <div class="gh-upd">עודכן 26.12.2026 · 19:23</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -116,6 +117,13 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <canvas id="cv" width="480" height="540"></canvas>
     <div class="overlay" id="overlay">
       <div class="card" id="card"></div>
+    </div>
+    <div class="overlay pause hidden" id="pauseOverlay">
+      <div class="card">
+        <h2>השהיה ⏸️</h2>
+        <p>המשחק מחכה לכם.<br>אפשר להמשיך בדיוק מאותה נקודה.</p>
+        <button class="big" id="resumeBtn">▶ ממשיכים</button>
+      </div>
     </div>
     <div class="fps" id="fps">FPS --</div>
   </div>
@@ -150,6 +158,7 @@ const WEAPONS=[
 // maps are generated per level (big maze, connectivity-checked)
 const T=30;
 let state='menu',level=1,score=0,weaponIdx=0,ammo=60,hearts=3,armor=2,maxArmor=3,shake=0,toast='',toastT=0;
+let paused=false; // auto-pause when leaving the browser/app mid-mission (like the other games)
 let speedLvl=0,rapidLvl=0,regenLvl=0,magnetLvl=0,dmgLvl=0; // permanent run upgrades (alternative level-up choices)
 let walls=[],crates=[],enemies=[],bullets=[],ebullets=[],pickups=[],parts=[],docs=[],barrels=[],traps=[],doors=[],rooms=[],blasts=[],thrown=[];
 let grenades=3,grenadeCd=0; // grenades accumulate without a cap, carried between levels
@@ -336,7 +345,7 @@ function startLevel(lv){
  for(let i=0;i<5;i++){const s=hazardSpot();barrels.push({x:s.x,y:s.y,r:13,hp:2,fuse:-1,dead:false})}
  for(let i=0;i<3;i++){const s=hazardSpot();traps.push({x:s.x,y:s.y,type:'mine',fuse:-1,dead:false,blink:Math.random()*6})}
  for(let i=0;i<3;i++){const s=hazardSpot();traps.push({x:s.x,y:s.y,type:'spikes',up:0,cd:0,dead:false})}
- armorRegenT=0;deathT=0;invuln=0;state='play';$('overlay').classList.add('hidden');updateHUD();
+ armorRegenT=0;deathT=0;invuln=0;state='play';clearPause();$('overlay').classList.add('hidden');updateHUD();
  toast='משימה: אספו '+nD+' מסמכים 📄 וחסלו אויבים!';toastT=3.4;
 }
 function updateHUD(){
@@ -352,7 +361,7 @@ function updateHUD(){
  $('gcount').textContent=grenades;$('grenade').classList.toggle('empty',grenades<=0);$('grenade').title='רימונים '+grenades;
 }
 function showCard(html){$('card').className='card';$('card').innerHTML=html;$('overlay').classList.remove('hidden')}
-function menu(){state='menu';showCard('<h2>🎖️ מבצע שטח</h2><p>אספו מסמכים 📄 וחסלו את כל האויבים 🎖️<br>שדרגו נשק ורימונים 💣 בדרך — והיזהרו מחביות ומלכודות 💥</p><button class="big" id="startBtn">▶️ התחילו משימה</button>');
+function menu(){state='menu';clearPause();showCard('<h2>🎖️ מבצע שטח</h2><p>אספו מסמכים 📄 וחסלו את כל האויבים 🎖️<br>שדרגו נשק ורימונים 💣 בדרך — והיזהרו מחביות ומלכודות 💥</p><button class="big" id="startBtn">▶️ התחילו משימה</button>');
  $('startBtn').onclick=()=>{audio();hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;speedLvl=0;rapidLvl=0;regenLvl=0;magnetLvl=0;dmgLvl=0;grenades=3;startLevel(1)}}
 function upgradeChoices(){
  // adaptive: never offer a choice that gives nothing (full hearts / max weapon /
@@ -401,6 +410,25 @@ function levelComplete(){
  updateHUD();
 }
 $('restartBtn').onclick=()=>{firing=false;joyVec={x:0,y:0};keys={};hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;speedLvl=0;rapidLvl=0;regenLvl=0;magnetLvl=0;dmgLvl=0;grenades=3;level=1;updateHUD();menu()};
+// auto-pause on leaving the browser/app, like space-invaders/pinball/inner-space:
+// only mid-mission (menu/upgrade/game-over already wait), freeze update + animation
+// clock, clear held inputs so nothing fires/moves on return, suspend audio.
+function clearPause(){paused=false;$('pauseOverlay').classList.add('hidden')}
+function pauseGame(){
+ if(paused||state!=='play')return;
+ paused=true;firing=false;keys={};joyVec={x:0,y:0};joyId=null;$('knob').style.transform='';
+ $('pauseOverlay').classList.remove('hidden');
+ if(AC&&AC.state==='running')AC.suspend();
+}
+function resumeGame(){
+ if(!paused)return;
+ clearPause();firing=false;keys={};joyVec={x:0,y:0};
+ if(!muted)audio();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame()});
+addEventListener('blur',pauseGame);
+addEventListener('pagehide',pauseGame);
+$('resumeBtn').onclick=resumeGame;
 function gameOver(){if(state==='dying'||state==='over')return;
  // visible death sequence first: player falls with a small 💀, NO dark overlay,
  // and the retry card/button only appears after 2 seconds (see update())
@@ -436,7 +464,7 @@ function shoot(now){
  updateHUD();
 }
 function throwGrenade(){
- if(state!=='play'||grenadeCd>0)return;
+ if(state!=='play'||paused||grenadeCd>0)return;
  if(grenades<=0){tone(180,.08,'square',.08);toast='אין רימונים! חפשו 💣';toastT=1.6;updateHUD();return}
  grenades--;grenadeCd=.7;
  // lob toward facing direction; shorten the throw if a wall blocks the landing spot
@@ -1305,7 +1333,9 @@ function draw(){
 }
 let last=performance.now(),shownScore=-1;
 let fpsFrames=0,fpsLast=performance.now();
-function loop(t){frameMs=t;const dt=Math.min(.033,(t-last)/1000);last=t;update(dt,t/1000);if(score!==shownScore)updateHUD();draw();
+function loop(t){const dt=Math.min(.033,(t-last)/1000);last=t; // last keeps advancing while paused: no time jump on resume
+ if(!paused){frameMs=t;update(dt,t/1000)} // frameMs frozen too: bob/dust/blink animations stop with the game
+ if(score!==shownScore)updateHUD();draw();
  fpsFrames++;
  if(t-fpsLast>=1000){const fps=Math.round(fpsFrames*1000/(t-fpsLast));$('fps').textContent='FPS '+fps;fpsFrames=0;fpsLast=t;
   // invisible adaptive budget: fewer particles/dust if the device struggles,
@@ -1314,21 +1344,21 @@ function loop(t){frameMs=t;const dt=Math.min(.033,(t-last)/1000);last=t;update(d
   else if(fps>56&&quality<2){quality++;particleScale=quality===2?1:.65}}
  requestAnimationFrame(loop)}
 // input
-addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat)throwGrenade();keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});
+addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(paused)return;if(e.code==='KeyG'&&!e.repeat)throwGrenade();keys[e.code]=true});
 addEventListener('keyup',e=>keys[e.code]=false);
 const joy=$('joy'),knob=$('knob');let joyId=null;
 function joyMove(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
  let dx=(e.clientX-cx)/(r.width/2),dy=(e.clientY-cy)/(r.height/2);const l=Math.hypot(dx,dy);
  if(l>1){dx/=l;dy/=l}joyVec={x:dx,y:dy};
  knob.style.transform='translate('+(dx*28)+'px,'+(dy*28)+'px)'}
-joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(e.pointerId);joyMove(e);audio()});
+joy.addEventListener('pointerdown',e=>{if(paused)return;joyId=e.pointerId;joy.setPointerCapture(e.pointerId);joyMove(e);audio()});
 joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
 const joyEnd=e=>{if(e.pointerId===joyId){joyId=null;joyVec={x:0,y:0};knob.style.transform=''}};
 joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
 const fireBtn=$('fire');
-fireBtn.addEventListener('pointerdown',e=>{e.preventDefault();firing=true;audio()});
+fireBtn.addEventListener('pointerdown',e=>{e.preventDefault();if(paused)return;firing=true;audio()});
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>fireBtn.addEventListener(ev,()=>firing=false));
-$('grenade').addEventListener('pointerdown',e=>{e.preventDefault();audio();throwGrenade()});
+$('grenade').addEventListener('pointerdown',e=>{e.preventDefault();if(paused)return;audio();throwGrenade()});
 function setMute(){$('mute').textContent=muted?'🔇':'🔊'}
 $('mute').onclick=()=>{muted=!muted;localStorage.setItem('cyberdog-muted',muted?'1':'0');setMute();if(!muted)tone(660,.1,'triangle',.1)};
 setMute();
