@@ -43,18 +43,26 @@ canvas{display:block;width:100%;height:100%}
 .bigbtn{border:0;border-radius:999px;padding:13px 34px;font-family:inherit;font-size:18px;font-weight:900;color:#082f49;background:linear-gradient(180deg,#7dd3fc,#38bdf8);box-shadow:0 8px 22px rgba(56,189,248,.45);cursor:pointer}
 .bigbtn:active{transform:scale(.96)}
 .hidden{display:none!important}
-.controls{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 0}
+.controls{flex:none;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 6px 2px}
 .joy{width:104px;height:104px;border-radius:50%;background:radial-gradient(circle at 50% 42%,rgba(56,189,248,.16),rgba(15,27,61,.9) 70%);border:1.5px solid rgba(147,197,253,.4);position:relative;flex:none;touch-action:none}
 .joy .knob{position:absolute;left:50%;top:50%;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bae6fd,#0284c7 75%);box-shadow:0 6px 16px rgba(0,0,0,.5);transform:translate(-50%,-50%)}
 .joy .cap{position:absolute;left:0;right:0;bottom:-1px;text-align:center;font-size:10.5px;font-weight:800;color:#93c5fd}
 .resetbtn{margin-top:6px;border:1px solid rgba(147,197,253,.35);background:rgba(15,27,61,.85);color:#bfdbfe;border-radius:999px;padding:6px 16px;font-family:inherit;font-weight:800;font-size:13px;cursor:pointer}.resetbtn:active{transform:scale(.95)}
 .mid{flex:1;text-align:center;font-size:11.5px;white-space:nowrap;font-weight:700;color:#93c5fd;line-height:1.5}
-.btns{display:flex;gap:10px;flex:none;align-items:flex-end}
-.abtn{width:66px;height:66px;border-radius:50%;border:1.5px solid rgba(255,255,255,.25);font-family:inherit;font-weight:900;font-size:14px;color:#fff;cursor:pointer;touch-action:none}
-.abtn:active{transform:scale(.93)}
-#fireBtn{background:radial-gradient(circle at 35% 30%,#fca5a5,#dc2626 75%);box-shadow:0 8px 20px rgba(220,38,38,.45)}
-#hookBtn{width:58px;height:58px;background:radial-gradient(circle at 35% 30%,#fde68a,#d97706 78%);box-shadow:0 8px 20px rgba(217,119,6,.45);color:#451a03}
-@media (max-height:640px){.joy{width:88px;height:88px}.abtn{width:58px;height:58px}#hookBtn{width:52px;height:52px}}
+.btns{display:flex;gap:10px;flex:none;align-items:flex-end;padding-bottom:2px}
+.abtn{position:relative;width:68px;height:68px;border-radius:50%;border:0;font-family:inherit;font-weight:900;font-size:13px;color:#fff;cursor:pointer;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1;transition:transform .08s,box-shadow .12s,filter .12s;-webkit-tap-highlight-color:transparent}
+.abtn svg{width:30px;height:30px;flex:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.abtn::before{content:'';position:absolute;inset:3px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);pointer-events:none}
+.abtn::after{content:'';position:absolute;inset:-5px;border-radius:50%;border:2px dashed rgba(255,255,255,.22);pointer-events:none}
+.abtn:active,.abtn.held{transform:scale(.92);filter:brightness(1.25)}
+#fireBtn{background:radial-gradient(circle at 34% 28%,#fecaca,#ef4444 45%,#991b1b 100%);box-shadow:0 10px 24px rgba(220,38,38,.5),inset 0 -6px 14px rgba(0,0,0,.35),inset 0 4px 8px rgba(255,255,255,.35);text-shadow:0 1px 3px rgba(0,0,0,.6)}
+#fireBtn::after{border-color:rgba(248,113,113,.55)}
+#fireBtn.held{box-shadow:0 0 0 5px rgba(239,68,68,.35),0 0 34px rgba(239,68,68,.9),inset 0 -4px 10px rgba(0,0,0,.3)}
+#hookBtn{width:58px;height:58px;background:radial-gradient(circle at 34% 28%,#fef3c7,#f59e0b 48%,#92400e 100%);box-shadow:0 10px 22px rgba(217,119,6,.5),inset 0 -6px 12px rgba(0,0,0,.32),inset 0 4px 8px rgba(255,255,255,.4);color:#451a03}
+#hookBtn svg{width:26px;height:26px}
+#hookBtn::after{border-color:rgba(251,191,36,.55)}
+#hookBtn.held{box-shadow:0 0 0 5px rgba(245,158,11,.35),0 0 30px rgba(245,158,11,.9),inset 0 -4px 10px rgba(0,0,0,.3)}
+@media (max-height:640px){.joy{width:88px;height:88px}.abtn{width:62px;height:62px}.abtn svg{width:25px;height:25px}#hookBtn{width:54px;height:54px}#hookBtn svg{width:22px;height:22px}}
 </style>
 </head>
 <body>
@@ -65,7 +73,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 11:31</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 11:34</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -101,8 +109,8 @@ canvas{display:block;width:100%;height:100%}
     <div class="joy" id="joy"><div class="knob" id="knob"></div><div class="cap">דחיפה</div></div>
     <div class="mid">גוררים לדחיפה<br><button class="resetbtn" id="resetBtn">↻ מחדש</button></div>
     <div class="btns">
-      <button class="abtn" id="hookBtn">🪝<br>הוק</button>
-      <button class="abtn" id="fireBtn">🔥<br>ירי</button>
+      <button class="abtn" id="hookBtn" aria-label="הוק"><svg viewBox="0 0 48 48"><path d="M24 4v16" stroke="#451a03" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 6"/><circle cx="24" cy="6" r="4" fill="none" stroke="#78350f" stroke-width="3.4"/><path d="M24 20v8a10 10 0 1 1-10-10" fill="none" stroke="#451a03" stroke-width="5" stroke-linecap="round"/><path d="M14 18l-4-6 8 1z" fill="#451a03"/></svg>הוק</button>
+      <button class="abtn" id="fireBtn" aria-label="ירי"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="13" fill="none" stroke="#fff" stroke-width="3.4"/><circle cx="24" cy="24" r="4.6" fill="#fde68a"/><path d="M24 3v10M24 35v10M3 24h10M35 24h10" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg>ירי</button>
     </div>
   </div>
 </div>
@@ -271,9 +279,9 @@ joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e);});
 function joyEnd(e){if(e.pointerId!==joyId)return;joyId=null;joyVec={x:0,y:0,mag:0};knob.style.transform='translate(-50%,-50%)';}
 joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
 const fireBtn=document.getElementById('fireBtn'),hookBtn=document.getElementById('hookBtn');
-fireBtn.addEventListener('pointerdown',e=>{e.preventDefault();fireHeld=true;audio();});
-['pointerup','pointercancel','pointerleave'].forEach(ev=>fireBtn.addEventListener(ev,()=>fireHeld=false));
-hookBtn.addEventListener('pointerdown',e=>{e.preventDefault();audio();fireHook();});
+fireBtn.addEventListener('pointerdown',e=>{e.preventDefault();fireHeld=true;fireBtn.classList.add('held');audio();});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>fireBtn.addEventListener(ev,()=>{fireHeld=false;fireBtn.classList.remove('held');}));
+hookBtn.addEventListener('pointerdown',e=>{e.preventDefault();hookBtn.classList.add('held');audio();fireHook();setTimeout(()=>hookBtn.classList.remove('held'),220);});
 document.getElementById('startBtn').onclick=()=>{audio();startPlay();};
 document.getElementById('resetBtn').onclick=()=>{newGame();document.getElementById('menu').classList.remove('hidden');document.getElementById('overOv').classList.add('hidden');document.getElementById('pauseOv').classList.add('hidden');if(thrustGain)thrustGain.gain.value=0;};
 document.getElementById('againBtn').onclick=()=>{audio();newGame();startPlay();};
