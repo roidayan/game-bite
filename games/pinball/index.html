@@ -77,7 +77,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="pbbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#312e81"/><stop offset=".55" stop-color="#581c87"/><stop offset="1" stop-color="#9d174d"/></linearGradient><linearGradient id="pbfield" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e1b4b"/><stop offset="1" stop-color="#701a4d"/></linearGradient><radialGradient id="pbball" cx=".32" cy=".26" r=".9"><stop offset="0" stop-color="#fff"/><stop offset=".28" stop-color="#f1f5f9"/><stop offset=".55" stop-color="#94a3b8"/><stop offset=".8" stop-color="#475569"/><stop offset="1" stop-color="#1e293b"/></radialGradient><linearGradient id="pbflame" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#dc2626"/><stop offset=".55" stop-color="#f97316"/><stop offset="1" stop-color="#fde047"/></linearGradient><clipPath id="pbclip"><rect width="100" height="100" rx="24"/></clipPath></defs><g clip-path="url(#pbclip)"><rect width="100" height="100" fill="url(#pbbg)"/><circle cx="13" cy="14" r="1.7" fill="#fff"/><circle cx="88" cy="18" r="1.4" fill="#fde68a"/><circle cx="84" cy="66" r="1.5" fill="#a5f3fc"/><path d="M24 5 L76 5 L91 96 L9 96Z" fill="url(#pbfield)" stroke="#22d3ee" stroke-width="3" stroke-linejoin="round"/><path d="M30 12 L16 92 M70 12 L84 92" stroke="#38bdf8" stroke-width="2" opacity=".55"/><path d="M25 31 Q50 3 75 31" fill="none" stroke="#facc15" stroke-width="4" stroke-linecap="round"/><circle cx="33" cy="36" r="11" fill="#0f172a"/><circle cx="33" cy="36" r="8.8" fill="#ec4899"/><circle cx="33" cy="36" r="6.4" fill="#fbcfe8"/><circle cx="30.6" cy="32.9" r="2.2" fill="#fff" opacity=".9"/><circle cx="67" cy="36" r="11" fill="#0f172a"/><circle cx="67" cy="36" r="8.8" fill="#06b6d4"/><circle cx="67" cy="36" r="6.4" fill="#cffafe"/><circle cx="64.6" cy="32.9" r="2.2" fill="#fff" opacity=".9"/><path d="M38 70 C28 62 27 50 36 42 C34 52 40 55 43 50 C46 58 44 66 38 70Z" fill="url(#pbflame)"/><circle cx="54" cy="66" r="16" fill="url(#pbball)"/><path d="M40.4 72.1 Q54 66.8 67.6 72.1 L63.9 78.5 Q54 82 44.1 78.5Z" fill="#db2777" opacity=".55"/><ellipse cx="48.2" cy="59" rx="5.4" ry="2.9" fill="#fff" transform="rotate(-28 48.2 59)"/><circle cx="60.7" cy="63.1" r="1.6" fill="#fff" opacity=".85"/><g stroke-linecap="round"><path d="M24 90 L45 82" stroke="#0f172a" stroke-width="11"/><path d="M24 90 L45 82" stroke="#f8fafc" stroke-width="7.5"/><path d="M24 90 L45 82" stroke="#facc15" stroke-width="3"/><path d="M76 90 L55 82" stroke="#0f172a" stroke-width="11"/><path d="M76 90 L55 82" stroke="#f8fafc" stroke-width="7.5"/><path d="M76 90 L55 82" stroke="#facc15" stroke-width="3"/></g><circle cx="23" cy="90" r="4.6" fill="#ef4444" stroke="#fff" stroke-width="1.6"/><circle cx="77" cy="90" r="4.6" fill="#ef4444" stroke="#fff" stroke-width="1.6"/></g></svg>
-  <div><h1>פינבול משוגע</h1><div class="sub">מכונה ענקית · לייזרים וצינורות</div><div class="gb-stamp">עודכן 26.12.2026 · 18:31</div></div>
+  <div><h1>פינבול משוגע</h1><div class="sub">מכונה ענקית · לייזרים וצינורות</div><div class="gb-stamp">עודכן 26.12.2026 · 18:44</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -275,7 +275,7 @@ const LAYOUTS={
   freezeTube:[300,1265,542,1265],safe:[421,900],
   lasers:[[95,2195,747,2195],[95,2495,747,2415],[421,2230,421,2470],[240,2620,602,2620]],
   rings:[[421,900],[421,1900],[421,2550]],
-  sticky:[[175,2020],[665,2380]],magnet:[665,2580],belt:[190,2140,590,2140,1],rotor:[190,2550,1],wheel:[660,1550,1],cannon:[180,2250],elevator:[300,2550,1950,1],
+  sticky:[[175,2020],[665,2380]],magnet:[665,2580],belt:[190,2140,590,2140,1],rotor:[190,2550,1],wheel:[660,1550,1],cannon:[180,2250],elevator:[300,2550,1500,1],
   tube:[[140,2450],[300,2190],[545,2510],[702,2250]]},
  monsters:{ // asymmetric zigzag: cave RIGHT high, boss LEFT low, ramp LEFT, spinner RIGHT, staggered everything
   dividers:[150,285,455,620],rollovers:[[105,465],[218,435],[370,418],[538,430],[700,460]],
@@ -296,7 +296,7 @@ const LAYOUTS={
   freezeTube:[360,1960,590,2120],safe:[300,1180],
   lasers:[[95,2240,747,2160],[95,2430,747,2510],[250,2200,600,2480],[120,1520,340,1520]],
   rings:[[421,620],[300,1650],[421,2550]],
-  sticky:[[665,2020],[175,2380]],magnet:[185,2580],belt:[650,2140,250,2140,1],rotor:[650,2550,-1],wheel:[250,1550,-1],cannon:[665,2250],elevator:[545,2550,1950,-1],
+  sticky:[[665,2020],[175,2380]],magnet:[185,2580],belt:[650,2140,250,2140,1],rotor:[650,2550,-1],wheel:[250,1550,-1],cannon:[665,2250],elevator:[545,2550,1500,-1],
   tube:[[702,2380],[520,2560],[320,2180],[140,2320]]},
  classic:{ // symmetric casino: even lanes, diamond + square bumpers, horizontal target rows,
   // cave CENTER, boss CENTER guarding the drain, ramp LEFT, freeze RIGHT, vertical laser bumpers, wide mini flippers, center spinner
@@ -317,7 +317,7 @@ const LAYOUTS={
   freezeTube:[662,1180,662,1400],safe:[421,1600],
   lasers:[[95,2205,747,2205],[95,2480,747,2480],[662,2240,180,2445],[240,2620,602,2620]],
   rings:[[421,860],[200,1845],[642,1845]],
-  sticky:[[175,2320],[665,2320]],magnet:[421,2140],belt:[190,2020,650,2020,1],rotor:[421,2620,1],wheel:[180,1250,1],cannon:[665,1600],elevator:[300,2450,1850,1],
+  sticky:[[175,2320],[665,2320]],magnet:[421,2140],belt:[190,2020,650,2020,1],rotor:[421,2620,1],wheel:[180,1250,1],cannon:[665,1600],elevator:[300,2450,1450,1],
   tube:[[180,2400],[330,2200],[512,2600],[662,2400]]},
 };
 const L=()=>LAYOUTS[themeKey];
@@ -609,13 +609,17 @@ function stickBall(b,pad){
   showMsg('🍯 נתקעתם בדבש — משתחררים עוד שנייה');sfx.sticky();
   burst(b.x,b.y,'#fbbf24',22,240);hud();
 }
+// Longer elevator: the shaft now climbs ~1,050 authored units (was 600), so
+// the ride is paced as doors-close + a long rise + doors-open instead of
+// rushing the whole trip in the old 2.15s.
+const ELEVATOR_RIDE={close:.4,rise:2.3,open:.5};
 function startRide(b,kind){
   bonus++;
   if(kind==='wheel'){b.ride={kind,t:0,dur:1.65,ang:Math.PI/2};wheelDev.flash=1;
     addScore(300,wheelDev.x,wheelDev.y-wheelDev.r-34,'🎡 +'+scoreValue(300).toLocaleString());showMsg('🎡 הגלגל מעלה אתכם!');sfx.wheel()}
   else if(kind==='cannon'){b.ride={kind,t:0,dur:.9};cannonDev.flash=1;
     addScore(300,cannonDev.x,cannonDev.y-84,'💣 +'+scoreValue(300).toLocaleString());showMsg('💣 התותח מכוון למעלה…');sfx.target()}
-  else{b.ride={kind,t:0,dur:2.15};elevatorDev.flash=1;
+  else{b.ride={kind,t:0,dur:ELEVATOR_RIDE.close+ELEVATOR_RIDE.rise+ELEVATOR_RIDE.open};elevatorDev.flash=1;
     addScore(400,elevatorDev.x,elevatorDev.bottom-92,'🛗 +'+scoreValue(400).toLocaleString());showMsg('🛗 עולים לקומה העליונה!');sfx.elevator()}
   b.vx=b.vy=0;b.trail=[];hud();
 }
@@ -643,7 +647,7 @@ function stepRide(b,dt){
     return;
   }
   // elevator: doors close, cabin rises, doors open and eject sideways
-  const e=elevatorDev,up=clamp((r.t-.35)/1.35,0,1),ease=up*up*(3-2*up);
+  const e=elevatorDev,up=clamp((r.t-ELEVATOR_RIDE.close)/ELEVATOR_RIDE.rise,0,1),ease=up*up*(3-2*up);
   r.y=lerp(e.bottom,e.top,ease);
   b.px=b.x;b.py=b.y;b.x=e.x;b.y=r.y;
   if(r.t>=r.dur){b.ride=null;e.cool=time+4;e.flash=1;
@@ -1652,9 +1656,9 @@ function drawRideDevices(){
     ctx.strokeStyle='#67e8f9';ctx.lineWidth=4;
     for(const rx of[e.x-44,e.x+44]){ctx.beginPath();ctx.moveTo(rx,e.top-52);ctx.lineTo(rx,e.bottom+52);ctx.stroke()}
     // floor markers + chasing lights up the shaft
-    for(let i=0;i<=4;i++){const y=lerp(e.bottom,e.top,i/4);
+    for(let i=0;i<=8;i++){const y=lerp(e.bottom,e.top,i/8);
       ctx.strokeStyle='#ffffff55';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(e.x-52,y);ctx.lineTo(e.x+52,y);ctx.stroke();
-      const on=Math.floor(time*4+i)%5===0;circle(e.x+58,y,on?7:4.5,on?'#fde68a':'#38bdf8')}
+      const on=Math.floor(time*5+i)%9===0;circle(e.x+58,y,on?7:4.5,on?'#fde68a':'#38bdf8')}
     // cabin
     ctx.fillStyle='#00000066';rr2(e.x-40,cy-34,88,84,16);ctx.fill();
     const g=ctx.createLinearGradient(e.x-42,cy-46,e.x+42,cy+46);
@@ -1702,7 +1706,8 @@ function drawRideFront(){
   // elevator glass + doors over the ball, cannon muzzle ring over the loaded ball
   const eb=balls.find(b=>b.ride&&b.ride.kind==='elevator');
   if(eb&&elevatorDev){const e=elevatorDev,cy=eb.ride.y||e.bottom;
-    const open=eb.ride.t<.35?1-eb.ride.t/.35:eb.ride.t>1.8?(eb.ride.t-1.8)/.35:0;
+    const open=eb.ride.t<ELEVATOR_RIDE.close?1-eb.ride.t/ELEVATOR_RIDE.close
+      :eb.ride.t>eb.ride.dur-ELEVATOR_RIDE.open?(eb.ride.t-(eb.ride.dur-ELEVATOR_RIDE.open))/ELEVATOR_RIDE.open:0;
     ctx.globalAlpha=.20;ctx.fillStyle='#cffafe';rr2(e.x-31,cy-34,62,62,11);ctx.fill();ctx.globalAlpha=1;
     ctx.fillStyle='#155e758c';
     const dw=31*(1-clamp(open,0,1)*.82);
@@ -1945,7 +1950,7 @@ if(DEMO||SHOT>0){
   if(Q.get('floor')==='devices'){balls[0].held=false;balls[0].x=stickyPads[0].x+52;balls[0].y=stickyPads[0].y;balls[0].vx=0;balls[0].vy=0;stickBall(balls[0],stickyPads[0]);cam.y=stickyPads[0].y-430;cam.x=clamp(stickyPads[0].x-viewW/2,0,Math.max(0,W-viewW))}
   if(Q.get('floor')==='wheel'){balls[0].held=false;startRide(balls[0],'wheel');balls[0].ride.ang=Math.PI*.78;balls[0].ride.t=.55;cam.y=wheelDev.y-430;cam.x=clamp(wheelDev.x-viewW/2,0,Math.max(0,W-viewW))}
   if(Q.get('floor')==='cannon'){balls[0].held=false;startRide(balls[0],'cannon');balls[0].ride.t=.45;cam.y=cannonDev.y-430;cam.x=clamp(cannonDev.x-viewW/2,0,Math.max(0,W-viewW))}
-  if(Q.get('floor')==='elevator'){balls[0].held=false;startRide(balls[0],'elevator');balls[0].ride.t=1.05;cam.y=(elevatorDev.top+elevatorDev.bottom)/2-430;cam.x=clamp(elevatorDev.x-viewW/2,0,Math.max(0,W-viewW))}
+  if(Q.get('floor')==='elevator'){balls[0].held=false;startRide(balls[0],'elevator');balls[0].ride.t=1.55;cam.y=(elevatorDev.top+elevatorDev.bottom)/2-430;cam.x=clamp(elevatorDev.x-viewW/2,0,Math.max(0,W-viewW))}
   if(Q.get('boss')){balls[0].held=false;balls[0].x=500;balls[0].y=3085;balls[0].vx=180;balls[0].vy=420;boss.hp=parseInt(Q.get('boss'))||7}
   const ff=SHOT>0?SHOT:0;
   for(let t=0;t<ff;t+=1/60)update(1/60);
