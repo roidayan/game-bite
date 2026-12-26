@@ -105,7 +105,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 13:49</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 13:51</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -1492,7 +1492,13 @@ function updateIcons(dt){
   updateIconRenewals(dt);
   for(const ic of G.icons){
     if(ic.dead)continue;
-    ic.p+=dt;ic.rot+=ic.vr*dt;if(ic.spawn>0)ic.spawn=Math.max(0,ic.spawn-dt);
+    ic.p+=dt;
+    // icons gently settle upright instead of tumbling forever (a dropped
+    // icon may spin briefly, then the spring brings it back upright)
+    ic.rot=((ic.rot+Math.PI)%TAU+TAU)%TAU-Math.PI;
+    if(!(ic.dropT>0))ic.vr+=(-ic.rot*3.4-ic.vr*2.6)*dt;
+    ic.rot+=ic.vr*dt;
+    if(ic.spawn>0)ic.spawn=Math.max(0,ic.spawn-dt);
     if(ic.immuneT>0)ic.immuneT=Math.max(0,ic.immuneT-dt);
     if(ic.healFx>0)ic.healFx=Math.max(0,ic.healFx-dt);
     if(ic.spreadCd>0)ic.spreadCd=Math.max(0,ic.spreadCd-dt);
@@ -2112,9 +2118,12 @@ function drawIcon(ic){
       ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=9;
       ctx.beginPath();ctx.arc(0,0,15+30*ru,0,TAU);ctx.stroke();}
     ctx.shadowBlur=0;ctx.globalAlpha=Math.min(1,.15+sp*1.8);}
+  // ground shadow: drawn unrotated, always under the icon — rotating it
+  // with the tile turned it into a black blob beside the icon
+  ctx.save();ctx.scale(Math.max(.05,back),Math.max(.05,back));
+  ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(0,24,16,4.6,0,0,TAU);ctx.fill();
+  ctx.restore();
   ctx.rotate(ic.rot+(sp<1?(1-sp)*1.4:0));ctx.scale(Math.max(.05,back),Math.max(.05,back));
-  // glow + shadow
-  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(0,24,17,5,0,0,TAU);ctx.fill();
   ctx.shadowColor=ic.infected?'#22c55e':ic.type.c2;ctx.shadowBlur=13;
   const g=ctx.createLinearGradient(0,-19,0,19);
   if(ic.infected){const soon=ic.infectT<5;g.addColorStop(0,soon?'#ecfdf5':'#bbf7d0');g.addColorStop(1,soon?'#4ade80':'#16a34a');}
