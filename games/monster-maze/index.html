@@ -92,7 +92,27 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
 #face.happy .m-yum{display:block}
 #face.happy .sparkles{display:block}
 #face.happy .strain-flush{display:block;fill:#f472b6;opacity:.65}
-@media(prefers-reduced-motion:reduce){#face .eye{transition:none}}
+
+/* richer face: hair, nose, ears, animated details */
+#face .hair{fill:#92400e}
+#face .ear{fill:#fbbf24;stroke:#92400e;stroke-width:1.3}
+#face .nose{fill:none;stroke:#b45309;stroke-width:1.7;stroke-linecap:round;opacity:.8}
+#face .shine{fill:#fff;opacity:.5}
+#face.t-dead .hair{fill:#57534e}
+#face .sweat,#face .panic-sweat{animation:sweatDrop 1s ease-in infinite;transform-box:fill-box;transform-origin:top center}
+@keyframes sweatDrop{0%{transform:translateY(-2px) scale(.7);opacity:0}35%{opacity:1}100%{transform:translateY(5px) scale(1);opacity:0}}
+#face .sparkles{animation:twinkle .45s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes twinkle{from{transform:scale(.8) rotate(-6deg);opacity:.65}to{transform:scale(1.12) rotate(6deg);opacity:1}}
+#face .bruise{animation:bruisePulse 1.6s ease-in-out infinite alternate}
+@keyframes bruisePulse{from{opacity:.32}to{opacity:.58}}
+#face.t-critical .eye{transform:scaleY(.78)}
+#face.t-wounds .eye{transform:scaleY(.9)}
+#face.t-dead{animation:deadSway 2.4s ease-in-out infinite}
+@keyframes deadSway{0%,100%{margin-top:0}50%{margin-top:2px}}
+#face .bandaid{filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+#face.strained .skin{fill:#fde68a}
+#face.happy .skin{fill:#fde68a}
+@media(prefers-reduced-motion:reduce){#face .eye{transition:none}#face .sweat,#face .panic-sweat,#face .sparkles,#face .bruise,#face.t-dead{animation:none}}
 .controls{flex:none;direction:ltr;display:flex;justify-content:space-between;align-items:center;gap:6px;padding:0 2px}
 .joy.look{width:84px;height:84px;border-color:rgba(165,180,252,.55);background:rgba(99,102,241,.14)}
 .joy.look .knob{width:38px;height:38px;left:21px;top:21px;display:flex;align-items:center;justify-content:center;font-size:19px;background:rgba(224,231,255,.92)}
@@ -120,7 +140,7 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
     <div class="gh-text">
       <h1 class="gh-title">מבוך המפלצות</h1>
       <p class="gh-sub">מבוך תלת־ממד ומפלצות!</p>
-      <div class="gh-upd">עודכן 26.12.2026 · 11:30</div>
+      <div class="gh-upd">עודכן 26.12.2026 · 11:33</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -145,7 +165,7 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
       <defs><radialGradient id="faceGrad" cx="42%" cy="32%" r="80%">
         <stop offset="0%" stop-color="#fef3c7"/><stop offset="55%" stop-color="#fcd34d"/><stop offset="100%" stop-color="#f59e0b"/>
       </radialGradient></defs>
-      <circle class="skin" cx="24" cy="24" r="21"/>
+      <circle class="ear" cx="3.6" cy="25" r="3.6"/><circle class="ear" cx="44.4" cy="25" r="3.6"/><circle class="skin" cx="24" cy="24" r="21"/><ellipse class="shine" cx="16" cy="12" rx="7" ry="4" transform="rotate(-24 16 12)"/><path class="hair" d="M8 15 Q10 4 24 3.4 Q38 4 40 15 Q34 9.5 29 12.5 Q24 8.5 19 12.5 Q13 9.5 8 15Z"/>
       <ellipse class="bruise" cx="35" cy="21" rx="6.5" ry="5" fill="#7c3aed" opacity=".45"/>
       <circle cx="13" cy="30" r="3.4" fill="#fb923c" opacity=".55"/>
       <circle cx="35" cy="30" r="3.4" fill="#fb923c" opacity=".55"/>
@@ -166,7 +186,7 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
       <ellipse class="strain-flush" cx="36.5" cy="29" rx="5" ry="3.6" fill="#ef4444" opacity=".5"/>
       <g class="eye"><ellipse cx="16" cy="21" rx="4.6" ry="5.2" fill="#fff"/><circle class="pupil" cx="16" cy="21.6" r="2.3" fill="#1c1917"/><circle class="pupil" cx="16.8" cy="20.6" r=".8" fill="#fff"/></g>
       <g class="eye"><ellipse cx="32" cy="21" rx="4.6" ry="5.2" fill="#fff"/><circle class="pupil" cx="32" cy="21.6" r="2.3" fill="#1c1917"/><circle class="pupil" cx="32.8" cy="20.6" r=".8" fill="#fff"/></g>
-      <g class="xeyes" stroke="#1c1917" stroke-width="2.6" stroke-linecap="round">
+      <path class="nose" d="M24 24.5 Q26 27.5 23.8 28.8"/><g class="xeyes" stroke="#1c1917" stroke-width="2.6" stroke-linecap="round">
         <path d="M12.5 17.5 L19.5 24.5 M19.5 17.5 L12.5 24.5"/>
         <path d="M28.5 17.5 L35.5 24.5 M35.5 17.5 L28.5 24.5"/>
       </g>
@@ -1544,12 +1564,14 @@ function updateFace(dt){
  if(cls!==faceCls){faceCls=cls;el.setAttribute('class',cls);}
  // pupils scan left/right when calm, lock forward while strained
  const look=hurt?Math.sin(G.faceT*38)*2.2:strained||happy?0:Math.sin(G.faceT*1.35)*2.1;
+ const lookY=hurt?Math.cos(G.faceT*31)*1.1:strained?-.4:happy?0:Math.sin(G.faceT*.9+1)*.8;
  const pupils=el.querySelectorAll('.pupil');
- for(const pu of pupils)pu.style.transform='translateX('+look.toFixed(2)+'px)';
+ for(const pu of pupils)pu.style.transform='translate('+look.toFixed(2)+'px,'+lookY.toFixed(2)+'px)';
  const bob=happy?-Math.abs(Math.sin(G.faceT*11))*2.2:strained||hurt?Math.sin(G.faceT*34)*.7:Math.sin(G.faceT*2.1)*.9;
  const rot=hurt?Math.sin(G.faceT*55)*6:happy?Math.sin(G.faceT*11)*4:strained?Math.sin(G.faceT*40)*2.2:Math.sin(G.faceT*.9)*2;
  const sc=hurt?1.16:happy?1.1:strained?1.07:1;
- el.style.transform='translateY('+bob.toFixed(2)+'px) rotate('+rot.toFixed(2)+'deg) scale('+sc+')';
+ const squash=G.health<=0?1:happy?1+Math.abs(Math.sin(G.faceT*11))*.05:1+Math.sin(G.faceT*2.1)*.018;
+ el.style.transform='translateY('+bob.toFixed(2)+'px) rotate('+rot.toFixed(2)+'deg) scale('+(sc*(2-squash)).toFixed(3)+','+(sc*squash).toFixed(3)+')';
 }
 function showCard(html){$('card').innerHTML=html;$('overlay').classList.remove('hidden');}
 function hideCard(){$('overlay').classList.add('hidden');}
