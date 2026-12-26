@@ -35,7 +35,8 @@ h1{font-size:19px;margin:0;font-weight:900;line-height:1.05}
 #stage{position:relative;flex:1;width:min(100%,460px);min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;border-radius:18px 18px 0 0}
 #fps{position:absolute;top:10px;left:10px;z-index:5;background:#00000099;border:1px solid #ffffff33;color:#a7f3d0;font-weight:900;font-size:12px;padding:4px 8px;border-radius:999px;min-width:66px;text-align:center;font-variant-numeric:tabular-nums;pointer-events:none;direction:ltr}
-#msg{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#000a;border:1.5px solid #facc15;color:#fef08a;font-weight:900;font-size:17px;padding:6px 16px;border-radius:999px;opacity:0;transition:opacity .18s;pointer-events:none;white-space:nowrap;z-index:5;text-shadow:0 2px 6px #000}
+#msg{position:absolute;top:52px;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);background:#000a;border:1.5px solid #facc15;color:#fef08a;font-weight:900;font-size:16px;line-height:1.25;padding:6px 16px;border-radius:999px;opacity:0;transition:opacity .18s;pointer-events:none;text-align:center;z-index:5;text-shadow:0 2px 6px #000}
+#pausePill{position:absolute;top:52px;left:50%;transform:translateX(-50%);z-index:5;background:#000c;border:1.5px solid #a78bfa;color:#e9d5ff;font-weight:900;font-size:16px;padding:7px 18px;border-radius:999px;display:none;pointer-events:none;white-space:nowrap}
 #menu{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:linear-gradient(#12082ed9,#070313f2);text-align:center;padding:20px}
 #menu .big{font-size:64px;filter:drop-shadow(0 8px 18px #db2777aa);animation:bob 1.6s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-9px) rotate(-6deg)}}
@@ -63,13 +64,20 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .flip-ico-l::after{left:1px}
 #shakeBtn{background:#164e63;border-color:#22d3ee88}
 #shakeBtn.armed{background:#0e7490;border-color:#67e8f9;box-shadow:0 0 14px #22d3ee66}
+@media (max-width:380px){
+  #controls{gap:5px;padding-inline:7px}
+  .cbtn.flip{font-size:13px;gap:2px}
+  .flip-ico{width:19px}
+  .cbtn.small{font-size:12px}
+  .pill b{font-size:15px}
+}
 </style>
 </head>
 <body>
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="pbbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#312e81"/><stop offset=".55" stop-color="#581c87"/><stop offset="1" stop-color="#9d174d"/></linearGradient><linearGradient id="pbfield" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e1b4b"/><stop offset="1" stop-color="#701a4d"/></linearGradient><radialGradient id="pbball" cx=".32" cy=".26" r=".9"><stop offset="0" stop-color="#fff"/><stop offset=".28" stop-color="#f1f5f9"/><stop offset=".55" stop-color="#94a3b8"/><stop offset=".8" stop-color="#475569"/><stop offset="1" stop-color="#1e293b"/></radialGradient><linearGradient id="pbflame" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#dc2626"/><stop offset=".55" stop-color="#f97316"/><stop offset="1" stop-color="#fde047"/></linearGradient><clipPath id="pbclip"><rect width="100" height="100" rx="24"/></clipPath></defs><g clip-path="url(#pbclip)"><rect width="100" height="100" fill="url(#pbbg)"/><circle cx="13" cy="14" r="1.7" fill="#fff"/><circle cx="88" cy="18" r="1.4" fill="#fde68a"/><circle cx="84" cy="66" r="1.5" fill="#a5f3fc"/><path d="M24 5 L76 5 L91 96 L9 96Z" fill="url(#pbfield)" stroke="#22d3ee" stroke-width="3" stroke-linejoin="round"/><path d="M30 12 L16 92 M70 12 L84 92" stroke="#38bdf8" stroke-width="2" opacity=".55"/><path d="M25 31 Q50 3 75 31" fill="none" stroke="#facc15" stroke-width="4" stroke-linecap="round"/><circle cx="33" cy="36" r="11" fill="#0f172a"/><circle cx="33" cy="36" r="8.8" fill="#ec4899"/><circle cx="33" cy="36" r="6.4" fill="#fbcfe8"/><circle cx="30.6" cy="32.9" r="2.2" fill="#fff" opacity=".9"/><circle cx="67" cy="36" r="11" fill="#0f172a"/><circle cx="67" cy="36" r="8.8" fill="#06b6d4"/><circle cx="67" cy="36" r="6.4" fill="#cffafe"/><circle cx="64.6" cy="32.9" r="2.2" fill="#fff" opacity=".9"/><path d="M38 70 C28 62 27 50 36 42 C34 52 40 55 43 50 C46 58 44 66 38 70Z" fill="url(#pbflame)"/><circle cx="54" cy="66" r="16" fill="url(#pbball)"/><path d="M40.4 72.1 Q54 66.8 67.6 72.1 L63.9 78.5 Q54 82 44.1 78.5Z" fill="#db2777" opacity=".55"/><ellipse cx="48.2" cy="59" rx="5.4" ry="2.9" fill="#fff" transform="rotate(-28 48.2 59)"/><circle cx="60.7" cy="63.1" r="1.6" fill="#fff" opacity=".85"/><g stroke-linecap="round"><path d="M24 90 L45 82" stroke="#0f172a" stroke-width="11"/><path d="M24 90 L45 82" stroke="#f8fafc" stroke-width="7.5"/><path d="M24 90 L45 82" stroke="#facc15" stroke-width="3"/><path d="M76 90 L55 82" stroke="#0f172a" stroke-width="11"/><path d="M76 90 L55 82" stroke="#f8fafc" stroke-width="7.5"/><path d="M76 90 L55 82" stroke="#facc15" stroke-width="3"/></g><circle cx="23" cy="90" r="4.6" fill="#ef4444" stroke="#fff" stroke-width="1.6"/><circle cx="77" cy="90" r="4.6" fill="#ef4444" stroke="#fff" stroke-width="1.6"/></g></svg>
-  <div><h1>פינבול משוגע</h1><div class="sub">מכונה ענקית · בוס ומערה</div><div class="gb-stamp">עודכן 26.12.2026 · 15:59</div></div>
+  <div><h1>פינבול משוגע</h1><div class="sub">מכונה ענקית · בוס ומערה</div><div class="gb-stamp">עודכן 26.12.2026 · 16:09</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -84,12 +92,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 </div>
 <div id="stage">
   <canvas id="cv"></canvas>
-  <div id="msg"></div><div id="fps">-- FPS</div>
+  <div id="msg"></div><div id="pausePill">⏸️ השהיה</div><div id="fps">-- FPS</div>
   <button class="resetbtn" id="resetBtn" type="button">↻ מחדש</button>
   <div id="menu">
     <div class="big">🎱</div>
     <h2>פינבול משוגע!</h2>
-    <p>לחיצה בצדדים = זרועות · החזקה למטה = שיגור 🚀<br>נערו את הטלפון כדי לנער את המכונה 📳</p>
+    <p>לחיצה בצדדים = זרועות + מיני־זרועות למעלה<br>החזקה למטה = שיגור 🚀 · נערו את הטלפון 📳</p>
     <div id="themes" style="display:flex;gap:8px">
       <button class="btn themeBtn" data-theme="space" style="padding:11px 16px;font-size:16px;background:linear-gradient(145deg,#2563eb,#7c3aed)">🪐 חלל</button>
       <button class="btn themeBtn" data-theme="monsters" style="padding:11px 16px;font-size:16px;background:linear-gradient(145deg,#16a34a,#a21caf)">👾 מפלצות</button>
@@ -114,12 +122,14 @@ const DEMO=Q.has('demo'), SHOT=parseFloat(Q.get('shot')||'0');
 // seeded rng for deterministic demo/shots
 let seed=1234567; const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
 const rr=(a,b)=>a+rnd()*(b-a);
+let vseed=987654321; const vrnd=()=>{vseed=(vseed*1103515245+12345)&0x7fffffff;return vseed/0x7fffffff};
+const vrr=(a,b)=>a+vrnd()*(b-a); // visual-only randomness
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
 const dist2=(x1,y1,x2,y2)=>{const dx=x2-x1,dy=y2-y1;return dx*dx+dy*dy};
 
 // ---------- world: a HUGE machine, camera shows only part ----------
-const W=800,H=2620;               // world size
-const VIEW_W=475;                  // logical view width (world units), a bit wider than before
+const W=920,H=3080;               // world size: wider + taller machine
+const VIEW_W=500;                  // logical view width (world units), a bit wider than before
 let viewH=760, scale=1, cw=360, ch=560, viewW=VIEW_W;
 let quality=2; // 2=full, 1=medium, 0=low (auto, by measured FPS)
 const DPR_CAP=[1.25,1.6,2];
@@ -162,61 +172,60 @@ const sfx={
 // ---------- table geometry ----------
 const segs=[];   // {x1,y1,x2,y2,r:restitution,kind}
 function seg(x1,y1,x2,y2,kind='wall',rest=.42){segs.push({x1,y1,x2,y2,kind,rest})}
-// outer shell + top arc
-seg(70,430,70,2540); seg(740,430,740,2540);
-(function(){let px=70,py=430;for(let i=1;i<=16;i++){const a=Math.PI-(i/16)*Math.PI;const x=405+Math.cos(a)*335,y=430-Math.sin(a)*300;seg(px,py,x,y,'orbit',.05);px=x;py=y}})();
+// outer shell + top arc (field 60..782, plunger lane 782..862)
+seg(60,500,60,3000); seg(862,500,862,3000);
+(function(){let px=60,py=500;for(let i=1;i<=16;i++){const a=Math.PI-(i/16)*Math.PI;const x=441+Math.cos(a)*381,y=500-Math.sin(a)*330;seg(px,py,x,y,'orbit',.05);px=x;py=y}})();
 // plunger lane divider (one-way: top slants into field)
-seg(662,470,662,2540); seg(662,470,600,560,'gate',.2);
+seg(782,540,782,3000); seg(782,540,694,630,'gate',.2);
 // upper floor: rollover lane dividers
-[205,335,465].forEach(x=>seg(x,300,x,470,'rail',.3));
-seg(70,560,150,640,'rail'); seg(662,610,590,680,'rail');
+[225,383,542].forEach(x=>seg(x,370,x,540,'rail',.3));
+seg(60,650,157,730,'rail'); seg(782,700,694,770,'rail');
 // middle: angled guides + crystal cave walls
-seg(70,1180,215,1330,'rail'); seg(662,1180,520,1330,'rail');
-seg(70,1600,190,1720,'rail'); seg(662,1600,535,1720,'rail');
-// lower: outlane / inlane guides
-seg(70,2260,110,2405);            // left outlane slant, drains past the post
-seg(662,2260,610,2405);
-seg(150,2210,150,2335,'rail'); seg(150,2335,240,2420,'rail');   // left inlane, guide reaches flipper base
-seg(575,2210,575,2335,'rail'); seg(575,2335,480,2420,'rail');   // right inlane
-seg(662,2360,740,2360,'rail',.2);                                // plunger lane floor: weak launch rests, relaunches
+seg(60,1480,237,1630,'rail'); seg(782,1480,609,1630,'rail');
+seg(60,1900,206,2020,'rail'); seg(782,1900,627,2020,'rail');
+// lower: NO side drain holes — solid funnels guide every side ball to the flippers.
+// The only drain is the center gap between the flipper tips.
+seg(60,2760,293,2878,'rail');    // left funnel, reaches the flipper base
+seg(782,2760,549,2878,'rail');   // right funnel
+seg(782,2820,862,2820,'rail',.2); // plunger lane floor: weak launch rests, relaunches
 // slingshot triangles (kicker faces)
 const slings=[
- {pts:[[210,2165],[300,2272],[210,2298]],face:0,flash:0},
- {pts:[[510,2165],[420,2272],[510,2298]],face:0,flash:0},
+ {pts:[[231,2625],[340,2732],[231,2758]],face:0,flash:0},
+ {pts:[[597,2625],[487,2732],[597,2758]],face:0,flash:0},
 ];
 slings.forEach(s=>{for(let i=0;i<3;i++){const a=s.pts[i],b=s.pts[(i+1)%3];seg(a[0],a[1],b[0],b[1],i===0?'sling':'wall',i===0?.9:.4)}});
 // ramp mouth guides (right-middle) + left orbit guide
-seg(520,1030,662,940,'rail'); seg(520,1130,662,1080,'rail');
+seg(609,1180,782,1030,'rail'); seg(609,1280,782,1170,'rail');
 
 const bumpers=[
- {x:215,y:720,r:46,c:'#f472b6',c2:'#db2777',icon:'⭐',flash:0,pts:100},
- {x:405,y:640,r:50,c:'#38bdf8',c2:'#0369a1',icon:'🪐',flash:0,pts:100},
- {x:560,y:740,r:46,c:'#facc15',c2:'#d97706',icon:'☀️',flash:0,pts:100},
- {x:300,y:880,r:42,c:'#a78bfa',c2:'#6d28d9',icon:'🌙',flash:0,pts:150},
- {x:510,y:900,r:42,c:'#34d399',c2:'#047857',icon:'🍀',flash:0,pts:150},
+ {x:237,y:810,r:46,c:'#f472b6',c2:'#db2777',icon:'⭐',flash:0,pts:100},
+ {x:469,y:730,r:50,c:'#38bdf8',c2:'#0369a1',icon:'🪐',flash:0,pts:100},
+ {x:658,y:830,r:46,c:'#facc15',c2:'#d97706',icon:'☀️',flash:0,pts:100},
+ {x:340,y:970,r:42,c:'#a78bfa',c2:'#6d28d9',icon:'🌙',flash:0,pts:150},
+ {x:597,y:990,r:42,c:'#34d399',c2:'#047857',icon:'🍀',flash:0,pts:150},
  // crystal bumpers (middle floor)
- {x:250,y:1450,r:44,c:'#67e8f9',c2:'#0e7490',icon:'💎',flash:0,pts:200,crystal:true},
- {x:480,y:1500,r:44,c:'#f0abfc',c2:'#a21caf',icon:'🔮',flash:0,pts:200,crystal:true},
- {x:365,y:1630,r:40,c:'#fda4af',c2:'#be123c',icon:'❤️',flash:0,pts:250,crystal:true},
+ {x:279,y:1750,r:44,c:'#67e8f9',c2:'#0e7490',icon:'💎',flash:0,pts:200,crystal:true},
+ {x:560,y:1800,r:44,c:'#f0abfc',c2:'#a21caf',icon:'🔮',flash:0,pts:200,crystal:true},
+ {x:420,y:1930,r:40,c:'#fda4af',c2:'#be123c',icon:'❤️',flash:0,pts:250,crystal:true},
 ];
-const posts=[ // rubber posts
- {x:150,y:980,r:15},{x:600,y:980,r:15},{x:135,y:1760,r:15},{x:600,y:1850,r:15},
- {x:150,y:2455,r:14},{x:575,y:2455,r:14},{x:365,y:2050,r:16},
+const posts=[ // rubber posts (no outlane posts: there are no side drains)
+ {x:157,y:1070,r:15},{x:706,y:1070,r:15},{x:139,y:2060,r:15},{x:706,y:2310,r:15},
+ {x:420,y:2510,r:16},
 ].map(p=>({...p,flash:0}));
-const rollovers=[ // top lanes
- {x:140,y:390,label:'ב',lit:false,flash:0},{x:270,y:360,label:'ו',lit:false,flash:0},
- {x:400,y:345,label:'נ',lit:false,flash:0},{x:530,y:360,label:'ו',lit:false,flash:0},
- {x:610,y:400,label:'ס',lit:false,flash:0},
+const rollovers=[ // top lanes, בונוס spelled right-to-left
+ {x:145,y:460,label:'ס',lit:false,flash:0},{x:304,y:430,label:'ו',lit:false,flash:0},
+ {x:463,y:415,label:'נ',lit:false,flash:0},{x:621,y:430,label:'ו',lit:false,flash:0},
+ {x:719,y:470,label:'ב',lit:false,flash:0},
 ];
 const targets=[]; // drop-target banks on both walls, middle floor
 for(let i=0;i<3;i++){
-  targets.push({x:96,y:1240+i*105,w:20,h:74,down:false,flash:0,c:'#fb7185',bank:'L'});
-  targets.push({x:624,y:1240+i*105,w:20,h:74,down:false,flash:0,c:'#38bdf8',bank:'R'});
+  targets.push({x:88,y:1540+i*120,w:20,h:74,down:false,flash:0,c:'#fb7185',bank:'L'});
+  targets.push({x:742,y:1540+i*120,w:20,h:74,down:false,flash:0,c:'#38bdf8',bank:'R'});
 }
-const cave={x:170,y:1880,r:58,flash:0,hits:0};       // cave mouth saucer (lower floor)
-const spinner={x:120,y:1010,ang:0,spin:0,flash:0};    // left orbit spinner
-const rampMouth={x:600,y:1005,r:44};                   // elevated ramp entrance
-const boss={x:500,y:1945,r:57,hp:12,maxHp:12,flash:0,dead:0,level:1}; // cave boss bumper
+const cave={x:181,y:2340,r:58,flash:0,hits:0};       // cave mouth saucer (lower floor)
+const spinner={x:121,y:1160,ang:0,spin:0,flash:0};    // left orbit spinner
+const rampMouth={x:706,y:1155,r:44};                   // elevated ramp entrance
+const boss={x:585,y:2405,r:57,hp:12,maxHp:12,flash:0,dead:0,level:1}; // cave boss bumper
 
 // ---------- themes ----------
 const THEMES={
@@ -230,21 +239,29 @@ const T=()=>THEMES[themeKey];
 // ---------- game state ----------
 const GRAV=1500, BALL_R=17;
 let state='menu'; // menu | play | over
-let score=0,ballsUsed=1,mult=1,bonus=0,best=(()=>{try{return +(localStorage.getItem('game-bite-pinball-best')||0)}catch(e){return 0}})();
+let score=0,ballsUsed=1,mult=1,bonus=0,best=(()=>{try{const v=+(localStorage.getItem('game-bite-pinball-best')||0);return Number.isFinite(v)&&v>0?v:0}catch(e){return 0}})();
+let gameGen=0; // invalidates pending drain/serve timers after reset+restart
 let balls=[],particles=[],floaters=[],powerups=[];
-let cam={x:185,y:1500},shake=0,time=0,msgT=0;
+let cam={x:210,y:1800},shake=0,time=0,msgT=0;
 let plunger={charge:0,charging:false};
 let tilt={warn:0,until:0,cool:0};
 let power={kind:null,until:0}; // fire | ice
 let caveTimer=0;
 const flippers=[
- {side:'L',px:252,py:2425,len:98,rest:.72,active:-.58,ang:.72,omega:0,pressed:false},
- {side:'R',px:468,py:2425,len:98,rest:Math.PI-.72,active:Math.PI+.58,ang:Math.PI-.72,omega:0,pressed:false},
+ {side:'L',px:305,py:2885,len:100,rest:.72,active:-.58,ang:.72,omega:0,pressed:false},
+ {side:'R',px:537,py:2885,len:100,rest:Math.PI-.72,active:Math.PI+.58,ang:Math.PI-.72,omega:0,pressed:false},
+ // mini flippers on the upper-middle floor, driven by the same side buttons
+ {side:'L',px:300,py:1330,len:64,mini:true,rest:.72,active:-.58,ang:.72,omega:0,pressed:false},
+ {side:'R',px:542,py:1330,len:64,mini:true,rest:Math.PI-.72,active:Math.PI+.58,ang:Math.PI-.72,omega:0,pressed:false},
 ];
 function newBall(x,y,vx=0,vy=0){return{x,y,vx,vy,r:BALL_R,trail:[],spin:0,held:false,ramp:null,cave:0,dead:false,anchorX:x,anchorY:y,stuckT:0,rescues:0,lastRescue:-99}}
-function serve(){balls=[newBall(701,2330)];balls[0].held=true;cam.y=1850;cam.x=370;if(!DEMO)showMsg('🚀 החזיקו שיגור ושחררו!')}
+function serve(){balls=[newBall(822,2790)];balls[0].held=true;cam.y=2310;cam.x=420;if(!DEMO)showMsg('🚀 החזיקו שיגור ושחררו!')}
 function resetGame(){
+  gameGen++;
   score=0;ballsUsed=1;mult=1;bonus=0;
+  plunger.charging=false;plunger.charge=0;launchSources.clear();
+  flipSources.L.clear();flipSources.R.clear();flippers.forEach(f=>f.pressed=false);
+  document.querySelectorAll('.cbtn.on').forEach(el=>el.classList.remove('on'));
   power={kind:null,until:0};tilt={warn:0,until:0,cool:0};
   rollovers.forEach(r=>r.lit=false);targets.forEach(t=>t.down=false);cave.hits=0;
   boss.level=1;boss.maxHp=boss.hp=12;boss.dead=0;
@@ -254,16 +271,27 @@ const hudCache={};
 function setHud(id,v){if(hudCache[id]!==v){hudCache[id]=v;$(id).textContent=v}}
 function hud(){setHud('score',score.toLocaleString('he-IL'));setHud('balls',Math.min(ballsUsed,3)+'/3');setHud('mult','×'+mult);setHud('bonus',''+bonus);setHud('best',best.toLocaleString('he-IL'))}
 function showMsg(s,long){const m=$('msg');m.textContent=s;m.style.opacity=1;msgT=long?2.6:1.6}
+const scoreValue=n=>n*mult*(power.kind==='fire'?2:1);
 function addScore(n,x,y,label){
-  const v=n*mult*(power.kind==='fire'?2:1);score+=v;
-  if(x!==undefined)floaters.push({x,y,txt:(label||('+'+v)),t:0,c:power.kind==='fire'?'#fdba74':power.kind==='ice'?'#a5f3fc':'#fde68a'});
+  const v=scoreValue(n);score+=v;
+  if(x!==undefined){if(floaters.length>24)floaters.splice(0,floaters.length-24);floaters.push({x,y,txt:(label||('+'+v.toLocaleString())),t:0,c:power.kind==='fire'?'#fdba74':power.kind==='ice'?'#a5f3fc':'#fde68a'})}
   if(score>best){best=score;try{localStorage.setItem('game-bite-pinball-best',best)}catch(e){}}
   hud();
 }
-function burst(x,y,c,n=16,sp=260){if(particles.length>230)particles.splice(0,particles.length-230);for(let i=0;i<n;i++){const a=rnd()*6.283,s=rr(sp*.25,sp);particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,t:0,life:rr(.35,.85),c,r:rr(2,5)})}}
+function burst(x,y,c,n=16,sp=260){if(particles.length>230)particles.splice(0,particles.length-230);for(let i=0;i<n;i++){const a=vrnd()*6.283,s=vrr(sp*.25,sp);particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,t:0,life:vrr(.35,.85),c,r:vrr(2,5)})}}
 function spawnPowerup(x,y){
   const kind=rnd()<.5?'fire':'ice';
-  powerups.push({x:x||rr(180,540),y:y||rr(1050,1750),kind,t:0,r:26});
+  let px=x,py=y;
+  if(px===undefined||py===undefined){
+    // find open table: not inside a bumper/boss/cave/post/target/wall lane
+    for(let i=0;i<40;i++){
+      px=rr(170,650);py=rr(1250,2080);
+      const clear=[...bumpers,boss,cave,...posts].every(o=>dist2(px,py,o.x,o.y)>(o.r+58)*(o.r+58))
+        &&targets.every(t=>Math.abs(px-(t.x+t.w/2))>70||Math.abs(py-(t.y+t.h/2))>90);
+      if(clear)break;
+    }
+  }
+  powerups.push({x:px,y:py,kind,t:0,r:26});
 }
 function activatePower(kind){
   power={kind,until:time+12};
@@ -276,11 +304,12 @@ function collideSeg(b,s){
   const dx=s.x2-s.x1,dy=s.y2-s.y1,L2=dx*dx+dy*dy||1;
   let t=((b.x-s.x1)*dx+(b.y-s.y1)*dy)/L2;t=clamp(t,0,1);
   const cx=s.x1+dx*t,cy=s.y1+dy*t;let nx=b.x-cx,ny=b.y-cy;
-  const d=Math.hypot(nx,ny),min=b.r+5;
-  if(d>=min||d===0)return;
+  let d=Math.hypot(nx,ny);const min=b.r+5;
+  if(d>=min)return;
+  if(d<.001){const L=Math.hypot(dx,dy)||1;nx=-dy/L;ny=dx/L;if(ny<0){nx=-nx;ny=-ny}d=1}
   nx/=d;ny/=d;b.x=cx+nx*min;b.y=cy+ny*min;
   const vn=b.vx*nx+b.vy*ny;
-  if(s.kind==='orbit'&&vn<0){
+  if(s.kind==='orbit'&&vn<0&&b.x>560){ // only a launched ball rides the orbit; field hits bounce normally
     // rail the ball around the top curve into the field
     let tx=-ny,ty=nx; if(tx>0){tx=-tx;ty=-ty}
     const sp=Math.max(620,Math.hypot(b.vx,b.vy)*.97);
@@ -289,14 +318,15 @@ function collideSeg(b,s){
   if(vn<0){
     const rest=s.kind==='sling'?.95:s.rest;
     b.vx-=(1+rest)*vn*nx;b.vy-=(1+rest)*vn*ny;
-    if(s.kind==='sling'){b.vx+=nx*430;b.vy+=ny*430-120;addScore(50,b.x,b.y-30);sfx.sling();burst(cx,cy,'#facc15',10,220);
+    if(s.kind==='sling'&&time-(s.lastHit||-9)>.22){s.lastHit=time;b.vx+=nx*430;b.vy+=ny*430-120;addScore(50,b.x,b.y-30);sfx.sling();burst(cx,cy,'#facc15',10,220);
       slings.forEach(sl=>{if(sl.pts.some(p=>Math.abs(p[0]-s.x1)<2&&Math.abs(p[1]-s.y1)<2))sl.flash=1});}
     else if(-vn>260)sfx.wall(-vn);
   }
 }
 function collideCircle(b,o,rest,kick){
-  let nx=b.x-o.x,ny=b.y-o.y;const d=Math.hypot(nx,ny),min=b.r+o.r;
-  if(d>=min||d===0)return false;
+  let nx=b.x-o.x,ny=b.y-o.y;let d=Math.hypot(nx,ny);const min=b.r+o.r;
+  if(d>=min)return false;
+  if(d<.001){nx=0;ny=-1;d=1}
   nx/=d;ny/=d;b.x=o.x+nx*min;b.y=o.y+ny*min;
   const vn=b.vx*nx+b.vy*ny;
   if(vn<0){b.vx-=(1+rest)*vn*nx;b.vy-=(1+rest)*vn*ny}
@@ -309,11 +339,12 @@ function collideFlipper(b,f){
   const dx=tip.x-f.px,dy=tip.y-f.py,L2=dx*dx+dy*dy;
   let t=((b.x-f.px)*dx+(b.y-f.py)*dy)/L2;t=clamp(t,0,1);
   const cx=f.px+dx*t,cy=f.py+dy*t;let nx=b.x-cx,ny=b.y-cy;
-  const d=Math.hypot(nx,ny),min=b.r+15;
-  if(d>=min||d===0)return;
+  let d=Math.hypot(nx,ny);const min=b.r+(f.mini?11:15);
+  if(d>=min)return;
+  if(d<.001){nx=0;ny=-1;d=1}
   nx/=d;ny/=d;
-  // only collide from above the flipper
-  if(ny>0.55&&f.omega===0)return;
+  // only collide from above the flipper, even while it swings
+  if(ny>0.55)return;
   b.x=cx+nx*min;b.y=cy+ny*min;
   // surface velocity from rotation
   const rx=cx-f.px,ry=cy-f.py,svx=-f.omega*ry,svy=f.omega*rx;
@@ -322,31 +353,33 @@ function collideFlipper(b,f){
     const rest=.38;
     b.vx-=(1+rest)*vn*nx;b.vy-=(1+rest)*vn*ny;
     if(Math.abs(f.omega)>2){ // whack!
-      const power2=clamp(Math.abs(f.omega)*Math.max(t,.38),0,16);
+      const power2=clamp(Math.abs(f.omega)*Math.max(t,.38),0,16)*(f.len/100); // mini flippers whack softer
       b.vy-=power2*95;b.vx+=(f.side==='L'?1:-1)*power2*16*(t-.35);
       burst(cx,cy,'#fff',6,160);
     }
   }
 }
 function drainBall(b){
-  b.dead=true;sfx.drain();burst(b.x,2540,'#f87171',26,300);
+  b.dead=true;sfx.drain();burst(b.x,3000,'#f87171',26,300);
   balls=balls.filter(x=>!x.dead);
-  // end-of-ball bonus
-  const bb=bonus*100*mult;
-  if(bb>0){score+=bb;showMsg('💡 בונוס +'+bb.toLocaleString(),1);sfx.bonus()}
-  bonus=0;mult=1;
+  const gen=gameGen;
+  // end-of-ball bonus (fire doubles it too, like every other score)
+  const bb=scoreValue(bonus*100);
+  if(bb>0){score+=bb;if(score>best){best=score;try{localStorage.setItem('game-bite-pinball-best',best)}catch(e){}}showMsg('💡 בונוס +'+bb.toLocaleString(),1);sfx.bonus()}
+  bonus=0;mult=1;power={kind:null,until:0};tilt.warn=0;tilt.until=0;
+  plunger.charging=false;plunger.charge=0;launchSources.clear();
   if(ballsUsed>=3){state='over';showMsg('🏁 נגמר! '+score.toLocaleString(),1);
-    setTimeout(()=>{if(state==='over'){$('menu').style.display='flex';$('menu').querySelector('h2').textContent='🏁 '+score.toLocaleString()+' נקודות!'}},1600);}
-  else{ballsUsed++;setTimeout(()=>{if(state==='play')serve()},900)}
+    setTimeout(()=>{if(gen===gameGen&&state==='over'){$('menu').style.display='flex';$('menu').querySelector('h2').textContent='🏁 '+score.toLocaleString()+' נקודות!'}},1600);}
+  else{ballsUsed++;setTimeout(()=>{if(gen===gameGen&&state==='play'&&!balls.length)serve()},900)}
   hud();
 }
 function enterCave(b){
-  b.cave=1.15;b.x=cave.x;b.y=cave.y;b.vx=b.vy=0;cave.hits++;cave.flash=1;
+  b.cave=1.15;b.x=cave.x;b.y=cave.y;b.vx=b.vy=0;b.trail=[];cave.hits++;cave.flash=1;
   sfx.cave();burst(cave.x,cave.y,'#a3e635',34,320);shake=Math.max(shake,7);
-  addScore(1000,cave.x,cave.y-80,'🦇 +'+(1000*mult));
+  addScore(1000,cave.x,cave.y-80,'🦇 +'+scoreValue(1000).toLocaleString());
   if(cave.hits>=2){
-    cave.hits=0;addScore(5000,cave.x,cave.y-130,'🦇 אוצר המערה!');sfx.multi();
-    showMsg('🔥❄️ כוח נפל במערה!',1);spawnPowerup(360,1350);
+    cave.hits=0;addScore(5000,cave.x,cave.y-130,'🦇 אוצר! +'+scoreValue(5000).toLocaleString());sfx.multi();
+    showMsg('🔥❄️ כוח נפל במערה!',1);spawnPowerup(420,1650);
   }else showMsg(cave.hits===1?'🦇 עוד פעם למערה = אוצר!':'🦇 המערה בלעה את הכדור!');
 }
 function stepBall(b,dt){
@@ -354,11 +387,15 @@ function stepBall(b,dt){
   if(b.cave>0){b.cave-=dt;if(b.cave<=0){b.vx=rr(320,460);b.vy=-980;sfx.launch();burst(b.x,b.y,'#a3e635',20,280)}return}
   if(b.ramp){ // elevated ramp ride: bezier from right mouth, over the top, drop left
     b.ramp.t+=dt/1.5;const t=Math.min(1,b.ramp.t),u=1-t;
-    const P=[[600,1005],[640,620],[180,560],[150,980]];
-    b.x=u*u*u*P[0][0]+3*u*u*t*P[1][0]+3*u*t*t*P[2][0]+t*t*t*P[3][0];
-    b.y=u*u*u*P[0][1]+3*u*u*t*P[1][1]+3*u*t*t*P[2][1]+t*t*t*P[3][1]-Math.sin(t*Math.PI)*36;
+    const P=[[706,1155],[755,710],[194,650],[157,1070]];
+    let bx=u*u*u*P[0][0]+3*u*u*t*P[1][0]+3*u*t*t*P[2][0]+t*t*t*P[3][0];
+    let by=u*u*u*P[0][1]+3*u*u*t*P[1][1]+3*u*t*t*P[2][1]+t*t*t*P[3][1]-Math.sin(t*Math.PI)*36;
+    const blend=Math.min(1,t/.16),be=blend*blend*(3-2*blend); // ease in from where the ball actually entered
+    b.x=lerp(b.ramp.sx,bx,be);b.y=lerp(b.ramp.sy,by,be);
+    b.trailT=(b.trailT||0)+dt;
+    if(b.trailT>=.016){b.trailT=0;b.trail.unshift({x:b.x,y:b.y,t:0});if(b.trail.length>22)b.trail.pop()}
     b.spin+=dt*14;
-    if(rnd()<.7)particles.push({x:b.x,y:b.y+14,vx:rr(-30,30),vy:rr(20,90),t:0,life:.5,c:T().accent,r:3});
+    if(vrnd()<.7)particles.push({x:b.x,y:b.y+14,vx:vrr(-30,30),vy:vrr(20,90),t:0,life:.5,c:T().accent,r:3});
     if(t>=1){b.ramp=null;b.vx=-140;b.vy=260;addScore(750,b.x,b.y-50,'🎢 רמפה!');sfx.bonus()}
     return;
   }
@@ -372,16 +409,18 @@ function stepBall(b,dt){
   // trail (hero chrome / fire / ice) — timed, not per substep
   b.trailT=(b.trailT||0)+dt;
   if(b.trailT>=.016){b.trailT=0;b.trail.unshift({x:b.x,y:b.y,t:0});if(b.trail.length>22)b.trail.pop()}
-  if(power.kind&&rnd()<dt*26)particles.push({x:b.x+rr(-10,10),y:b.y+rr(-6,14),vx:-b.vx*.08+rr(-40,40),vy:(power.kind==='fire'?-130:70)+rr(-40,40),t:0,life:rr(.3,.7),c:power.kind==='fire'?(rnd()<.5?'#f97316':'#facc15'):'#a5f3fc',r:rr(3,7)});
+  if(power.kind&&vrnd()<dt*26)particles.push({x:b.x+vrr(-10,10),y:b.y+vrr(-6,14),vx:-b.vx*.08+vrr(-40,40),vy:(power.kind==='fire'?-130:70)+vrr(-40,40),t:0,life:vrr(.3,.7),c:power.kind==='fire'?(vrnd()<.5?'#f97316':'#facc15'):'#a5f3fc',r:vrr(3,7)});
   for(const s of segs)collideSeg(b,s);
-  for(const p of posts)if(collideCircle(b,p,.85,190)){p.flash=1;sfx.wall(300);if(Math.abs(b.x-p.x)<10)b.vx+=(b.x<p.x?-1:1)*175+rr(-30,30)}
+  for(const p of posts)if(collideCircle(b,p,.85,190)){p.flash=1;
+    if(time-(p.lastHit||-9)>.2){p.lastHit=time;sfx.wall(300);if(Math.abs(b.x-p.x)<10)b.vx+=(b.x<p.x?-1:1)*175+rr(-30,30)}}
   for(const bp of bumpers){
-    if(collideCircle(b,bp,.9,power.kind==='fire'?560:470)){
-      bp.flash=1;bonus++;if(Math.abs(b.x-bp.x)<12)b.vx+=rr(-130,130);addScore(bp.pts,bp.x,bp.y-bp.r-16);sfx.bumper();
+    if(collideCircle(b,bp,.9,power.kind==='fire'?560:470)&&time-(bp.lastHit||-9)>.22){
+      bp.lastHit=time;bp.flash=1;bonus++;if(Math.abs(b.x-bp.x)<12)b.vx+=rr(-130,130);addScore(bp.pts,bp.x,bp.y-bp.r-16);sfx.bumper();
       burst(b.x,b.y,bp.c,18,320);shake=Math.max(shake,3.5);hud();
     }
   }
-  if(boss.dead<=0&&collideCircle(b,boss,.92,540)){
+  if(boss.dead<=0&&collideCircle(b,boss,.92,540)&&time-(boss.lastHit||-9)>.25){
+    boss.lastHit=time;
     boss.flash=1;boss.hp--;if(Math.abs(b.x-boss.x)<14)b.vx+=rr(-130,130);shake=Math.max(shake,6);sfx.bumper();tone(120,.25,'sawtooth',.18,-50);
     burst(b.x,b.y,'#f87171',24,380);addScore(400,boss.x,boss.y-boss.r-30,'👹 '+Math.max(0,boss.hp));
     if(boss.hp<=0){boss.dead=6;addScore(10000,boss.x,boss.y-110,'👑 הבוס נפל!');sfx.multi();shake=14;
@@ -391,8 +430,8 @@ function stepBall(b,dt){
   }
   for(const f of flippers)collideFlipper(b,f);
   // rollovers
-  for(const r of rollovers){if(!inViewY(r.y,80))continue;
-    if(dist2(b.x,b.y,r.x,r.y)<52*52&&b.vy>-900){
+  for(const r of rollovers){
+    if(dist2(b.x,b.y,r.x,r.y)<44*44&&b.y<590&&b.vy>-900){
       if(!r.lit){r.lit=true;r.flash=1;bonus+=2;addScore(250,r.x,r.y-44,'💡 '+r.label);sfx.roll();
         if(rollovers.every(x=>x.lit)){rollovers.forEach(x=>x.lit=false);mult=Math.min(5,mult+1);showMsg('✖️ מכפיל ×'+mult+'!',1);sfx.bonus();spawnPowerup()}}
       hud();
@@ -401,32 +440,32 @@ function stepBall(b,dt){
   // drop targets
   for(const t of targets){
     if(t.down)continue;
-    if(Math.abs(b.x-(t.x+t.w/2))<b.r+t.w/2+4&&Math.abs(b.y-(t.y+t.h/2))<b.r+t.h/2){
+    if(Math.abs(b.x-(t.x+t.w/2))<b.r+t.w/2+4&&Math.abs(b.y-(t.y+t.h/2))<b.r+t.h/2&&(t.bank==='L'?b.vx<140:b.vx>-140)){
       t.down=true;t.flash=1;bonus++;addScore(300,t.x+t.w/2,t.y-14,'🎯');sfx.target();
       burst(t.x+t.w/2,t.y+t.h/2,t.c,16,280);b.vx+=(t.bank==='L'?1:-1)*330;
       const bank=targets.filter(x=>x.bank===t.bank);
-      if(bank.every(x=>x.down)){bank.forEach(x=>x.down=false);addScore(1500,360,t.y,'🎯🎯🎯 בנק שלם!');sfx.bonus();spawnPowerup(360,t.y+160)}
+      if(bank.every(x=>x.down)){bank.forEach(x=>x.down=false);addScore(1500,421,t.y,'🎯🎯🎯 בנק שלם!');sfx.bonus();spawnPowerup(421,t.y+180)}
       hud();
     }
   }
   // spinner
   if(dist2(b.x,b.y,spinner.x,spinner.y)<58*58&&Math.abs(b.vy)>240){
-    if(spinner.spin<2){addScore(100,spinner.x+40,spinner.y-40,'🌀')}
+    if(spinner.spin<2&&time-(spinner.lastHit||-9)>.6){spinner.lastHit=time;addScore(100,spinner.x+40,spinner.y-40,'🌀')}
     spinner.spin=Math.min(26,spinner.spin+Math.abs(b.vy)*.012);spinner.flash=1;
   }
   // ramp mouth (needs speed upward)
   if(dist2(b.x,b.y,rampMouth.x,rampMouth.y)<rampMouth.r*rampMouth.r&&b.vy<-420&&!b.ramp){
-    b.ramp={t:0};sfx.launch();showMsg('🎢 רמפה!');
+    b.ramp={t:0,sx:b.x,sy:b.y};sfx.launch();showMsg('🎢 רמפה!');
   }
   // cave saucer
   if(dist2(b.x,b.y,cave.x,cave.y)<46*46&&Math.hypot(b.vx,b.vy)<980)enterCave(b);
   // powerups
-  for(const p of powerups){if(!inViewY(p.y,90))continue;
+  for(const p of powerups){
     if(!p.got&&dist2(b.x,b.y,p.x,p.y)<(b.r+p.r)*(b.r+p.r)){p.got=true;activatePower(p.kind)}
   }
   powerups=powerups.filter(p=>!p.got);
   // drain
-  if(b.y>2560)drainBall(b);
+  if(b.y>3020)drainBall(b);
 }
 
 // ---------- anti-stuck watchdog (real game, not only demo) ----------
@@ -437,26 +476,29 @@ function antiStuck(dt){
     if(b.dead||b.held||b.ramp||b.cave>0){b.stuckT=0;b.anchorX=b.x;b.anchorY=b.y;continue}
     const sp=Math.hypot(b.vx,b.vy);
     // weak launch / ball that fell into the plunger lane: rest -> serve again
-    if(b.x>675&&b.y>2260&&b.y<2385&&sp<130){
-      b.held=true;b.x=701;b.y=2330;b.vx=b.vy=0;b.stuckT=0;
+    if(b.x>795&&b.y>2720&&b.y<2845&&sp<130){
+      b.held=true;b.x=822;b.y=2790;b.vx=b.vy=0;b.stuckT=0;
       showMsg('🚀 שיגור חלש — נסו שוב!');continue;
     }
     // escaped the table somehow: put it back in open play
-    if(b.x<45||b.x>755||b.y<95){
-      b.x=360;b.y=900;b.vx=rr(-120,120);b.vy=220;b.stuckT=0;b.anchorX=b.x;b.anchorY=b.y;
+    if(b.x<35||b.x>885||b.y<110){
+      b.x=421;b.y=1000;b.vx=rr(-120,120);b.vy=220;b.stuckT=0;b.anchorX=b.x;b.anchorY=b.y;
       showMsg('✨ הכדור חולץ!');burst(b.x,b.y,'#fde68a',24,300);continue;
     }
-    if(b.y>2500){b.stuckT=0;continue} // draining, leave it
+    if(b.y>2960){b.stuckT=0;continue} // draining, leave it
+    // cradled on a held flipper: the player is aiming, never pop it
+    const cradled=flippers.some(f=>f.pressed&&b.y<f.py+10&&dist2(b.x,b.y,f.px,f.py)<(f.len+34)*(f.len+34));
+    if(cradled){b.stuckT=0;b.anchorX=b.x;b.anchorY=b.y;continue}
     if(Math.hypot(b.x-b.anchorX,b.y-b.anchorY)>55){b.anchorX=b.x;b.anchorY=b.y;b.stuckT=0;continue}
     b.stuckT+=dt;
     if(b.stuckT<1.5)continue;
     b.stuckT=0;b.anchorX=b.x;b.anchorY=b.y;
     b.rescues=(time-b.lastRescue>15)?1:b.rescues+1;b.lastRescue=time;
     if(b.rescues>=3){ // pops failed: guaranteed rescue to open table
-      b.x=300;b.y=2020;b.vx=rr(-140,140);b.vy=160;b.anchorX=b.x;b.anchorY=b.y;
+      b.x=350;b.y=2480;b.vx=rr(-140,140);b.vy=160;b.anchorX=b.x;b.anchorY=b.y;
       showMsg('✨ הכדור חולץ!');burst(b.x,b.y,'#fde68a',30,340);sfx.bonus();
     }else{
-      let dir=b.x<330?1:b.x>390?-1:(rnd()<.5?-1:1);
+      let dir=b.x<390?1:b.x>450?-1:(rnd()<.5?-1:1);
       b.vx=dir*(430+150*b.rescues);b.vy=-(720+100*b.rescues);
       burst(b.x,b.y,'#fff',14,240);sfx.wall(520);
     }
@@ -475,8 +517,11 @@ function nudge(dx=0,dy=-1,src='btn'){
   if(tilt.warn>=3){tilt.until=now+3.2;tilt.warn=0;showMsg('⚠️ TILT! הזרועות מתות רגע',1);sfx.tilt()}
   else showMsg('📳 ניעור! אזהרה '+tilt.warn+'/3');
 }
-let motionArmed=false,lastAcc=null,lastShakeAt=0;
-async function armMotion(){
+let motionArmed=false,motionTried=false,lastAcc=null,lastShakeAt=0;
+async function armMotion(force=false){
+  if(motionArmed)return true;
+  if(motionTried&&!force)return false;
+  motionTried=true;
   const btn=$('shakeBtn');
   try{
     if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){
@@ -498,34 +543,43 @@ async function armMotion(){
       });
     }
     btn.classList.add('armed');btn.textContent='📳 ניעור פעיל';
-    showMsg('📳 נערו את הטלפון!');
+    if(state==='menu')showMsg('📳 נערו את הטלפון!');
     return true;
   }catch(err){showMsg('📳 הכפתור מנער במקום');return false}
 }
 $('shakeBtn').addEventListener('click',async()=>{
   audio();
-  if(!motionArmed){const ok=await armMotion();if(ok)return}
+  if(!motionArmed){const ok=await armMotion(true);if(ok)return}
   nudge(rr(-.7,.7),-1,'btn'); // fallback: button always nudges
 });
 
 // ---------- input ----------
-function setFlip(side,on){
-  const f=flippers[side==='L'?0:1];
-  if(on&&!f.pressed&&time>=tilt.until)sfx.flip();
-  f.pressed=on;
-  $(side==='L'?'flipL':'flipR').classList.toggle('on',on);
+const flipSources={L:new Set(),R:new Set()};
+function setFlip(side,on,src='kbd'){
+  const set=flipSources[side];
+  if(on)set.add(src);else set.delete(src);
+  const now=set.size>0,was=flippers.some(f=>f.side===side&&f.pressed);
+  if(now&&!was&&time>=tilt.until)sfx.flip();
+  flippers.forEach(f=>{if(f.side===side)f.pressed=now});
+  $(side==='L'?'flipL':'flipR').classList.toggle('on',now);
 }
 function bindHold(el,down,up){
-  const d=e=>{e.preventDefault();audio();down()};
-  const u=e=>{e.preventDefault();up&&up()};
+  const d=e=>{e.preventDefault();audio();try{el.setPointerCapture(e.pointerId)}catch(err){}down('ptr'+e.pointerId)};
+  const u=e=>{e.preventDefault();up&&up('ptr'+e.pointerId)};
   el.addEventListener('pointerdown',d);el.addEventListener('pointerup',u);
-  el.addEventListener('pointerleave',u);el.addEventListener('pointercancel',u);
+  el.addEventListener('pointercancel',u);
   el.addEventListener('contextmenu',e=>e.preventDefault());
 }
-bindHold($('flipL'),()=>setFlip('L',true),()=>setFlip('L',false));
-bindHold($('flipR'),()=>setFlip('R',true),()=>setFlip('R',false));
-function launchDown(){if(state==='play')plunger.charging=true}
-function launchUp(){
+bindHold($('flipL'),src=>setFlip('L',true,src),src=>setFlip('L',false,src));
+bindHold($('flipR'),src=>setFlip('R',true,src),src=>setFlip('R',false,src));
+const launchSources=new Set();
+function launchDown(src='kbd'){
+  if(state!=='play'||!balls.some(x=>x.held))return; // no charging while ball is in play
+  launchSources.add(src);plunger.charging=true;
+}
+function launchUp(src='kbd'){
+  launchSources.delete(src);
+  if(launchSources.size>0)return; // another finger still holding
   if(!plunger.charging)return;plunger.charging=false;
   const b=balls.find(x=>x.held);
   if(b){b.held=false;b.vy=-(1520+plunger.charge*1280);b.vx=0;sfx.launch();shake=Math.max(shake,4)}
@@ -538,15 +592,17 @@ cv.addEventListener('pointerdown',e=>{
   audio();const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
   let act=y>.9?'launch':(x<.5?'L':'R'); // RTL screen: visual left half drives left flipper
   touches.set(e.pointerId,act);
-  if(act==='launch')launchDown();else setFlip(act,true);
+  try{cv.setPointerCapture(e.pointerId)}catch(err){}
+  if(act==='launch')launchDown('cv'+e.pointerId);else setFlip(act,true,'cv'+e.pointerId);
 });
 function endTouch(e){const act=touches.get(e.pointerId);touches.delete(e.pointerId);
-  if(act==='launch')launchUp();else if(act)setFlip(act,false)}
+  if(act==='launch')launchUp('cv'+e.pointerId);else if(act)setFlip(act,false,'cv'+e.pointerId)}
 cv.addEventListener('pointerup',endTouch);cv.addEventListener('pointercancel',endTouch);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{
   if(e.repeat)return;audio();
-  if(e.key==='ArrowLeft'||e.key==='a')setFlip('L',true);
-  if(e.key==='ArrowRight'||e.key==='d')setFlip('R',true);
+  if(e.key==='ArrowLeft'||e.key==='a'){e.preventDefault();setFlip('L',true)}
+  if(e.key==='ArrowRight'||e.key==='d'){e.preventDefault();setFlip('R',true)}
   if(e.key===' '){e.preventDefault();launchDown()}
   if(e.key==='n'||e.key==='ArrowUp')nudge(0,-1,'key');
 });
@@ -556,10 +612,12 @@ addEventListener('keyup',e=>{
   if(e.key===' '){e.preventDefault();launchUp()}
 });
 document.querySelectorAll('.themeBtn').forEach(btn=>{
+  if(btn.dataset.theme===themeKey)btn.style.outline='3px solid #fff';
   btn.addEventListener('click',()=>{themeKey=btn.dataset.theme;audio();sfx.bonus();
     document.querySelectorAll('.themeBtn').forEach(b=>b.style.outline=b===btn?'3px solid #fff':'none');
     showMsg('🎨 נושא: '+T().name)});
 });
+document.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>b.blur()));
 $('startBtn').addEventListener('click',()=>{
   audio();$('menu').style.display='none';state='play';resetGame();
   armMotion(); // ask permission inside the tap gesture; fallback button stays
@@ -570,7 +628,7 @@ function update(dt){
   time+=dt;
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
   shake=Math.max(0,shake-dt*26);
-  if(power.kind&&time>power.until){power.kind=null;showMsg('✨ הכוח נגמר')}
+  if(power.kind&&time>power.until){power.kind=null;if(state==='play')showMsg('✨ הכוח נגמר')}
   if(plunger.charging)plunger.charge=Math.min(1,plunger.charge+dt*.85);
   // flippers
   for(const f of flippers){
@@ -585,9 +643,9 @@ function update(dt){
       const b=balls[0];
       if(b&&b.held){plunger.charging=true;plunger.charge=.92;launchUp()}
       for(const ball of balls){
-        if(ball.y>2180&&ball.vy>60){
-          if(ball.x<360&&ball.x>170)setFlip('L',true);
-          if(ball.x>=360&&ball.x<560)setFlip('R',true);
+        if((ball.y>2640||(ball.y>1180&&ball.y<1420))&&ball.vy>60){
+          if(ball.x<421&&ball.x>200)setFlip('L',true);
+          if(ball.x>=421&&ball.x<660)setFlip('R',true);
         }
       }
       if(time%0.14<dt){setFlip('L',false);setFlip('R',false)}
@@ -606,11 +664,11 @@ function update(dt){
   particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=520*dt});
   floaters=floaters.filter(f=>(f.t+=dt)<1.15);
   floaters.forEach(f=>f.y-=58*dt);
-  powerups.forEach(p=>p.t+=dt);
+  powerups=powerups.filter(p=>(p.t+=dt)<25); // stale orbs expire instead of piling up
   for(const b of balls)b.trail.forEach(t=>t.t+=dt);
   // camera follows the (first / lowest) ball, lookahead by velocity
   const focus=balls.length?balls.reduce((a,b)=>b.y>a.y?b:a,balls[0]):null;
-  const targetVW=(focus&&focus.y>1820)?710:VIEW_W;
+  const targetVW=(focus&&focus.y>2280)?800:VIEW_W;
   // zoom out quickly so the flippers come into view, zoom back in slowly and gently
   const zoomRate=targetVW>viewW?7:1.6;
   viewW=lerp(viewW,targetVW,1-Math.exp(-zoomRate*dt));scale=cw/viewW;viewH=ch/scale;
@@ -625,10 +683,11 @@ function update(dt){
 // ---------- rendering ----------
 const hash=n=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)};
 const inViewY=(y,pad=100)=>y>cam.y-pad&&y<cam.y+viewH+pad;
+const labelX=(x,half=95)=>clamp(x,cam.x+half,cam.x+viewW-half);
 const FLOOR_DOTS=Array.from({length:240},(_,i)=>({x:hash(i)*W,y:hash(i+999)*H,r:1.6+hash(i+9)*3,a:.10+hash(i+5)*.22,acc:i%7===0}));
-const CRYSTALS=Array.from({length:12},(_,i)=>({x:95+hash(i+201)*540,y:2050+hash(i+301)*430,s:12+hash(i+401)*20,rot:hash(i)*.7-.35,cyan:i%2===1}));
-const STALACTITES=Array.from({length:14},(_,i)=>({x:70+i*48+hash(i+31)*22,len:46+hash(i+77)*85}));
-const RAMP_P=[[600,1005],[640,620],[180,560],[150,980]];
+const CRYSTALS=Array.from({length:12},(_,i)=>({x:95+hash(i+201)*640,y:2510+hash(i+301)*430,s:12+hash(i+401)*20,rot:hash(i)*.7-.35,cyan:i%2===1}));
+const STALACTITES=Array.from({length:14},(_,i)=>({x:60+i*58+hash(i+31)*22,len:46+hash(i+77)*85}));
+const RAMP_P=[[706,1155],[755,710],[194,650],[157,1070]];
 const RAMP_PTS=Array.from({length:41},(_,i)=>{const t=i/40,u=1-t;return[
   u*u*u*RAMP_P[0][0]+3*u*u*t*RAMP_P[1][0]+3*u*t*t*RAMP_P[2][0]+t*t*t*RAMP_P[3][0],
   u*u*u*RAMP_P[0][1]+3*u*u*t*RAMP_P[1][1]+3*u*t*t*RAMP_P[2][1]+t*t*t*RAMP_P[3][1]-Math.sin(t*Math.PI)*36]});
@@ -636,7 +695,7 @@ let floorGrads={},vignetteGrad=null;const ballGrads={};
 function rr2(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
 function circle(x,y,r,fill){ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fillStyle=fill;ctx.fill()}
 function drawFloor(){
-  const th=T(),zones=[[0,1020,0],[1020,1780,1],[1780,H,2]];
+  const th=T(),zones=[[0,1180,0],[1180,2100,1],[2100,H,2]];
   const fg=floorGrads[themeKey]||(floorGrads[themeKey]=zones.map(([y0,y1,i])=>{
     const g=ctx.createLinearGradient(0,y0,0,y1);
     g.addColorStop(0,th.floor[i]);g.addColorStop(1,th.floor2[i]);return g}));
@@ -648,24 +707,17 @@ function drawFloor(){
     ctx.globalAlpha=d.a;circle(d.x,d.y,d.r,d.acc?th.accent:'#fff');
   }
   ctx.globalAlpha=1;
-  // zone titles + big themed art
   ctx.textAlign='center';
-  const titles=[[th.title,205],[th.mid,1095],[th.low,1845]];
-  for(const[txt,y]of titles){if(!inViewY(y,70))continue;
-    const tx=clamp(360,cam.x+155,cam.x+viewW-155);
-    ctx.font='900 34px system-ui';ctx.fillStyle='#00000055';ctx.fillText(txt,tx+3,y+3);
-    ctx.fillStyle='#ffffffd9';ctx.fillText(txt,tx,y);
-  }
   ctx.font='120px system-ui';ctx.globalAlpha=.13;
   const art=themeKey==='space'?['🪐','🚀','🌌']:themeKey==='monsters'?['👾','🦷','👁️']:['🎰','🃏','🎲'];
-  [[art[0],360,560],[art[1],360,1400],[art[2],330,2200]].forEach(([a,x,y])=>{if(inViewY(y,130))ctx.fillText(a,x,y)});
+  [[art[0],421,650],[art[1],421,1700],[art[2],390,2660]].forEach(([a,x,y])=>{if(inViewY(y,130))ctx.fillText(a,x,y)});
   ctx.globalAlpha=1;
-  if(cam.y+viewH<1700){/* cave decor below view: skip */}
+  if(cam.y+viewH<2020){/* cave decor below view: skip */}
   else{
   // cave stalactites + crystals (lower floor, all themes)
-  if(inViewY(1830,160))for(const st of STALACTITES){
-    ctx.fillStyle='#292524';ctx.beginPath();ctx.moveTo(st.x-24,1780);ctx.lineTo(st.x+24,1780);ctx.lineTo(st.x,1780+st.len);ctx.closePath();ctx.fill();
-    ctx.fillStyle='#44403c';ctx.beginPath();ctx.moveTo(st.x-24,1780);ctx.lineTo(st.x,1780);ctx.lineTo(st.x,1780+st.len);ctx.closePath();ctx.fill();
+  if(inViewY(2150,160))for(const st of STALACTITES){
+    ctx.fillStyle='#292524';ctx.beginPath();ctx.moveTo(st.x-24,2100);ctx.lineTo(st.x+24,2100);ctx.lineTo(st.x,2100+st.len);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#44403c';ctx.beginPath();ctx.moveTo(st.x-24,2100);ctx.lineTo(st.x,2100);ctx.lineTo(st.x,2100+st.len);ctx.closePath();ctx.fill();
   }
   for(const cr of CRYSTALS){
     if(!inViewY(cr.y,60))continue;
@@ -677,14 +729,22 @@ function drawFloor(){
   }
   }
   // chase bulbs along both rails
-  for(let y=360;y<2480;y+=64){
+  for(let y=430;y<2940;y+=64){
     if(y<cam.y-40||y>cam.y+viewH+40)continue;
     const on=Math.floor(time*4+y/64)%2===0;
-    for(const x of[46,676]){
-      if(x===676&&y>560)continue;
+    for(const x of[36,796]){
+      if(x===796&&y>640)continue;
       if(on){ctx.globalAlpha=.30;circle(x,y,15,th.accent);ctx.globalAlpha=1}
       circle(x,y,on?8:6,on?th.accent:th.glow);
     }
+  }
+  // zone titles last, on top of decor, kept inside the camera view
+  ctx.textAlign='center';
+  const titles=[[th.title,205],[th.mid,1455],[th.low,2288]]; // mid title below the mini flippers // low title sits above the boss health bar
+  for(const[txt,y]of titles){if(!inViewY(y,70))continue;
+    const tx=clamp(421,cam.x+162,cam.x+viewW-162);
+    ctx.font='900 30px system-ui';ctx.fillStyle='#00000088';ctx.fillText(txt,tx+3,y+3);
+    ctx.fillStyle='#ffffffd9';ctx.fillText(txt,tx,y);
   }
 }
 function drawWalls(){
@@ -703,9 +763,9 @@ function drawWalls(){
   layer('#fb923c',4.5,0,-3,1,'sling');
   // slingshot bodies
   for(const s of slings){
+    if(!inViewY(2690,170))continue;
     ctx.beginPath();s.pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();
-    if(!inViewY(2230,170))continue;
-    const g=s.grad||(s.grad=(()=>{const gr=ctx.createLinearGradient(0,2140,0,2310);
+    const g=s.grad||(s.grad=(()=>{const gr=ctx.createLinearGradient(0,2600,0,2770);
       gr.addColorStop(0,'#db2777');gr.addColorStop(1,'#831843');return gr})());
     if(s.flash>0){ctx.fillStyle='#fef08a'}else ctx.fillStyle=g;
     ctx.fill();ctx.strokeStyle='#f9a8d4';ctx.lineWidth=3;ctx.stroke();
@@ -714,7 +774,7 @@ function drawWalls(){
   }
 }
 function drawRamp(){
-  if(cam.y>1180||cam.y+viewH<430)return;
+  if(cam.y>1330||cam.y+viewH<520)return;
   const pt=t=>RAMP_PTS[Math.round(t*40)];
   // shadow on floor, then elevated transparent track
   for(const[off,col,w]of[[26,'#00000066',46],[10,'#38bdf833',44],[0,'#bae6fd55',40]]){
@@ -734,7 +794,7 @@ function drawRamp(){
   ctx.save();ctx.shadowColor='#facc15';ctx.shadowBlur=18+Math.sin(time*6)*7;
   ctx.strokeStyle='#facc15';ctx.lineWidth=6;ctx.beginPath();ctx.arc(rampMouth.x,rampMouth.y,rampMouth.r,0,6.283);ctx.stroke();ctx.restore();
   ctx.font='900 21px system-ui';ctx.textAlign='center';ctx.fillStyle='#fef08a';
-  ctx.fillText('🎢 רמפה',600,1092);
+  ctx.fillText('🎢 רמפה',labelX(706,70),1242);
 }
 function drawBumper(bp,icon){
   const lift=10+bp.flash*6;
@@ -747,7 +807,7 @@ function drawBumper(bp,icon){
   // cap (gradient cached; flash variant only while flashing)
   const cg=bp.flash>0?(()=>{const gr=ctx.createRadialGradient(bp.x-bp.r*.35,bp.y-lift-bp.r*.4,6,bp.x,bp.y-lift,bp.r*1.15);
       gr.addColorStop(0,'#ffffff');gr.addColorStop(.35,'#fef08a');gr.addColorStop(1,bp.c2);return gr})()
-    :(bp.capGrad||(bp.capGrad=(()=>{const gr=ctx.createRadialGradient(bp.x-bp.r*.35,bp.y-lift-10-bp.r*.4,6,bp.x,bp.y-lift-10,bp.r*1.15);
+    :(bp.capGrad||(bp.capGrad=(()=>{const gr=ctx.createRadialGradient(bp.x-bp.r*.35,bp.y-10-bp.r*.4,6,bp.x,bp.y-10,bp.r*1.15);
       gr.addColorStop(0,'#ffffff');gr.addColorStop(.35,bp.c);gr.addColorStop(1,bp.c2);return gr})()));
   ctx.globalAlpha=bp.flash>0?.38:.17;circle(bp.x,bp.y-lift,bp.r*1.22,bp.c);ctx.globalAlpha=1;
   circle(bp.x,bp.y-lift,bp.r,cg);
@@ -817,7 +877,7 @@ function drawCave(){
   ctx.beginPath();ctx.ellipse(17,-8,7,7*blink,0,0,6.283);ctx.fill();ctx.restore();
   ctx.restore();
   ctx.font='900 21px system-ui';ctx.textAlign='center';ctx.fillStyle='#bef264';
-  ctx.fillText(T().cave,cave.x,cave.y+92);
+  ctx.fillText(T().cave,labelX(cave.x,105),cave.y+92);
 }
 function drawBall(b){
   const th=T(),elev=b.ramp?Math.sin(Math.min(1,b.ramp.t)*Math.PI):0;
@@ -878,12 +938,12 @@ function draw(){
   const dpr=Math.min(devicePixelRatio||1,DPR_CAP[quality]);
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle='#070313';ctx.fillRect(0,0,cw,ch);
-  const shx=shake?rr(-shake,shake):0,shy=shake?rr(-shake,shake):0;
+  const shx=shake?vrr(-shake,shake):0,shy=shake?vrr(-shake,shake):0;
   ctx.save();ctx.scale(scale,scale);ctx.translate(-cam.x+shx,-cam.y+shy);
   drawFloor();
-  drawRamp();
   // rollovers
   for(const r of rollovers){
+    if(!inViewY(r.y,80))continue;
     ctx.globalAlpha=r.lit?.45:.22;circle(r.x,r.y,38,r.lit?'#facc15':'#38bdf8');ctx.globalAlpha=1;
     circle(r.x,r.y,27,r.lit?'#facc15':'#1e3a5f');
     ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(r.x,r.y,27,0,6.283);ctx.stroke();
@@ -896,7 +956,7 @@ function draw(){
   ctx.rotate(spinner.ang);
   for(let i=0;i<4;i++){ctx.rotate(Math.PI/2);ctx.fillStyle=i%2?'#f472b6':'#38bdf8';rr2(-7,-34,14,34,7);ctx.fill()}
   circle(0,0,9,'#fff');ctx.restore();
-  ctx.font='900 19px system-ui';ctx.textAlign='center';ctx.fillStyle='#fef08a';ctx.fillText('🌀 ספינר',spinner.x,spinner.y+62);}
+  ctx.font='900 19px system-ui';ctx.textAlign='center';ctx.fillStyle='#fef08a';ctx.fillText('🌀 ספינר',labelX(spinner.x,62),spinner.y+62);}
   // targets
   for(const t of targets){
     if(!inViewY(t.y+t.h/2,90))continue;
@@ -917,8 +977,11 @@ function draw(){
     circle(p.x,p.y,p.r,g);ctx.strokeStyle='#fecdd3';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(p.x,p.y,p.r-1,0,6.283);ctx.stroke();
   }
   drawCave();drawBoss();
+  drawRamp();
   // powerup orbs
   for(const p of powerups){
+    if(!inViewY(p.y,110))continue;
+    if(p.t>21&&Math.floor(time*5)%2===0)continue; // blink before expiring
     const bob=Math.sin(time*4+p.x)*7;
     ctx.save();ctx.translate(p.x,p.y+bob);
     ctx.globalAlpha=.4;circle(0,0,p.r*1.6,p.kind==='fire'?'#f97316':'#22d3ee');ctx.globalAlpha=1;
@@ -932,29 +995,29 @@ function draw(){
     ctx.restore();
   }
   // plunger
-  if(inViewY(2440,220)){ctx.fillStyle='#334155';rr2(682,2385,38,120,10);ctx.fill();
+  if(inViewY(2900,220)){ctx.fillStyle='#334155';rr2(802,2845,38,120,10);ctx.fill();
   const comp=plunger.charge*46;
   ctx.strokeStyle='#e2e8f0';ctx.lineWidth=5;ctx.beginPath();
-  for(let i=0;i<=8;i++){const y=2505-comp-i*9,x=701+(i%2?13:-13);i?ctx.lineTo(x,y):ctx.moveTo(701,y)}
+  for(let i=0;i<=8;i++){const y=2965-comp-i*9,x=822+(i%2?13:-13);i?ctx.lineTo(x,y):ctx.moveTo(822,y)}
   ctx.stroke();
-  circle(701,2415-comp,17,'#f59e0b');
-  if(plunger.charging){ctx.fillStyle='#000a';rr2(650,2260,20,110,10);ctx.fill();
-    ctx.fillStyle=plunger.charge>.85?'#ef4444':'#facc15';rr2(653,2263+104*(1-plunger.charge),14,104*plunger.charge,7);ctx.fill()}}
+  circle(822,2875-comp,17,'#f59e0b');
+  if(plunger.charging){ctx.fillStyle='#000a';rr2(750,2720,20,110,10);ctx.fill();
+    ctx.fillStyle=plunger.charge>.85?'#ef4444':'#facc15';rr2(753,2723+104*(1-plunger.charge),14,104*plunger.charge,7);ctx.fill()}}
   // flippers (extruded paddles)
   for(const f of flippers){
     if(!inViewY(f.py,160))continue;
-    const tip=flipperTip(f);
+    const tip=flipperTip(f),fw=f.mini?19:29;
     ctx.lineCap='round';
-    ctx.strokeStyle='#00000088';ctx.lineWidth=31;ctx.beginPath();ctx.moveTo(f.px+6,f.py+13);ctx.lineTo(tip.x+6,tip.y+13);ctx.stroke();
+    ctx.strokeStyle='#00000088';ctx.lineWidth=fw+2;ctx.beginPath();ctx.moveTo(f.px+6,f.py+13);ctx.lineTo(tip.x+6,tip.y+13);ctx.stroke();
     const g=ctx.createLinearGradient(f.px,f.py,tip.x,tip.y);
     g.addColorStop(0,'#fff');g.addColorStop(.35,f.side==='L'?'#38bdf8':'#f472b6');g.addColorStop(1,f.side==='L'?'#075985':'#9d174d');
-    ctx.strokeStyle=g;ctx.lineWidth=29;ctx.beginPath();ctx.moveTo(f.px,f.py);ctx.lineTo(tip.x,tip.y);ctx.stroke();
-    ctx.strokeStyle='#ffffffcc';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(f.px,f.py-8);ctx.lineTo(tip.x,tip.y-8);ctx.stroke();
-    circle(f.px,f.py,17,'#facc15');circle(f.px-4,f.py-5,6,'#fff');
+    ctx.strokeStyle=g;ctx.lineWidth=fw;ctx.beginPath();ctx.moveTo(f.px,f.py);ctx.lineTo(tip.x,tip.y);ctx.stroke();
+    ctx.strokeStyle='#ffffffcc';ctx.lineWidth=f.mini?3.5:5;ctx.beginPath();ctx.moveTo(f.px,f.py-(f.mini?5:8));ctx.lineTo(tip.x,tip.y-(f.mini?5:8));ctx.stroke();
+    circle(f.px,f.py,f.mini?12:17,'#facc15');circle(f.px-4,f.py-5,f.mini?4:6,'#fff');
   }
   // drain label
   ctx.font='900 24px system-ui';ctx.textAlign='center';ctx.fillStyle='#fca5a5';
-  ctx.fillText('🕳️',360,2545);
+  ctx.fillText('🕳️',421,3005);
   for(const b of balls)if(!(b.cave>0))drawBall(b);
   // particles + floaters
   for(const p of particles){ctx.globalAlpha=1-p.t/p.life;circle(p.x,p.y,p.r,p.c)}
@@ -987,13 +1050,18 @@ $('resetBtn').addEventListener('click',()=>{
   $('menu').querySelector('h2').textContent='פינבול משוגע!';
   $('menu').style.display='flex';$('msg').style.opacity=0;
 });
-document.addEventListener('visibilitychange',()=>{paused=document.hidden});
-addEventListener('blur',()=>{paused=true});
-addEventListener('focus',()=>{paused=false});
-addEventListener('pagehide',()=>{paused=true});
+let paused=false,winBlurred=false;
+function refreshPaused(){
+  paused=document.hidden||winBlurred;
+  $('pausePill').style.display=(paused&&state==='play')?'block':'none';
+}
+document.addEventListener('visibilitychange',refreshPaused);
+addEventListener('blur',()=>{winBlurred=true;refreshPaused()});
+addEventListener('focus',()=>{winBlurred=false;refreshPaused()});
+addEventListener('pagehide',()=>{winBlurred=true;refreshPaused()});
 
 // ---------- main loop ----------
-let last=performance.now(),paused=false;
+let last=performance.now();
 let fpsFrames=0,fpsTime=0,qualityT=0,upStreak=0;
 function frame(now){
   requestAnimationFrame(frame);
@@ -1019,7 +1087,7 @@ resize();hud();
 if(DEMO||SHOT>0){
   $('menu').style.display='none';state='play';resetGame();
   if(Q.get('power'))activatePower(Q.get('power'));
-  if(Q.get('boss')){balls[0].held=false;balls[0].x=380;balls[0].y=1760;balls[0].vx=180;balls[0].vy=420;boss.hp=parseInt(Q.get('boss'))||7}
+  if(Q.get('boss')){balls[0].held=false;balls[0].x=420;balls[0].y=2220;balls[0].vx=180;balls[0].vy=420;boss.hp=parseInt(Q.get('boss'))||7}
   const ff=SHOT>0?SHOT:0;
   for(let t=0;t<ff;t+=1/60)update(1/60);
   if(Q.get('cam'))cam.y=parseFloat(Q.get('cam'));
