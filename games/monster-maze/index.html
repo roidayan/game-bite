@@ -120,7 +120,7 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
     <div class="gh-text">
       <h1 class="gh-title">מבוך המפלצות</h1>
       <p class="gh-sub">מבוך תלת־ממד ומפלצות!</p>
-      <div class="gh-upd">עודכן 26.12.2026 · 11:26</div>
+      <div class="gh-upd">עודכן 26.12.2026 · 11:30</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -468,12 +468,18 @@ function genLevel(level,seed){
    if(used.has(k)||c.d<minD)continue;if(beforeOnly!==undefined&&c.before!==beforeOnly)continue;
    used.add(k);return c;}return null;}
  // monsters
- const monsters=[];const nMon=Math.min(4+level*2,14);
+ const monsters=[];const nMon=Math.min(7+level*2,20); // denser: no long empty stretches
+ function takeMonster(beforeOnly){ // spread monsters apart so no area feels empty
+  for(const minSep of[3,2,0])for(const c of cells){const k=c.x+','+c.y;
+   if(used.has(k)||c.d<7||c.before!==beforeOnly)continue;
+   if(monsters.some(m=>Math.abs(m.homeX-c.x)+Math.abs(m.homeY-c.y)<minSep))continue;
+   used.add(k);return c;}
+  return null;}
  const typePool=['blob','jelly','bat','bee','blob','jelly'];
  if(level>=2)typePool.push('spitter','ghost','crab','bat');
  if(level>=3)typePool.push('brute','spitter','ghost','crab');
  if(level>=4)typePool.push('brute','bee','ghost');
- for(let i=0;i<nMon;i++){const c=take(7,i<Math.ceil(nMon*.6)?undefined:false)||take(6);
+ for(let i=0;i<nMon;i++){const c=takeMonster(i<Math.ceil(nMon*.65))||take(6);
   if(!c)break;const type=typePool[(rng()*typePool.length)|0];const def=MTYPES[type];
   const hp=def.hp+(level>=5&&type==='brute'?2:0);
   monsters.push({id:i,type,x:c.x+.5,y:c.y+.5,hp,hpMax:hp,state:'patrol',aggro:0,cool:rng(),
@@ -551,10 +557,10 @@ function castRay(angle){
 
 /* ---------- sprites (code-drawn) ---------- */
 const spriteCache=new Map();
-const MPAL={blob:['#4ade80','#16a34a','#14532d'],bat:['#c084fc','#9333ea','#581c87'],
- brute:['#fb923c','#ea580c','#7c2d12'],spitter:['#38bdf8','#0284c7','#0c4a6e'],
- jelly:['#f9a8d4','#ec4899','#831843'],bee:['#fde047','#eab308','#713f12'],
- crab:['#f87171','#dc2626','#7f1d1d'],ghost:['#f1f5f9','#c4b5fd','#5b21b6']};
+const MPAL={blob:['#22c55e','#15803d','#052e16'],bat:['#a855f7','#7e22ce','#2e1065'],
+ brute:['#f97316','#c2410c','#431407'],spitter:['#0ea5e9','#0369a1','#082f49'],
+ jelly:['#ec4899','#be185d','#500724'],bee:['#eab308','#a16207','#422006'],
+ crab:['#ef4444','#b91c1c','#450a0a'],ghost:['#c3cbd8','#7c6bb0','#2e1065']};
 function makeCanvas(s){const c=document.createElement('canvas');c.width=c.height=s;return c;}
 function drawMonsterSprite(type,frame,flash){
  const key=type+frame+(flash?'F':'');if(spriteCache.has(key))return spriteCache.get(key);
@@ -645,27 +651,31 @@ function drawMonsterSprite(type,frame,flash){
     g.beginPath();g.moveTo(80+s*16,44+bob);g.lineTo(80+s*22,24+bob);g.stroke();}
   }
  }
- // glossy shading: top-left highlight, soft bottom shade, rosy cheeks
- g.fillStyle='rgba(255,255,255,.20)';g.beginPath();g.ellipse(58,58+bob,27,16,-.55,0,TAU);g.fill();
- g.fillStyle='rgba(0,0,0,.14)';g.beginPath();g.ellipse(84,132+bob,38,15,0,0,TAU);g.fill();
- g.fillStyle='rgba(255,182,213,.35)';
- for(const sx of[48,112]){g.beginPath();g.ellipse(sx,102+bob,10,6,0,0,TAU);g.fill();}
+ // dark shading: faint top highlight, heavy underside, grime smudges + scars
+ g.fillStyle='rgba(255,255,255,.09)';g.beginPath();g.ellipse(58,58+bob,27,16,-.55,0,TAU);g.fill();
+ g.fillStyle='rgba(0,0,0,.30)';g.beginPath();g.ellipse(84,132+bob,40,17,0,0,TAU);g.fill();
+ g.fillStyle='rgba(0,0,0,.20)';
+ for(const sx of[46,114]){g.beginPath();g.ellipse(sx,104+bob,11,7,.4,0,TAU);g.fill();}
+ g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=3;g.lineCap='round';
+ for(let i=0;i<3;i++){g.beginPath();g.moveTo(42+i*7,112+bob);g.lineTo(50+i*7,128+bob);g.stroke();}
  // eyes
  const ey=(type==='bat'||type==='bee'||type==='ghost')?78+bob:76+bob;
  if(type==='jelly'){ // three eyes
-  for(const s of[-1,0,1]){g.fillStyle='#fff';g.strokeStyle=deep;g.lineWidth=3.5;
+  for(const s of[-1,0,1]){g.fillStyle='#1c1917';g.strokeStyle=deep;g.lineWidth=3.5;
    g.beginPath();g.arc(80+s*26,ey-(s?4:10),s?11:13,0,TAU);g.fill();g.stroke();
-   g.fillStyle=flash?'#ef4444':'#111827';
-   g.beginPath();g.arc(80+s*26,ey-(s?4:10)+2,5.5,0,TAU);g.fill();}
+   g.fillStyle=flash?'#ffffff':'#facc15';g.shadowColor='#f59e0b';g.shadowBlur=flash?0:9;
+   g.beginPath();g.arc(80+s*26,ey-(s?4:10)+2,5.5,0,TAU);g.fill();g.shadowBlur=0;}
  }else if(type==='blob'){ // one big eye
-  g.fillStyle='#fff';g.strokeStyle=deep;g.lineWidth=4;
+  g.fillStyle='#1c1917';g.strokeStyle=deep;g.lineWidth=4;
   g.beginPath();g.arc(80,ey,21,0,TAU);g.fill();g.stroke();
-  g.fillStyle=flash?'#ef4444':'#111827';g.beginPath();g.arc(80,ey+2,10,0,TAU);g.fill();
+  g.fillStyle=flash?'#ffffff':'#facc15';g.shadowColor='#f59e0b';g.shadowBlur=flash?0:14;
+  g.beginPath();g.arc(80,ey+2,10,0,TAU);g.fill();g.shadowBlur=0;
   g.fillStyle='#fff';g.beginPath();g.arc(84,ey-3,3.5,0,TAU);g.fill();
  }else{
-  for(const s of[-1,1]){g.fillStyle='#fff';g.strokeStyle=deep;g.lineWidth=3.5;
+  for(const s of[-1,1]){g.fillStyle='#1c1917';g.strokeStyle=deep;g.lineWidth=3.5;
    g.beginPath();g.arc(80+s*19,ey,13,0,TAU);g.fill();g.stroke();
-   g.fillStyle=flash?'#ef4444':'#111827';g.beginPath();g.arc(80+s*19,ey+2,6.5,0,TAU);g.fill();
+   g.fillStyle=flash?'#ffffff':'#facc15';g.shadowColor='#f59e0b';g.shadowBlur=flash?0:10;
+   g.beginPath();g.arc(80+s*19,ey+2,6.5,0,TAU);g.fill();g.shadowBlur=0;
    // angry brow
    g.strokeStyle=deep;g.lineWidth=6;g.lineCap='round';
    g.beginPath();g.moveTo(80+s*32,ey-18);g.lineTo(80+s*7,ey-9);g.stroke();}
@@ -674,11 +684,16 @@ function drawMonsterSprite(type,frame,flash){
  g.fillStyle='rgba(255,255,255,.92)';
  if(type==='jelly'){for(const sx of[-1,0,1]){g.beginPath();g.arc(80+sx*26+2,ey-(sx?4:10)-2,2.2,0,TAU);g.fill();}}
  else if(type!=='blob'){for(const sx of[-1,1]){g.beginPath();g.arc(80+sx*19+2.5,ey-2.5,2.6,0,TAU);g.fill();}}
+ if(type==='blob'||type==='jelly'){ // angry brows for the one/three-eyed too
+  g.strokeStyle=deep;g.lineWidth=7;g.lineCap='round';
+  g.beginPath();g.moveTo(52,ey-26);g.lineTo(74,ey-14);g.stroke();
+  g.beginPath();g.moveTo(108,ey-26);g.lineTo(86,ey-14);g.stroke();}
  // mouth with fangs
- const my=ey+30;g.fillStyle='#450a0a';g.strokeStyle=deep;g.lineWidth=4;
- g.beginPath();g.ellipse(80,my,type==='spitter'?15:24,type==='spitter'?15:13,0,0,TAU);g.fill();g.stroke();
- g.fillStyle='#fff';
- for(const s of[-1,1]){g.beginPath();g.moveTo(80+s*15,my-8);g.lineTo(80+s*8,my-8);g.lineTo(80+s*12,my+4);g.fill();}
+ const my=ey+32;g.fillStyle='#2a0505';g.strokeStyle=deep;g.lineWidth=4;
+ g.beginPath();g.ellipse(80,my,type==='spitter'?16:27,type==='spitter'?16:15,0,0,TAU);g.fill();g.stroke();
+ g.fillStyle='#e7e5e4';
+ for(const s of[-1,1]){g.beginPath();g.moveTo(80+s*17,my-9);g.lineTo(80+s*9,my-9);g.lineTo(80+s*13,my+6);g.fill();
+  g.beginPath();g.moveTo(80+s*6,my+11);g.lineTo(80+s*1,my+11);g.lineTo(80+s*4,my+1);g.fill();}
  spriteCache.set(key,c);return c;
 }
 function drawPickupSprite(kind){
@@ -745,7 +760,7 @@ function drawFloorCeil(th,proj,horizon,dirX,dirY,planeX,planeY){
  for(let ry=0;ry<fh;ry++){
   const dy=(ry+.5)*2-horizon,ady=Math.abs(dy),isFloor=dy>0;
   const dist=proj/(2*Math.max(ady,1.5));            // forward distance of this row
-  const fog=clamp(1.12-dist/10.5,.16,1)*(isFloor?1:.8); // near bright, far fogged
+  const fog=clamp(1.05-dist/9,.10,1)*(isFloor?1:.72); // near bright, far fogged
   const fade=clamp((dist-6)/6,0,1)*.85;              // kill far aliasing shimmer
   const gw=dist<3?.06:dist<6?.04:.022;               // grout width in cell units
   const tiles=isFloor?ft:ct,grout=isFloor?fg:cg;
@@ -836,12 +851,13 @@ function drawAtmosphere(th){
  }
  // warm torch glow at center
  let rg=ctx.createRadialGradient(W/2,H*.52,10,W/2,H*.52,H*.62);
- rg.addColorStop(0,'rgba(255,224,160,.16)');rg.addColorStop(.55,'rgba(255,190,100,.05)');rg.addColorStop(1,'rgba(255,190,100,0)');
+ const flick=.9+.07*Math.sin(G.time*11)+.05*Math.sin(G.time*23+1.7); // torch flicker
+ rg.addColorStop(0,`rgba(255,214,150,${.12*flick})`);rg.addColorStop(.55,'rgba(255,180,90,.035)');rg.addColorStop(1,'rgba(255,180,90,0)');
  ctx.fillStyle=rg;ctx.fillRect(0,0,W,H);
  ctx.restore();
  // cinematic vignette (normal blending)
  rg=ctx.createRadialGradient(W/2,H/2,H*.34,W/2,H/2,H*.78);
- rg.addColorStop(0,'rgba(5,2,18,0)');rg.addColorStop(1,'rgba(5,2,18,.42)');
+ rg.addColorStop(0,'rgba(3,1,12,0)');rg.addColorStop(1,'rgba(3,1,12,.58)');
  ctx.fillStyle=rg;ctx.fillRect(0,0,W,H);
 }
 function render(){
@@ -859,7 +875,7 @@ function render(){
   zbuf[i]=perp;
   const wallH=proj/Math.max(perp,.08);
   const y0=horizon-wallH/2;
-  const fog=clamp(1.15-perp/11,.22,1)*(hit.side?.78:1);
+  const fog=clamp(1.08-perp/9.5,.15,1)*(hit.side?.72:1);
   const x=i*colW;
   if(hit.hit===9){ // door
    const d=hit.door;
@@ -1086,7 +1102,7 @@ function drawSprites(proj,horizon){
    const gy=groundY-flyBob;
    // colored aura / rim glow behind monster
    {const ag=ctx.createRadialGradient(pr.sx,gy-size*.52,2,pr.sx,gy-size*.52,size*.62);
-    ag.addColorStop(0,MPAL[m.type][0]+'55');ag.addColorStop(.65,MPAL[m.type][0]+'22');ag.addColorStop(1,MPAL[m.type][0]+'00');
+    ag.addColorStop(0,MPAL[m.type][1]+'66');ag.addColorStop(.65,MPAL[m.type][2]+'44');ag.addColorStop(1,MPAL[m.type][2]+'00');
     ctx.fillStyle=ag;ctx.beginPath();ctx.ellipse(pr.sx,gy-size*.52,width*.72,size*.58,0,0,TAU);ctx.fill();}
    drawSpriteSlices(img,pr.sx,size,pr.ty,gy,width);
    if(m.hp<m.hpMax&&m.state!=='dying'&&pr.ty<7){
