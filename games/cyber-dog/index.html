@@ -99,7 +99,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 26.12.2026 · 19:23</div>
+      <div class="gh-upd">עודכן 26.12.2026 · 20:35</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -157,7 +157,7 @@ const WEAPONS=[
 ];
 // maps are generated per level (big maze, connectivity-checked)
 const T=30;
-let state='menu',level=1,score=0,weaponIdx=0,ammo=60,hearts=3,armor=2,maxArmor=3,shake=0,toast='',toastT=0;
+let state='menu',level=1,score=0,weaponIdx=0,ammo=60,hearts=3,armor=2,maxArmor=3,shake=0,toast='',toastT=0,goalsT=0; // goalsT: 2s "מטרות הושגו" banner before the upgrade screen
 let paused=false; // auto-pause when leaving the browser/app mid-mission (like the other games)
 let speedLvl=0,rapidLvl=0,regenLvl=0,magnetLvl=0,dmgLvl=0; // permanent run upgrades (alternative level-up choices)
 let walls=[],crates=[],enemies=[],bullets=[],ebullets=[],pickups=[],parts=[],docs=[],barrels=[],traps=[],doors=[],rooms=[],blasts=[],thrown=[];
@@ -345,7 +345,7 @@ function startLevel(lv){
  for(let i=0;i<5;i++){const s=hazardSpot();barrels.push({x:s.x,y:s.y,r:13,hp:2,fuse:-1,dead:false})}
  for(let i=0;i<3;i++){const s=hazardSpot();traps.push({x:s.x,y:s.y,type:'mine',fuse:-1,dead:false,blink:Math.random()*6})}
  for(let i=0;i<3;i++){const s=hazardSpot();traps.push({x:s.x,y:s.y,type:'spikes',up:0,cd:0,dead:false})}
- armorRegenT=0;deathT=0;invuln=0;state='play';clearPause();$('overlay').classList.add('hidden');updateHUD();
+ armorRegenT=0;deathT=0;goalsT=0;invuln=0;state='play';clearPause();$('overlay').classList.add('hidden');updateHUD();
  toast='משימה: אספו '+nD+' מסמכים 📄 וחסלו אויבים!';toastT=3.4;
 }
 function updateHUD(){
@@ -387,7 +387,19 @@ function upgradeChoices(){
 }
 function levelComplete(){
  if(state!=='play')return;
- state='upgrade';firing=false;joyVec={x:0,y:0};score+=100*level;tone(660,.15,'triangle',.15);setTimeout(()=>tone(880,.2,'triangle',.15),140);
+ // goals done (all docs collected + all enemies down): freeze the mission and
+ // show a "מטרות הושגו" banner at the top for 2 seconds, then the bonus/upgrade
+ // screen. The countdown runs in update() — pause freezes it, reset cancels it,
+ // and no stray timer can fire the upgrade screen into a new game.
+ state='goals';goalsT=2;firing=false;joyVec={x:0,y:0};keys={};if(player)player.moving=false;
+ toastT=0;score+=100*level;tone(660,.15,'triangle',.15);
+ setTimeout(()=>{if(state==='goals'||state==='upgrade')tone(880,.2,'triangle',.15)},140);
+ if(player){burst(player.x,player.y,'#facc15',26);burst(player.x,player.y,'#22c55e',18)}
+ updateHUD();
+}
+function showUpgrade(){
+ if(state!=='goals')return;
+ state='upgrade';firing=false;joyVec={x:0,y:0};keys={};
  const choices=upgradeChoices();
  const card=c=>'<button class="choice '+c.cls+'" id="'+c.id+'" disabled><span class="choice-icon">'+c.icon+'</span><span class="choice-name">'+c.name+'</span><span class="choice-desc">'+c.desc+'</span><span class="choice-tap">👆 הקישו לבחירה</span></button>';
  showCard('<div class="upgrade-kicker">🎉 שלב '+level+' הושלם · ניקוד ⭐ '+score+'</div>'+
@@ -411,11 +423,11 @@ function levelComplete(){
 }
 $('restartBtn').onclick=()=>{firing=false;joyVec={x:0,y:0};keys={};hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;speedLvl=0;rapidLvl=0;regenLvl=0;magnetLvl=0;dmgLvl=0;grenades=3;level=1;updateHUD();menu()};
 // auto-pause on leaving the browser/app, like space-invaders/pinball/inner-space:
-// only mid-mission (menu/upgrade/game-over already wait), freeze update + animation
+// mid-mission and during the goals banner (menu/upgrade/game-over already wait), freeze update + animation
 // clock, clear held inputs so nothing fires/moves on return, suspend audio.
 function clearPause(){paused=false;$('pauseOverlay').classList.add('hidden')}
 function pauseGame(){
- if(paused||state!=='play')return;
+ if(paused||(state!=='play'&&state!=='goals'))return;
  paused=true;firing=false;keys={};joyVec={x:0,y:0};joyId=null;$('knob').style.transform='';
  $('pauseOverlay').classList.remove('hidden');
  if(AC&&AC.state==='running')AC.suspend();
@@ -602,6 +614,13 @@ function update(dt,now){
   stepParts(dt);blasts=blasts.filter(b=>(b.t+=dt)<b.life);
   updateCam(dt);
   if(deathT>=2)showGameOverCard(); // retry button only after 2s of visible death
+  return}
+ if(state==='goals'){goalsT-=dt;shake=Math.max(0,shake-dt*22);toastT=Math.max(0,toastT-dt);
+  // mission frozen under the banner: no movement/fire, hazards and stray bullets
+  // cannot hurt the player; only celebration particles and the camera settle
+  stepParts(dt);blasts=blasts.filter(b=>(b.t+=dt)<b.life);
+  updateCam(dt);
+  if(goalsT<=0)showUpgrade(); // bonus/upgrade choice only after the full 2s banner
   return}
  if(state!=='play')return;
  frameNo++;bfsBudget=2; // at most 2 BFS pathfinds per frame, the rest stagger to next frames
@@ -1241,7 +1260,7 @@ function draw(){
    ctx.fillStyle='#dc2626';ctx.beginPath();ctx.moveTo(-4,9);ctx.lineTo(4,9);ctx.lineTo(0,15);ctx.closePath();ctx.fill();
    ctx.font='900 12px Rubik';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';
    ctx.fillText('! ALERT',0,.5);ctx.restore()}});
- if(player&&(state==='play'||state==='upgrade'||state==='dying'||state==='over')){
+ if(player&&(state==='play'||state==='goals'||state==='upgrade'||state==='dying'||state==='over')){
   if(state==='dying'||state==='over'){
    // fallen: tips over sideways over ~0.45s and stays down, small 💀 floats above.
    // No dark overlay — the scene stays fully visible during the 2s death sequence.
@@ -1295,7 +1314,7 @@ function draw(){
   ctx.strokeStyle='rgba(254,215,170,'+(0.45*fade)+')';ctx.lineWidth=1;ctx.beginPath();ctx.arc(b.x,b.y,rr*.72,0,6.29);ctx.stroke()});
  // lighting: warm pool around the player + explosion flashes already drawn;
  // cached vignette darkens corners (screen-space, after restore below)
- if(player&&(state==='play'||state==='upgrade'||state==='dying')){
+ if(player&&(state==='play'||state==='goals'||state==='upgrade'||state==='dying')){
   ctx.save();ctx.globalCompositeOperation='lighter';
   drawHalo(player.x,player.y,138,'rgba(253,224,171,.55)',.36);
   ctx.restore()}
@@ -1306,7 +1325,7 @@ function draw(){
   vc.fillStyle=vg;vc.fillRect(0,0,W,H)}
  ctx.drawImage(vignetteCv,0,0);
  // minimap (screen space): cached offscreen, redrawn every 2nd frame (dots at 30Hz, invisible)
- if(state==='play'||state==='upgrade'||state==='dying'){
+ if(state==='play'||state==='goals'||state==='upgrade'||state==='dying'){
   const mw=76,mh=86,mx=W-mw-10,my=10,sx=mw/WW,sy=mh/WH;
   if(!minimapCv){minimapCv=document.createElement('canvas');minimapCv.width=mw;minimapCv.height=mh}
   const every=2;
@@ -1330,6 +1349,17 @@ function draw(){
   const w=ctx.measureText(toast).width+28;ctx.fillStyle='rgba(15,23,42,.88)';
   ctx.beginPath();ctx.roundRect(W/2-w/2,14,w,34,17);ctx.fill();
   ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.fillText(toast,W/2,32)}
+ if(state==='goals'){ // "מטרות הושגו" banner at the top for the full 2s, smooth in/out
+  const age=2-goalsT,alpha=Math.max(0,Math.min(1,age/.22,goalsT/.28));
+  const pop=1+Math.sin(Math.min(1,age/.3)*Math.PI)*.05;
+  ctx.save();ctx.globalAlpha=alpha;ctx.translate(W/2,40);ctx.scale(pop,pop);
+  ctx.font='900 22px Rubik';ctx.textAlign='center';ctx.textBaseline='middle';
+  const label='🎖️ מטרות הושגו!',w=Math.min(W-20,ctx.measureText(label).width+38);
+  ctx.fillStyle='rgba(15,23,42,.92)';
+  ctx.beginPath();ctx.roundRect(-w/2,-24,w,48,24);ctx.fill();
+  ctx.strokeStyle='#facc15';ctx.lineWidth=2.5;ctx.stroke();
+  ctx.fillStyle='#fde047';ctx.fillText(label,0,1);
+  ctx.restore()}
 }
 let last=performance.now(),shownScore=-1;
 let fpsFrames=0,fpsLast=performance.now();
