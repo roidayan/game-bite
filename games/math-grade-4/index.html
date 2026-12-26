@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LCKD0D4RHV"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-LCKD0D4RHV');</script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e7490"><title>חשבון ד׳</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧮</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Rubik,system-ui,sans-serif;background:radial-gradient(800px 450px at 85% -10%,rgba(34,211,238,.35),transparent 60%),radial-gradient(700px 420px at 0 110%,rgba(45,212,191,.25),transparent 60%),#082f3a;color:#fff;min-height:100svh;display:flex;flex-direction:column}
+header{background:rgba(8,47,58,.92);border-bottom:1px solid #155e75;padding:8px 12px;display:flex;justify-content:space-between;align-items:center}
+.brand{display:flex;gap:10px;align-items:center}.tile{width:44px;height:44px;border-radius:14px;background:#cffafe;display:flex;align-items:center;justify-content:center;font-size:26px}
+h1{margin:0;font-size:19px;font-weight:900}.sub{font-size:14px;color:#a5f3fc;white-space:nowrap}.stamp{font-size:11.5px;color:#67e8f9;font-weight:600}
+.icon{width:40px;height:40px;border-radius:50%;border:1px solid #155e75;background:#164e63;color:#fff;font-size:17px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+main{flex:1;width:min(560px,100%);margin:0 auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.pills{display:flex;gap:8px;flex-wrap:wrap}.pill{background:#164e63;border:1px solid #0e7490;border-radius:999px;padding:6px 12px;font-weight:800;font-size:14px}
+.card{background:rgba(255,255,255,.96);color:#164e63;border-radius:24px;padding:18px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.q{font-size:26px;font-weight:900;text-align:center;line-height:1.45;min-height:76px;display:flex;align-items:center;justify-content:center}
+.math{direction:ltr;unicode-bidi:isolate}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button.opt{font:inherit;font-size:21px;font-weight:900;padding:16px 8px;border-radius:18px;border:3px solid #a5f3fc;background:#ecfeff;color:#155e75;cursor:pointer}
+button.opt:active{transform:scale(.98)}button.opt.good{background:#bbf7d0;border-color:#22c55e}button.opt.bad{background:#fecaca;border-color:#ef4444}
+.feedback{min-height:52px;text-align:center;font-size:17px;font-weight:800}
+.cats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button.cat{font:inherit;text-align:right;padding:14px;border-radius:18px;border:0;background:#ecfeff;color:#155e75;cursor:pointer}
+.cat b{font-size:18px;display:block}.cat span{font-size:13px;color:#0e7490}
+.big{font:inherit;font-size:19px;font-weight:900;padding:14px;border:0;border-radius:999px;background:#f59e0b;color:#fff;cursor:pointer;width:100%}
+.bar{height:10px;background:#164e63;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:#22d3ee;width:0;transition:.3s}
+.hidden{display:none!important}.stars{font-size:44px;text-align:center}
+@media(max-width:430px){.tile{width:40px;height:40px}.q{font-size:23px}}
+</style></head><body>
+<header><div class="brand"><div class="tile">🧮</div><div><h1>חשבון ד׳</h1><div class="sub">מספרים, שברים וגאומטריה!</div><div class="stamp">עודכן 26.12.2026 · 10:29</div></div></div>
+<div style="display:flex;gap:8px"><button class="icon" id="sound" aria-label="צליל">🔊</button><a class="icon" href="../../" aria-label="בית">🏠</a></div></header>
+<main>
+<div class="pills"><span class="pill">⭐ <span id="score">0</span></span><span class="pill">שאלה <span id="num">–</span>/10</span><button class="pill" id="reset" style="color:#fff;cursor:pointer">↻ מחדש</button></div>
+<div class="bar"><i id="prog"></i></div>
+<section id="menu" class="card"><div class="q" style="min-height:44px">בחרו נושא 🎯</div><div class="cats" id="cats"></div></section>
+<section id="game" class="card hidden"><div class="q" id="question"></div><div class="opts" id="opts"></div><div class="feedback" id="fb"></div></section>
+<section id="end" class="card hidden"><div class="stars" id="stars"></div><div class="q" id="endText"></div><button class="big" onclick="showMenu()">עוד סבב 🎮</button></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[R(0,a.length-1)],fmt=n=>n.toLocaleString('he-IL');
+let score=0,idx=0,cat=null,qs=[],locked=false,sound=true,audio=null;
+const CATS=[
+{id:'big',icon:'🔢',name:'מספרים עד מיליון',desc:'ערך מקום, חיבור וחיסור'},
+{id:'mul',icon:'✖️',name:'כפל וחילוק',desc:'כפל במאונך, חילוק ארוך'},
+{id:'order',icon:'🧩',name:'סדר פעולות',desc:'סוגריים, חזקות, ראשוניים'},
+{id:'frac',icon:'🍕',name:'שברים פשוטים',desc:'השוואה, חיבור וחיסור'},
+{id:'geo',icon:'📐',name:'גאומטריה ומדידות',desc:'שטח, היקף, נפח, זמן'},
+{id:'mix',icon:'🎲',name:'מעורב',desc:'קצת מהכול'}];
+$('cats').innerHTML=CATS.map(c=>`<button class="cat" onclick="start('${c.id}')"><b>${c.icon} ${c.name}</b><span>${c.desc}</span></button>`).join('');
+function opts(ans,spread=10,fmtFn=v=>fmt(v)){let s=new Set([ans]);while(s.size<4){let v=ans+R(-spread,spread);if(v!==ans&&v>=0)s.add(v)}return shuffle([...s]).map(v=>({t:fmtFn(v),ok:v===ans}))}
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=R(0,i);[a[i],a[j]]=[a[j],a[i]]}return a}
+function Q(html,options,why){return{html,options,why}}
+function gen(id){
+ if(id==='mix')id=pick(['big','mul','order','frac','geo']);
+ if(id==='big'){let t=R(1,4);
+  if(t===1){let a=R(12000,890000),b=R(3000,90000);return Q(`<span class="math">${fmt(a)} + ${fmt(b)} = ?</span>`,opts(a+b,9000),`מחברים לפי ערך המקום: ${fmt(a+b)}`)}
+  if(t===2){let a=R(50000,950000),b=R(3000,a-1000);return Q(`<span class="math">${fmt(a)} − ${fmt(b)} = ?</span>`,opts(a-b,9000),`התשובה ${fmt(a-b)}`)}
+  if(t===3){let d=R(2,9),p=pick([10,100,1000,10000,100000]),n=R(11,98)*p+d*p/10;let place={10:'עשרות',100:'מאות',1000:'אלפים',10000:'עשרות אלפים',100000:'מאות אלפים'}[p];return Q(`מה ערך הספרה ${d} במספר <span class="math">${fmt(n)}</span>?`,opts(d*p,p,fmt),`הספרה נמצאת במקום ה${place}`)}
+  let a=R(101,989)*1000;return Q(`איזה מספר גדול יותר?`,shuffle([{t:fmt(a),ok:true},{t:fmt(a-1000),ok:false},{t:fmt(a-10000),ok:false},{t:fmt(a-100000),ok:false}]),`${fmt(a)} הוא הגדול ביותר`)}
+ if(id==='mul'){let t=R(1,3);
+  if(t===1){let a=R(23,98),b=R(3,9);return Q(`<span class="math">${a} × ${b} = ?</span>`,opts(a*b,40),`כפל במאונך: ${a*b}`)}
+  if(t===2){let b=R(3,9),q=R(24,96),a=b*q;return Q(`<span class="math">${a} ÷ ${b} = ?</span>`,opts(q,12),`${b} × ${q} = ${a}`)}
+  let a=R(12,45),b=R(11,29);return Q(`<span class="math">${a} × ${b} = ?</span>`,opts(a*b,90),`התשובה ${fmt(a*b)}`)}
+ if(id==='order'){let t=R(1,4);
+  if(t===1){let a=R(3,15),b=R(2,9),c=R(2,9);return Q(`<span class="math">${a} + ${b} × ${c} = ?</span>`,opts(a+b*c,15),`קודם כפל: ${b}×${c}=${b*c}, ואז חיבור`)}
+  if(t===2){let a=R(3,12),b=R(2,9),c=R(2,6);return Q(`<span class="math">(${a} + ${b}) × ${c} = ?</span>`,opts((a+b)*c,15),`קודם סוגריים: ${a}+${b}=${a+b}`)}
+  if(t===3){let a=R(2,9);return Q(`<span class="math">${a}² = ?</span>`,opts(a*a,12),`${a} × ${a} = ${a*a}`)}
+  let primes=[2,3,5,7,11,13,17,19,23,29],p=pick(primes);return Q(`איזה מספר הוא ראשוני?`,shuffle([{t:p,ok:true},{t:p+1,ok:false},{t:p+3,ok:false},{t:(p+2)*2,ok:false}]),`${p} מתחלק רק ב־1 ובעצמו`)}
+ if(id==='frac'){let t=R(1,4),d=pick([3,4,5,6,8,10]);
+  if(t===1){let a=R(1,d-2),b=R(1,d-a-1)||1;return Q(`<span class="math">${a}/${d} + ${b}/${d} = ?</span>`,opts(a+b,2,v=>v+'/'+d),`מכנים שווים, מחברים מונים: ${a+b}/${d}`)}
+  if(t===2){let a=R(2,d-1),b=R(1,a-1);return Q(`<span class="math">${a}/${d} − ${b}/${d} = ?</span>`,opts(a-b,2,v=>v+'/'+d),`מחסרים מונים: ${a-b}/${d}`)}
+  if(t===3){let whole=pick([12,18,20,24,30,40]),dd=pick([2,3,4,5,6].filter(x=>whole%x===0)),a=R(1,dd-1);return Q(`כמה זה <span class="math">${a}/${dd}</span> מתוך ${whole}?`,opts(whole/dd*a,6),`${whole}÷${dd}=${whole/dd}, כפול ${a}`)}
+  let a=R(1,d-1);return Q(`איזה שבר גדול יותר מ־<span class="math">${a}/${d}</span>?`,shuffle([{t:(a+1)+'/'+d,ok:true},{t:Math.max(0,a-1)+'/'+d,ok:false},{t:a+'/'+(d+2),ok:false},{t:'0/'+d,ok:false}]),`באותו מכנה, מונה גדול יותר הוא שבר גדול יותר`)}
+ // geo
+ let t=R(1,5);
+ if(t===1){let a=R(3,15),b=R(3,12);return Q(`שטח מלבן ${a}×${b} ס״מ?`,opts(a*b,20,v=>v+' סמ״ר'),`שטח = אורך × רוחב`)}
+ if(t===2){let a=R(3,15),b=R(3,12);return Q(`היקף מלבן ${a}×${b} ס״מ?`,opts(2*(a+b),10,v=>v+' ס״מ'),`היקף = 2×(${a}+${b})`)}
+ if(t===3){let a=R(2,9),b=R(2,8),c=R(2,7);return Q(`נפח תיבה ${a}×${b}×${c}?`,opts(a*b*c,30),`נפח = אורך × רוחב × גובה`)}
+ if(t===4){let n=pick([[3,'משולש'],[4,'מרובע'],[5,'מחומש'],[6,'משושה'],[8,'מתומן']]);return Q(`כמה אלכסונים יוצאים מקודקוד אחד ב${n[1]}?`,opts(n[0]-3,2),`מקודקוד לא מחברים לעצמו ולשכנים`)}
+ let h=R(1,11),m=pick([0,15,30,45]),add=pick([30,45,60,90]);let total=h*60+m+add;return Q(`השעה <span class="math">${h}:${String(m).padStart(2,'0')}</span>, בעוד ${add} דקות?`,shuffle([0,15,-15,30].map(x=>{let v=total+x;return{t:Math.floor(v/60)+':'+String(v%60).padStart(2,'0'),ok:x===0}})),`מוסיפים ${add} דקות לשעה`)}
+function start(id){cat=id;score=0;idx=0;qs=Array.from({length:10},()=>gen(id));$('menu').classList.add('hidden');$('end').classList.add('hidden');$('game').classList.remove('hidden');next()}
+function next(){$('score').textContent=score;$('num').textContent=idx+1;$('prog').style.width=(idx*10)+'%';let q=qs[idx];locked=false;$('question').innerHTML=q.html;$('fb').textContent='';
+ $('opts').innerHTML=q.options.map((o,i)=>`<button class="opt" onclick="answer(${i},this)">${o.t}</button>`).join('')}
+function beep(ok){if(!sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),g=audio.createGain();o.frequency.value=ok?880:220;g.gain.value=.12;o.connect(g).connect(audio.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.25);o.stop(audio.currentTime+.26)}catch(e){}}
+function answer(i,btn){if(locked)return;locked=true;let q=qs[idx],ok=q.options[i].ok;btn.classList.add(ok?'good':'bad');beep(ok);
+ if(ok){score+=10;$('fb').textContent='כל הכבוד! 🎉 '+q.why}else{$('fb').textContent='לא בדיוק. '+q.why;[...$('opts').children].forEach((b,j)=>{if(q.options[j].ok)b.classList.add('good')})}
+ $('score').textContent=score;setTimeout(()=>{idx++;idx<10?next():finish()},1900)}
+function finish(){$('game').classList.add('hidden');$('end').classList.remove('hidden');$('prog').style.width='100%';$('num').textContent=10;
+ $('stars').textContent=score>=90?'⭐⭐⭐':score>=60?'⭐⭐':'⭐';$('endText').textContent=`סיימתם! ${score} נקודות 🎉`}
+function showMenu(){$('end').classList.add('hidden');$('game').classList.add('hidden');$('menu').classList.remove('hidden');score=0;idx=0;$('score').textContent=0;$('num').textContent='–';$('prog').style.width='0'}
+$('reset').onclick=showMenu;$('sound').onclick=e=>{sound=!sound;e.target.textContent=sound?'🔊':'🔇'};
+</script></body></html>
