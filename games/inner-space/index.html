@@ -105,7 +105,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 13:43</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 13:47</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -283,8 +283,8 @@ function newGame(){
 }
 function spawnWave(){
   G.icons=[];G.iconRenewals=[];G.viruses=[];G.rocks=[];G.pickups=[];
-  const n=G.goal+3;
-  for(let i=0;i<n;i++){const q=nearPos(G.p.x,G.p.y,300,1250);G.icons.push(makeIcon(q.x,q.y));}
+  const n=G.goal+8; // plenty scattered around: always something to chase / hook
+  for(let i=0;i<n;i++){const q=nearPos(G.p.x,G.p.y,280,1350);G.icons.push(makeIcon(q.x,q.y));}
   for(let i=0;i<2+Math.min(4,G.wave);i++){const q=nearPos(G.p.x,G.p.y,450,1300);
     G.viruses.push({x:q.x,y:q.y,px:q.x,py:q.y,vx:rr(-14,14),vy:rr(-14,14),r:15,p:rr(0,TAU),hp:2,hitCd:0});}
   for(let i=0;i<26;i++){let q=null;for(let k=0;k<24;k++){q={x:rr(0,WORLD.w),y:rr(0,WORLD.h)};if(distW(q,G.p)<210||distW(q,G.station)<170||G.ships.some(sh=>!sh.dead&&distW(q,sh)<170))continue;break;}G.rocks.push(makeRock(q.x,q.y,rr(16,31),rr(-16,16),rr(-16,16)));}
@@ -769,12 +769,27 @@ function gameOver(win){
   setTimeout(()=>document.getElementById('overOv').classList.remove('hidden'),300);
 }
 function collectIcon(ic){
-  ic.dead=true;G.got++;const pts=ic.infected?0:100;G.score+=pts;if(!ic.infected)G.inv.push(ic.type);
+  ic.dead=true;ic.hookedBy=null;
+  if(G.p.hook.target===ic){G.p.hook.mode='back';G.p.hook.target=null;} // reeled in: claw flies back
+  G.got++;const pts=ic.infected?0:100;G.score+=pts;if(!ic.infected)G.inv.push(ic.type);
   burst(ic.x,ic.y,ic.type.c2,14,'spark');
   addText(ic.x,ic.y-26,ic.infected?'🦠 נגועה!':`+${pts} ${ic.type.label}`,ic.infected?'#86efac':'#fde68a',15);
   if(ic.infected){SFX.virus();damagePlayer(6,rr(0,TAU),'🦠 צלמית נגועה!');}else SFX.collect();
   if(G.state==='play'&&G.got>=G.goal){G.wave++;G.goal+=2;G.got=0;G.msg=`גל ${G.wave}! עוד צלמיות 🌀`;G.msgT=2.6;
     G.p.fuel=clamp(G.p.fuel+35,0,fuelMax());spawnWaveKeepShips();}
+}
+// Fuel / repair pickup, collected by touch or reeled in on the hook 🪝
+// A replacement of the same kind drifts in elsewhere, so the world
+// never runs out of fuel cans or repair kits.
+function collectPickup(pk){
+  if(!pk||pk.dead)return;const p=G.p;pk.dead=true;pk.hookedBy=null;
+  if(p.hook.target===pk){p.hook.mode='back';p.hook.target=null;}
+  if(pk.kind==='fuel'){p.fuel=clamp(p.fuel+60,0,fuelMax());addText(p.x,p.y-30,'⛽ +דלק','#fde68a',16);SFX.fuel();}
+  else{p.hull=clamp(p.hull+30,0,100);addText(p.x,p.y-30,'🔧 תוקן!','#86efac',16);SFX.collect();}
+  burst(pk.x,pk.y,pk.kind==='fuel'?'#f59e0b':'#4ade80',12,'spark');
+  const q=nearPos(p.x,p.y,420,1150);
+  G.pickups.push({x:q.x,y:q.y,px:q.x,py:q.y,vx:0,vy:0,kind:pk.kind,p:0,hookedBy:null});
+  updateHud();
 }
 function spawnWaveKeepShips(){spawnWave();} // ships + pending wormholes carry over: the count stays 4
 function breakIcon(ic){
@@ -1062,6 +1077,9 @@ function spitObject(e){ // icons/viruses/asteroids/pickups: spat out, never dest
   e.y=wrapCoord(G.hole.y+Math.sin(a)*58,WORLD.h);
   e.px=e.x;e.py=e.y;e.vx=Math.cos(a)*rr(190,260);e.vy=Math.sin(a)*rr(190,260);
   if(e.hookedBy)e.hookedBy=null;
+  // a spat-out object slips off the hook instead of being yanked back
+  if(G.p.hook.target===e){G.p.hook.mode='back';G.p.hook.target=null;}
+  for(const s of G.ships)if(s.hook.target===e){s.hook.mode='back';s.hook.target=null;}
   burst(e.x,e.y,'#c084fc',8,'spark');
 }
 function updateBlackHole(dt){
@@ -1269,12 +1287,7 @@ function update(dt){
   for(const pk of G.pickups){pk.p+=dt;
     pk.vx=(pk.vx||0)*Math.pow(.75,dt);pk.vy=(pk.vy||0)*Math.pow(.75,dt);
     pk.x=wrapCoord(pk.x+pk.vx*dt,WORLD.w);pk.y=wrapCoord(pk.y+pk.vy*dt,WORLD.h);
-    if(!holeTripping&&distW(pk,p)<34){pk.dead=true;
-      if(pk.kind==='fuel'){p.fuel=clamp(p.fuel+60,0,fuelMax());addText(p.x,p.y-30,'⛽ +דלק','#fde68a',16);SFX.fuel();}
-      else{p.hull=clamp(p.hull+30,0,100);addText(p.x,p.y-30,'🔧 תוקן!','#86efac',16);SFX.collect();}
-      burst(pk.x,pk.y,pk.kind==='fuel'?'#f59e0b':'#4ade80',12,'spark');
-      {const q=nearPos(p.x,p.y,420,1150);G.pickups.push({x:q.x,y:q.y,px:q.x,py:q.y,vx:0,vy:0,kind:pk.kind,p:0});}
-    }}
+    if(!holeTripping&&distW(pk,p)<34)collectPickup(pk);}
   G.pickups=G.pickups.filter(x=>!x.dead);
   // camera (the black-hole trip drives it while swallowing / travelling)
   if(!p.holeTrip){
@@ -1295,17 +1308,20 @@ function updateHook(owner,who,dt){
   const h=owner.hook;if(h.mode==='idle')return;
   if(h.mode==='out'){
     h.x=wrapCoord(h.x+h.vx*dt,WORLD.w);h.y=wrapCoord(h.y+h.vy*dt,WORLD.h);h.len=distW(owner,h);
-    // latch onto icon / player / ship
+    // latch onto icon / fuel / repair / player / ship / asteroid
+    // (ships and pickups both carry .kind, so a ship is told apart by .mood)
     let hit=null;
-    for(const ic of G.icons)if(!ic.dead&&!(ic.spawn>0)&&!(ic.dropT>0)&&distW(ic,h)<24){hit=ic;break;}
+    for(const ic of G.icons)if(!ic.dead&&!(ic.spawn>0)&&!(ic.dropT>0)&&!ic.hookedBy&&distW(ic,h)<24){hit=ic;break;}
+    if(!hit&&who==='player')for(const pk of G.pickups)
+      if(!pk.dead&&!pk.hookedBy&&distW(pk,h)<26){hit=pk;break;} // ⛽ fuel / 🔧 repair reel in too
     if(!hit&&who!=='player'&&owner.mood==='hostile'&&distW(G.p,h)<19)hit='player';
     if(!hit&&who!=='player')for(const s of G.ships)
       if(s!==owner&&!s.dead&&!s.holeTrip&&distW(s,h)<19&&(owner.targetShip===s||owner.mood==='hostile')){hit=s;break;}
-    if(!hit&&who==='player')for(const s of G.ships)if(distW(s,h)<19){hit=s;break;}
-    if(!hit&&who==='player')for(const r of G.rocks)if(!r.dead&&distW(r,h)<r.r+8){hit=r;break;}
+    if(!hit&&who==='player')for(const s of G.ships)if(!s.dead&&!s.holeTrip&&distW(s,h)<19){hit=s;break;}
+    if(!hit&&who==='player')for(const r of G.rocks)if(!r.dead&&!r.hookedBy&&distW(r,h)<r.r+8){hit=r;break;}
     if(hit){h.mode='attached';h.target=hit;if(hit!=='player')hit.hookedBy=who;SFX.latch();
-      if(who==='player'&&hit.kind)adjustAttitude(hit,-38,`😠 ${hit.name} כועס על ההוק!`);
-      if(who!=='player'&&hit.kind){hit.lastAttacker=owner;hit.lastAttackT=G.t;}
+      if(who==='player'&&hit.mood)adjustAttitude(hit,-38,`😠 ${hit.name} כועס על ההוק!`);
+      if(who!=='player'&&hit.mood){hit.lastAttacker=owner;hit.lastAttackT=G.t;}
       if(who==='player')addText(h.x,h.y-24,'🪝 נתפס!','#fde68a',14);
       if(hit==='player'){G.msg=G.p.fuel>0?'🪝 נתפסתם! תנו דחף — אתם חזקים יותר 💪':'🪝 נתפסתם! על אדים קשה להשתחרר — ירו בפיראט!';G.msgT=2.2;}}
     else if(h.len>(who==='player'&&G.up.longHook?380:230))h.mode='back';
@@ -1319,9 +1335,12 @@ function updateHook(owner,who,dt){
     const tx=t==='player'?G.p.x:t.x,ty=t==='player'?G.p.y:t.y;
     h.x=tx;h.y=ty;
     const dx=wrapDelta(owner.x-tx,WORLD.w),dy=wrapDelta(owner.y-ty,WORLD.h),d=Math.hypot(dx,dy)||1;
-    const rest=who==='player'?64:110;
+    const isPickup=t.kind==='fuel'||t.kind==='repair';
+    // light loot (icon / fuel / repair) reels all the way in to be collected;
+    // asteroids and ships are dragged at rope's length instead
+    const rest=who==='player'?((t.type||isPickup)?30:64):110;
     if(d>rest){
-      if(t==='player'||t.kind){ // ship <-> ship rope: equal and opposite pull
+      if(t==='player'||t.mood){ // ship <-> ship rope: equal and opposite pull
         // Damped spring, capped: ROPE_MAX beats AI thrust but not the player's,
         // and the player ship is heavier, so it is pulled less per unit force.
         const ux=dx/d,uy=dy/d; // from target toward owner
@@ -1337,7 +1356,8 @@ function updateHook(owner,who,dt){
         t.vx+=dx/d*f*dt*2.2*mass;t.vy+=dy/d*f*dt*2.2*mass;
         owner.vx-=dx/d*f*dt*(isRock?.6:.35);owner.vy-=dy/d*f*dt*(isRock?.6:.35);}
     }
-    if(who==='player'&&t.type&&d<40){collectIcon(t);h.mode='idle';h.target=null;}
+    if(who==='player'&&t.type&&d<40)collectIcon(t); // claw flies back (mode='back')
+    else if(who==='player'&&isPickup&&d<40)collectPickup(t);
     else if(who!=='player'&&t.type&&d<40){aiCollectIcon(owner,t);h.mode='idle';h.target=null;}
     if(d>(who==='player'&&G.up.longHook?560:420)){if(t!=='player')t.hookedBy=null;h.mode='idle';h.target=null;}
   }
@@ -2032,6 +2052,8 @@ function drawIconRenewal(r){ // sparkling portal a renewed icon is about to pop 
 function drawPickup(pk){
   const bob=Math.sin(pk.p*2.6)*3;
   ctx.save();ctx.translate(pk.x,pk.y+bob);
+  if(pk.hookedBy){ctx.strokeStyle='rgba(251,191,36,.9)';ctx.lineWidth=2.2;ctx.setLineDash([6,5]);ctx.lineDashOffset=-G.t*26;
+    ctx.beginPath();ctx.arc(0,0,21,0,TAU);ctx.stroke();ctx.setLineDash([]);}
   ctx.shadowColor=pk.kind==='fuel'?'#f59e0b':'#4ade80';ctx.shadowBlur=14;
   if(pk.kind==='fuel'){
     ctx.fillStyle='#dc2626';rrPath(-10,-13,20,26,4);ctx.fill();
