@@ -112,7 +112,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 19:17</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 19:22</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -310,7 +310,7 @@ function newGame(){
      station:(()=>{const q=nearPos(WORLD.w/2,WORLD.h/2,700,1150);return{x:q.x,y:q.y,p:0};})(),stationCd:0,stationArm:true,dockExitA:Math.PI/2,shopT:0,dockT:0,dock:null,missileCd:2,
      shake:0,flash:0,msg:'',msgT:0,deathT:0,cam:{x:WORLD.w/2,y:WORLD.h/2},
      bullets:[],parts:[],texts:[],icons:[],iconRenewals:[],ships:[],wormholes:[],viruses:[],rocks:[],pickups:[],hole:null,holeT:rr(10,16),holeBusy:null};
-  G.p={x:WORLD.w/2,y:WORLD.h/2,vx:0,vy:0,a:-Math.PI/2,hull:100,fuel:100,boost:BOOST_MAX,boosting:false,fireCd:0,inv:0,thrust:0,dead:0,holeTrip:null,holeScale:1,holeSpin:0,holeCd:0,
+  G.p={x:WORLD.w/2,y:WORLD.h/2,vx:0,vy:0,a:-Math.PI/2,hull:100,fuel:100,boost:BOOST_MAX,boosting:false,boostBlend:0,fireCd:0,inv:0,thrust:0,dead:0,holeTrip:null,holeScale:1,holeSpin:0,holeCd:0,
        hook:{mode:'idle',x:0,y:0,vx:0,vy:0,target:null,len:0},px:WORLD.w/2,py:WORLD.h/2,knockT:0,knockSpin:0,infectT:0,infectTick:0};
   spawnWave();
   if(DEMO)setupDemo();
@@ -1441,17 +1441,26 @@ function update(dt){
   const wantBoost=!holeTripping&&(boostHeld||keys.ShiftLeft||keys.ShiftRight||keys.KeyB);
   const wasBoosting=!!p.boosting;
   p.boosting=false;
+  // Ramp the burn in/out instead of switching it on in one frame. The
+  // camera look-ahead below follows this same blend, so pressing boost
+  // no longer makes the camera leap forward and the ship appear to jump
+  // backward on screen; releasing is smooth too.
+  p.boostBlend=clamp((p.boostBlend||0)+((wantBoost&&p.boost>0)?dt/.55:-dt/.6),0,1);
+  const boostRamp=clamp(p.boostBlend*3.5,0,1),boostEase=boostRamp*boostRamp*(3-2*boostRamp); // full power in ~0.16s
   if(wantBoost&&p.boost>0){
     p.boosting=true;
     p.boost=Math.max(0,p.boost-BOOST_DRAIN*dt);
     const ba=mag>.12?Math.atan2(iy,ix):p.a;
     p.a+=clamp(angDiff(ba,p.a),-9.5*dt,9.5*dt); // nose swings onto the burn fast
-    p.vx+=Math.cos(ba)*BOOST_ACC*dt;p.vy+=Math.sin(ba)*BOOST_ACC*dt;
-    p.thrust=Math.max(p.thrust,2.7); // huge flame in drawShip
+    // Accelerate along the nose, not instantly along the joystick: if the
+    // stick points elsewhere the ship turns into the burn instead of
+    // kicking backward/sideways relative to where it faces.
+    p.vx+=Math.cos(p.a)*BOOST_ACC*boostEase*dt;p.vy+=Math.sin(p.a)*BOOST_ACC*boostEase*dt;
+    p.thrust=Math.max(p.thrust,1.15+1.55*boostEase); // flame grows with the burn
     if(!wasBoosting)SFX.boost();
-    G.shake=Math.max(G.shake,.7); // subtle rumble while burning
+    G.shake=Math.max(G.shake,.7*boostEase); // rumble fades in with the burn
     const bx=-Math.cos(p.a),by=-Math.sin(p.a),px2=-by,py2=bx;
-    for(let i=0;i<3;i++){const side=rr(-6,6),sp=rr(190,360);
+    for(let i=0;i<3;i++){const side=rr(-6,6),sp=rr(190,360)*(.55+.45*boostEase);
       G.parts.push({x:p.x+bx*16+px2*side,y:p.y+by*16+py2*side,
         vx:bx*sp+p.vx*.25+px2*rr(-26,26),vy:by*sp+p.vy*.25+py2*rr(-26,26),
         rot:0,vr:0,life:rr(.22,.48),max:.48,kind:'flame',
@@ -1469,7 +1478,7 @@ function update(dt){
   // drag + move (position is driven by the black-hole animation while tripping)
   if(!holeTripping){
     p.vx*=Math.pow(.55,dt);p.vy*=Math.pow(.55,dt);
-    const sp=Math.hypot(p.vx,p.vy),maxSp=engineStats().maxSpeed+(p.boosting?BOOST_SPEED_BONUS:0);
+    const sp=Math.hypot(p.vx,p.vy),maxSp=engineStats().maxSpeed+BOOST_SPEED_BONUS*(p.boostBlend||0);
     if(sp>maxSp){ // after a burn the extra speed glides off instead of snapping back
       const target=p.boosting?maxSp:Math.max(maxSp,sp*Math.pow(.32,dt));
       p.vx*=target/sp;p.vy*=target/sp;}
@@ -1493,8 +1502,8 @@ function update(dt){
   G.pickups=G.pickups.filter(x=>!x.dead);
   // camera (the black-hole trip drives it while swallowing / travelling)
   if(!p.holeTrip){
-    const camK=Math.min(1,dt*(p.knockT>0||p.boosting?9:4.5));
-    const lead=p.boosting?.16:.05; // look ahead along the flight path
+    const camK=Math.min(1,dt*(p.knockT>0?9:4.5+4.5*(p.boostBlend||0)));
+    const lead=.05+.11*(p.boostBlend||0); // look-ahead eases in/out with the burn
     const tx=wrapCoord(p.x+p.vx*lead,WORLD.w),ty=wrapCoord(p.y+p.vy*lead,WORLD.h);
     G.cam.x=wrapCoord(G.cam.x+wrapDelta(tx-G.cam.x,WORLD.w)*camK,WORLD.w);
     G.cam.y=wrapCoord(G.cam.y+wrapDelta(ty-G.cam.y,WORLD.h)*camK,WORLD.h);
