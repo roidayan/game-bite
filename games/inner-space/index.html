@@ -73,7 +73,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 11:34</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 11:35</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -148,7 +148,15 @@ const ICON_TYPES=[
  {k:'cam',label:'מצלמה',c1:'#e2e8f0',c2:'#64748b'},
  {k:'chat',label:'הודעות',c1:'#a7f3d0',c2:'#059669'},
  {k:'mail',label:'דואר',c1:'#fed7aa',c2:'#ea580c'},
- {k:'video',label:'סרטון',c1:'#fecaca',c2:'#dc2626'}
+ {k:'video',label:'סרטון',c1:'#fecaca',c2:'#dc2626'},
+ {k:'tiktok',label:'טיקטוק',c1:'#27272a',c2:'#09090b'},
+ {k:'whatsapp',label:'וואטסאפ',c1:'#4ade80',c2:'#16a34a'},
+ {k:'instagram',label:'אינסטגרם',c1:'#a855f7',c2:'#f97316'},
+ {k:'facebook',label:'פייסבוק',c1:'#60a5fa',c2:'#1d4ed8'},
+ {k:'youtube',label:'יוטיוב',c1:'#f87171',c2:'#b91c1c'},
+ {k:'spotify',label:'ספוטיפיי',c1:'#4ade80',c2:'#15803d'},
+ {k:'snapchat',label:'סנאפצ׳ט',c1:'#fef08a',c2:'#facc15'},
+ {k:'telegram',label:'טלגרם',c1:'#7dd3fc',c2:'#0284c7'}
 ];
 
 let G=null;
@@ -724,6 +732,32 @@ function drawIconGlyph(k,infected){
   else if(k==='mail'){ctx.fillStyle='#fff';rrPath(-12,-8,24,16,3);ctx.fill();
     ctx.strokeStyle=dark;ctx.lineWidth=2.1;ctx.beginPath();ctx.moveTo(-11,-6);ctx.lineTo(0,3);ctx.lineTo(11,-6);ctx.stroke();}
   else if(k==='video'){ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(-5,-8);ctx.lineTo(10,0);ctx.lineTo(-5,8);ctx.closePath();ctx.fill();}
+  else if(k==='tiktok'){ // musical note with cyan/magenta offset, drawn style
+    const note=(dx,dy,col)=>{ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=3.6;
+      ctx.beginPath();ctx.moveTo(4+dx,6+dy);ctx.lineTo(4+dx,-10+dy);ctx.quadraticCurveTo(4+dx,-3+dy,11+dx,-4+dy);ctx.stroke();
+      ctx.beginPath();ctx.ellipse(-1+dx,7+dy,5,4,-.35,0,TAU);ctx.fill();};
+    note(-1.6,1.2,'#22d3ee');note(1.6,-1.2,'#f43f5e');note(0,0,'#fff');}
+  else if(k==='whatsapp'){ctx.strokeStyle='#fff';ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(0,-1,10.5,0,TAU);ctx.stroke();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(-7,7);ctx.lineTo(-10,13);ctx.lineTo(-2.5,9.5);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=3.2;ctx.beginPath();ctx.arc(0,-1,5.6,2.5,5.2);ctx.stroke();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-4.8,2.6,2.3,0,TAU);ctx.arc(4.8,-4.6,2.3,0,TAU);ctx.fill();}
+  else if(k==='instagram'){ctx.strokeStyle='#fff';ctx.lineWidth=2.8;
+    rrPath(-11,-11,22,22,6.5);ctx.stroke();
+    ctx.beginPath();ctx.arc(0,0,5.4,0,TAU);ctx.stroke();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(7,-7,1.9,0,TAU);ctx.fill();}
+  else if(k==='facebook'){ctx.fillStyle='#fff';ctx.font='900 27px Rubik,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('f',2,3);}
+  else if(k==='youtube'){ctx.fillStyle='#fff';rrPath(-13,-9,26,18,5);ctx.fill();
+    ctx.fillStyle='#dc2626';ctx.beginPath();ctx.moveTo(-4,-5.5);ctx.lineTo(7,0);ctx.lineTo(-4,5.5);ctx.closePath();ctx.fill();}
+  else if(k==='spotify'){ctx.strokeStyle='#052e16';ctx.lineWidth=3;
+    [-5.5,-.5,4.5].forEach((y,i)=>{ctx.beginPath();ctx.arc(0,y+7,10-i*2.2,Math.PI*1.18,Math.PI*1.82);ctx.stroke();});}
+  else if(k==='snapchat'){ctx.fillStyle='#fff';ctx.strokeStyle='rgba(15,23,42,.75)';ctx.lineWidth=1.8;
+    ctx.beginPath();ctx.moveTo(-7,9);ctx.quadraticCurveTo(-11,2,-8,-3);ctx.quadraticCurveTo(-7,-11,0,-11);
+    ctx.quadraticCurveTo(7,-11,8,-3);ctx.quadraticCurveTo(11,2,7,9);ctx.lineTo(3.5,6.5);ctx.lineTo(0,9.5);ctx.lineTo(-3.5,6.5);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle=dark;ctx.beginPath();ctx.arc(-3.4,-3,1.5,0,TAU);ctx.arc(3.4,-3,1.5,0,TAU);ctx.fill();}
+  else if(k==='telegram'){ctx.fillStyle='#fff';
+    ctx.beginPath();ctx.moveTo(-12,1);ctx.lineTo(12,-10);ctx.lineTo(4,12);ctx.lineTo(-1,4);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#0284c7';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(-1,4);ctx.lineTo(12,-10);ctx.stroke();}
   ctx.restore();
 }
 function drawVirus(v){
