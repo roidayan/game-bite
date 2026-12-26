@@ -120,7 +120,7 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
     <div class="gh-text">
       <h1 class="gh-title">מבוך המפלצות</h1>
       <p class="gh-sub">מבוך תלת־ממד ומפלצות!</p>
-      <div class="gh-upd">עודכן 26.12.2026 · 10:17</div>
+      <div class="gh-upd">עודכן 26.12.2026 · 11:21</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -264,7 +264,7 @@ const G={
  time:0,levelTime:0,cool:0,flash:0,recoil:0,hitmark:0,hurt:0,shake:0,bob:0,fireHeld:false,
  toastT:0,lockedToastT:0,spawnGrace:0,seed:1,rng:Math.random,faceT:0,hurtFaceT:0,strainFaceT:0,happyFaceT:0,
 };
-let W=360,H=460;const RAYS=168;const zbuf=new Float32Array(RAYS);
+let W=360,H=460;const RAYS=288;const zbuf=new Float32Array(RAYS);
 
 /* ---------- audio ---------- */
 let AC=null,muted=false;
@@ -645,6 +645,11 @@ function drawMonsterSprite(type,frame,flash){
     g.beginPath();g.moveTo(80+s*16,44+bob);g.lineTo(80+s*22,24+bob);g.stroke();}
   }
  }
+ // glossy shading: top-left highlight, soft bottom shade, rosy cheeks
+ g.fillStyle='rgba(255,255,255,.20)';g.beginPath();g.ellipse(58,58+bob,27,16,-.55,0,TAU);g.fill();
+ g.fillStyle='rgba(0,0,0,.14)';g.beginPath();g.ellipse(84,132+bob,38,15,0,0,TAU);g.fill();
+ g.fillStyle='rgba(255,182,213,.35)';
+ for(const sx of[48,112]){g.beginPath();g.ellipse(sx,102+bob,10,6,0,0,TAU);g.fill();}
  // eyes
  const ey=(type==='bat'||type==='bee'||type==='ghost')?78+bob:76+bob;
  if(type==='jelly'){ // three eyes
@@ -665,6 +670,10 @@ function drawMonsterSprite(type,frame,flash){
    g.strokeStyle=deep;g.lineWidth=6;g.lineCap='round';
    g.beginPath();g.moveTo(80+s*32,ey-18);g.lineTo(80+s*7,ey-9);g.stroke();}
  }
+ // eye shine so the eyes look alive, not flat
+ g.fillStyle='rgba(255,255,255,.92)';
+ if(type==='jelly'){for(const sx of[-1,0,1]){g.beginPath();g.arc(80+sx*26+2,ey-(sx?4:10)-2,2.2,0,TAU);g.fill();}}
+ else if(type!=='blob'){for(const sx of[-1,1]){g.beginPath();g.arc(80+sx*19+2.5,ey-2.5,2.6,0,TAU);g.fill();}}
  // mouth with fangs
  const my=ey+30;g.fillStyle='#450a0a';g.strokeStyle=deep;g.lineWidth=4;
  g.beginPath();g.ellipse(80,my,type==='spitter'?15:24,type==='spitter'?15:13,0,0,TAU);g.fill();g.stroke();
@@ -788,7 +797,7 @@ function drawFloorCeil(th,proj,horizon,dirX,dirY,planeX,planeY){
   }
  }
  fcx.putImageData(fimg,0,0);
- ctx.imageSmoothingEnabled=false;
+ ctx.imageSmoothingEnabled=true; // smoother floor/ceiling
  ctx.drawImage(fc,0,0,W,H);
  ctx.imageSmoothingEnabled=true;
  // gentle darkening at the very bottom/top edges for depth
@@ -800,6 +809,41 @@ function drawFloorCeil(th,proj,horizon,dirX,dirY,planeX,planeY){
  ctx.fillStyle=grad;ctx.fillRect(0,0,W,H*.14);
 }
 
+function drawAtmosphere(th){
+ // floating dust/fireflies, ceiling light shafts, warm torch glow, vignette
+ ctx.save();
+ ctx.globalCompositeOperation='screen';
+ for(let i=0;i<38;i++){
+  const seed=hash2(i,77),seed2=hash2(i,131);
+  const speed=4+seed*10;
+  const x=((seed*W+Math.sin(G.time*.35+i)*14)%W+W)%W;
+  const y=((seed2*H-G.time*speed)%H+H)%H;
+  const tw=.35+.65*Math.abs(Math.sin(G.time*(1+seed*2)+i*1.7));
+  const r=.8+seed2*1.9;
+  ctx.globalAlpha=.10+.30*tw;
+  ctx.fillStyle=i%5?th.trim:'#ffffff';
+  ctx.beginPath();ctx.arc(x,y,r*2.6,0,TAU);ctx.globalAlpha*=.22;ctx.fill();
+  ctx.globalAlpha=.16+.42*tw;
+  ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
+ }
+ ctx.globalAlpha=1;
+ // soft shafts from ceiling fixtures
+ for(const sx of[.22,.5,.78]){
+  const grd=ctx.createLinearGradient(W*sx,0,W*sx,H*.62);
+  grd.addColorStop(0,th.trim+'14');grd.addColorStop(1,th.trim+'00');
+  ctx.fillStyle=grd;ctx.beginPath();
+  ctx.moveTo(W*sx-16,0);ctx.lineTo(W*sx+16,0);ctx.lineTo(W*sx+52,H*.55);ctx.lineTo(W*sx-52,H*.55);ctx.closePath();ctx.fill();
+ }
+ // warm torch glow at center
+ let rg=ctx.createRadialGradient(W/2,H*.52,10,W/2,H*.52,H*.62);
+ rg.addColorStop(0,'rgba(255,224,160,.16)');rg.addColorStop(.55,'rgba(255,190,100,.05)');rg.addColorStop(1,'rgba(255,190,100,0)');
+ ctx.fillStyle=rg;ctx.fillRect(0,0,W,H);
+ ctx.restore();
+ // cinematic vignette (normal blending)
+ rg=ctx.createRadialGradient(W/2,H/2,H*.34,W/2,H/2,H*.78);
+ rg.addColorStop(0,'rgba(5,2,18,0)');rg.addColorStop(1,'rgba(5,2,18,.42)');
+ ctx.fillStyle=rg;ctx.fillRect(0,0,W,H);
+}
 function render(){
  const th=G.theme,proj=W*.98,horizon=H/2+(G.state==='menu'?0:Math.sin(G.bob*2)*2);
  const colW=W/RAYS,fovPlane=.66;
@@ -953,6 +997,14 @@ function render(){
    }
    if(fx<.03||fx>.97)seg(0,1,shade(th.trim,fog*.8));
   }
+  // depth: corner ambient occlusion + vertical light falloff
+  seg(0,.16,'rgba(255,255,255,.07)');
+  seg(.72,.93,'rgba(0,0,0,.16)');
+  if(i>0&&Math.abs(perp-zbuf[i-1])>.38){
+   ctx.fillStyle=perp>zbuf[i-1]?'rgba(0,0,0,.42)':'rgba(255,255,255,.20)';
+   ctx.fillRect(x,y0,Math.max(1.6,colW*.9),wallH);}
+  // glowing baseboard strip so rooms read as lit spaces
+  seg(.905,.93,shade(th.trim,fog*.55));
   // trim line near top of wall
   ctx.fillStyle=shade(th.trim,fog*.9);
   ctx.fillRect(x,y0+wallH*.045,colW+1,Math.max(1.5,wallH*.022));
@@ -962,6 +1014,7 @@ function render(){
  }
  drawSprites(proj,horizon);
  drawParticles(proj,horizon);
+ drawAtmosphere(th);
  if(G.state!=='menu')drawGun();
  // crosshair + hitmarker
  if(G.state==='playing'){
@@ -1031,6 +1084,10 @@ function drawSprites(proj,horizon){
    let width=size*.76;                      // thinner, taller proportions
    const flyBob=def.fly?Math.sin(G.time*6+m.seed)*pr.size*.05:0;
    const gy=groundY-flyBob;
+   // colored aura / rim glow behind monster
+   {const ag=ctx.createRadialGradient(pr.sx,gy-size*.52,2,pr.sx,gy-size*.52,size*.62);
+    ag.addColorStop(0,MPAL[m.type][0]+'55');ag.addColorStop(.65,MPAL[m.type][0]+'22');ag.addColorStop(1,MPAL[m.type][0]+'00');
+    ctx.fillStyle=ag;ctx.beginPath();ctx.ellipse(pr.sx,gy-size*.52,width*.72,size*.58,0,0,TAU);ctx.fill();}
    drawSpriteSlices(img,pr.sx,size,pr.ty,gy,width);
    if(m.hp<m.hpMax&&m.state!=='dying'&&pr.ty<7){
     const bw=clamp(width*.78,18,90),bx=pr.sx-bw/2,by=gy-size-10;
@@ -1040,7 +1097,12 @@ function drawSprites(proj,horizon){
   }else if(s.kind==='pickup'){
    const bobY=Math.sin(G.time*3.2+s.x*2+s.y)*pr.size*.045;
    const size=pr.size*(s.o.kind==='key'?.46:.4);
-   drawSpriteSlices(drawPickupSprite(s.o.kind),pr.sx,size,pr.ty,groundY-pr.size*.18+bobY);
+   const py=groundY-pr.size*.18+bobY;
+   {const pulse=.75+.25*Math.sin(G.time*4+s.x*3+s.y*2);
+    const pg=ctx.createRadialGradient(pr.sx,py-size/2,2,pr.sx,py-size/2,size*.72*pulse);
+    pg.addColorStop(0,'rgba(255,240,180,.34)');pg.addColorStop(1,'rgba(255,240,180,0)');
+    ctx.fillStyle=pg;ctx.beginPath();ctx.arc(pr.sx,py-size/2,size*.72*pulse,0,TAU);ctx.fill();}
+   drawSpriteSlices(drawPickupSprite(s.o.kind),pr.sx,size,pr.ty,py);
   }else if(s.kind==='exit'){
    drawSpriteSlices(drawExitSprite(),pr.sx,pr.size*.92,pr.ty,groundY);
   }else if(s.kind==='orb'){
