@@ -112,7 +112,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 19:53</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 19:55</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -832,7 +832,9 @@ function fireHook(){
     startRetract(h,true);SFX.release();return; // manual: no catch on the way back
   }
   h.mode='out';h.noCatch=false;h.assist=null;h.offx=0;h.offy=0;h.ignore=null;h.ignoreT=0;h.x=p.x+Math.cos(p.a)*16;h.y=p.y+Math.sin(p.a)*16;
-  const hsp=G.up.longHook?580:460;h.vx=Math.cos(p.a)*hsp+p.vx;h.vy=Math.sin(p.a)*hsp+p.vy;h.len=0;SFX.hook();
+  const hsp=G.up.longHook?580:460;h.vx=Math.cos(p.a)*hsp+p.vx;h.vy=Math.sin(p.a)*hsp+p.vy;h.len=0;
+  h.a=Math.atan2(h.vy,h.vx); // claw keeps facing the throw direction, also on the way back
+  SFX.hook();
 }
 function shoot(from,x,y,a,col,owner,targetShip){
   const mk=(x,y)=>({x,y,vx:Math.cos(a)*450,vy:Math.sin(a)*450,from,life:1.1,col,
@@ -1631,7 +1633,6 @@ function updateHook(owner,who,dt){
     else if(h.len>(who==='player'&&G.up.longHook?380:230))startRetract(h);
   }else if(h.mode==='back'){
     const hd2=deltaTo(h,owner),dx=hd2.x,dy=hd2.y,d=Math.hypot(dx,dy)||1;
-    h.spin=(h.spin||0)+dt*14; // claw twirls on the way home
     const sp=Math.min(1050,420+d*2.6); // fast zip, gentle snap at the ship
     const step=Math.min(d,sp*dt),x0=h.x,y0=h.y;
     h.x=wrapCoord(h.x+dx/d*step,WORLD.w);h.y=wrapCoord(h.y+dy/d*step,WORLD.h);
@@ -1697,7 +1698,7 @@ function updateShips(dt){
       if(dp<430&&s.fireCd<=0){const lead=dp/450;
         shoot(s.kind,s.x,s.y,Math.atan2(pd.y+p.vy*lead,pd.x+p.vx*lead)+rr(-.07,.07),null,s);s.fireCd=rr(1.1,1.9);}
       if(s.hook.mode==='idle'&&s.hookCd<=0&&dp>130&&dp<300){
-        s.hook={mode:'out',x:s.x,y:s.y,vx:Math.cos(Math.atan2(pd.y,pd.x))*460,vy:Math.sin(Math.atan2(pd.y,pd.x))*460,target:null,len:0};
+        s.hook={mode:'out',x:s.x,y:s.y,vx:Math.cos(Math.atan2(pd.y,pd.x))*460,vy:Math.sin(Math.atan2(pd.y,pd.x))*460,target:null,len:0,a:Math.atan2(pd.y,pd.x)};
         s.hookCd=rr(4,7);SFX.hook();}
     }else if(enemy&&!enemy.dead){
       // Fight another computer ship: ally defending you, pirate picking on
@@ -1708,7 +1709,7 @@ function updateShips(dt){
         shoot(s.kind,s.x,s.y,Math.atan2(ed.y+enemy.vy*lead,ed.x+enemy.vx*lead)+rr(-.08,.08),null,s,enemy);
         s.fireCd=s.mood==='ally'?rr(1.2,1.9):rr(1.3,2.1);}
       if(s.mood==='hostile'&&s.hook.mode==='idle'&&s.hookCd<=0&&distE>130&&distE<300){
-        s.hook={mode:'out',x:s.x,y:s.y,vx:Math.cos(Math.atan2(ed.y,ed.x))*460,vy:Math.sin(Math.atan2(ed.y,ed.x))*460,target:null,len:0};
+        s.hook={mode:'out',x:s.x,y:s.y,vx:Math.cos(Math.atan2(ed.y,ed.x))*460,vy:Math.sin(Math.atan2(ed.y,ed.x))*460,target:null,len:0,a:Math.atan2(ed.y,ed.x)};
         s.hookCd=rr(5,8);SFX.hook();}
     }else{
       // Peaceful behaviour: collect icons, wander, allies escort the player.
@@ -2840,7 +2841,9 @@ function drawHook(owner,c){
   const mx=(owner.x+ex)/2,my=(owner.y+ey)/2+Math.hypot(hd.x,hd.y)*.08;
   ctx.quadraticCurveTo(mx,my,ex,ey);ctx.stroke();ctx.setLineDash([]);
   // claw
-  ctx.translate(ex,ey);ctx.rotate(Math.atan2(hd.y,hd.x)+(h.mode==='back'?(h.spin||0):0));
+  // The claw always faces the direction it was thrown (h.a) — it does
+  // not turn back toward the ship or twirl while returning.
+  ctx.translate(ex,ey);ctx.rotate(h.a!==undefined?h.a:Math.atan2(hd.y,hd.x));
   ctx.strokeStyle=longH?'#facc15':'#e2e8f0';ctx.lineWidth=longH?3.6:2.6;ctx.lineCap='round';
   const cs=longH?1.45:1;
   const open=h.mode==='back'?(h.noCatch?1.15:.8):.65; // manual release: prongs wide open, catches nothing; natural return: prongs ready
