@@ -68,7 +68,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
       <div>
         <h1 class="gb-title">פולשים מהחלל</h1>
         <div class="gb-sub">הגנו על כדור הארץ!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 19:12</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 19:16</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -437,7 +437,7 @@ function damageBoss(d,hx,hy){
       explode(inv.x+G.formX+(inv.dx||0), inv.y+G.formY+(inv.dy||0), inv.type.color, 18, .9);
     }
     bossBonusRain(b);
-    beginWaveClear('הבוס הושמד! אוספים בונוסים! 🎁');
+    beginWaveClear('הבוס הושמד! אוספים בונוסים! 🎁',4,0);
   }
 }
 /* Boss reward: a rain of 8 random bonuses instead of the single life
@@ -448,8 +448,11 @@ function damageBoss(d,hx,hy){
    similar fall speeds, so on screen they fell as a neat row. Now each
    bonus gets a random scattered spot around the explosion (kept apart
    from its neighbours), its own spawn delay staggered over ~0.8s, an
-   outward drift, and a faster fall tuned so it still reaches the ship
-   inside the 2s grace — a scattered shower, not a row. */
+   outward drift, and a gentle fall tuned to reach the ship inside the
+   boss's longer 4s grace — a scattered shower, not a row. The first
+   scattered version fell at 305-464px/s to beat a 2s grace, which was
+   too fast to chase 8 bonuses; now the grace is 4s and they fall at
+   roughly half that speed. */
 function bossBonusRain(b){
   const pool=['double','triple','rapid','pierce','splash'];
   if (G.player.shield<=0) pool.push('shield');
@@ -481,12 +484,13 @@ function bossBonusRain(b){
     }
     placed.push({x,y});
     const delay=delays[i]+rr(0,.07);
-    /* faster fall than the old ~210-240px/s row: pick a travel time
-       that lands this bonus at the ship between ~0.9s and ~1.85s
-       after the explosion (inside the 2s grace), never slower than
-       305px/s, so late-spawning bonuses fall fastest */
+    /* gentle fall: pick a travel time of ~2.2-3.1s after this bonus
+       pops in, so with its spawn delay it reaches the ship well
+       inside the 4s boss grace (by ~3.7s at the latest) at roughly
+       110-185px/s instead of the old 305-464px/s. The dist/110 cap
+       keeps a bonus spawned low (short distance) from crawling. */
     const dist=Math.max(120,G.player.y-y);
-    const travel=Math.min(rr(.82,1.22),dist/305,1.85-delay);
+    const travel=Math.max(.8,Math.min(rr(2.2,3.1),dist/110,3.7-delay));
     G.drops.push({
       x, y,
       vx:(x-b.x)*rr(.14,.34)+rr(-20,20), /* drift out of the explosion */
@@ -505,11 +509,15 @@ function bossBonusRain(b){
    still not be enough to collect it. The countdown runs inside
    update(), so pausing freezes it and reset/startWave cancel it —
    the old boss setTimeout could even fire into a restarted game. */
-function beginWaveClear(msg){
+function beginWaveClear(msg,seconds,minDropVy){
   if (G.mode!=='play' || G.clearT>0) return;
-  G.clearT=2;
+  G.clearT=seconds||2;
   G.bullets=[]; G.ebullets=[]; /* nobody dies during the celebration */
-  for (const d of G.drops) d.vy=Math.max(d.vy,220);
+  /* regular waves speed drops up to 220px/s so they arrive inside 2s;
+     the boss passes minDropVy=0 so its slower bonus rain (and any
+     other drop already falling) is not sped back up — 4s is plenty */
+  const floor=minDropVy===undefined?220:minDropVy;
+  for (const d of G.drops) d.vy=Math.max(d.vy,floor);
   banner(msg || (G.drops.length ? 'אוספים בונוסים! 🎁' : 'גל הושלם! 🎉'));
   updateHUD();
 }
@@ -566,7 +574,7 @@ function update(dt){
   if (G.mode!=='play') return;
 
   /* wave-clear grace: 2s to catch falling bonuses before the upgrade
-     screen. No firing, no enemy fire, no formation — just drops,
+     screen (4s after a boss). No firing, no enemy fire, no formation — just drops,
      particles and the ship, which the player can still drag. */
   if (G.clearT>0){
     G.clearT-=dt;
