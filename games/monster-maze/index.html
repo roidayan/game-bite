@@ -140,7 +140,7 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
     <div class="gh-text">
       <h1 class="gh-title">מבוך המפלצות</h1>
       <p class="gh-sub">מבוך תלת־ממד ומפלצות!</p>
-      <div class="gh-upd">עודכן 26.12.2026 · 23:46</div>
+      <div class="gh-upd">עודכן 26.12.2026 · 23:50</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -159,7 +159,7 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
   </div>
 
   <div class="status" aria-label="מצב">
-    <div class="st-cell"><span class="st-label">שלב</span><span class="st-val" id="stLevel">1</span><span class="st-sub" id="stKey">⚪ בלי מפתח</span></div>
+    <div class="st-cell"><span class="st-label">שלב</span><span class="st-val" id="stLevel">1</span></div>
     <div class="st-cell"><span class="st-label">בריאות</span><span class="st-val" id="stHealth">100%</span></div>
     <div class="st-cell st-face"><svg id="face" class="t-good" viewBox="0 0 48 48" role="img" aria-label="מצב בריאות">
       <defs><radialGradient id="faceGrad" cx="42%" cy="32%" r="80%">
@@ -224,8 +224,8 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
       </g>
       <path class="sweat" d="M41 14 Q44.5 19.5 41 22 Q37.5 19.5 41 14Z" fill="#38bdf8" stroke="#0284c7" stroke-width=".8"/>
     </svg></div>
-    <div class="st-cell"><span class="st-label">שריון</span><span class="st-val" id="stArmor">100%</span><span class="st-sub">🛡️ מגן</span></div>
-    <div class="st-cell"><span class="st-label">תחמושת</span><span class="st-val" id="stAmmo">∞</span><span class="st-sub" id="stWeapon">🔫 אקדח</span></div>
+    <div class="st-cell"><span class="st-label">שריון</span><span class="st-val" id="stArmor">100%</span></div>
+    <div class="st-cell"><span class="st-label">תחמושת</span><span class="st-val" id="stAmmo">∞</span><span class="st-sub" id="stWeapon">אקדח</span></div>
     <div class="st-cell"><span class="st-label">ניקוד</span><span class="st-val" id="stScore">0</span><span class="st-sub" id="stKills">👾 0/0</span></div>
   </div>
 
@@ -1533,11 +1533,10 @@ function toast(msg,ms){
 function updateHUD(){
  $('stLevel').textContent=G.level;
  $('topTheme').textContent='🏰 '+G.theme.name+' · שלב '+G.level;
- $('stKey').textContent=G.hasKey?'מפתח ✓':'בלי מפתח';
  $('stHealth').textContent=Math.max(0,Math.round(G.health))+'%';
  $('stArmor').textContent=Math.max(0,Math.round(G.armor))+'%';
  $('stAmmo').textContent=G.weapon===0?'∞':G.ammo;
- $('stWeapon').textContent=WEAPONS[G.weapon].icon+' '+WEAPONS[G.weapon].name;
+ $('stWeapon').textContent=WEAPONS[G.weapon].name;
  $('fireIcon').textContent=WEAPONS[G.weapon].icon;
  if(G.score>G.best&&!new URLSearchParams(location.search).get('demo')){G.best=G.score;try{localStorage.setItem('game-bite-monster-best',G.best)}catch(e){}} $('stScore').textContent=G.score;
  $('stKills').textContent='👾 '+G.kills+'/'+G.totalMonsters;
