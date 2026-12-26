@@ -140,7 +140,7 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
     <div class="gh-text">
       <h1 class="gh-title">מבוך המפלצות</h1>
       <p class="gh-sub">מבוך תלת־ממד ומפלצות!</p>
-      <div class="gh-upd">עודכן 26.12.2026 · 23:50</div>
+      <div class="gh-upd">עודכן 26.12.2026 · 23:51</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -226,7 +226,7 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
     </svg></div>
     <div class="st-cell"><span class="st-label">שריון</span><span class="st-val" id="stArmor">100%</span></div>
     <div class="st-cell"><span class="st-label">תחמושת</span><span class="st-val" id="stAmmo">∞</span><span class="st-sub" id="stWeapon">אקדח</span></div>
-    <div class="st-cell"><span class="st-label">ניקוד</span><span class="st-val" id="stScore">0</span><span class="st-sub" id="stKills">👾 0/0</span></div>
+    <div class="st-cell"><span class="st-label">ניקוד</span><span class="st-val" id="stScore">0</span></div>
   </div>
 
   <div class="controls">
@@ -1539,7 +1539,6 @@ function updateHUD(){
  $('stWeapon').textContent=WEAPONS[G.weapon].name;
  $('fireIcon').textContent=WEAPONS[G.weapon].icon;
  if(G.score>G.best&&!new URLSearchParams(location.search).get('demo')){G.best=G.score;try{localStorage.setItem('game-bite-monster-best',G.best)}catch(e){}} $('stScore').textContent=G.score;
- $('stKills').textContent='👾 '+G.kills+'/'+G.totalMonsters;
  updateFace(0);
 }
 
