@@ -105,7 +105,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 13:59</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 14:02</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -281,10 +281,59 @@ function newGame(){
   spawnWave();
   if(DEMO)setupDemo();
 }
+// Icons belong to the whole round world, not just a ring around the
+// player: on the minimap they used to cluster in the middle with empty
+// corners. A wave keeps a few icons near the player so there is always
+// something to chase right away, and spreads the rest over a jittered
+// grid covering the entire map (corners and edges included).
+function iconSpotScore(q){
+  let m=1e12;
+  for(const ic of G.icons)if(ic&&!ic.dead)m=Math.min(m,distW(q,ic));
+  return m;
+}
+function scatterWaveIcons(n){
+  const near=Math.min(5,n);
+  for(let i=0;i<near;i++){
+    const a=i*(TAU/near)+rr(-.35,.35),d=rr(320,820);
+    G.icons.push(makeIcon(wrapCoord(G.p.x+Math.cos(a)*d,WORLD.w),wrapCoord(G.p.y+Math.sin(a)*d,WORLD.h)));
+  }
+  const rest=n-near;
+  if(rest<=0)return;
+  const cols=Math.max(2,Math.ceil(Math.sqrt(rest*WORLD.w/WORLD.h)));
+  const rows=Math.max(2,Math.ceil(rest/cols));
+  const cells=[];
+  for(let cx=0;cx<cols;cx++)for(let cy=0;cy<rows;cy++)cells.push([cx,cy]);
+  for(let i=cells.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]];}
+  const cw=WORLD.w/cols,ch=WORLD.h/rows;
+  for(let i=0;i<rest;i++){
+    const[cx,cy]=cells[i%cells.length];
+    let best=null,bestScore=-1;
+    for(let k=0;k<14;k++){
+      const q={x:(cx+rr(.12,.88))*cw,y:(cy+rr(.12,.88))*ch};
+      if(distW(q,G.p)<270||distW(q,G.station)<150)continue;
+      const score=Math.min(iconSpotScore(q),620);
+      if(score>bestScore){bestScore=score;best=q;}
+    }
+    if(!best)best={x:(cx+.5)*cw,y:(cy+.5)*ch};
+    G.icons.push(makeIcon(best.x,best.y));
+  }
+}
+// A replacement icon (broken one) fills the emptiest part of the map
+// instead of re-clustering around the player.
+function wideIconPos(){
+  let best=null,bestScore=-1;
+  for(let k=0;k<48;k++){
+    const q={x:rr(0,WORLD.w),y:rr(0,WORLD.h)};
+    if(distW(q,G.p)<620||distW(q,G.station)<160)continue;
+    const score=Math.min(iconSpotScore(q),700);
+    if(score>bestScore){bestScore=score;best=q;}
+  }
+  return best||nearPos(G.p.x,G.p.y,750,1100);
+}
 function spawnWave(){
   G.icons=[];G.iconRenewals=[];G.viruses=[];G.rocks=[];G.pickups=[];
-  const n=G.goal+8; // plenty scattered around: always something to chase / hook
-  for(let i=0;i<n;i++){const q=nearPos(G.p.x,G.p.y,280,1350);G.icons.push(makeIcon(q.x,q.y));}
+  const n=G.goal+8; // plenty scattered over the whole world (see scatterWaveIcons)
+  scatterWaveIcons(n);
   for(let i=0;i<2+Math.min(4,G.wave);i++){const q=nearPos(G.p.x,G.p.y,450,1300);
     G.viruses.push({x:q.x,y:q.y,px:q.x,py:q.y,vx:rr(-14,14),vy:rr(-14,14),r:15,p:rr(0,TAU),hp:2,hitCd:0});}
   for(let i=0;i<26;i++){let q=null;for(let k=0;k<24;k++){q={x:rr(0,WORLD.w),y:rr(0,WORLD.h)};if(distW(q,G.p)<210||distW(q,G.station)<170||G.ships.some(sh=>!sh.dead&&distW(q,sh)<170))continue;break;}G.rocks.push(makeRock(q.x,q.y,rr(16,31),rr(-16,16),rr(-16,16)));}
@@ -832,8 +881,8 @@ function breakIcon(ic){
   ic.dead=true;burst(ic.x,ic.y,ic.type.c1,12,'frag');burst(ic.x,ic.y,ic.type.c2,12,'frag');
   G.parts.push({x:ic.x,y:ic.y,vx:rr(-70,70),vy:rr(-70,70),rot:0,vr:rr(-6,6),life:2,max:2,kind:'iconhalf',c:ic.type.c2,s:16});
   addText(ic.x,ic.y-26,'💥 צלמית נשברה!','#fca5a5',15);SFX.boom(false);
-  // replacement drifts in far away so the goal stays reachable
-  const a=rr(0,TAU);G.icons.push(makeIcon(wrapCoord(G.p.x+Math.cos(a)*750,WORLD.w),wrapCoord(G.p.y+Math.sin(a)*750,WORLD.h)));
+  // replacement appears in the emptiest part of the map, far from the player
+  const q=wideIconPos();G.icons.push(makeIcon(q.x,q.y));
 }
 
 // When a computer friend collects an icon, a replacement is not lost:
@@ -845,7 +894,11 @@ function updateIconRenewals(dt){
   for(let i=G.iconRenewals.length-1;i>=0;i--){
     const r=G.iconRenewals[i];r.t-=dt;r.p+=dt;
     if(r.x===null&&r.t<=1.15){ // choose the spot only now, near where the player is
-      const q=nearPos(p.x,p.y,330,680);r.x=q.x;r.y=q.y;}
+      let best=null,bestScore=-1;
+      for(let k=0;k<10;k++){const q=nearPos(p.x,p.y,380,820);
+        const score=Math.min(iconSpotScore(q),560);
+        if(score>bestScore){bestScore=score;best=q;}}
+      r.x=best.x;r.y=best.y;}
     if(r.x!==null&&r.t>0&&rnd()<.75){ // sparkles spiral into the opening portal
       const a=rr(0,TAU),d=rr(34,58),sp=rr(45,85);
       G.parts.push({x:wrapCoord(r.x+Math.cos(a)*d,WORLD.w),y:wrapCoord(r.y+Math.sin(a)*d,WORLD.h),
@@ -853,7 +906,7 @@ function updateIconRenewals(dt){
         rot:0,vr:0,life:rr(.3,.5),max:.5,kind:'spark',c:pick(['#fde047','#67e8f9','#f0abfc']),s:rr(2,4)});}
     if(r.t<=0){
       G.iconRenewals.splice(i,1);
-      if(r.x===null){const q=nearPos(p.x,p.y,330,680);r.x=q.x;r.y=q.y;}
+      if(r.x===null){const q=nearPos(p.x,p.y,380,820);r.x=q.x;r.y=q.y;}
       const ic=makeIcon(r.x,r.y);ic.spawn=.95;G.icons.push(ic);
       burst(ic.x,ic.y,'#fde047',18,'spark');burst(ic.x,ic.y,ic.type.c2,12,'spark');
       addText(ic.x,ic.y-32,'✨ צלמית חדשה!','#fde68a',15);
