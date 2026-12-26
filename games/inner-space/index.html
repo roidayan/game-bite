@@ -98,7 +98,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 13:04</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 13:23</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -120,7 +120,7 @@ canvas{display:block;width:100%;height:100%}
       <h2>🚀 חלל פנימי</h2>
       <p>החללית קטנה, החלל ענקי ועגול 🌀<br>יוצאים מצד אחד — חוזרים מהצד השני!<br>אספו צלמיות, גררו בהוק, היזהרו מווירוסים ומפיראטים — ואל תירו בצלמיות!<br>טוסו לתחנת החנות 🏪 למכור ולקנות שדרוגים<br>חור שחור 🕳️ מושך הכול ובולע למקום אחר — בלי נזק!</p>
       <button class="bigbtn" id="startBtn">▶ ממריאים</button>
-      <p style="font-size:12.5px">ג׳ויסטיק = דחיפה · 🔴 ירי · 🪝 הוק (לחיצה נוספת משחררת / זורקת אסטרואיד)<br>בחנות אפשר לשדרג מנוע 🔥 ומיכל דלק ⛽ · הדחף שלכם חזק מהמחשב — גם בהוק אתם גוררים אותם 💪 · בלי דלק זזים לאט על אדים ⛽</p>
+      <p style="font-size:12.5px">ג׳ויסטיק = דחיפה · 🔴 ירי · 🪝 הוק (לחיצה נוספת משחררת / זורקת אסטרואיד)<br>בחנות שדרוגים: מנוע 🔥 מיכל ⛽ מגנט 🧲 שריון 🛡️ הוק ארוך 🪝 · הדחף שלכם חזק מהמחשב — גם בהוק אתם גוררים אותם 💪 · בלי דלק זזים לאט על אדים ⛽</p>
     </div>
     <div id="shopOv" class="hidden">
       <div id="shopWrap"><div id="shopPanel"><h2>🛒 חנות חלל</h2><div class="hint">מוכרים צלמיות · קונים שדרוגים</div><div id="shopItems"></div></div><div id="shopScrollHint">⬇ עוד פריטים</div></div>
@@ -249,8 +249,8 @@ const ICON_TYPES=[
 let G=null;
 function newGame(){
   G={t:0,state:'menu',score:0,best:+(localStorage.getItem('game-bite-inner-best')||0),
-     wave:1,goal:8,got:0,coins:0,inv:[],up:{cannon:false,shield:false,missiles:false,engine:0,tank:0},shieldHp:0,shieldCd:0,
-     station:{x:wrapCoord(WORLD.w/2+460,WORLD.w),y:wrapCoord(WORLD.h/2-300,WORLD.h),p:0},stationCd:0,stationArm:true,dockExitA:Math.PI/2,shopT:0,dockT:0,dock:null,missileCd:2,
+     wave:1,goal:8,got:0,coins:0,inv:[],up:{cannon:false,shield:false,missiles:false,engine:0,tank:0,magnet:false,armor:false,longHook:false},shieldHp:0,shieldCd:0,
+     station:(()=>{const q=nearPos(WORLD.w/2,WORLD.h/2,700,1150);return{x:q.x,y:q.y,p:0};})(),stationCd:0,stationArm:true,dockExitA:Math.PI/2,shopT:0,dockT:0,dock:null,missileCd:2,
      shake:0,flash:0,msg:'',msgT:0,cam:{x:WORLD.w/2,y:WORLD.h/2},
      bullets:[],parts:[],texts:[],icons:[],iconRenewals:[],ships:[],wormholes:[],viruses:[],rocks:[],pickups:[],hole:null,holeT:rr(10,16),holeBusy:null};
   G.p={x:WORLD.w/2,y:WORLD.h/2,vx:0,vy:0,a:-Math.PI/2,hull:100,fuel:100,fireCd:0,inv:0,thrust:0,dead:0,holeTrip:null,holeScale:1,holeSpin:0,holeCd:0,
@@ -310,7 +310,7 @@ function setupDemo(){
   G.bullets.push({x:pir.x+60,y:pir.y+34,vx:300,vy:170,from:'pirate',life:.7});
   addText(p.x-40,p.y-232,'💥 צלמית נשברה!','#fca5a5',15);
   G.cam.x=p.x;G.cam.y=p.y;
-  if(qs.has('shop')){p.hull=73;p.fuel=42;G.up={cannon:true,shield:true,missiles:true,engine:2,tank:2};G.shieldHp=40;
+  if(qs.has('shop')){p.hull=73;p.fuel=42;G.up={cannon:true,shield:true,missiles:true,engine:2,tank:2,magnet:true,armor:true,longHook:true};G.shieldHp=40;
     G.state='shop';G.shopT=parseFloat(qs.get('land')||'2.2');
     document.getElementById('shopOv').classList.remove('hidden');
     const pe=clamp((G.shopT-.85)/.55,0,1),eo=1-Math.pow(1-pe,3);
@@ -320,7 +320,7 @@ function setupDemo(){
   if(qs.has('hole')){G.hole={x:p.x+40,y:p.y-70,r:52,p:0,open:1};G.ships=[];G.viruses=[];
     startHoleTrip(p,true);const target=parseFloat(qs.get('hole')||'0.8');
     for(let t=0;t<target;t+=1/60)update(1/60);}
-  if(qs.has('dock')){p.hull=73;p.fuel=42;G.up={cannon:true,shield:true,missiles:true,engine:2,tank:2};G.shieldHp=40;
+  if(qs.has('dock')){p.hull=73;p.fuel=42;G.up={cannon:true,shield:true,missiles:true,engine:2,tank:2,magnet:true,armor:true,longHook:true};G.shieldHp=40;
     p.x=wrapCoord(G.station.x-58,WORLD.w);p.y=wrapCoord(G.station.y+38,WORLD.h);p.a=-.45;
     G.cam.x=p.x;G.cam.y=p.y;startDocking();
     const target=parseFloat(qs.get('dock')||'1');
@@ -432,7 +432,13 @@ const SHOP=[
  {id:'shield',ic:'🫧',bg:'#164e63',name:'מגן בועה',price:()=>150,
   can:()=>!G.up.shield,owned:()=>G.up.shield,buy(){G.up.shield=true;G.shieldHp=40;return '🫧 מגן בועה הותקן!';}},
  {id:'missiles',ic:'🚀',bg:'#4a044e',name:'טילי צד',price:()=>180,
-  can:()=>!G.up.missiles,owned:()=>G.up.missiles,buy(){G.up.missiles=true;return '🚀 טילי צד הותקנו!';}}
+  can:()=>!G.up.missiles,owned:()=>G.up.missiles,buy(){G.up.missiles=true;return '🚀 טילי צד הותקנו!';}},
+ {id:'magnet',ic:'🧲',bg:'#831843',name:'מגנט',price:()=>110,
+  can:()=>!G.up.magnet,owned:()=>G.up.magnet,buy(){G.up.magnet=true;return '🧲 מגנט צלמיות הותקן!';}},
+ {id:'armor',ic:'🛡️',bg:'#334155',name:'שריון',price:()=>140,
+  can:()=>!G.up.armor,owned:()=>G.up.armor,buy(){G.up.armor=true;return '🛡️ שריון הותקן!';}},
+ {id:'longHook',ic:'🪝',bg:'#713f12',name:'הוק ארוך',price:()=>90,
+  can:()=>!G.up.longHook,owned:()=>G.up.longHook,buy(){G.up.longHook=true;return '🪝 הוק ארוך הותקן!';}}
 ];
 let shopToastTimer=null;
 function shopToast(msg){const el=document.getElementById('shopToast');el.innerHTML=msg;el.style.opacity=1;
@@ -531,7 +537,13 @@ function exitShop(){
   p.a=a;p.vx=Math.cos(a)*150;p.vy=Math.sin(a)*150;p.inv=Math.max(p.inv,1.2);
   G.cam.x=st.x;G.cam.y=st.y; // follow-cam pans out smoothly from the station
   G.stationCd=5;G.stationArm=false;G.state='play'; // must fly clear before docking again
-  G.msg='🚀 בהצלחה בחלל!';G.msgT=1.8;SFX.hook();updateHud();
+  // the station is never in the same place twice: it jumps to a new random
+  // spot after every visit (the minimap 🏪 and edge arrow still point to it)
+  let nq=nearPos(p.x,p.y,750,1250);
+  for(let i=0;i<24;i++){nq=nearPos(p.x,p.y,750,1250);
+    if(G.rocks.some(r=>!r.dead&&distW(nq,r)<r.r+120))continue;break;}
+  st.x=nq.x;st.y=nq.y;
+  G.msg='🚀 בהצלחה! התחנה עברה מקום 🏪';G.msgT=2.4;SFX.hook();updateHud();
 }
 document.getElementById('shopExit').onclick=exitShop;
 
@@ -556,7 +568,7 @@ function fireHook(){
     h.mode='idle';h.target=null;return;
   }
   h.mode='out';h.x=p.x+Math.cos(p.a)*16;h.y=p.y+Math.sin(p.a)*16;
-  h.vx=Math.cos(p.a)*460+p.vx;h.vy=Math.sin(p.a)*460+p.vy;h.len=0;SFX.hook();
+  const hsp=G.up.longHook?580:460;h.vx=Math.cos(p.a)*hsp+p.vx;h.vy=Math.sin(p.a)*hsp+p.vy;h.len=0;SFX.hook();
 }
 function shoot(from,x,y,a,col){
   if(from==='player'&&G.up.cannon){ // twin wing cannons
@@ -569,13 +581,14 @@ function shoot(from,x,y,a,col){
 function knockPlayer(srcA,strength){const p=G.p;p.knockT=Math.max(p.knockT||0,.65);p.knockSpin=(Math.sin((srcA||0)-p.a)>=0?1:-1)*rr(5.5,8)*(strength||1);for(let i=0;i<7;i++)G.parts.push({x:p.x+rr(-8,8),y:p.y+rr(-8,8),vx:-Math.cos(srcA||0)*rr(90,220)+rr(-30,30),vy:-Math.sin(srcA||0)*rr(90,220)+rr(-30,30),rot:srcA||0,vr:0,life:rr(.25,.5),max:.5,kind:'streak',c:'#bae6fd',s:rr(7,13)});}
 function damagePlayer(dmg,srcA,label){
   const p=G.p;if(p.inv>0||G.state!=='play')return;
-  knockPlayer(srcA,1);if(label)addText(p.x,p.y-38,label,'#fca5a5',15);
+  knockPlayer(srcA,G.up.armor?.6:1);if(label)addText(p.x,p.y-38,label,'#fca5a5',15);
   if(G.up.shield&&G.shieldHp>0){ // bubble shield absorbs first
     const absorbed=Math.min(G.shieldHp,dmg);G.shieldHp-=absorbed;dmg-=absorbed;G.shieldCd=5;p.inv=.35;
     burst(p.x,p.y,'#38bdf8',12,'spark');SFX.latch();
     addText(p.x,p.y-30,G.shieldHp>0?'🫧 המגן ספג!':'🫧 המגן נשבר!','#7dd3fc',14);
     if(dmg<=0)return;
   }
+  if(G.up.armor)dmg*=.6; // armor plates absorb 40% of hull damage
   p.hull-=dmg;p.inv=.35;G.shake=Math.min(9,G.shake+5);SFX.hit();
   // a part flies off
   const kinds=['wing','panel','fin','antenna'];
@@ -1053,7 +1066,7 @@ function updateHook(owner,who,dt){
     if(hit){h.mode='attached';h.target=hit;if(hit!=='player')hit.hookedBy=who;SFX.latch();
       if(who==='player')addText(h.x,h.y-24,'🪝 נתפס!','#fde68a',14);
       if(hit==='player'){G.msg=G.p.fuel>0?'🪝 נתפסתם! תנו דחף — אתם חזקים יותר 💪':'🪝 נתפסתם! על אדים קשה להשתחרר — ירו בפיראט!';G.msgT=2.2;}}
-    else if(h.len>230)h.mode='back';
+    else if(h.len>(who==='player'&&G.up.longHook?380:230))h.mode='back';
   }else if(h.mode==='back'){
     const hd2=deltaTo(h,owner),dx=hd2.x,dy=hd2.y,d=Math.hypot(dx,dy)||1;
     h.x=wrapCoord(h.x+dx/d*560*dt,WORLD.w);h.y=wrapCoord(h.y+dy/d*560*dt,WORLD.h);
@@ -1083,7 +1096,7 @@ function updateHook(owner,who,dt){
         owner.vx-=dx/d*f*dt*(isRock?.6:.35);owner.vy-=dy/d*f*dt*(isRock?.6:.35);}
     }
     if(who==='player'&&t.type&&d<40){collectIcon(t);h.mode='idle';h.target=null;}
-    if(d>420){if(t!=='player')t.hookedBy=null;h.mode='idle';h.target=null;}
+    if(d>(who==='player'&&G.up.longHook?560:420)){if(t!=='player')t.hookedBy=null;h.mode='idle';h.target=null;}
   }
 }
 function updateShips(dt){
@@ -1173,6 +1186,12 @@ function updateIcons(dt){
   for(const ic of G.icons){
     if(ic.dead)continue;
     ic.p+=dt;ic.rot+=ic.vr*dt;if(ic.spawn>0)ic.spawn=Math.max(0,ic.spawn-dt);
+    if(G.up.magnet&&!ic.infected&&!(ic.spawn>0)&&!ic.hookedBy&&!p.holeTrip){
+      const md=deltaTo(ic,p),mDist=Math.hypot(md.x,md.y);
+      if(mDist<175&&mDist>30){const pull=(1-mDist/175)*340+70;
+        ic.vx+=md.x/mDist*pull*dt;ic.vy+=md.y/mDist*pull*dt;
+        if(rnd()<.3)G.parts.push({x:ic.x+rr(-12,12),y:ic.y+rr(-12,12),
+          vx:md.x/mDist*60,vy:md.y/mDist*60,rot:0,vr:0,life:.3,max:.3,kind:'spark',c:'#f472b6',s:2.6});}}
     ic.vx*=Math.pow(.8,dt);ic.vy*=Math.pow(.8,dt);
     ic.px=ic.x;ic.py=ic.y;
     ic.x+=ic.vx*dt;ic.y+=ic.vy*dt;bounceWalls(ic,24);
@@ -1591,6 +1610,30 @@ function drawHangar(){
   ctx.fillStyle='rgba(255,255,255,.8)';ctx.beginPath();ctx.ellipse(-5,-44,4,8,-.4,0,TAU);ctx.fill();
   ctx.fillStyle='#0284c7';ctx.beginPath();
   ctx.moveTo(0,-72);ctx.quadraticCurveTo(8,-56,9,-46);ctx.lineTo(-9,-46);ctx.quadraticCurveTo(-8,-56,0,-72);ctx.fill();
+  if(G.up.armor){ // riveted armor plates in the hangar too
+    for(const sd of[-1,1]){const ag2=ctx.createLinearGradient(sd*14,0,sd*34,0);
+      ag2.addColorStop(0,'#64748b');ag2.addColorStop(.5,'#e2e8f0');ag2.addColorStop(1,'#475569');
+      ctx.fillStyle=ag2;ctx.beginPath();
+      ctx.moveTo(sd*15,-26);ctx.lineTo(sd*33,-12);ctx.lineTo(sd*31,30);ctx.lineTo(sd*16,42);
+      ctx.lineTo(sd*13,-6);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='#f59e0b';ctx.lineWidth=3;ctx.stroke();
+      ctx.fillStyle='#1e293b';for(const ry of[-14,2,18]){ctx.beginPath();ctx.arc(sd*24,ry,2.6,0,TAU);ctx.fill();}}}
+  if(G.up.magnet){ // big horseshoe magnet above the cockpit, with pulse rings
+    ctx.strokeStyle='rgba(244,114,182,.55)';ctx.lineWidth=2.6;ctx.setLineDash([8,8]);ctx.lineDashOffset=-t*26;
+    ctx.beginPath();ctx.arc(0,-58,26+Math.sin(t*4)*3,0,TAU);ctx.stroke();ctx.setLineDash([]);
+    ctx.strokeStyle='#dc2626';ctx.lineWidth=10;ctx.lineCap='round';
+    ctx.beginPath();ctx.arc(0,-56,13,Math.PI*.95,Math.PI*2.05);ctx.stroke();
+    ctx.fillStyle='#f8fafc';ctx.fillRect(-18,-62,10,11);ctx.fillRect(8,-62,10,11);
+    ctx.strokeStyle='rgba(15,23,42,.55)';ctx.lineWidth=1.6;ctx.strokeRect(-18,-62,10,11);ctx.strokeRect(8,-62,10,11);}
+  if(G.up.longHook){ // golden hook spool on the lower hull
+    const sg3=ctx.createRadialGradient(-5,26,2,0,32,16);
+    sg3.addColorStop(0,'#fef3c7');sg3.addColorStop(.55,'#f59e0b');sg3.addColorStop(1,'#92400e');
+    ctx.fillStyle=sg3;ctx.beginPath();ctx.arc(0,32,14.5,0,TAU);ctx.fill();
+    ctx.strokeStyle='#451a03';ctx.lineWidth=3;ctx.stroke();
+    ctx.strokeStyle='rgba(69,26,3,.8)';ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(0,32,9,.4,4.6);ctx.stroke();
+    ctx.beginPath();ctx.arc(0,32,5.2,2.4,6.4);ctx.stroke();
+    ctx.fillStyle='#451a03';ctx.beginPath();ctx.arc(0,32,3.6,0,TAU);ctx.fill();}
   if(engLv>=1){ // enlarged main nozzle + glowing level pips on the hull
     ctx.fillStyle='#111827';ctx.beginPath();ctx.moveTo(-13-engLv*2,42);ctx.lineTo(13+engLv*2,42);
     ctx.lineTo(9+engLv*1.5,56);ctx.lineTo(-9-engLv*1.5,56);ctx.closePath();ctx.fill();
@@ -1952,17 +1995,19 @@ function drawVirus(v){
 function drawHook(owner,c){
   const h=owner.hook;if(h.mode==='idle')return;
   ctx.save();
-  ctx.strokeStyle=c;ctx.lineWidth=2.2;ctx.setLineDash([6,4]);ctx.lineDashOffset=-G.t*60;
+  const longH=owner===G.p&&G.up.longHook;
+  ctx.strokeStyle=longH?'#fde68a':c;ctx.lineWidth=longH?3:2.2;ctx.setLineDash([6,4]);ctx.lineDashOffset=-G.t*60;
   const hd=deltaTo(owner,h),ex=owner.x+hd.x,ey=owner.y+hd.y; // shortest way round the seam
   ctx.beginPath();ctx.moveTo(owner.x,owner.y);
   const mx=(owner.x+ex)/2,my=(owner.y+ey)/2+Math.hypot(hd.x,hd.y)*.08;
   ctx.quadraticCurveTo(mx,my,ex,ey);ctx.stroke();ctx.setLineDash([]);
   // claw
   ctx.translate(ex,ey);ctx.rotate(Math.atan2(hd.y,hd.x));
-  ctx.strokeStyle='#e2e8f0';ctx.lineWidth=2.6;ctx.lineCap='round';
+  ctx.strokeStyle=longH?'#facc15':'#e2e8f0';ctx.lineWidth=longH?3.6:2.6;ctx.lineCap='round';
+  const cs=longH?1.45:1;
   [-.65,0,.65].forEach(a=>{ctx.beginPath();ctx.moveTo(0,0);
-    ctx.quadraticCurveTo(Math.cos(a)*10,Math.sin(a)*10,Math.cos(a)*13-Math.sin(a)*4,Math.sin(a)*13+Math.cos(a)*4);ctx.stroke();});
-  ctx.fillStyle=c;ctx.beginPath();ctx.arc(0,0,3.6,0,TAU);ctx.fill();
+    ctx.quadraticCurveTo(Math.cos(a)*10*cs,Math.sin(a)*10*cs,Math.cos(a)*13*cs-Math.sin(a)*4*cs,Math.sin(a)*13*cs+Math.cos(a)*4*cs);ctx.stroke();});
+  ctx.fillStyle=longH?'#f59e0b':c;ctx.beginPath();ctx.arc(0,0,longH?5:3.6,0,TAU);ctx.fill();
   ctx.restore();
 }
 function drawShip(x,y,a,col,thrust,hullFrac,kind,blink,up,scale){
@@ -1972,6 +2017,9 @@ function drawShip(x,y,a,col,thrust,hullFrac,kind,blink,up,scale){
     ctx.strokeStyle='rgba(56,189,248,.8)';ctx.lineWidth=2.2;ctx.setLineDash([9,7]);
     ctx.shadowColor='#38bdf8';ctx.shadowBlur=10;
     ctx.beginPath();ctx.arc(0,0,(27+Math.sin(G.t*3)*1.6)*scale,0,TAU);ctx.stroke();ctx.restore();}
+  if(up&&up.magnet){ctx.save();ctx.translate(x,y);ctx.rotate(-G.t*1.4);
+    ctx.strokeStyle='rgba(244,114,182,.4)';ctx.lineWidth=2;ctx.setLineDash([7,9]);
+    ctx.beginPath();ctx.arc(0,0,(24+Math.sin(G.t*4)*2)*scale,0,TAU);ctx.stroke();ctx.restore();}
   ctx.save();ctx.translate(x,y);ctx.rotate(a+Math.PI/2+(hullFrac<.3?Math.sin(G.t*9+x)*.06:0));ctx.scale(.84*scale,.84*scale); // slightly smaller ships
   if(blink)ctx.globalAlpha=.72;
   // engine flame
@@ -2054,6 +2102,27 @@ function drawShip(x,y,a,col,thrust,hullFrac,kind,blink,up,scale){
       ctx.fillStyle='#334155';rrPath(sx-3.6,6,7.2,11,2.6);ctx.fill();
       ctx.fillStyle='#e2e8f0';for(const dx of[-1.8,1.8]){ctx.beginPath();
         ctx.moveTo(sx+dx-1.5,10);ctx.lineTo(sx+dx,5.5);ctx.lineTo(sx+dx+1.5,10);ctx.closePath();ctx.fill();}}}
+  if(up&&up.armor){ // riveted armor plates on both sides of the hull
+    for(const sd of[-1,1]){const ag=ctx.createLinearGradient(sd*5,0,sd*11,0);
+      ag.addColorStop(0,'#64748b');ag.addColorStop(.5,'#cbd5e1');ag.addColorStop(1,'#475569');
+      ctx.fillStyle=ag;ctx.beginPath();
+      ctx.moveTo(sd*4.5,-9);ctx.lineTo(sd*10.5,-4);ctx.lineTo(sd*10,9);ctx.lineTo(sd*5,13);
+      ctx.lineTo(sd*4,-2);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='#f59e0b';ctx.lineWidth=1.3;ctx.stroke();
+      ctx.fillStyle='#1e293b';for(const ry of[-5,1,7]){ctx.beginPath();ctx.arc(sd*7.6,ry,1.05,0,TAU);ctx.fill();}}}
+  if(up&&up.magnet){ // horseshoe magnet on the nose
+    ctx.strokeStyle='#dc2626';ctx.lineWidth=3.6;ctx.lineCap='round';
+    ctx.beginPath();ctx.arc(0,-13.5,4.4,Math.PI*.95,Math.PI*2.05);ctx.stroke();
+    ctx.fillStyle='#f8fafc';ctx.fillRect(-6.1,-15.6,3.4,3.6);ctx.fillRect(2.7,-15.6,3.4,3.6);
+    ctx.strokeStyle='rgba(15,23,42,.5)';ctx.lineWidth=.8;ctx.strokeRect(-6.1,-15.6,3.4,3.6);ctx.strokeRect(2.7,-15.6,3.4,3.6);}
+  if(up&&up.longHook){ // golden hook spool drum on the lower hull
+    const sg2=ctx.createRadialGradient(-1.4,8.6,1,0,10,5.4);
+    sg2.addColorStop(0,'#fef3c7');sg2.addColorStop(.55,'#f59e0b');sg2.addColorStop(1,'#92400e');
+    ctx.fillStyle=sg2;ctx.beginPath();ctx.arc(0,10,4.9,0,TAU);ctx.fill();
+    ctx.strokeStyle='#451a03';ctx.lineWidth=1.2;ctx.stroke();
+    ctx.strokeStyle='rgba(69,26,3,.75)';ctx.lineWidth=1.1;
+    ctx.beginPath();ctx.arc(0,10,3.1,.4,4.6);ctx.stroke();
+    ctx.fillStyle='#451a03';ctx.beginPath();ctx.arc(0,10,1.25,0,TAU);ctx.fill();}
   if(kind==='pirate'){ctx.font='11px Rubik';ctx.textAlign='center';ctx.fillText('☠️',0,10.5);}
   ctx.restore();
   // hp bar for AI ships
