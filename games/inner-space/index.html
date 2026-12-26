@@ -110,7 +110,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 19:43</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 19:44</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -639,8 +639,13 @@ const SHOP=[
   buy(paid){const missing=fuelMax()-G.p.fuel,gain=Math.min(missing,paid/.6);
     G.p.fuel+=gain;
     return G.p.fuel>=fuelMax()?'⛽ המיכל מלא!':'⛽ נוסף ‎+'+Math.round(gain)+'‎ דלק';}},
- {id:'boostFill',ic:'🚀',bg:'#3b0764',name:'מילוי בוסט',price:()=>Math.max(8,Math.ceil((boostMax()-G.p.boost)*.45)),can:()=>G.p.boost<boostMax(),
-  buy(){G.p.boost=boostMax();return '🚀 מיכל הבוסט מלא!';}},
+ {id:'boostFill',ic:'🚀',bg:'#3b0764',name:'מילוי בוסט',
+  // Same 10-coin chunks for boost 🚀 — top up a little or keep buying.
+  price:()=>G.p.boost>=boostMax()?10:Math.min(10,Math.ceil((boostMax()-G.p.boost)*.45-1e-9),G.coins||10),
+  can:()=>G.p.boost<boostMax()&&G.coins>0,
+  buy(paid){const missing=boostMax()-G.p.boost,gain=Math.min(missing,paid/.45);
+    G.p.boost+=gain;
+    return G.p.boost>=boostMax()?'🚀 מיכל הבוסט מלא!':'🚀 נוסף ‎+'+Math.round(gain)+'‎ בוסט';}},
  {id:'tank',ic:'🛢️',bg:'#854d0e',name:'מיכל גדול',badge:()=>tankLevel()+'/5',price:()=>tankLevel()>=5?0:TANK_LEVELS[tankLevel()+1].price,
   can:()=>tankLevel()<5,owned:()=>tankLevel()>=5,ownedLabel:'מקסימום ✓',
   buy(){G.up.tank=tankLevel()+1;G.p.fuel=fuelMax();return '🛢️ מיכל גדול רמה '+G.up.tank+'/5 הותקן ומולא ל־'+fuelMax()+'!';}},
