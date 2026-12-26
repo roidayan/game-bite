@@ -73,7 +73,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 11:39</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 11:41</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -361,7 +361,7 @@ function breakIcon(ic){
   const a=rr(0,TAU);G.icons.push(makeIcon(clamp(G.p.x+Math.cos(a)*750,100,WORLD.w-100),clamp(G.p.y+Math.sin(a)*750,100,WORLD.h-100)));
 }
 
-function makeRock(x,y,r,vx,vy){return{x,y,vx:vx||0,vy:vy||0,r,rot:rr(0,TAU),vr:rr(-.7,.7),seed:rr(0,9),hookedBy:null,thrownT:0,hitCd:0};}
+function makeRock(x,y,r,vx,vy){return{x,y,px:x,py:y,vx:vx||0,vy:vy||0,r,rot:rr(0,TAU),vr:rr(-.7,.7),seed:rr(0,9),hookedBy:null,thrownT:0,hitCd:0,hp:r>22?2:1,cracked:false};}
 function splitRock(r,bvx,bvy,byPlayer){
   if(r.dead)return;r.dead=true;
   burst(r.x,r.y,'#a8a29e',r.r>20?16:10,'frag');burst(r.x,r.y,'#d6d3d1',8,'spark');
@@ -387,6 +387,59 @@ function hurtShip(s,dmg,srcX,srcY){
     if(s.kind==='pirate'){G.score+=250;addText(s.x,s.y-30,'+250 פיראט הובס!','#fde68a',16);
       setTimeout(()=>{if(G&&G.state==='play')G.ships.push(makeShip('pirate'));},8000);}
     else addText(s.x,s.y-30,'😢 חבר נפל','#fca5a5',15);}
+}
+
+
+// Ship <-> asteroid: solid for every ship (player + computer), whoever is moving.
+// A ship flung by hook into a slow asteroid still crashes: both take damage,
+// the asteroid cracks / splits apart, and nobody passes through.
+function collideShipRock(s,isPlayer){
+  for(const r of G.rocks){
+    if(r.dead||s.dead)continue;
+    if(isPlayer&&(r.hookedBy==='player'||r.thrownT>0))continue; // dragging / just thrown: no self-hit
+    const minD=r.r+14;
+    let dx=s.x-r.x,dy=s.y-r.y;
+    const pdx=(s.px!==undefined?s.px:s.x)-(r.px!==undefined?r.px:r.x);
+    const pdy=(s.py!==undefined?s.py:s.y)-(r.py!==undefined?r.py:r.y);
+    const d=Math.hypot(dx,dy),sx=dx-pdx,sy=dy-pdy,seg2=sx*sx+sy*sy;
+    let closest=d; // swept relative path, so a fast ship cannot tunnel through
+    if(seg2>0){const t=clamp(-(pdx*sx+pdy*sy)/seg2,0,1);closest=Math.hypot(pdx+sx*t,pdy+sy*t);}
+    if(d>=minD&&closest>=minD)continue;
+    let nx,ny;
+    if(Math.hypot(pdx,pdy)>=minD&&seg2>0){ // entered/crossed this frame: stop at the surface it hit
+      const b=2*(pdx*sx+pdy*sy),c=pdx*pdx+pdy*pdy-minD*minD;
+      const t=clamp((-b-Math.sqrt(Math.max(0,b*b-4*seg2*c)))/(2*seg2),0,1);
+      dx=pdx+sx*t;dy=pdy+sy*t;const dd=Math.hypot(dx,dy)||1;nx=dx/dd;ny=dy/dd;
+    }else if(d>.01){nx=dx/d;ny=dy/d;}
+    else{const a=Math.atan2(s.vy-r.vy,s.vx-r.vx);nx=Math.cos(a);ny=Math.sin(a);}
+    s.x=r.x+nx*minD;s.y=r.y+ny*minD; // solid: pushed out, never inside / through
+    const rvx=s.vx-r.vx,rvy=s.vy-r.vy;
+    const approach=-(rvx*nx+rvy*ny); // >0 = moving into the asteroid
+    if(approach>0){ // bounce the ship off, shove + spin the asteroid
+      const rest=approach>65?.5:.35;
+      s.vx+=(1+rest)*approach*nx;s.vy+=(1+rest)*approach*ny;
+      const shove=approach*clamp(18/r.r,.45,1.4);
+      r.vx-=nx*shove;r.vy-=ny*shove;
+      r.vr+=clamp((rvx*-ny+rvy*nx)*.004,-1.2,1.2)+(approach>65?rr(-.8,.8):0);
+    }
+    if(approach<=28||r.hitCd>0)continue; // gentle touch: bump only, no damage
+    r.hitCd=.55;
+    const cx=r.x+nx*r.r,cy=r.y+ny*r.r;
+    burst(cx,cy,'#d6d3d1',approach>65?16:9,'frag');burst(cx,cy,'#fbbf24',8,'spark');
+    G.shake=Math.min(9,G.shake+(approach>65?5:2.5));
+    addText(cx,cy-18,'☄️ התנגשות!','#fde68a',15);
+    const credit=isPlayer||s.hookedBy==='player'||r.hookedBy==='player';
+    if(approach>65){ // hard crash: ship damaged AND asteroid splits apart
+      const dmg=Math.round(clamp(7+(approach-65)*.07+r.r*.28,9,30));
+      if(isPlayer)damagePlayer(dmg,Math.atan2(ny,nx));else hurtShip(s,dmg,r.x,r.y);
+      if(!r.dead)splitRock(r,s.vx,s.vy,credit);
+    }else{ // medium bump: ship damaged, asteroid cracks (second bump breaks it)
+      const dmg=Math.round(clamp(2+approach*.05,3,7));
+      if(isPlayer)damagePlayer(dmg,Math.atan2(ny,nx));else hurtShip(s,dmg,r.x,r.y);
+      r.hp=(r.hp===undefined?(r.r>22?2:1):r.hp)-1;r.cracked=true;
+      if(r.hp<=0&&!r.dead)splitRock(r,s.vx,s.vy,credit);else SFX.hit();
+    }
+  }
 }
 
 // ---------- update ----------
@@ -423,7 +476,7 @@ function update(dt){
   // drag + move
   p.vx*=Math.pow(.55,dt);p.vy*=Math.pow(.55,dt);
   const sp=Math.hypot(p.vx,p.vy);if(sp>330){p.vx*=330/sp;p.vy*=330/sp;}
-  p.x+=p.vx*dt;p.y+=p.vy*dt;
+  p.px=p.x;p.py=p.y;p.x+=p.vx*dt;p.y+=p.vy*dt;
   bounceWalls(p,16);
   // visible damage: light smoke under 55, heavy dark smoke + sparks when critical
   if(p.hull<55&&rnd()<(p.hull<35?.85:.4))G.parts.push({x:p.x+rr(-7,7),y:p.y+rr(-7,7),vx:-p.vx*.25+rr(-14,14),vy:-p.vy*.25-30,rot:rr(0,TAU),vr:rr(-1,1),life:rr(.8,1.6),max:1.6,kind:'smoke',c:p.hull<35?'#475569':'#94a3b8',s:rr(p.hull<35?8:5,p.hull<35?15:10)});
@@ -516,7 +569,7 @@ function updateShips(dt){
     s.thrust=Math.abs(angDiff(ta,s.a))<1?wantThrust:0;
     s.vx+=Math.cos(s.a)*210*s.thrust*dt;s.vy+=Math.sin(s.a)*210*s.thrust*dt;
     s.vx*=Math.pow(.6,dt);s.vy*=Math.pow(.6,dt);
-    s.x+=s.vx*dt;s.y+=s.vy*dt;bounceWalls(s,16);
+    s.px=s.x;s.py=s.y;s.x+=s.vx*dt;s.y+=s.vy*dt;bounceWalls(s,16);
     const sMax=s.kind==='pirate'?55:70;
     if(s.hull<sMax*.45&&rnd()<.55)G.parts.push({x:s.x+rr(-6,6),y:s.y+rr(-6,6),vx:-s.vx*.25+rr(-12,12),vy:-s.vy*.25-26,rot:rr(0,TAU),vr:rr(-1,1),life:rr(.8,1.4),max:1.4,kind:'smoke',c:'#475569',s:rr(7,13)});
     updateHook(s,s.kind,dt);
@@ -553,23 +606,13 @@ function updateIcons(dt){
   for(const r of G.rocks){
     if(r.dead)continue;
     if(r.thrownT>0)r.thrownT-=dt;if(r.hitCd>0)r.hitCd-=dt;
+    r.px=r.x;r.py=r.y;
     r.rot+=r.vr*dt;r.x+=r.vx*dt;r.y+=r.vy*dt;bounceWalls(r,r.r);
-    const rsp=Math.hypot(r.vx,r.vy);
-    // a fast (thrown / split-off) asteroid smashes into ships and breaks apart
-    if(rsp>150&&!r.hookedBy&&r.hitCd<=0)for(const s of G.ships){
-      if(!s.dead&&Math.hypot(r.x-s.x,r.y-s.y)<r.r+15){
-        const dmg=Math.round(clamp(r.r*.9,10,30));
-        addText(s.x,s.y-30,'☄️ פגיעת אסטרואיד!','#fde68a',15);
-        hurtShip(s,dmg,r.x,r.y);
-        splitRock(r,r.vx,r.vy,true);
-        break;
-      }}
-    if(r.dead)continue;
-    if(!r.hookedBy&&r.thrownT<=0&&Math.hypot(r.x-p.x,r.y-p.y)<r.r+13){damagePlayer(7,Math.atan2(p.y-r.y,p.x-r.x));
-      const a=Math.atan2(p.y-r.y,p.x-r.x);p.vx+=Math.cos(a)*150;p.vy+=Math.sin(a)*150;
-      r.vx-=Math.cos(a)*60;r.vy-=Math.sin(a)*60;}
   }
+  collideShipRock(p,true);
+  for(const s of G.ships)collideShipRock(s,false);
   G.rocks=G.rocks.filter(r=>!r.dead);
+  G.ships=G.ships.filter(s=>!s.dead);
 }
 function updateBullets(dt){
   const p=G.p;
@@ -725,6 +768,9 @@ function drawRock(r){
   ctx.fillStyle='rgba(0,0,0,.22)';
   ctx.beginPath();ctx.arc(-r.r*.25,r.r*.1,r.r*.22,0,TAU);ctx.fill();
   ctx.beginPath();ctx.arc(r.r*.3,-r.r*.28,r.r*.15,0,TAU);ctx.fill();
+  if(r.cracked){ctx.strokeStyle='rgba(20,12,8,.8)';ctx.lineWidth=2;ctx.beginPath();
+    ctx.moveTo(-r.r*.55,-r.r*.6);ctx.lineTo(-r.r*.15,-r.r*.15);ctx.lineTo(-r.r*.4,r.r*.3);ctx.lineTo(r.r*.05,r.r*.65);
+    ctx.moveTo(-r.r*.15,-r.r*.15);ctx.lineTo(r.r*.4,-r.r*.35);ctx.stroke();}
   ctx.restore();
 }
 function drawIcon(ic){
