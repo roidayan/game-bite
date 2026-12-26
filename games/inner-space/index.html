@@ -42,8 +42,8 @@ body{font-family:'Rubik',system-ui,sans-serif;background:radial-gradient(120% 90
 #shopPanel .hint{text-align:center;color:#fde68a;font-size:11px;font-weight:800;margin:2px 0 7px}
 .shopItem{display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:2.5px 3px;margin-bottom:3.5px}
 .shopItem .ic{font-size:15px;width:25px;height:25px;border-radius:9px;display:grid;place-items:center;flex:none}
-.shopItem .tx{flex:1;min-width:0}.shopItem b{font-size:11.5px;display:block;line-height:1.12}
-.shopItem small{color:#a5c8ff;font-size:9.5px;font-weight:700;white-space:nowrap}
+.shopItem .tx{flex:1;min-width:0}.shopItem b{font-size:12px;display:block;line-height:1.12}
+.shopItem small{color:#a5c8ff;font-size:10.5px;font-weight:700;white-space:nowrap}
 .buyBtn{border:0;border-radius:9px;padding:6px 5px;font-family:inherit;font-weight:900;font-size:10.5px;white-space:nowrap;color:#082f49;background:linear-gradient(#fde68a,#f59e0b);box-shadow:0 3px 0 #92400e;cursor:pointer}
 .buyBtn:active{transform:translateY(2px);box-shadow:none}
 .buyBtn:disabled{opacity:.45;cursor:default}
@@ -98,7 +98,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 12:57</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 12:58</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -415,19 +415,19 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&G.state
 
 // ---------- shop ----------
 const SHOP=[
- {id:'sell',ic:'📦',bg:'#334155',name:'מכירה',desc:()=>G.inv.length+' צלמיות מהתיק',price:()=>G.inv.length*15,sell:true,
+ {id:'sell',ic:'📦',bg:'#334155',name:'מכירה',desc:()=>G.inv.length+' צלמיות',price:()=>G.inv.length*15,sell:true,
   can:()=>G.inv.length>0,buy(){const n=G.inv.length;G.coins+=n*15;G.inv=[];return '+'+(n*15)+' 🪙 נמכרו '+n+' צלמיות!';}},
- {id:'repair',ic:'🔧',bg:'#7f1d1d',name:'תיקון גוף',desc:()=>'גוף '+Math.ceil(G.p.hull)+' מתוך 100',
+ {id:'repair',ic:'🔧',bg:'#7f1d1d',name:'תיקון גוף',desc:()=>'גוף '+Math.ceil(G.p.hull)+'/100',
   price:()=>Math.max(10,Math.ceil((100-G.p.hull)*.8)),can:()=>G.p.hull<100,
   buy(){G.p.hull=100;return '🔧 הגוף תוקן לגמרי!';}},
- {id:'fuel',ic:'⛽',bg:'#713f12',name:'דלק מלא',desc:()=>'דלק '+Math.ceil(G.p.fuel)+' מתוך '+fuelMax(),
+ {id:'fuel',ic:'⛽',bg:'#713f12',name:'דלק מלא',desc:()=>'דלק '+Math.ceil(G.p.fuel)+'/'+fuelMax(),
   price:()=>Math.max(8,Math.ceil((fuelMax()-G.p.fuel)*.6)),can:()=>G.p.fuel<fuelMax(),
   buy(){G.p.fuel=fuelMax();return '⛽ המיכל מלא!';}},
- {id:'tank',ic:'🛢️',bg:'#854d0e',name:'מיכל דלק גדול',desc:()=>tankLevel()>=3?fuelMax()+' דלק · מקסימום':'עד '+TANK_LEVELS[tankLevel()+1].cap+' · כולל מילוי',
+ {id:'tank',ic:'🛢️',bg:'#854d0e',name:'מיכל דלק גדול',desc:()=>tankLevel()>=3?'מקסימום':'עד '+TANK_LEVELS[tankLevel()+1].cap,
   price:()=>tankLevel()>=3?0:TANK_LEVELS[tankLevel()+1].price,
   can:()=>tankLevel()<3,owned:()=>tankLevel()>=3,ownedLabel:'מקסימום ✓',
   buy(){G.up.tank=tankLevel()+1;G.p.fuel=fuelMax();return '🛢️ מיכל גדול רמה '+G.up.tank+' הותקן ומולא ל־'+fuelMax()+'!';}},
- {id:'engine',ic:'🔥',bg:'#7c2d12',name:'מנוע דחף',desc:()=>engineLevel()>=3?'רמה 3/3 · מקסימום':'רמה '+engineLevel()+'/3 · מהיר',
+ {id:'engine',ic:'🔥',bg:'#7c2d12',name:'מנוע דחף',desc:()=>engineLevel()>=3?'מקסימום':'רמה '+engineLevel()+'/3',
   price:()=>engineLevel()>=3?0:ENGINE_LEVELS[engineLevel()+1].price,
   can:()=>engineLevel()<3,owned:()=>engineLevel()>=3,ownedLabel:'מקסימום ✓',
   buy(){G.up.engine=engineLevel()+1;return '🔥 מנוע דחף רמה '+G.up.engine+' הותקן!';}},
