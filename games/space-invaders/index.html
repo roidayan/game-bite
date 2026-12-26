@@ -68,7 +68,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
       <div>
         <h1 class="gb-title">פולשים מהחלל</h1>
         <div class="gb-sub">הגנו על כדור הארץ!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 19:04</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 19:12</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -443,9 +443,13 @@ function damageBoss(d,hx,hy){
 /* Boss reward: a rain of 8 random bonuses instead of the single life
    drop there used to be. Kinds are shuffled (one life guaranteed while
    lives are not full; shield/bomb only while they can still help, so
-   no drop is wasted on a cap), spread in an arc around the boss, and
-   staggered in fall speed so they reach the ship one after another
-   inside the 2s grace instead of all at once. */
+   no drop is wasted on a cap).
+   They used to spawn at 8 evenly spaced offsets on one shallow arc at
+   similar fall speeds, so on screen they fell as a neat row. Now each
+   bonus gets a random scattered spot around the explosion (kept apart
+   from its neighbours), its own spawn delay staggered over ~0.8s, an
+   outward drift, and a faster fall tuned so it still reaches the ship
+   inside the 2s grace — a scattered shower, not a row. */
 function bossBonusRain(b){
   const pool=['double','triple','rapid','pierce','splash'];
   if (G.player.shield<=0) pool.push('shield');
@@ -459,14 +463,35 @@ function bossBonusRain(b){
   while (kinds.length<8) kinds.push(pick(['double','triple','rapid','pierce','splash']));
   for (let i=kinds.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1));
     const tmp=kinds[i]; kinds[i]=kinds[j]; kinds[j]=tmp; }
-  const offsets=[-126,-90,-54,-18,18,54,90,126];
+  /* staggered spawn delays, shuffled so the order across the screen
+     is random too: one bonus every ~100ms, last one ~0.8s after the
+     explosion, each with a little jitter */
+  const delays=[0,.1,.2,.3,.4,.5,.6,.7];
+  for (let i=delays.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1));
+    const tmp=delays[i]; delays[i]=delays[j]; delays[j]=tmp; }
+  const placed=[];
   kinds.forEach((kind,i)=>{
-    const off=offsets[i];
+    /* random spot in a wide, tall cloud around the boss, re-rolled
+       while it would land on top of an already placed bonus */
+    let x=b.x, y=b.y;
+    for (let tries=0;tries<28;tries++){
+      x=clamp(b.x+rr(-158,158),28,W-28);
+      y=b.y+rr(-36,62);
+      if (!placed.some(p=>Math.hypot(p.x-x,p.y-y)<46)) break;
+    }
+    placed.push({x,y});
+    const delay=delays[i]+rr(0,.07);
+    /* faster fall than the old ~210-240px/s row: pick a travel time
+       that lands this bonus at the ship between ~0.9s and ~1.85s
+       after the explosion (inside the 2s grace), never slower than
+       305px/s, so late-spawning bonuses fall fastest */
+    const dist=Math.max(120,G.player.y-y);
+    const travel=Math.min(rr(.82,1.22),dist/305,1.85-delay);
     G.drops.push({
-      x:clamp(b.x+off+rr(-7,7),30,W-30),
-      y:b.y+16-Math.abs(off)*.16+rr(-5,5),
-      vy:242-Math.abs(off)*.28,
-      kind, t:rnd()*.6,
+      x, y,
+      vx:(x-b.x)*rr(.14,.34)+rr(-20,20), /* drift out of the explosion */
+      vy:dist/Math.max(.45,travel),
+      kind, t:0, delay, phase:rr(0,6.28),
     });
   });
 }
@@ -491,7 +516,13 @@ function beginWaveClear(msg){
 function updateDrops(dt){
   const p=G.player;
   for (const d of G.drops){
-    d.t+=dt; d.y+=d.vy*dt; d.x+=Math.sin(d.t*4)*18*dt;
+    /* boss-rain bonuses wait out their staggered delay off-screen:
+       not falling, not drawn, not collectible until they pop in */
+    if (d.delay>0){ d.delay-=dt; continue; }
+    d.t+=dt; d.y+=d.vy*dt;
+    d.x+=((d.vx||0)+Math.sin(d.t*4+(d.phase||0))*18)*dt;
+    if (d.vx){ d.vx*=Math.exp(-2.1*dt); /* explosion drift settles */
+      if (d.x<24||d.x>W-24){ d.x=clamp(d.x,24,W-24); d.vx*=-.4; } }
     if (Math.abs(d.x-p.x)<26 && Math.abs(d.y-p.y)<24){
       d.dead=true; sfx('power');
       if (d.kind==='shield'){ p.shield=1; banner('מגן בועה! 🛡️'); }
@@ -1152,7 +1183,11 @@ function draw(){
   drawBoss();
   /* drops */
   for (const d of G.drops){
-    const bob=Math.sin(d.t*6)*2.4, pulse=1+Math.sin(d.t*7)*.09;
+    if (d.delay>0) continue; /* still waiting for its staggered pop-in */
+    const bob=Math.sin(d.t*6+(d.phase||0))*2.4;
+    /* quick grow-in when a bonus appears, instead of popping full-size */
+    const pop=Math.min(1,d.t*4.5), grow=.3+.7*pop*(2-pop);
+    const pulse=(1+Math.sin(d.t*7+(d.phase||0))*.09)*grow;
     shadow(d.x,d.y+16,20);
     ctx.fillStyle='rgba(253,224,71,.3)';
     ctx.beginPath();ctx.arc(d.x,d.y+bob,19*pulse,0,6.29);ctx.fill();
@@ -1161,7 +1196,7 @@ function draw(){
     ctx.beginPath();ctx.arc(d.x,d.y+bob,17*pulse,0,6.29);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle='#fef9c3';ctx.beginPath();ctx.arc(d.x,d.y+bob,13.5*pulse,0,6.29);ctx.fill();
     ctx.strokeStyle='#eab308';ctx.lineWidth=2;ctx.stroke();
-    ctx.font='15px Rubik';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font=(15*pulse)+'px Rubik';ctx.textAlign='center';ctx.textBaseline='middle';
     const ic=d.kind==='shield'?'🛡️':d.kind==='bomb'?'💣':d.kind==='life'?'❤️':WEAPONS[d.kind].icon;
     ctx.fillText(ic,d.x,d.y+bob+1);ctx.textBaseline='alphabetic';
   }
