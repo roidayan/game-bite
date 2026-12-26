@@ -43,10 +43,24 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #menu p{margin:0;font-size:15.5px;color:#ddd6fe;line-height:1.55}
 .btn{border:0;cursor:pointer;font-family:inherit;font-weight:900;border-radius:999px;padding:13px 34px;font-size:19px;color:#fff;background:linear-gradient(145deg,#f59e0b,#db2777);box-shadow:0 6px 22px #db277788,inset 0 2px 3px #fff9}
 .btn:active{transform:scale(.96)}
-#controls{width:min(100%,460px);display:flex;gap:8px;padding:8px 10px calc(9px + env(safe-area-inset-bottom));align-items:stretch}
+#controls{width:min(100%,460px);display:flex;gap:7px;padding:8px 10px calc(9px + env(safe-area-inset-bottom));align-items:stretch}
 .cbtn{flex:1;border:1.5px solid #ffffff33;background:#ffffff14;color:#fff;font-family:inherit;font-weight:900;font-size:15px;border-radius:16px;padding:11px 4px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
 .cbtn:active,.cbtn.on{background:#db2777;border-color:#f9a8d4}
-.cbtn.small{flex:.72;font-size:13.5px}
+.cbtn.small{flex:.6;font-size:13.5px;min-height:48px;align-self:center}
+.cbtn.flip{flex:1.45 1 0;min-width:0;min-height:62px;padding:8px 2px;border:2px solid;border-radius:19px;font-size:15px;line-height:1.05;display:flex;align-items:center;justify-content:center;gap:3px;position:relative;overflow:hidden;white-space:nowrap;text-shadow:0 2px 5px rgba(0,0,0,.45);transition:transform .08s,filter .08s,box-shadow .08s}
+.cbtn.flip::before{content:"";position:absolute;inset:3px 8px auto;height:42%;border-radius:999px;background:linear-gradient(rgba(255,255,255,.38),rgba(255,255,255,.03));pointer-events:none}
+.cbtn.flip>*{position:relative;z-index:1}
+#flipR{border-color:#fde68a;background:linear-gradient(145deg,#fbbf24 0%,#f97316 30%,#ec4899 72%,#be185d 100%);box-shadow:0 7px 20px rgba(236,72,153,.45),inset 0 2px 3px rgba(255,255,255,.75),inset 0 -5px 9px rgba(127,29,29,.45)}
+#flipL{border-color:#a5f3fc;background:linear-gradient(145deg,#67e8f9 0%,#06b6d4 30%,#6366f1 72%,#7c3aed 100%);box-shadow:0 7px 20px rgba(6,182,212,.42),inset 0 2px 3px rgba(255,255,255,.75),inset 0 -5px 9px rgba(49,46,129,.5)}
+.cbtn.flip:active,.cbtn.flip.on{transform:translateY(3px) scale(.98);filter:brightness(1.2) saturate(1.18)}
+#flipR:active,#flipR.on{box-shadow:0 3px 12px rgba(236,72,153,.75),0 0 20px rgba(249,115,22,.65),inset 0 2px 3px rgba(255,255,255,.8),inset 0 -4px 8px rgba(127,29,29,.4)}
+#flipL:active,#flipL.on{box-shadow:0 3px 12px rgba(6,182,212,.75),0 0 20px rgba(99,102,241,.7),inset 0 2px 3px rgba(255,255,255,.8),inset 0 -4px 8px rgba(49,46,129,.45)}
+.flip-ico{width:25px;height:14px;flex:none;background:linear-gradient(#fff 0 38%,#facc15 42% 100%);border:2px solid rgba(15,23,42,.82);filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+.flip-ico::after{content:"";position:absolute;top:50%;width:6px;height:6px;border-radius:50%;background:#ef4444;border:1.5px solid #fff;transform:translateY(-50%)}
+.flip-ico-r{border-radius:999px 6px 6px 999px;transform:rotate(-15deg)}
+.flip-ico-r::after{right:1px}
+.flip-ico-l{border-radius:6px 999px 999px 6px;transform:rotate(15deg)}
+.flip-ico-l::after{left:1px}
 #shakeBtn{background:#164e63;border-color:#22d3ee88}
 #shakeBtn.armed{background:#0e7490;border-color:#67e8f9;box-shadow:0 0 14px #22d3ee66}
 </style>
@@ -55,7 +69,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="pbbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#312e81"/><stop offset=".55" stop-color="#581c87"/><stop offset="1" stop-color="#9d174d"/></linearGradient><linearGradient id="pbfield" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e1b4b"/><stop offset="1" stop-color="#701a4d"/></linearGradient><radialGradient id="pbball" cx=".32" cy=".26" r=".9"><stop offset="0" stop-color="#fff"/><stop offset=".28" stop-color="#f1f5f9"/><stop offset=".55" stop-color="#94a3b8"/><stop offset=".8" stop-color="#475569"/><stop offset="1" stop-color="#1e293b"/></radialGradient><linearGradient id="pbflame" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#dc2626"/><stop offset=".55" stop-color="#f97316"/><stop offset="1" stop-color="#fde047"/></linearGradient><clipPath id="pbclip"><rect width="100" height="100" rx="24"/></clipPath></defs><g clip-path="url(#pbclip)"><rect width="100" height="100" fill="url(#pbbg)"/><circle cx="13" cy="14" r="1.7" fill="#fff"/><circle cx="88" cy="18" r="1.4" fill="#fde68a"/><circle cx="84" cy="66" r="1.5" fill="#a5f3fc"/><path d="M24 5 L76 5 L91 96 L9 96Z" fill="url(#pbfield)" stroke="#22d3ee" stroke-width="3" stroke-linejoin="round"/><path d="M30 12 L16 92 M70 12 L84 92" stroke="#38bdf8" stroke-width="2" opacity=".55"/><path d="M25 31 Q50 3 75 31" fill="none" stroke="#facc15" stroke-width="4" stroke-linecap="round"/><circle cx="33" cy="36" r="11" fill="#0f172a"/><circle cx="33" cy="36" r="8.8" fill="#ec4899"/><circle cx="33" cy="36" r="6.4" fill="#fbcfe8"/><circle cx="30.6" cy="32.9" r="2.2" fill="#fff" opacity=".9"/><circle cx="67" cy="36" r="11" fill="#0f172a"/><circle cx="67" cy="36" r="8.8" fill="#06b6d4"/><circle cx="67" cy="36" r="6.4" fill="#cffafe"/><circle cx="64.6" cy="32.9" r="2.2" fill="#fff" opacity=".9"/><path d="M38 70 C28 62 27 50 36 42 C34 52 40 55 43 50 C46 58 44 66 38 70Z" fill="url(#pbflame)"/><circle cx="54" cy="66" r="16" fill="url(#pbball)"/><path d="M40.4 72.1 Q54 66.8 67.6 72.1 L63.9 78.5 Q54 82 44.1 78.5Z" fill="#db2777" opacity=".55"/><ellipse cx="48.2" cy="59" rx="5.4" ry="2.9" fill="#fff" transform="rotate(-28 48.2 59)"/><circle cx="60.7" cy="63.1" r="1.6" fill="#fff" opacity=".85"/><g stroke-linecap="round"><path d="M24 90 L45 82" stroke="#0f172a" stroke-width="11"/><path d="M24 90 L45 82" stroke="#f8fafc" stroke-width="7.5"/><path d="M24 90 L45 82" stroke="#facc15" stroke-width="3"/><path d="M76 90 L55 82" stroke="#0f172a" stroke-width="11"/><path d="M76 90 L55 82" stroke="#f8fafc" stroke-width="7.5"/><path d="M76 90 L55 82" stroke="#facc15" stroke-width="3"/></g><circle cx="23" cy="90" r="4.6" fill="#ef4444" stroke="#fff" stroke-width="1.6"/><circle cx="77" cy="90" r="4.6" fill="#ef4444" stroke="#fff" stroke-width="1.6"/></g></svg>
-  <div><h1>פינבול משוגע</h1><div class="sub">מכונה ענקית · בוס ומערה</div><div class="gb-stamp">עודכן 26.12.2026 · 15:50</div></div>
+  <div><h1>פינבול משוגע</h1><div class="sub">מכונה ענקית · בוס ומערה</div><div class="gb-stamp">עודכן 26.12.2026 · 15:52</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -85,10 +99,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
   </div>
 </div>
 <div id="controls">
-  <button class="cbtn" id="flipR">זרוע ימין ▶</button>
+  <button class="cbtn flip" id="flipR" aria-label="זרוע ימין"><span>זרוע ימין</span><span class="flip-ico flip-ico-r" aria-hidden="true"></span></button>
   <button class="cbtn small" id="shakeBtn">📳 ניעור</button>
   <button class="cbtn small" id="launchBtn">🚀 שיגור</button>
-  <button class="cbtn" id="flipL">◀ זרוע שמאל</button>
+  <button class="cbtn flip" id="flipL" aria-label="זרוע שמאל"><span class="flip-ico flip-ico-l" aria-hidden="true"></span><span>זרוע שמאל</span></button>
 </div>
 </div>
 <script>
@@ -105,7 +119,7 @@ const dist2=(x1,y1,x2,y2)=>{const dx=x2-x1,dy=y2-y1;return dx*dx+dy*dy};
 
 // ---------- world: a HUGE machine, camera shows only part ----------
 const W=800,H=2620;               // world size
-const VIEW_W=430;                  // logical view width (world units)
+const VIEW_W=475;                  // logical view width (world units), a bit wider than before
 let viewH=760, scale=1, cw=360, ch=560, viewW=VIEW_W;
 let quality=2; // 2=full, 1=medium, 0=low (auto, by measured FPS)
 const DPR_CAP=[1.25,1.6,2];
@@ -564,8 +578,10 @@ function update(dt){
   for(const b of balls)b.trail.forEach(t=>t.t+=dt);
   // camera follows the (first / lowest) ball, lookahead by velocity
   const focus=balls.length?balls.reduce((a,b)=>b.y>a.y?b:a,balls[0]):null;
-  const targetVW=(focus&&focus.y>1820)?665:VIEW_W;
-  viewW=lerp(viewW,targetVW,1-Math.pow(.01,dt));scale=cw/viewW;viewH=ch/scale;
+  const targetVW=(focus&&focus.y>1820)?710:VIEW_W;
+  // zoom out quickly so the flippers come into view, zoom back in slowly and gently
+  const zoomRate=targetVW>viewW?7:1.6;
+  viewW=lerp(viewW,targetVW,1-Math.exp(-zoomRate*dt));scale=cw/viewW;viewH=ch/scale;
   if(focus){
     const tx=clamp(focus.x+focus.vx*.14-viewW/2,0,Math.max(0,W-viewW));
     const ty=clamp(focus.y+focus.vy*.16-viewH*.52,0,Math.max(0,H-viewH));
