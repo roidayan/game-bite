@@ -110,7 +110,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 19:37</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 19:39</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -791,7 +791,7 @@ function startRetract(h,manual){
   // A manual release (second press) catches nothing on the way home and
   // zips back fast, exactly as before. Any other return — max reach,
   // rope snap, after a collect — can still latch onto a passing object.
-  h.noCatch=!!manual;
+  h.noCatch=!!manual;h.assist=null;
   h.mode='back';h.target=null;h.fast=1;h.spin=0;
 }
 function fireHook(){
@@ -811,7 +811,7 @@ function fireHook(){
     burst(h.x,h.y,'#fde68a',6,'spark'); // claw pops open
     startRetract(h,true);SFX.release();return; // manual: no catch on the way back
   }
-  h.mode='out';h.noCatch=false;h.ignore=null;h.ignoreT=0;h.x=p.x+Math.cos(p.a)*16;h.y=p.y+Math.sin(p.a)*16;
+  h.mode='out';h.noCatch=false;h.assist=null;h.offx=0;h.offy=0;h.ignore=null;h.ignoreT=0;h.x=p.x+Math.cos(p.a)*16;h.y=p.y+Math.sin(p.a)*16;
   const hsp=G.up.longHook?580:460;h.vx=Math.cos(p.a)*hsp+p.vx;h.vy=Math.sin(p.a)*hsp+p.vy;h.len=0;SFX.hook();
 }
 function shoot(from,x,y,a,col,owner,targetShip){
@@ -1532,7 +1532,11 @@ function bounceWalls(e,r){wrapEntity(e);} // round world: no walls, exit one sid
 // so a fast claw cannot tunnel past an object between two frames.
 function hookPathDist(x0,y0,x1,y1,t){
   const ax=wrapDelta(x0-t.x,WORLD.w),ay=wrapDelta(y0-t.y,WORLD.h);
-  const bx=wrapDelta(x1-t.x,WORLD.w),by=wrapDelta(y1-t.y,WORLD.h);
+  // Keep the segment continuous: deriving both ends separately from the
+  // target makes the relative x flip +1800 -> -1800 when the claw crosses
+  // the point opposite a far-away object, and that fake segment passes
+  // straight through the object — latching the claw half a world away.
+  const bx=ax+wrapDelta(x1-x0,WORLD.w),by=ay+wrapDelta(y1-y0,WORLD.h);
   const dx=bx-ax,dy=by-ay,len2=dx*dx+dy*dy;
   const u=len2?clamp(-(ax*dx+ay*dy)/len2,0,1):0;
   return Math.hypot(ax+dx*u,ay+dy*u);
@@ -1560,8 +1564,11 @@ function findHookHit(owner,who,x0,y0,x1,y1,returning){
   return best;
 }
 function latchHook(owner,who,hit){
-  const h=owner.hook;h.mode='attached';h.target=hit;h.noCatch=false;h.spin=0;
-  if(hit!=='player'){hit.hookedBy=who;h.x=hit.x;h.y=hit.y;}
+  const h=owner.hook;h.mode='attached';h.target=hit;h.noCatch=false;h.spin=0;h.assist=null;
+  // Keep the claw where it actually touched and let it slide onto the
+  // target: snapping straight to the centre teleported it up to ~40px.
+  if(hit!=='player'){hit.hookedBy=who;h.offx=wrapDelta(h.x-hit.x,WORLD.w);h.offy=wrapDelta(h.y-hit.y,WORLD.h);}
+  else{h.offx=wrapDelta(h.x-G.p.x,WORLD.w);h.offy=wrapDelta(h.y-G.p.y,WORLD.h);}
   SFX.latch();
   if(who==='player'&&hit.mood)adjustAttitude(hit,-38,`😠 ${hit.name} כועס על ההוק!`);
   if(who!=='player'&&hit.mood){hit.lastAttacker=owner;hit.lastAttackT=G.t;}
@@ -1576,11 +1583,20 @@ function updateHook(owner,who,dt){
     // claw toward it a little, so a shot that was almost right still
     // connects instead of sailing past.
     if(who==='player'){
-      let near=null,nd=72;
-      const scan=t=>{if(!t||t.dead||t.hookedBy)return;const d=distW(t,h);if(d<nd){nd=d;near=t;}};
-      for(const ic of G.icons)if(!(ic.spawn>0)&&!(ic.dropT>0))scan(ic);
-      for(const pk of G.pickups)scan(pk);
-      for(const r of G.rocks)scan(r);
+      // Stick to one assist target and only bend toward objects ahead of
+      // the claw: chasing whatever is nearest — including objects already
+      // behind it, or switching between two — made the claw veer around.
+      let near=h.assist;
+      if(near&&(near.dead||near.hookedBy||distW(near,h)>95))near=h.assist=null;
+      if(!near){
+        let nd=72;const hv=Math.hypot(h.vx,h.vy)||1;
+        const scan=t=>{if(!t||t.dead||t.hookedBy)return;const dd=deltaTo(h,t),d=Math.hypot(dd.x,dd.y);
+          if(d<nd&&d>1&&(dd.x*h.vx+dd.y*h.vy)/(d*hv)>.2){nd=d;near=t;}};
+        for(const ic of G.icons)if(!(ic.spawn>0)&&!(ic.dropT>0))scan(ic);
+        for(const pk of G.pickups)scan(pk);
+        for(const r of G.rocks)scan(r);
+        h.assist=near;
+      }
       if(near){const dd=deltaTo(h,near),d=Math.hypot(dd.x,dd.y)||1;
         const sp=Math.hypot(h.vx,h.vy)||460,steer=620*dt;
         h.vx+=dd.x/d*steer;h.vy+=dd.y/d*steer;
@@ -1609,7 +1625,8 @@ function updateHook(owner,who,dt){
     const t=h.target;
     if(!t||t.dead){startRetract(h);return;}
     const tx=t==='player'?G.p.x:t.x,ty=t==='player'?G.p.y:t.y;
-    h.x=tx;h.y=ty;
+    const settle=Math.exp(-dt*14);h.offx=(h.offx||0)*settle;h.offy=(h.offy||0)*settle;
+    h.x=wrapCoord(tx+h.offx,WORLD.w);h.y=wrapCoord(ty+h.offy,WORLD.h);
     const dx=wrapDelta(owner.x-tx,WORLD.w),dy=wrapDelta(owner.y-ty,WORLD.h),d=Math.hypot(dx,dy)||1;
     const isPickup=t.kind==='fuel'||t.kind==='repair';
     // light loot (icon / fuel / repair) reels all the way in to be collected;
