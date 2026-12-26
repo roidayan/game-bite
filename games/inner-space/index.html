@@ -73,7 +73,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 11:48</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 11:53</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -141,7 +141,7 @@ function nearPos(cx,cy,minD,maxD){const a=rr(0,TAU),d=rr(minD,maxD);
   return{x:wrapCoord(cx+Math.cos(a)*d,WORLD.w),y:wrapCoord(cy+Math.sin(a)*d,WORLD.h)};}
 // background decor
 const stars=[],traces=[],nebs=[];
-for(let i=0;i<560;i++)stars.push({x:rr(0,WORLD.w),y:rr(0,WORLD.h),r:rr(.6,2.1),p:rr(0,TAU),d:pick([.35,.6,1])});
+for(let i=0;i<170;i++)stars.push({x:rr(0,WORLD.w),y:rr(0,WORLD.h),r:rnd()<.08?rr(1.2,1.6):rr(.5,1.15),p:rr(0,TAU),d:pick([.35,.6,1])});
 for(let i=0;i<110;i++){let x=rr(0,WORLD.w),y=rr(0,WORLD.h);const pts=[[x,y]];for(let j=0;j<4;j++){if(rnd()<.5)x+=rr(-260,260);else y+=rr(-260,260);pts.push([x,y]);}traces.push(pts);}
 for(let i=0;i<22;i++)nebs.push({x:rr(0,WORLD.w),y:rr(0,WORLD.h),r:rr(180,420),c:pick(['37,99,235','124,58,237','8,145,178','219,39,119'])});
 
@@ -693,12 +693,12 @@ function draw(){
       const e=pts[pts.length-1];ctx.fillStyle='rgba(56,189,248,.35)';ctx.beginPath();ctx.arc(e[0]+ox+gx,e[1]+oy+gy,3,0,TAU);ctx.fill();}
   }
   // grid dots
-  ctx.fillStyle='rgba(147,197,253,.16)';
+  ctx.fillStyle='rgba(147,197,253,.07)';
   const gs=64,sx=((ox%gs)+gs)%gs,sy=((oy%gs)+gs)%gs;
-  for(let x=sx;x<W;x+=gs)for(let y=sy;y<H;y+=gs){ctx.beginPath();ctx.arc(x,y,1.4,0,TAU);ctx.fill();}
+  for(let x=sx;x<W;x+=gs)for(let y=sy;y<H;y+=gs){ctx.beginPath();ctx.arc(x,y,1,0,TAU);ctx.fill();}
   for(const s of stars){const x=s.x+ox*s.d+ (1-s.d)*camX*.0,y=s.y+oy*s.d;
     const px=((x% (W+40))+(W+40))%(W+40)-20,py=((y%(H+40))+(H+40))%(H+40)-20;
-    ctx.globalAlpha=.35+.55*Math.abs(Math.sin(G.t*1.6+s.p));ctx.fillStyle='#e0f2fe';
+    ctx.globalAlpha=(.10+.22*Math.abs(Math.sin(G.t*.9+s.p)))*(.55+.45*s.d);ctx.fillStyle='#cbd5e1';
     ctx.beginPath();ctx.arc(px,py,s.r,0,TAU);ctx.fill();}
   ctx.globalAlpha=1;
   const wX=[0],wY=[0]; // ghost copies so entities crossing a seam show on both sides
