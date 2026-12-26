@@ -47,6 +47,8 @@ body{font-family:'Rubik',system-ui,sans-serif;background:radial-gradient(120% 90
 @keyframes shopChevPulse{0%,100%{transform:translate(-50%,0);opacity:var(--chev-lo,.25)}50%{transform:translate(-50%,var(--chev-dy,0px));opacity:var(--chev-hi,.25)}}
 #shopPanel h2{margin:0;font-size:18px;text-align:center}
 #shopPanel .hint{text-align:center;color:#fde68a;font-size:11px;font-weight:800;margin:2px 0 7px}
+.shopSection{margin:7px 2px 4px;padding-top:6px;border-top:1px solid rgba(125,211,252,.28);color:#7dd3fc;font-size:10.5px;font-weight:900;text-align:center}
+.shopSection:first-child{margin-top:0;padding-top:0;border-top:0}
 .shopItem{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:4px;margin-bottom:4px}
 .shopItem .ic{font-size:15px;width:24px;height:24px;border-radius:9px;display:grid;place-items:center;flex:none}
 .shopItem b{flex:1;min-width:0;font-size:12.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -110,7 +112,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 19:44</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 19:46</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -624,24 +626,24 @@ const SHOP=[
  {id:'sell',ic:'📦',bg:'#334155',name:'מכירה',price:()=>G.inv.length*15,sell:true,
   can:()=>G.inv.length>0,buy(){const n=G.inv.length;G.coins+=n*15;G.inv=[];return '+'+(n*15)+' <span class="coin">★</span> נמכרו '+n+' צלמיות!';}},
  {id:'repair',ic:'🔧',bg:'#7f1d1d',name:'תיקון גוף',
-  // Repair is sold in cheap 10-coin chunks 🔧 — buy as many as you like,
+  // Repair is sold in cheap 8-coin chunks 🔧 — buy as many as you like,
   // or stop early and spend the rest elsewhere. The last chunk (or a
-  // player holding fewer than 10 coins) costs only what's actually needed.
-  price:()=>G.p.hull>=hullMax()?10:Math.min(10,Math.ceil((hullMax()-G.p.hull)*.8),G.coins||10),
+  // player holding fewer than 8 coins) costs only what's actually needed.
+  price:()=>G.p.hull>=hullMax()?8:Math.min(8,Math.ceil((hullMax()-G.p.hull)*.8),G.coins||8),
   can:()=>G.p.hull<hullMax()&&G.coins>0,
   buy(paid){const missing=hullMax()-G.p.hull,gain=Math.min(missing,paid/.8);
     G.p.hull+=gain;
     return G.p.hull>=hullMax()?'🔧 הגוף תוקן לגמרי!':'🔧 תוקן ‎+'+Math.round(gain)+'‎ לגוף';}},
  {id:'fuel',ic:'⛽',bg:'#713f12',name:'מילוי דלק',
-  // Same 10-coin chunks for fuel ⛽ — top up a little or keep buying.
-  price:()=>G.p.fuel>=fuelMax()?10:Math.min(10,Math.ceil((fuelMax()-G.p.fuel)*.6),G.coins||10),
+  // Same 8-coin chunks for fuel ⛽ — top up a little or keep buying.
+  price:()=>G.p.fuel>=fuelMax()?8:Math.min(8,Math.ceil((fuelMax()-G.p.fuel)*.6),G.coins||8),
   can:()=>G.p.fuel<fuelMax()&&G.coins>0,
   buy(paid){const missing=fuelMax()-G.p.fuel,gain=Math.min(missing,paid/.6);
     G.p.fuel+=gain;
     return G.p.fuel>=fuelMax()?'⛽ המיכל מלא!':'⛽ נוסף ‎+'+Math.round(gain)+'‎ דלק';}},
  {id:'boostFill',ic:'🚀',bg:'#3b0764',name:'מילוי בוסט',
-  // Same 10-coin chunks for boost 🚀 — top up a little or keep buying.
-  price:()=>G.p.boost>=boostMax()?10:Math.min(10,Math.ceil((boostMax()-G.p.boost)*.45-1e-9),G.coins||10),
+  // Same 8-coin chunks for boost 🚀 — top up a little or keep buying.
+  price:()=>G.p.boost>=boostMax()?8:Math.min(8,Math.ceil((boostMax()-G.p.boost)*.45-1e-9),G.coins||8),
   can:()=>G.p.boost<boostMax()&&G.coins>0,
   buy(paid){const missing=boostMax()-G.p.boost,gain=Math.min(missing,paid/.45);
     G.p.boost+=gain;
@@ -685,13 +687,21 @@ function updateShopScrollHint(){const p=document.getElementById('shopPanel'),t=d
   th.style.height=thumbH+'px';th.style.top=(11+(railH-thumbH)*(p.scrollTop/max))+'px';}
 document.getElementById('shopPanel').addEventListener('scroll',updateShopScrollHint,{passive:true});
 window.addEventListener('resize',updateShopScrollHint);
+// Display order is fixed and logical: sell first, then the cheap 8-coin
+// consumables, then permanent upgrades by starting price (80 → 180).
+// It is deliberately NOT re-sorted by the current level price, so items
+// never jump around the list after a purchase.
+const SHOP_ORDER=['sell','repair','fuel','boostFill','tank','hull','longHook','engine','magnet','cannon','armor','shield','missiles'];
+const SHOP_SECTIONS={repair:'מילוי · 8 בכל לחיצה',tank:'שדרוגים קבועים · מהזול ליקר'};
 function renderShop(){
-  document.getElementById('shopItems').innerHTML=SHOP.map(it=>{
+  document.getElementById('shopItems').innerHTML=[...SHOP]
+    .sort((a,b)=>SHOP_ORDER.indexOf(a.id)-SHOP_ORDER.indexOf(b.id)).map(it=>{
     const owned=it.owned&&it.owned(),price=it.price();
     const label=owned?(it.ownedLabel||'מותקן ✓'):`<span dir="ltr">${it.sell?'+':''}${price} <span class="coin">★</span></span>`;
     const dis=!it.can()||(!it.sell&&G.coins<price);
     const badge=it.badge?`<span style="position:absolute;bottom:-5px;inset-inline-end:-7px;background:#0284c7;color:#fff;font-size:8px;font-weight:900;border:1px solid rgba(255,255,255,.65);border-radius:99px;padding:0 3.5px;line-height:1.45" dir="ltr">${it.badge()}</span>`:'';
-    return `<div class="shopItem"><div class="ic" style="background:${it.bg};position:relative">${it.ic}${badge}</div>`+
+    const section=SHOP_SECTIONS[it.id]?`<div class="shopSection">${SHOP_SECTIONS[it.id]}</div>`:'';
+    return section+`<div class="shopItem"><div class="ic" style="background:${it.bg};position:relative">${it.ic}${badge}</div>`+
       `<b>${typeof it.name==='function'?it.name():it.name}</b>`+
       `<button class="buyBtn${it.sell?' sell':''}${owned?' owned':''}" data-shop="${it.id}" ${dis?'disabled':''}>${label}</button></div>`;
   }).join('');
