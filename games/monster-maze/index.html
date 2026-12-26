@@ -140,7 +140,7 @@ canvas#cv{width:100%;height:100%;display:block;touch-action:none}
     <div class="gh-text">
       <h1 class="gh-title">מבוך המפלצות</h1>
       <p class="gh-sub">מבוך תלת־ממד ומפלצות!</p>
-      <div class="gh-upd">עודכן 26.12.2026 · 11:33</div>
+      <div class="gh-upd">עודכן 26.12.2026 · 20:58</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -278,7 +278,7 @@ const MTYPES={
  ghost:{hp:2,speed:1.2,dmg:10,score:250,scale:.8,melee:true,fly:true},
 };
 const G={
- state:'menu',level:1,score:0,health:100,armor:100,ammo:24,weapon:0,owned:1,hasKey:false,
+ state:'menu',level:1,score:0,best:(()=>{try{return Math.max(0,+localStorage.getItem('game-bite-monster-best')||0)}catch(e){return 0}})(),health:100,armor:100,ammo:24,weapon:0,owned:1,hasKey:false,
  px:1.5,py:1.5,angle:0,grid:[],size:13,doors:new Map(),monsters:[],pickups:[],
  projectiles:[],particles:[],exit:{x:0,y:0},theme:THEMES[0],kills:0,totalMonsters:0,
  time:0,levelTime:0,cool:0,flash:0,recoil:0,hitmark:0,hurt:0,shake:0,bob:0,fireHeld:false,
@@ -1539,8 +1539,8 @@ function updateHUD(){
  $('stAmmo').textContent=G.weapon===0?'∞':G.ammo;
  $('stWeapon').textContent=WEAPONS[G.weapon].icon+' '+WEAPONS[G.weapon].name;
  $('fireIcon').textContent=WEAPONS[G.weapon].icon;
- $('stScore').textContent=G.score;
- $('stKills').textContent='👾 '+G.kills+'/'+G.totalMonsters;
+ if(G.score>G.best&&!new URLSearchParams(location.search).get('demo')){G.best=G.score;try{localStorage.setItem('game-bite-monster-best',G.best)}catch(e){}} $('stScore').textContent=G.score;
+ $('stKills').textContent='🏆 '+G.best+' · 👾 '+G.kills+'/'+G.totalMonsters;
  updateFace(0);
 }
 
@@ -1579,7 +1579,7 @@ function showMenu(){
  G.state='menu';
  showCard(`<h2>👾 מבוך המפלצות</h2>
   <p>מצאו מפתח 🗝️, פתחו דלת זהובה, הגיעו למעלית!<br>
-  ירו במפלצות — וירי מול דלת פותח אותה 🚪</p>
+  ירו במפלצות — וירי מול דלת פותח אותה 🚪${G.best?'<br>🏆 שיא: '+G.best:''}</p>
   <button class="big" id="startBtn">▶️ מתחילים</button>`);
  $('startBtn').addEventListener('click',()=>{audio();startRun();});
  updateHUD();
@@ -1620,7 +1620,7 @@ function levelComplete(){
 function gameOver(){
  G.state='dead';G.fireHeld=false;SFX.die();
  showCard(`<h2>😵 המפלצות ניצחו</h2>
-  <p>הגעתם לשלב ${G.level} עם ${G.score} נקודות ⭐<br>נסו שוב, אתם יכולים!</p>
+  <p>הגעתם לשלב ${G.level} עם ${G.score} נקודות ⭐<br>🏆 שיא: ${G.best}<br>נסו שוב, אתם יכולים!</p>
   <button class="big" id="retryBtn">🔄 נסו שוב</button>`);
  $('retryBtn').addEventListener('click',()=>{audio();startRun();});
  updateHUD();

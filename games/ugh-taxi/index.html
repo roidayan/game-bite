@@ -92,7 +92,7 @@
       <div class="gb-text">
         <h1 class="gb-title">מונית מערות</h1>
         <div class="gb-sub">אספו נוסעים, היזהרו מהדינו!</div>
-<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 26.12.2026 · 10:17</div>
+<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 26.12.2026 · 20:58</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -273,6 +273,7 @@
   scatterSeasonalFall();
 
   var heli, dino, passenger, score, lives, fuel, state, delivered, particles, shake, lastTime;
+  var best = 0; try { best = Math.max(0, +localStorage.getItem("game-bite-taxi-best") || 0); } catch (e) {}
   var basketPos = null; // smoothed rescue-basket position while a passenger is aboard
   var rescueT = 0, rescueWarned = false, rescueCan = null; // stranded-without-fuel rescue
   var wrongDestBubble = null; // {text, started, until, padId} while parked on the wrong pad
@@ -455,7 +456,8 @@
   }
   function updateStatus() { /* mission shown by bubbles/labels */ }
   function updateHud() {
-    scoreEl.textContent = score;
+    if (score > best) { best = score; try { localStorage.setItem("game-bite-taxi-best", best); } catch (e) {} }
+    scoreEl.textContent = score; scoreEl.parentElement.title = "ניקוד " + score + " · שיא 🏆 " + best;
     levelEl.textContent = "🏆 שלב " + level + " " + theme().icon + " · " + deliveredInLevel + "/" + passengersPerLevel();
     // Always 3 fixed heart slots: a lost life dims its slot instead of
     // removing it, so the pill (and the whole HUD row) never resizes.
@@ -505,7 +507,7 @@
     resetGame();
     state = "ready";
     overlayTitle.textContent = "🚁 מונית מערות";
-    overlayMsg.textContent = "אספו נוסע והטיסו אותו ליעד המסומן ⬇️\nתדלקו ⛽ והיזהרו מהדינוזאור 🦖";
+    overlayMsg.textContent = "אספו נוסע והטיסו אותו ליעד המסומן ⬇️\nתדלקו ⛽ והיזהרו מהדינוזאור 🦖" + (best ? "\n🏆 שיא: " + best : "");
     playBtn.textContent = "▶ שחקו";
     overlay.hidden = false;
   });
@@ -523,7 +525,7 @@
   function gameOver() {
     state = "over"; sndOver();
     overlayTitle.textContent = "💀 נגמרו החיים!";
-    overlayMsg.textContent = "הגעתם לשלב " + level + ", הסעתם " + delivered + " נוסעים וצברתם " + score + " נקודות. נסו שוב, טייסי מערות!";
+    updateHud(); overlayMsg.textContent = "הגעתם לשלב " + level + ", הסעתם " + delivered + " נוסעים וצברתם " + score + " נקודות.\n🏆 שיא: " + best + " · נסו שוב, טייסי מערות!";
     playBtn.textContent = "↻ שחקו שוב";
     overlay.hidden = false;
   }
@@ -1597,6 +1599,7 @@
   }
 
   resetGame();
+  if (best) overlayMsg.textContent += "\n🏆 שיא: " + best;
   state = "ready";
   requestAnimationFrame(frame);
 })();

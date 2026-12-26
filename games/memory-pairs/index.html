@@ -42,7 +42,7 @@
   .gb-round { width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid #e2e8f0; background: #fff; color: #0f172a; font: inherit; font-size: 17px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; box-shadow: 0 4px 14px rgba(15,23,42,.06); }
   .gb-round:active { transform: scale(.94); }
   .gb-home { background: #475569; border-color: #475569; color: #fff; }
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .stat {
     background: #fff; border: 1px solid #eef2f7; border-radius: 16px; padding: 8px 4px;
     text-align: center; box-shadow: 0 6px 18px rgba(15,23,42,.05);
@@ -187,7 +187,7 @@
       <div class="gb-text">
         <h1 class="gb-title">זיכרון זוגות</h1>
         <div class="gb-sub">מצאו את כל הזוגות!</div>
-<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 26.12.2026 · 10:17</div>
+<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 26.12.2026 · 20:58</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -200,6 +200,7 @@
     <div class="stat"><div class="v" id="moves">0</div><div class="k">מהלכים</div></div>
     <div class="stat"><div class="v" id="pairs">0/8</div><div class="k">זוגות</div></div>
     <div class="stat"><div class="v" id="time">0:00</div><div class="k">זמן</div></div>
+    <div class="stat"><div class="v" id="best">—</div><div class="k">🏆 שיא</div></div>
   </div>
 
   <div class="controls">
@@ -253,6 +254,8 @@
   var movesEl = document.getElementById("moves");
   var pairsEl = document.getElementById("pairs");
   var timeEl = document.getElementById("time");
+  var bestEl = document.getElementById("best");
+  var bests = {}; try { bests = JSON.parse(localStorage.getItem("game-bite-memory-best") || "{}") || {}; } catch (e) {}
   var winEl = document.getElementById("win");
   var winText = document.getElementById("winText");
 
@@ -295,6 +298,7 @@
     movesEl.textContent = moves;
     pairsEl.textContent = matched + "/" + totalPairs;
     timeEl.textContent = fmt(seconds);
+    var b = bests[level]; bestEl.textContent = b ? b.moves : "—"; bestEl.parentElement.title = b ? "שיא: " + b.moves + " מהלכים · " + fmt(b.seconds) : "עדיין אין שיא";
   }
   function startTimer() {
     if (started) return;
@@ -378,7 +382,10 @@
     stopTimer();
     sndWin();
     if (navigator.vibrate) navigator.vibrate([60, 40, 60, 40, 120]);
-    winText.textContent = "סיימתם ב־" + moves + " מהלכים ובזמן " + fmt(seconds) + " 🎉";
+    var prev = bests[level], isBest = !prev || moves < prev.moves || (moves === prev.moves && seconds < prev.seconds);
+    if (isBest) { bests[level] = { moves: moves, seconds: seconds }; try { localStorage.setItem("game-bite-memory-best", JSON.stringify(bests)); } catch (e) {} }
+    updateStats();
+    winText.textContent = "סיימתם ב־" + moves + " מהלכים ובזמן " + fmt(seconds) + " 🎉" + (isBest ? "\n🏆 שיא חדש!" : "\n🏆 שיא: " + bests[level].moves + " מהלכים");
     setTimeout(function () { winEl.classList.add("show"); confetti(); }, 450);
   }
 

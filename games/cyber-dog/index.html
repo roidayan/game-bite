@@ -114,7 +114,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 26.12.2026 · 20:49</div>
+      <div class="gh-upd">עודכן 26.12.2026 · 20:58</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -172,7 +172,7 @@ const WEAPONS=[
 ];
 // maps are generated per level (big maze, connectivity-checked)
 const T=30;
-let state='menu',level=1,score=0,weaponIdx=0,ammo=60,hearts=3,armor=2,maxArmor=3,shake=0,toast='',toastT=0,goalsT=0; // goalsT: 2s "מטרות הושגו" banner before the upgrade screen
+let state='menu',level=1,score=0,best=(()=>{try{return Math.max(0,+localStorage.getItem('game-bite-cyber-best')||0)}catch(e){return 0}})(),weaponIdx=0,ammo=60,hearts=3,armor=2,maxArmor=3,shake=0,toast='',toastT=0,goalsT=0; // goalsT: 2s "מטרות הושגו" banner before the upgrade screen
 let goalMsg='',goalMsgT=0,goalMsgColor='#facc15',docsGoalDone=false,enemiesGoalDone=false; // one message per goal (docs / enemies), once per level
 let paused=false; // auto-pause when leaving the browser/app mid-mission (like the other games)
 let speedLvl=0,rapidLvl=0,regenLvl=0,magnetLvl=0,dmgLvl=0; // permanent run upgrades (alternative level-up choices)
@@ -375,11 +375,11 @@ function updateHUD(){
  $('weaponAmmo').title=w.name+' · תחמושת '+(w.ammoUse?ammo:'ללא הגבלה');
  const fb=$('fire'),fi=$('fireIcon');fi.textContent=w.icon;fi.style.fontSize=w.icon.length>2?'36px':'54px';fb.title='ירי · '+w.name;fb.setAttribute('aria-label','ירי · '+w.name);
  $('docsPill').textContent='📄 '+docs.filter(d=>d.taken).length+'/'+docs.length;
- $('levelPill').textContent='שלב '+level;$('scorePill').textContent='⭐ '+score;shownScore=score;
+ if(score>best){best=score;try{localStorage.setItem('game-bite-cyber-best',best)}catch(e){}} $('levelPill').textContent='שלב '+level;$('scorePill').textContent='⭐ '+score;$('scorePill').title='ניקוד '+score+' · שיא 🏆 '+best;shownScore=score;
  $('gcount').textContent=grenades;$('grenade').classList.toggle('empty',grenades<=0);$('grenade').title='רימונים '+grenades;
 }
 function showCard(html){$('card').className='card';$('card').innerHTML=html;$('overlay').classList.remove('hidden')}
-function menu(){state='menu';clearPause();showCard('<h2>🎖️ מבצע שטח</h2><p>אספו מסמכים 📄 וחסלו את כל האויבים 🎖️<br>שדרגו נשק ורימונים 💣 בדרך — והיזהרו מחביות ומלכודות 💥</p><button class="big" id="startBtn">▶️ התחילו משימה</button>');
+function menu(){state='menu';clearPause();showCard('<h2>🎖️ מבצע שטח</h2><p>אספו מסמכים 📄 וחסלו את כל האויבים 🎖️<br>שדרגו נשק ורימונים 💣 בדרך — והיזהרו מחביות ומלכודות 💥'+(best?'<br>🏆 שיא: '+best:'')+'</p><button class="big" id="startBtn">▶️ התחילו משימה</button>');
  $('startBtn').onclick=()=>{audio();hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;speedLvl=0;rapidLvl=0;regenLvl=0;magnetLvl=0;dmgLvl=0;grenades=3;startLevel(1)}}
 function upgradeChoices(){
  // adaptive: never offer a choice that gives nothing (full hearts / max weapon /
@@ -499,7 +499,7 @@ function showGameOverCard(){
  state='over';toast='';toastT=0;goalMsgT=0; // no toast peeking out from behind the death card
  const retryLabel=level>1?'🔁 נסו שוב את שלב '+level:'🔁 נסו שוב';
  showCard('<h2>💀 המשימה נכשלה</h2>'+
-  '<div class="death-pills"><span class="death-pill">שלב '+level+'</span><span class="death-pill score">⭐ '+score+'</span></div>'+
+  '<div class="death-pills"><span class="death-pill">שלב '+level+'</span><span class="death-pill score">⭐ '+score+'</span><span class="death-pill">🏆 '+best+'</span></div>'+
   (level>1?'<p class="death-question">מה עושים עכשיו?</p>':'')+
   '<div class="death-actions">'+
   '<button class="death-btn death-retry" id="againBtn" type="button"><strong>'+retryLabel+'</strong><span>שומרים נשק ושדרוגים · חיים ושריון כמו בתחילת השלב</span></button>'+
