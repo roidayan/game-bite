@@ -77,7 +77,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="pbbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#312e81"/><stop offset=".55" stop-color="#581c87"/><stop offset="1" stop-color="#9d174d"/></linearGradient><linearGradient id="pbfield" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e1b4b"/><stop offset="1" stop-color="#701a4d"/></linearGradient><radialGradient id="pbball" cx=".32" cy=".26" r=".9"><stop offset="0" stop-color="#fff"/><stop offset=".28" stop-color="#f1f5f9"/><stop offset=".55" stop-color="#94a3b8"/><stop offset=".8" stop-color="#475569"/><stop offset="1" stop-color="#1e293b"/></radialGradient><linearGradient id="pbflame" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#dc2626"/><stop offset=".55" stop-color="#f97316"/><stop offset="1" stop-color="#fde047"/></linearGradient><clipPath id="pbclip"><rect width="100" height="100" rx="24"/></clipPath></defs><g clip-path="url(#pbclip)"><rect width="100" height="100" fill="url(#pbbg)"/><circle cx="13" cy="14" r="1.7" fill="#fff"/><circle cx="88" cy="18" r="1.4" fill="#fde68a"/><circle cx="84" cy="66" r="1.5" fill="#a5f3fc"/><path d="M24 5 L76 5 L91 96 L9 96Z" fill="url(#pbfield)" stroke="#22d3ee" stroke-width="3" stroke-linejoin="round"/><path d="M30 12 L16 92 M70 12 L84 92" stroke="#38bdf8" stroke-width="2" opacity=".55"/><path d="M25 31 Q50 3 75 31" fill="none" stroke="#facc15" stroke-width="4" stroke-linecap="round"/><circle cx="33" cy="36" r="11" fill="#0f172a"/><circle cx="33" cy="36" r="8.8" fill="#ec4899"/><circle cx="33" cy="36" r="6.4" fill="#fbcfe8"/><circle cx="30.6" cy="32.9" r="2.2" fill="#fff" opacity=".9"/><circle cx="67" cy="36" r="11" fill="#0f172a"/><circle cx="67" cy="36" r="8.8" fill="#06b6d4"/><circle cx="67" cy="36" r="6.4" fill="#cffafe"/><circle cx="64.6" cy="32.9" r="2.2" fill="#fff" opacity=".9"/><path d="M38 70 C28 62 27 50 36 42 C34 52 40 55 43 50 C46 58 44 66 38 70Z" fill="url(#pbflame)"/><circle cx="54" cy="66" r="16" fill="url(#pbball)"/><path d="M40.4 72.1 Q54 66.8 67.6 72.1 L63.9 78.5 Q54 82 44.1 78.5Z" fill="#db2777" opacity=".55"/><ellipse cx="48.2" cy="59" rx="5.4" ry="2.9" fill="#fff" transform="rotate(-28 48.2 59)"/><circle cx="60.7" cy="63.1" r="1.6" fill="#fff" opacity=".85"/><g stroke-linecap="round"><path d="M24 90 L45 82" stroke="#0f172a" stroke-width="11"/><path d="M24 90 L45 82" stroke="#f8fafc" stroke-width="7.5"/><path d="M24 90 L45 82" stroke="#facc15" stroke-width="3"/><path d="M76 90 L55 82" stroke="#0f172a" stroke-width="11"/><path d="M76 90 L55 82" stroke="#f8fafc" stroke-width="7.5"/><path d="M76 90 L55 82" stroke="#facc15" stroke-width="3"/></g><circle cx="23" cy="90" r="4.6" fill="#ef4444" stroke="#fff" stroke-width="1.6"/><circle cx="77" cy="90" r="4.6" fill="#ef4444" stroke="#fff" stroke-width="1.6"/></g></svg>
-  <div><h1>פינבול משוגע</h1><div class="sub">מכונה ענקית · לייזרים וצינורות</div><div class="gb-stamp">עודכן 26.12.2026 · 17:00</div></div>
+  <div><h1>פינבול משוגע</h1><div class="sub">מכונה ענקית · לייזרים וצינורות</div><div class="gb-stamp">עודכן 26.12.2026 · 18:12</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -179,8 +179,8 @@ const ARC={cx:461,cy:500,rx:401,ry:330};
 const arcY=x=>{const u=clamp((x-ARC.cx)/ARC.rx,-1,1);return ARC.cy-ARC.ry*Math.sqrt(1-u*u)};
 // slingshot triangles (kicker faces) — pts come from the layout
 const slings=[
- {pts:[[231,3045],[340,3152],[231,3178]],face:0,flash:0},
- {pts:[[597,3045],[487,3152],[597,3178]],face:0,flash:0},
+ {pts:[[205,2995],[300,3075],[205,3120]],face:0,flash:0},
+ {pts:[[623,2995],[528,3075],[623,3120]],face:0,flash:0},
 ];
 
 const bumpers=[
@@ -258,7 +258,7 @@ const LAYOUTS={
   cave:[181,2760],boss:[585,2825],spinner:[121,1160],
   ramp:[[706,1155],[755,710],[194,650],[157,1070]],
   mini:[[300,1330,64],[542,1330,64]],
-  slings:[[[231,3045],[340,3152],[231,3178]],[[597,3045],[487,3152],[597,3178]]],
+  slings:[[[205,2995],[300,3075],[205,3120]],[[623,2995],[528,3075],[623,3120]]],
   freezeTube:[285,1185,557,1185],safe:[421,1000],
   lasers:[[95,2195,747,2195],[95,2495,747,2415],[421,2230,421,2470]],
   tube:[[140,2450],[300,2190],[545,2510],[702,2250]]},
@@ -276,7 +276,7 @@ const LAYOUTS={
   cave:[661,2760],boss:[257,2825],spinner:[721,1160],
   ramp:[[136,1155],[87,710],[648,650],[685,1070]],
   mini:[[285,1365,62],[560,1285,68]],
-  slings:[[[205,3020],[330,3165],[205,3200]],[[620,3060],[500,3180],[620,3215]]],
+  slings:[[[185,2970],[285,3065],[185,3115]],[[640,3000],[540,3095],[640,3145]]],
   freezeTube:[330,1960,520,2130],safe:[421,1120],
   lasers:[[95,2240,747,2160],[95,2430,747,2510],[250,2200,600,2480]],
   tube:[[702,2450],[545,2190],[300,2510],[140,2250]]},
@@ -294,7 +294,7 @@ const LAYOUTS={
   cave:[175,2785],boss:[667,2785],spinner:[121,1160],
   ramp:[[706,1320],[760,820],[250,760],[170,1180]],
   mini:[[270,1320,66],[572,1320,66]],
-  slings:[[[215,3055],[355,3170],[215,3205]],[[627,3055],[487,3170],[627,3205]]],
+  slings:[[[195,2990],[305,3075],[195,3125]],[[647,2990],[537,3075],[647,3125]]],
   freezeTube:[421,1180,421,1380],safe:[180,1220],
   lasers:[[95,2205,747,2205],[95,2480,747,2480],[180,2240,662,2445]],
   tube:[[140,2340],[320,2135],[522,2545],[702,2340]]},
@@ -343,7 +343,7 @@ function applyLayout(key){
   seg(782,540,782,3420);seg(782,540,694,630,'gate',.2);         // plunger lane + one-way slant
   ly.dividers.forEach(x=>seg(x,370,x,540,'rail',.3));           // rollover lanes
   ly.guides.forEach(g=>seg(g[0],g[1],g[2],g[3],'rail'));
-  seg(60,3180,293,3298,'rail');seg(782,3180,549,3298,'rail');   // solid funnels, no side drains
+  seg(60,3180,293,3298,'funnel',.18);seg(782,3180,549,3298,'funnel',.18); // solid funnels, no side drains; thicker offset so the rolling ball meets the flipper surface almost flush
   seg(782,3240,862,3240,'rail',.2);                             // plunger lane floor
   ly.slings.forEach((pts,i)=>{slings[i].pts=pts.map(p=>[p[0],p[1]]);slings[i].flash=0;slings[i].grad=null;
     for(let j=0;j<3;j++){const a=pts[j],b=pts[(j+1)%3];seg(a[0],a[1],b[0],b[1],j===0?'sling':'wall',j===0?.9:.4)}});
@@ -409,11 +409,18 @@ function ignite(b){ // speed lit the ball — not a bonus, just fast
 }
 
 // ---------- physics ----------
+// Smooth rolling: a gentle or grazing touch (small velocity INTO the surface,
+// however fast the ball rolls ALONG it) must slide/roll on, not pop off.
+// Kicks and restitution therefore scale with the normal impact speed:
+// below ~120 there is no kick at all, and it ramps up smoothly to full.
+function impactScale(impact,lo=120,hi=440){
+  const t=clamp((impact-lo)/(hi-lo),0,1);return t*t*(3-2*t);
+}
 function collideSeg(b,s){
   const dx=s.x2-s.x1,dy=s.y2-s.y1,L2=dx*dx+dy*dy||1;
   let t=((b.x-s.x1)*dx+(b.y-s.y1)*dy)/L2;t=clamp(t,0,1);
   const cx=s.x1+dx*t,cy=s.y1+dy*t;let nx=b.x-cx,ny=b.y-cy;
-  let d=Math.hypot(nx,ny);const min=b.r+5;
+  let d=Math.hypot(nx,ny);const min=b.r+(s.kind==='funnel'?10:5);
   if(d>=min)return;
   if(d<.001){const L=Math.hypot(dx,dy)||1;nx=-dy/L;ny=dx/L;if(ny<0){nx=-nx;ny=-ny}d=1}
   nx/=d;ny/=d;b.x=cx+nx*min;b.y=cy+ny*min;
@@ -425,22 +432,35 @@ function collideSeg(b,s){
     b.vx=tx*sp;b.vy=ty*sp;return;
   }
   if(vn<0){
-    const rest=s.kind==='sling'?.95:s.rest;
+    const impact=-vn,scale=impactScale(impact,140,620);
+    // guides/funnels/walls: a ball landing or rolling gently keeps its
+    // tangential speed and barely rebounds; only a hard hit bounces fully
+    const rest=s.kind==='sling'?.35+.6*impactScale(impact):s.rest*(.1+.9*scale);
     b.vx-=(1+rest)*vn*nx;b.vy-=(1+rest)*vn*ny;
-    if(s.kind==='sling'&&time-(s.lastHit||-9)>.22){s.lastHit=time;b.vx+=nx*430;b.vy+=ny*430-120;addScore(50,b.x,b.y-30);sfx.sling();burst(cx,cy,'#facc15',10,220);
-      slings.forEach(sl=>{if(sl.pts.some(p=>Math.abs(p[0]-s.x1)<2&&Math.abs(p[1]-s.y1)<2))sl.flash=1});}
-    else if(-vn>260)sfx.wall(-vn);
+    if(s.kind==='sling'){
+      const kick=impactScale(impact); // grazing/slow roll along the face: no pop
+      if(kick>.12&&time-(s.lastHit||-9)>.22){s.lastHit=time;b.vx+=nx*430*kick;b.vy+=(ny*430-120)*kick;addScore(50,b.x,b.y-30);sfx.sling();burst(cx,cy,'#facc15',10,220);
+        slings.forEach(sl=>{if(sl.pts.some(p=>Math.abs(p[0]-s.x1)<2&&Math.abs(p[1]-s.y1)<2))sl.flash=1});}
+    }
+    else if(impact>340)sfx.wall(impact);
   }
 }
+// Returns the impact scale (0 = gentle/grazing contact, ball rolls smoothly
+// around the bumper/post/boss with no kick; ~1 = full active hit), or false
+// when there is no contact. Callers score/flash only on a real hit (>.12).
 function collideCircle(b,o,rest,kick){
   let nx=b.x-o.x,ny=b.y-o.y;let d=Math.hypot(nx,ny);const min=b.r+o.r;
   if(d>=min)return false;
   if(d<.001){nx=0;ny=-1;d=1}
   nx/=d;ny/=d;b.x=o.x+nx*min;b.y=o.y+ny*min;
-  const vn=b.vx*nx+b.vy*ny;
-  if(vn<0){b.vx-=(1+rest)*vn*nx;b.vy-=(1+rest)*vn*ny}
-  if(kick){b.vx+=nx*kick;b.vy+=ny*kick}
-  return true;
+  const vn=b.vx*nx+b.vy*ny,scale=vn<0?impactScale(-vn):0;
+  if(vn<0){const r=rest*(.15+.85*scale);b.vx-=(1+r)*vn*nx;b.vy-=(1+r)*vn*ny}
+  if(kick&&scale>0){b.vx+=nx*kick*scale;b.vy+=ny*kick*scale}
+  // balanced on top of a bumper: nudge gently sideways so it rolls off
+  if(scale===0&&ny<-.85&&Math.abs(b.vx)<80&&time-(o.nudgeT||-9)>.25){
+    o.nudgeT=time;b.vx+=(b.x<=o.x?-55:55);
+  }
+  return scale;
 }
 function flipperTip(f){return{x:f.px+Math.cos(f.ang)*f.len,y:f.py+Math.sin(f.ang)*f.len}}
 function collideFlipper(b,f){
@@ -578,15 +598,15 @@ function stepBall(b,dt){
   for(const s of segs)collideSeg(b,s);
   if(launcherGate.t>.02){const tip=gateTip(); // locked tongue seals the lane mouth
     collideSeg(b,{x1:GATE.hx,y1:GATE.hy,x2:tip.x,y2:tip.y,kind:'gateTongue',rest:.28})}
-  for(const p of posts)if(collideCircle(b,p,.85,190)){p.flash=1;
+  for(const p of posts)if(collideCircle(b,p,.85,190)>.12){p.flash=1;
     if(time-(p.lastHit||-9)>.2){p.lastHit=time;sfx.wall(300);if(Math.abs(b.x-p.x)<10)b.vx+=(b.x<p.x?-1:1)*175+rr(-30,30)}}
   for(const bp of bumpers){
-    if(collideCircle(b,bp,.9,ballKind()==='fire'?560:470)&&time-(bp.lastHit||-9)>.22){
+    if(collideCircle(b,bp,.9,ballKind()==='fire'?560:470)>.12&&time-(bp.lastHit||-9)>.22){
       bp.lastHit=time;bp.flash=1;bonus++;if(Math.abs(b.x-bp.x)<12)b.vx+=rr(-130,130);addScore(bp.pts,bp.x,bp.y-bp.r-16);sfx.bumper();
       burst(b.x,b.y,bp.c,18,320);shake=Math.max(shake,3.5);hud();
     }
   }
-  if(boss.dead<=0&&collideCircle(b,boss,.92,540)&&time-(boss.lastHit||-9)>.25){
+  if(boss.dead<=0&&collideCircle(b,boss,.92,540)>.12&&time-(boss.lastHit||-9)>.25){
     boss.lastHit=time;
     boss.flash=1;boss.hp--;if(Math.abs(b.x-boss.x)<14)b.vx+=rr(-130,130);shake=Math.max(shake,6);sfx.bumper();tone(120,.25,'sawtooth',.18,-50);
     burst(b.x,b.y,'#f87171',24,380);addScore(400,boss.x,boss.y-boss.r-30,'👹 '+Math.max(0,boss.hp));
@@ -991,11 +1011,12 @@ function drawWalls(){
   for(const s of slings){
     if(!inViewY(s.pts[0][1]+60,190))continue;
     ctx.beginPath();s.pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();
-    const g=s.grad||(s.grad=(()=>{const gr=ctx.createLinearGradient(0,3020,0,3190);
+    const g=s.grad||(s.grad=(()=>{const ys=s.pts.map(p=>p[1]);
+      const gr=ctx.createLinearGradient(0,Math.min(...ys),0,Math.max(...ys));
       gr.addColorStop(0,'#db2777');gr.addColorStop(1,'#831843');return gr})());
     if(s.flash>0){ctx.fillStyle='#fef08a'}else ctx.fillStyle=g;
     ctx.fill();ctx.strokeStyle='#f9a8d4';ctx.lineWidth=3;ctx.stroke();
-    ctx.font='30px system-ui';ctx.textAlign='center';
+    ctx.font='25px system-ui';ctx.textAlign='center';
     ctx.fillText('⚡',(s.pts[0][0]+s.pts[1][0]+s.pts[2][0])/3,(s.pts[0][1]+s.pts[1][1]+s.pts[2][1])/3+10);
   }
 }
