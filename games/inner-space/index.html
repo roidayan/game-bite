@@ -105,7 +105,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 14:17</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 14:19</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -382,7 +382,7 @@ function pickScatteredIconType(){
   let min=Infinity;for(const t of ICON_TYPES)min=Math.min(min,used.get(t.k)||0);
   return pick(ICON_TYPES.filter(t=>(used.get(t.k)||0)===min));
 }
-function makeIcon(x,y,type){const t=type||pickScatteredIconType();return{x,y,px:x,py:y,vx:rr(-9,9),vy:rr(-9,9),type:t,r:17,hp:2,infected:false,infectT:0,infectMax:0,immuneT:0,healFx:0,spreadCd:0,rot:rr(-.12,.12),vr:rr(-.15,.15),p:rr(0,TAU),spawn:0,dropT:0,hookedBy:null};}
+function makeIcon(x,y,type){const t=type||pickScatteredIconType();return{x,y,px:x,py:y,vx:rr(-9,9),vy:rr(-9,9),type:t,r:17,hp:2,infected:false,infectT:0,infectMax:0,immuneT:0,healFx:0,spreadCd:0,rot:rr(-.12,.12),vr:rr(-.15,.15),p:rr(0,TAU),spawn:0,dropT:0,touchCd:0,hookedBy:null};}
 // An infected icon is not lost forever: the virus burns itself out after
 // roughly half a minute and the icon heals (see updateIcons). A short
 // immunity afterwards stops the same virus re-infecting it instantly.
@@ -880,12 +880,27 @@ function gameOver(win){
   setTimeout(()=>document.getElementById('overOv').classList.remove('hidden'),300);
 }
 function collectIcon(ic){
+  if(ic.infected){ // touching an infected icon is like touching a virus 🦠:
+    // it is NOT collected (no inventory, no goal progress) — it stays in
+    // space, bounces off the ship, and infects the player for 3 seconds
+    // (hull drains once a second, no knockback). Reeling one in on the
+    // hook does the same and releases the claw.
+    ic.hookedBy=null;
+    if(G.p.hook.target===ic){startRetract(G.p.hook);}
+    const dd=deltaTo(G.p,ic),d=Math.hypot(dd.x,dd.y)||1,ux=dd.x/d,uy=dd.y/d;
+    const push=Math.min(Math.max(42-d,0),9); // capped separation, no teleport
+    ic.x=wrapCoord(ic.x+ux*push,WORLD.w);ic.y=wrapCoord(ic.y+uy*push,WORLD.h);
+    ic.px=ic.x;ic.py=ic.y;ic.vx=ux*170;ic.vy=uy*170;ic.touchCd=1.2;
+    burst(ic.x,ic.y,'#4ade80',12,'spark');
+    addText(ic.x,ic.y-26,'🦠 צלמית נגועה!','#86efac',15);
+    infectPlayer(); // 3s infection, exactly like a virus touch
+    return;}
   ic.dead=true;ic.hookedBy=null;
   if(G.p.hook.target===ic){startRetract(G.p.hook);} // reeled in: claw flies back
-  G.got++;const pts=ic.infected?0:100;G.score+=pts;if(!ic.infected)G.inv.push(ic.type);
+  G.got++;const pts=100;G.score+=pts;G.inv.push(ic.type);
   burst(ic.x,ic.y,ic.type.c2,14,'spark');
-  addText(ic.x,ic.y-26,ic.infected?'🦠 נגועה!':`+${pts} ${ic.type.label}`,ic.infected?'#86efac':'#fde68a',15);
-  if(ic.infected){SFX.virus();damagePlayer(6,rr(0,TAU),'🦠 צלמית נגועה!');}else SFX.collect();
+  addText(ic.x,ic.y-26,`+${pts} ${ic.type.label}`,'#fde68a',15);
+  SFX.collect();
   if(G.state==='play'&&G.got>=G.goal){G.wave++;G.goal+=2;G.got=0;G.msg=`גל ${G.wave}! עוד צלמיות 🌀`;G.msgT=2.6;
     G.p.fuel=clamp(G.p.fuel+35,0,fuelMax());spawnWaveKeepShips();}
 }
@@ -1627,6 +1642,7 @@ function updateIcons(dt){
     if(ic.immuneT>0)ic.immuneT=Math.max(0,ic.immuneT-dt);
     if(ic.healFx>0)ic.healFx=Math.max(0,ic.healFx-dt);
     if(ic.spreadCd>0)ic.spreadCd=Math.max(0,ic.spreadCd-dt);
+    if(ic.touchCd>0)ic.touchCd=Math.max(0,ic.touchCd-dt);
     if(ic.infected){ic.infectT-=dt;
       if(ic.infectT<=0){ // the virus burned out — the icon heals ✨
         ic.infected=false;ic.infectT=0;ic.hp=2;ic.immuneT=7;ic.healFx=1.1;
@@ -1650,7 +1666,7 @@ function updateIcons(dt){
     // ship ~32px) + swept check so a fast pass through the icon counts.
     // Infected icons keep a slightly tighter radius so they don't punish
     // a near miss.
-    if(G.state==='play'&&!(ic.spawn>0)&&!(ic.dropT>0)&&!p.holeTrip&&sweptDistW(p,ic)<(ic.infected?42:48))collectIcon(ic);
+    if(G.state==='play'&&!(ic.spawn>0)&&!(ic.dropT>0)&&!p.holeTrip&&sweptDistW(p,ic)<(ic.infected?42:48)&&!(ic.infected&&ic.touchCd>0))collectIcon(ic);
   }
   G.icons=G.icons.filter(i=>!i.dead);
   // Contagion by touch: an infected icon that bumps into a clean one
