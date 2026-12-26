@@ -93,7 +93,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 12:23</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 12:24</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -189,7 +189,20 @@ const ICON_TYPES=[
  {k:'youtube',label:'יוטיוב',c1:'#f87171',c2:'#b91c1c'},
  {k:'spotify',label:'ספוטיפיי',c1:'#4ade80',c2:'#15803d'},
  {k:'snapchat',label:'סנאפצ׳ט',c1:'#fef08a',c2:'#facc15'},
- {k:'telegram',label:'טלגרם',c1:'#7dd3fc',c2:'#0284c7'}
+ {k:'telegram',label:'טלגרם',c1:'#7dd3fc',c2:'#0284c7'},
+ {k:'waze',label:'וויז',c1:'#a5f3fc',c2:'#06b6d4'},
+ {k:'gmaps',label:'גוגל מפות',c1:'#dcfce7',c2:'#60a5fa'},
+ {k:'chrome',label:'כרום',c1:'#f8fafc',c2:'#dbeafe'},
+ {k:'firefox',label:'פיירפוקס',c1:'#ffedd5',c2:'#7c2d12'},
+ {k:'computer-folder',label:'תיקיית מחשב',c1:'#fde68a',c2:'#d97706'},
+ {k:'pdf',label:'PDF',c1:'#fecaca',c2:'#dc2626'},
+ {k:'zip',label:'ZIP',c1:'#fde68a',c2:'#9333ea'},
+ {k:'mp3',label:'MP3',c1:'#fbcfe8',c2:'#7c3aed'},
+ {k:'doc-file',label:'DOC',c1:'#bfdbfe',c2:'#1d4ed8'},
+ {k:'xls',label:'XLS',c1:'#bbf7d0',c2:'#15803d'},
+ {k:'ppt',label:'PPT',c1:'#fed7aa',c2:'#ea580c'},
+ {k:'jpg',label:'JPG',c1:'#99f6e4',c2:'#0f766e'},
+ {k:'exe',label:'EXE',c1:'#cbd5e1',c2:'#334155'}
 ];
 
 let G=null;
@@ -1189,6 +1202,11 @@ function drawIcon(ic){
 function drawIconGlyph(k,infected){
   ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
   const dark=infected?'#14532d':'rgba(15,23,42,.82)';
+  const filePage=(ext,col)=>{ // white document page with folded corner + extension ribbon
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(-9,-13);ctx.lineTo(4,-13);ctx.lineTo(9,-8);ctx.lineTo(9,13);ctx.lineTo(-9,13);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#cbd5e1';ctx.beginPath();ctx.moveTo(4,-13);ctx.lineTo(4,-8);ctx.lineTo(9,-8);ctx.closePath();ctx.fill();
+    ctx.fillStyle=col;rrPath(-9,4.5,18,8.5,2);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='900 7.5px Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ext,0,9);};
   if(k==='folder'){ctx.fillStyle='rgba(146,64,14,.85)';
     ctx.beginPath();ctx.moveTo(-12,8);ctx.lineTo(-12,-6);ctx.lineTo(-4,-6);ctx.lineTo(-1,-2);ctx.lineTo(12,-2);ctx.lineTo(12,8);ctx.closePath();ctx.fill();
     ctx.fillStyle='rgba(255,255,255,.45)';ctx.fillRect(-12,2,24,3);}
@@ -1247,6 +1265,65 @@ function drawIconGlyph(k,infected){
   else if(k==='telegram'){ctx.fillStyle='#fff';
     ctx.beginPath();ctx.moveTo(-12,1);ctx.lineTo(12,-10);ctx.lineTo(4,12);ctx.lineTo(-1,4);ctx.closePath();ctx.fill();
     ctx.strokeStyle='#0284c7';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(-1,4);ctx.lineTo(12,-10);ctx.stroke();}
+  else if(k==='waze'){ // smiling speech-bubble car with wheels
+    ctx.fillStyle='#fff';rrPath(-12,-11,24,19,9);ctx.fill();
+    ctx.beginPath();ctx.moveTo(-4,7);ctx.lineTo(-8,13);ctx.lineTo(3,8);ctx.closePath();ctx.fill();
+    ctx.fillStyle=dark;ctx.beginPath();ctx.arc(-4.5,-3.5,1.9,0,TAU);ctx.arc(4.5,-3.5,1.9,0,TAU);ctx.fill();
+    ctx.strokeStyle=dark;ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(0,-1,5.5,.25,Math.PI-.25);ctx.stroke();
+    ctx.fillStyle=dark;ctx.beginPath();ctx.arc(-7,10.5,3,0,TAU);ctx.arc(7,10.5,3,0,TAU);ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-7,10.5,1.2,0,TAU);ctx.arc(7,10.5,1.2,0,TAU);ctx.fill();}
+  else if(k==='gmaps'){ // folded map with a red location pin
+    ctx.fillStyle='#bbf7d0';ctx.beginPath();ctx.moveTo(-13,-9);ctx.lineTo(-4.5,-12);ctx.lineTo(-4.5,11);ctx.lineTo(-13,8);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#fef9c3';ctx.beginPath();ctx.moveTo(-4.5,-12);ctx.lineTo(4.5,-9);ctx.lineTo(4.5,12);ctx.lineTo(-4.5,11);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#bfdbfe';ctx.beginPath();ctx.moveTo(4.5,-9);ctx.lineTo(13,-12);ctx.lineTo(13,9);ctx.lineTo(4.5,12);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#f59e0b';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(-13,6);ctx.quadraticCurveTo(-3,-2,3,2);ctx.quadraticCurveTo(8,5,13,-3);ctx.stroke();
+    ctx.fillStyle='#dc2626';ctx.beginPath();ctx.arc(1,-5,5.2,Math.PI*.75,Math.PI*2.25);ctx.lineTo(1,4);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(1,-5,2.2,0,TAU);ctx.fill();}
+  else if(k==='chrome'){ // red/yellow/green ring around a blue centre
+    ctx.lineWidth=7;
+    ctx.strokeStyle='#ea4335';ctx.beginPath();ctx.arc(0,0,8.6,-Math.PI*.92,-Math.PI*.08);ctx.stroke();
+    ctx.strokeStyle='#34a853';ctx.beginPath();ctx.arc(0,0,8.6,-Math.PI*.08,Math.PI*.58);ctx.stroke();
+    ctx.strokeStyle='#fbbc05';ctx.beginPath();ctx.arc(0,0,8.6,Math.PI*.58,Math.PI*1.08);ctx.stroke();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,6.4,0,TAU);ctx.fill();
+    ctx.fillStyle='#4285f4';ctx.beginPath();ctx.arc(0,0,5.2,0,TAU);ctx.fill();}
+  else if(k==='firefox'){ // blue globe wrapped by an orange fox
+    const g=ctx.createRadialGradient(-4,-5,2,0,0,12);g.addColorStop(0,'#7dd3fc');g.addColorStop(1,'#1d4ed8');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(-1,1,10,0,TAU);ctx.fill();
+    ctx.strokeStyle='#f97316';ctx.lineWidth=5.4;ctx.beginPath();ctx.arc(-1,1,10.4,-Math.PI*.95,Math.PI*.72);ctx.stroke();
+    ctx.strokeStyle='#facc15';ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(-1,1,10.4,-Math.PI*.55,Math.PI*.45);ctx.stroke();
+    ctx.fillStyle='#ea580c';ctx.beginPath();ctx.moveTo(4,-12);ctx.lineTo(11,-13);ctx.lineTo(9,-6);ctx.lineTo(13,-8);ctx.lineTo(11,0);ctx.quadraticCurveTo(6,-4,4,-8);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(7.5,-7.5,1.4,0,TAU);ctx.fill();}
+  else if(k==='computer-folder'){ // folder with a little computer screen on it
+    ctx.fillStyle='#92400e';ctx.beginPath();ctx.moveTo(-13,10);ctx.lineTo(-13,-7);ctx.lineTo(-5,-7);ctx.lineTo(-2,-3);ctx.lineTo(13,-3);ctx.lineTo(13,10);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#fbbf24';rrPath(-13,-1,26,12,2.5);ctx.fill();
+    ctx.fillStyle='#0f172a';rrPath(-7,-8,14,10,2);ctx.fill();
+    ctx.fillStyle='#38bdf8';rrPath(-5.5,-6.5,11,7,1.2);ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-2.5,-3,1.1,0,TAU);ctx.arc(1,-3,1.1,0,TAU);ctx.arc(4,-3,1.1,0,TAU);ctx.fill();
+    ctx.strokeStyle='#92400e';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,2);ctx.lineTo(0,5);ctx.moveTo(-4,7);ctx.lineTo(4,7);ctx.stroke();}
+  else if(k==='pdf'){filePage('PDF','#dc2626');
+    ctx.strokeStyle='#dc2626';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(-5,1);ctx.bezierCurveTo(-5,-6,4,-7,4,-2);ctx.bezierCurveTo(4,2,-3,1,-5,1);ctx.stroke();}
+  else if(k==='zip'){filePage('ZIP','#9333ea');
+    ctx.fillStyle='#475569';[-10,-6.5,-3,.5].forEach(y=>{ctx.fillRect(-3.4,y,2.8,2.2);ctx.fillRect(.6,y,2.8,2.2);});
+    ctx.strokeStyle='#334155';ctx.lineWidth=2;rrPath(-2.2,1,4.4,4.6,1.6);ctx.stroke();}
+  else if(k==='mp3'){filePage('MP3','#7c3aed');
+    ctx.strokeStyle='#7c3aed';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(2,1);ctx.lineTo(2,-9);ctx.lineTo(7,-7);ctx.stroke();
+    ctx.fillStyle='#ec4899';ctx.beginPath();ctx.ellipse(-1,1.5,3.6,2.8,-.35,0,TAU);ctx.fill();}
+  else if(k==='doc-file'){filePage('DOC','#1d4ed8');
+    ctx.strokeStyle='#2563eb';ctx.lineWidth=2.2;[-7,-3,1].forEach(y=>{ctx.beginPath();ctx.moveTo(-5,y);ctx.lineTo(5,y);ctx.stroke();});}
+  else if(k==='xls'){filePage('XLS','#15803d');
+    ctx.strokeStyle='#16a34a';ctx.lineWidth=1.9;
+    [-5,0,5].forEach(x=>{ctx.beginPath();ctx.moveTo(x,-9);ctx.lineTo(x,2);ctx.stroke();});
+    [-9,-5.5,-2,2].forEach(y=>{ctx.beginPath();ctx.moveTo(-5,y);ctx.lineTo(5,y);ctx.stroke();});}
+  else if(k==='ppt'){filePage('PPT','#ea580c');
+    ctx.fillStyle='#fdba74';ctx.beginPath();ctx.arc(-1,-3,5.6,0,TAU);ctx.fill();
+    ctx.fillStyle='#ea580c';ctx.beginPath();ctx.moveTo(-1,-3);ctx.lineTo(-1,-8.6);ctx.arc(-1,-3,5.6,-Math.PI/2,Math.PI*.25);ctx.closePath();ctx.fill();}
+  else if(k==='jpg'){filePage('JPG','#0f766e');
+    ctx.fillStyle='#fde047';ctx.beginPath();ctx.arc(3.5,-6.5,2.4,0,TAU);ctx.fill();
+    ctx.fillStyle='#22c55e';ctx.beginPath();ctx.moveTo(-6,2);ctx.lineTo(-1,-4);ctx.lineTo(2,0);ctx.lineTo(4,-2.5);ctx.lineTo(6,2);ctx.closePath();ctx.fill();}
+  else if(k==='exe'){filePage('EXE','#334155');
+    ctx.fillStyle='#334155';rrPath(-6,-9,12,9,1.8);ctx.fill();
+    ctx.fillStyle='#38bdf8';ctx.fillRect(-6,-9,12,2.6);
+    ctx.fillStyle='#fff';ctx.font='900 6px Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('▶',0,-2.8);}
   ctx.restore();
 }
 function drawVirus(v){
