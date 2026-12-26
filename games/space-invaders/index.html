@@ -68,7 +68,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
       <div>
         <h1 class="gb-title">פולשים מהחלל</h1>
         <div class="gb-sub">הגנו על כדור הארץ!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 18:53</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 18:58</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -196,7 +196,7 @@ function resetGame(){
     weapon:'single', weaponT:0, fireRate:1, damage:1, muzzle:0,
     bullets:[], ebullets:[], parts:[], rings:[], drops:[], texts:[], invaders:[],
     bunkers:[], boss:null, mother:null, motherT:rr(14,22),
-    formX:0, formY:0, dir:1, stepT:0, fireT:0.4, time:0, shake:0, flash:0,
+    formX:0, formY:0, dir:1, stepT:0, fireT:0.4, time:0, shake:0, flash:0, clearT:0,
     theme:THEMES[0], modifier:MODIFIERS[0], marchNote:0, newBest:false,
   });
   makeBunkers(); updateHUD();
@@ -219,7 +219,7 @@ function makeBunkers(){
   }
 }
 function startWave(n){
-  G.wave = n; G.bullets=[]; G.ebullets=[]; G.drops=[]; G.boss=null; G.mother=null;
+  G.wave = n; G.bullets=[]; G.ebullets=[]; G.drops=[]; G.boss=null; G.mother=null; G.clearT=0;
   G.theme = THEMES[Math.floor(rnd()*THEMES.length)];
   G.modifier = n===1 ? MODIFIERS[0] : pick(MODIFIERS);
   G.formX = 0; G.formY = 0; G.dir = 1; G.fireT = 1.1; /* calm opening */
@@ -257,7 +257,7 @@ function updateHUD(){
   document.getElementById('wave').textContent = G.wave;
   document.getElementById('lives').textContent = '❤️'.repeat(Math.max(0,G.lives)) || '💀';
   const bb = document.getElementById('bombBtn');
-  bb.textContent = '💣 פצצה ×'+G.bombs; bb.disabled = G.bombs<=0 || G.mode!=='play';
+  bb.textContent = '💣 פצצה ×'+G.bombs; bb.disabled = G.bombs<=0 || G.mode!=='play' || G.clearT>0;
   document.getElementById('menuBest').textContent = G.best ? '🏆 שיא: '+G.best : '';
 }
 function addScore(n, x, y){
@@ -388,6 +388,7 @@ function gameOver(title){
   document.getElementById('over').hidden=false; updateHUD();
 }
 function waveCleared(){
+  G.clearT=0;
   addScore(100+G.wave*25, W/2, 200);
   G.mode='upgrade';
   const pool=[
@@ -409,7 +410,7 @@ function waveCleared(){
   document.getElementById('upgrade').hidden=false; updateHUD();
 }
 function useBomb(){
-  if (paused || G.bombs<=0 || G.mode!=='play') return;
+  if (paused || G.bombs<=0 || G.mode!=='play' || G.clearT>0) return;
   G.bombs--; G.flash=.5; G.shake=.6; sfx('bomb'); G.ebullets=[];
   G.invaders.filter(i=>i.alive).forEach(i=>{ i.hp-=2; if(i.hp<=0) killInvader(i); });
   if (G.boss) damageBoss(12);
@@ -430,11 +431,45 @@ function damageBoss(d,hx,hy){
     explode(b.x,b.y,'#f472b6',90,2.2); explode(b.x,b.y,'#fde68a',50,1.5);
     addScore(1000,b.x,b.y-40); G.boss=null; G.shake=.8; sfx('bomb');
     G.drops.push({x:b.x,y:b.y,vy:95,kind:'life',t:0});
-    setTimeout(function wc(){ if(paused){ setTimeout(wc,400); } else if(G.mode==='play') waveCleared(); }, 900);
+    beginWaveClear();
   }
 }
+/* Wave-clear grace: killing the last invader (by shots or by bomb) used
+   to open the upgrade screen in the same frame. Drops froze behind the
+   overlay, were never collected, and startWave() then deleted them —
+   including the boss's life drop, which fell for only 0.9s. Now the
+   screen waits a full 2s while drops keep falling and can be caught.
+   Drops also fall faster during the grace: at the normal 95px/s a drop
+   from the top row needs ~4s to reach the ship, so 2s alone would
+   still not be enough to collect it. The countdown runs inside
+   update(), so pausing freezes it and reset/startWave cancel it —
+   the old boss setTimeout could even fire into a restarted game. */
+function beginWaveClear(){
+  if (G.mode!=='play' || G.clearT>0) return;
+  G.clearT=2;
+  G.bullets=[]; G.ebullets=[]; /* nobody dies during the celebration */
+  for (const d of G.drops) d.vy=Math.max(d.vy,220);
+  banner(G.drops.length ? 'אוספים בונוסים! 🎁' : 'גל הושלם! 🎉');
+  updateHUD();
+}
+function updateDrops(dt){
+  const p=G.player;
+  for (const d of G.drops){
+    d.t+=dt; d.y+=d.vy*dt; d.x+=Math.sin(d.t*4)*18*dt;
+    if (Math.abs(d.x-p.x)<26 && Math.abs(d.y-p.y)<24){
+      d.dead=true; sfx('power');
+      if (d.kind==='shield'){ p.shield=1; banner('מגן בועה! 🛡️'); }
+      else if (d.kind==='bomb'){ G.bombs=Math.min(3,G.bombs+1); banner('פצצה! 💣'); }
+      else if (d.kind==='life'){ G.lives=Math.min(5,G.lives+1); banner('חיים! ❤️'); }
+      else { G.weapon=d.kind; G.weaponT=12; banner(WEAPONS[d.kind].icon+' נשק '+WEAPONS[d.kind].name+'!'); }
+      explode(d.x,d.y,'#fde68a',16,.8); updateHUD();
+    }
+    if (d.y>H-14) d.dead=true;
+  }
+  G.drops=G.drops.filter(d=>!d.dead);
+}
 function checkClear(){
-  if (G.mode==='play' && !G.boss && G.invaders.length && G.invaders.every(i=>!i.alive)) waveCleared();
+  if (G.mode==='play' && !G.boss && G.invaders.length && G.invaders.every(i=>!i.alive)) beginWaveClear();
 }
 
 /* ===== Update ===== */
@@ -462,6 +497,16 @@ function update(dt){
       shape:'circ',rot:0,vr:0});
   G.texts=G.texts.filter(q=>(q.t+=dt)<1); G.texts.forEach(q=>q.y-=34*dt);
   if (G.mode!=='play') return;
+
+  /* wave-clear grace: 2s to catch falling bonuses before the upgrade
+     screen. No firing, no enemy fire, no formation — just drops,
+     particles and the ship, which the player can still drag. */
+  if (G.clearT>0){
+    G.clearT-=dt;
+    updateDrops(dt);
+    if (G.clearT<=0) waveCleared();
+    return;
+  }
 
   /* auto fire */
   shootT-=dt;
@@ -621,20 +666,7 @@ function update(dt){
   }
   G.ebullets=G.ebullets.filter(b=>!b.dead);
 
-  /* drops */
-  for (const d of G.drops){
-    d.t+=dt; d.y+=d.vy*dt; d.x+=Math.sin(d.t*4)*18*dt;
-    if (Math.abs(d.x-p.x)<26 && Math.abs(d.y-p.y)<24){
-      d.dead=true; sfx('power');
-      if (d.kind==='shield'){ p.shield=1; banner('מגן בועה! 🛡️'); }
-      else if (d.kind==='bomb'){ G.bombs=Math.min(3,G.bombs+1); banner('פצצה! 💣'); }
-      else if (d.kind==='life'){ G.lives=Math.min(5,G.lives+1); banner('חיים! ❤️'); }
-      else { G.weapon=d.kind; G.weaponT=12; banner(WEAPONS[d.kind].icon+' נשק '+WEAPONS[d.kind].name+'!'); }
-      explode(d.x,d.y,'#fde68a',16,.8); updateHUD();
-    }
-    if (d.y>H-14) d.dead=true;
-  }
-  G.drops=G.drops.filter(d=>!d.dead);
+  updateDrops(dt);
   checkClear();
 }
 
