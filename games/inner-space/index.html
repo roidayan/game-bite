@@ -105,7 +105,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 13:52</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 13:56</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -349,7 +349,7 @@ function setMood(sh,mood,why,silent){
   const before=sh.mood;sh.mood=mood;
   if(!silent&&before!==mood&&typeof G!=='undefined'&&G)sh.badgeFlash=G.t; // show the new face right away
   sh.attitude=mood==='hostile'?Math.min(sh.attitude,-70):mood==='ally'?Math.max(sh.attitude,65):clamp(sh.attitude,-15,15);
-  if(mood!=='hostile'&&sh.hook&&sh.hook.mode==='attached'&&sh.hook.target==='player'){sh.hook.mode='idle';sh.hook.target=null;}
+  if(mood!=='hostile'&&sh.hook&&sh.hook.mode==='attached'&&sh.hook.target==='player')startRetract(sh.hook);
   if(!silent&&before!==mood&&G&&distW(sh,G.p)<760){
     const txt=why||(mood==='hostile'?`😠 ${sh.name} כועס עליכם!`:mood==='ally'?`🤝 ${sh.name} בעדכם!`:`😐 ${sh.name} נרגע`);
     addText(sh.x,sh.y-52,txt,moodColor(mood),15);}
@@ -491,6 +491,7 @@ const SFX={
   collect(){tone(660,.12,'sine',.16);tone(990,.16,'sine',.16,null,.08);tone(1320,.22,'sine',.12,null,.16);},
   renew(){tone(523,.14,'sine',.1);tone(784,.16,'sine',.1,null,.09);tone(1046,.24,'sine',.1,null,.18);},
   hook(){tone(300,.2,'square',.07,900);},
+  release(){tone(950,.16,'square',.055,260);},
   latch(){tone(1200,.08,'square',.1);tone(800,.12,'square',.09,null,.06);},
   fuel(){tone(440,.14,'triangle',.16);tone(587,.18,'triangle',.16,null,.1);},
   alarm(){tone(1046,.14,'square',.09);tone(1046,.14,'square',.09,null,.2);},
@@ -680,8 +681,16 @@ function burst(x,y,c,n,kind){
   for(let i=0;i<n;i++){const a=rr(0,TAU),s=rr(35,190);
     G.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,rot:rr(0,TAU),vr:rr(-7,7),life:rr(.6,1.6),max:1.6,kind:kind||'spark',c,s:rr(3,9)});}
 }
+// Release is animated: the claw lets go (prongs open, little spark) and
+// zips back to the ship fast instead of vanishing in one frame.
+function startRetract(h){
+  if(!h||h.mode==='idle'||h.mode==='back')return;
+  if(h.target&&h.target!=='player')h.target.hookedBy=null;
+  h.mode='back';h.target=null;h.fast=1;h.spin=0;
+}
 function fireHook(){
   if(!G||G.state!=='play'||G.p.holeTrip)return;const p=G.p,h=p.hook;
+  if(h.mode==='back')return; // already zipping back: let the animation finish
   if(h.mode!=='idle'){ // second press: release — a dragged asteroid is thrown where you face
     const t=h.target;
     if(t&&t!=='player'){
@@ -693,7 +702,8 @@ function fireHook(){
         addText(t.x,t.y-t.r-10,'☄️ נזרק!','#fde68a',15);SFX.hook();
       }
     }
-    h.mode='idle';h.target=null;return;
+    burst(h.x,h.y,'#fde68a',6,'spark'); // claw pops open
+    startRetract(h);SFX.release();return;
   }
   h.mode='out';h.x=p.x+Math.cos(p.a)*16;h.y=p.y+Math.sin(p.a)*16;
   const hsp=G.up.longHook?580:460;h.vx=Math.cos(p.a)*hsp+p.vx;h.vy=Math.sin(p.a)*hsp+p.vy;h.len=0;SFX.hook();
@@ -785,7 +795,7 @@ function gameOver(win){
 }
 function collectIcon(ic){
   ic.dead=true;ic.hookedBy=null;
-  if(G.p.hook.target===ic){G.p.hook.mode='back';G.p.hook.target=null;} // reeled in: claw flies back
+  if(G.p.hook.target===ic){startRetract(G.p.hook);} // reeled in: claw flies back
   G.got++;const pts=ic.infected?0:100;G.score+=pts;if(!ic.infected)G.inv.push(ic.type);
   burst(ic.x,ic.y,ic.type.c2,14,'spark');
   addText(ic.x,ic.y-26,ic.infected?'🦠 נגועה!':`+${pts} ${ic.type.label}`,ic.infected?'#86efac':'#fde68a',15);
@@ -798,7 +808,7 @@ function collectIcon(ic){
 // never runs out of fuel cans or repair kits.
 function collectPickup(pk){
   if(!pk||pk.dead)return;const p=G.p;pk.dead=true;pk.hookedBy=null;
-  if(p.hook.target===pk){p.hook.mode='back';p.hook.target=null;}
+  if(p.hook.target===pk){startRetract(p.hook);}
   if(pk.kind==='fuel'){p.fuel=clamp(p.fuel+60,0,fuelMax());addText(p.x,p.y-30,'⛽ +דלק','#fde68a',16);SFX.fuel();}
   else{p.hull=clamp(p.hull+30,0,100);addText(p.x,p.y-30,'🔧 תוקן!','#86efac',16);SFX.collect();}
   burst(pk.x,pk.y,pk.kind==='fuel'?'#f59e0b':'#4ade80',12,'spark');
@@ -846,7 +856,7 @@ function splitRock(r,bvx,bvy,byPlayer){
   if(r.dead)return;r.dead=true;
   burst(r.x,r.y,'#a8a29e',r.r>20?16:10,'frag');burst(r.x,r.y,'#d6d3d1',8,'spark');
   SFX.boom(false);G.shake=Math.min(8,G.shake+3);
-  if(G.p.hook.target===r){G.p.hook.mode='idle';G.p.hook.target=null;}
+  if(G.p.hook.target===r)startRetract(G.p.hook);
   r.hookedBy=null;
   if(r.r>15){ // split into two smaller asteroids
     const ba=Math.atan2(bvy||0,bvx||1);
@@ -878,7 +888,7 @@ function hurtShip(s,dmg,srcX,srcY,attacker){
   }
   s.hull-=dmg;burst(s.x,s.y,'#fbbf24',12,'spark');SFX.hit();
   G.parts.push({x:s.x,y:s.y,vx:rr(-120,120),vy:rr(-120,120),rot:0,vr:rr(-8,8),life:2.2,max:2.2,kind:pick(['wing','panel','fin']),c:s.col,s:rr(8,13)});
-  if(s.hook.mode==='attached'&&s.hook.target==='player'){s.hook.mode='idle';s.hook.target=null;addText(G.p.x,G.p.y-34,'🪝 השתחררתם!','#fde68a',15);}
+  if(s.hook.mode==='attached'&&s.hook.target==='player'){startRetract(s.hook);addText(G.p.x,G.p.y-34,'🪝 השתחררתם!','#fde68a',15);}
   if(s.hull<=0){s.dead=true;burst(s.x,s.y,s.col,26,'frag');burst(s.x,s.y,'#f59e0b',18,'spark');SFX.boom(true);G.shake=8;
     if(s.hook.target&&s.hook.target!=='player')s.hook.target.hookedBy=null;
     dropIcons(s.x,s.y,s.loot,s.vx,s.vy);s.loot=[]; // everything it collected flies out
@@ -1093,8 +1103,8 @@ function spitObject(e){ // icons/viruses/asteroids/pickups: spat out, never dest
   e.px=e.x;e.py=e.y;e.vx=Math.cos(a)*rr(190,260);e.vy=Math.sin(a)*rr(190,260);
   if(e.hookedBy)e.hookedBy=null;
   // a spat-out object slips off the hook instead of being yanked back
-  if(G.p.hook.target===e){G.p.hook.mode='back';G.p.hook.target=null;}
-  for(const s of G.ships)if(s.hook.target===e){s.hook.mode='back';s.hook.target=null;}
+  if(G.p.hook.target===e){startRetract(G.p.hook);}
+  for(const s of G.ships)if(s.hook.target===e){startRetract(s.hook);}
   burst(e.x,e.y,'#c084fc',8,'spark');
 }
 function updateBlackHole(dt){
@@ -1339,14 +1349,18 @@ function updateHook(owner,who,dt){
       if(who!=='player'&&hit.mood){hit.lastAttacker=owner;hit.lastAttackT=G.t;}
       if(who==='player')addText(h.x,h.y-24,'🪝 נתפס!','#fde68a',14);
       if(hit==='player'){G.msg=G.p.fuel>0?'🪝 נתפסתם! תנו דחף — אתם חזקים יותר 💪':'🪝 נתפסתם! על אדים קשה להשתחרר — ירו בפיראט!';G.msgT=2.2;}}
-    else if(h.len>(who==='player'&&G.up.longHook?380:230))h.mode='back';
+    else if(h.len>(who==='player'&&G.up.longHook?380:230))startRetract(h);
   }else if(h.mode==='back'){
     const hd2=deltaTo(h,owner),dx=hd2.x,dy=hd2.y,d=Math.hypot(dx,dy)||1;
-    h.x=wrapCoord(h.x+dx/d*560*dt,WORLD.w);h.y=wrapCoord(h.y+dy/d*560*dt,WORLD.h);
-    if(d<22){h.mode='idle';h.target=null;}
+    h.spin=(h.spin||0)+dt*14; // claw twirls on the way home
+    const sp=Math.min(1050,420+d*2.6); // fast zip, gentle snap at the ship
+    const step=Math.min(d,sp*dt);
+    h.x=wrapCoord(h.x+dx/d*step,WORLD.w);h.y=wrapCoord(h.y+dy/d*step,WORLD.h);
+    if(Math.random()<.55)G.parts.push({x:h.x,y:h.y,vx:rr(-25,25),vy:rr(-25,25),rot:0,vr:0,life:.22,max:.22,kind:'spark',c:'#fde68a',s:rr(2,4)});
+    if(d<20){h.mode='idle';h.target=null;h.fast=0;burst(owner.x,owner.y,'#fde68a',4,'spark');}
   }else if(h.mode==='attached'){
     const t=h.target;
-    if(!t||t.dead){h.mode='back';h.target=null;return;}
+    if(!t||t.dead){startRetract(h);return;}
     const tx=t==='player'?G.p.x:t.x,ty=t==='player'?G.p.y:t.y;
     h.x=tx;h.y=ty;
     const dx=wrapDelta(owner.x-tx,WORLD.w),dy=wrapDelta(owner.y-ty,WORLD.h),d=Math.hypot(dx,dy)||1;
@@ -1373,8 +1387,8 @@ function updateHook(owner,who,dt){
     }
     if(who==='player'&&t.type&&d<40)collectIcon(t); // claw flies back (mode='back')
     else if(who==='player'&&isPickup&&d<40)collectPickup(t);
-    else if(who!=='player'&&t.type&&d<40){aiCollectIcon(owner,t);h.mode='idle';h.target=null;}
-    if(d>(who==='player'&&G.up.longHook?560:420)){if(t!=='player')t.hookedBy=null;h.mode='idle';h.target=null;}
+    else if(who!=='player'&&t.type&&d<40){aiCollectIcon(owner,t);startRetract(h);}
+    if(d>(who==='player'&&G.up.longHook?560:420))startRetract(h); // rope snaps: claw zips back
   }
 }
 function updateShips(dt){
@@ -2453,16 +2467,17 @@ function drawHook(owner,c){
   const h=owner.hook;if(h.mode==='idle')return;
   ctx.save();
   const longH=owner===G.p&&G.up.longHook;
-  ctx.strokeStyle=longH?'#fde68a':c;ctx.lineWidth=longH?3:2.2;ctx.setLineDash([6,4]);ctx.lineDashOffset=-G.t*60;
+  ctx.strokeStyle=longH?'#fde68a':c;ctx.lineWidth=longH?3:2.2;ctx.setLineDash([6,4]);ctx.lineDashOffset=h.mode==='back'?G.t*260:-G.t*60; // dashes race home on retract
   const hd=deltaTo(owner,h),ex=owner.x+hd.x,ey=owner.y+hd.y; // shortest way round the seam
   ctx.beginPath();ctx.moveTo(owner.x,owner.y);
   const mx=(owner.x+ex)/2,my=(owner.y+ey)/2+Math.hypot(hd.x,hd.y)*.08;
   ctx.quadraticCurveTo(mx,my,ex,ey);ctx.stroke();ctx.setLineDash([]);
   // claw
-  ctx.translate(ex,ey);ctx.rotate(Math.atan2(hd.y,hd.x));
+  ctx.translate(ex,ey);ctx.rotate(Math.atan2(hd.y,hd.x)+(h.mode==='back'?(h.spin||0):0));
   ctx.strokeStyle=longH?'#facc15':'#e2e8f0';ctx.lineWidth=longH?3.6:2.6;ctx.lineCap='round';
   const cs=longH?1.45:1;
-  [-.65,0,.65].forEach(a=>{ctx.beginPath();ctx.moveTo(0,0);
+  const open=h.mode==='back'?1.15:.65; // prongs spring open when released
+  [-open,0,open].forEach(a=>{ctx.beginPath();ctx.moveTo(0,0);
     ctx.quadraticCurveTo(Math.cos(a)*10*cs,Math.sin(a)*10*cs,Math.cos(a)*13*cs-Math.sin(a)*4*cs,Math.sin(a)*13*cs+Math.cos(a)*4*cs);ctx.stroke();});
   ctx.fillStyle=longH?'#f59e0b':c;ctx.beginPath();ctx.arc(0,0,longH?5:3.6,0,TAU);ctx.fill();
   ctx.restore();
