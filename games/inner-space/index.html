@@ -94,7 +94,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 12:40</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 12:44</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -116,7 +116,7 @@ canvas{display:block;width:100%;height:100%}
       <h2>🚀 חלל פנימי</h2>
       <p>החללית קטנה, החלל ענקי ועגול 🌀<br>יוצאים מצד אחד — חוזרים מהצד השני!<br>אספו צלמיות, גררו בהוק, היזהרו מווירוסים ומפיראטים — ואל תירו בצלמיות!<br>טוסו לתחנת החנות 🏪 למכור ולקנות שדרוגים<br>חור שחור 🕳️ מושך הכול ובולע למקום אחר — בלי נזק!</p>
       <button class="bigbtn" id="startBtn">▶ ממריאים</button>
-      <p style="font-size:12.5px">ג׳ויסטיק = דחיפה · 🔴 ירי · 🪝 הוק (לחיצה נוספת משחררת / זורקת אסטרואיד)<br>הדחף שלכם חזק מהמחשב — גם בהוק אתם גוררים אותם 💪</p>
+      <p style="font-size:12.5px">ג׳ויסטיק = דחיפה · 🔴 ירי · 🪝 הוק (לחיצה נוספת משחררת / זורקת אסטרואיד)<br>הדחף שלכם חזק מהמחשב — גם בהוק אתם גוררים אותם 💪 · בלי דלק זזים לאט על אדים ⛽</p>
     </div>
     <div id="shopOv" class="hidden">
       <div id="shopPanel"><h2>🛒 חנות חלל</h2><div class="hint">מוכרים צלמיות · קונים שדרוגים</div><div id="shopItems"></div></div>
@@ -165,6 +165,9 @@ const WORLD={w:3600,h:2600}; // bigger, round (toroidal): fly out one side, come
 // so a resisting AI still gets dragged, but weaker than player thrust (340
 // on a heavier ship), so even a pirate hook cannot drag a thrusting player.
 const THRUST_PLAYER=340,THRUST_AI=205,ROPE_MAX=340,MASS_PLAYER=1.4;
+// On fumes (fuel 0) the ship can still crawl: ~11% thrust, terminal speed
+// only ~64px/s under the normal drag, so it never gets properly stuck.
+const THRUST_FUMES=38;
 function wrapCoord(v,size){return ((v%size)+size)%size;}
 function wrapDelta(d,size){return wrapCoord(d+size/2,size)-size/2;} // shortest signed delta on the round world
 function deltaTo(a,b){return{x:wrapDelta(b.x-a.x,WORLD.w),y:wrapDelta(b.y-a.y,WORLD.h)};}
@@ -922,15 +925,20 @@ function update(dt){
   if(ix||iy){const m=Math.hypot(ix,iy);ix/=m;iy/=m;mag=1;}
   else if(joyVec.mag>.12){ix=joyVec.x;iy=joyVec.y;mag=joyVec.mag;}
   p.thrust=0;
-  if(!holeTripping&&mag>0&&p.fuel>0){
+  if(!holeTripping&&mag>0){
+    const onFumes=p.fuel<=0;
     const targetA=Math.atan2(iy,ix);
-    p.a+=clamp(angDiff(targetA,p.a),-7*dt,7*dt);
-    const acc=THRUST_PLAYER*mag;
+    // turning is sluggish on fumes too, but still fully steerable
+    const turnRate=onFumes?3.2:7;
+    p.a+=clamp(angDiff(targetA,p.a),-turnRate*dt,turnRate*dt);
+    const acc=(onFumes?THRUST_FUMES:THRUST_PLAYER)*mag;
     p.vx+=Math.cos(p.a)*acc*dt;p.vy+=Math.sin(p.a)*acc*dt;
-    p.fuel=Math.max(0,p.fuel-2.0*mag*dt);p.thrust=mag;
-    if(rnd()<.8)G.parts.push({x:p.x-Math.cos(p.a)*15,y:p.y-Math.sin(p.a)*15,vx:-Math.cos(p.a)*rr(60,120)+rr(-14,14),vy:-Math.sin(p.a)*rr(60,120)+rr(-14,14),rot:0,vr:0,life:rr(.25,.5),max:.5,kind:'flame',c:pick(['#f59e0b','#facc15','#38bdf8']),s:rr(3,6)});
+    if(!onFumes)p.fuel=Math.max(0,p.fuel-2.0*mag*dt);
+    // small sputtering flame + quiet engine on fumes, full flame otherwise
+    p.thrust=mag*(onFumes?.16:1);
+    if(rnd()<(onFumes?.22:.8))G.parts.push({x:p.x-Math.cos(p.a)*15,y:p.y-Math.sin(p.a)*15,vx:-Math.cos(p.a)*rr(onFumes?18:60,onFumes?38:120)+rr(-14,14),vy:-Math.sin(p.a)*rr(onFumes?18:60,onFumes?38:120)+rr(-14,14),rot:0,vr:0,life:rr(.25,.5),max:.5,kind:'flame',c:onFumes?pick(['#94a3b8','#f59e0b']):pick(['#f59e0b','#facc15','#38bdf8']),s:rr(onFumes?1.8:3,onFumes?3.4:6)});
   }
-  if(p.fuel<=0&&!p._fuelWarned){p._fuelWarned=true;G.msg='⛽ נגמר הדלק! חפשו מיכל';G.msgT=2.6;SFX.alarm();}
+  if(p.fuel<=0&&!p._fuelWarned){p._fuelWarned=true;G.msg='⛽ נגמר הדלק! זזים לאט על אדים — חפשו מיכל';G.msgT=2.6;SFX.alarm();}
   if(p.fuel>5)p._fuelWarned=false;
   if(thrustGain)thrustGain.gain.value=muted?0:p.thrust*.16;
   // drag + move (position is driven by the black-hole animation while tripping)
@@ -986,7 +994,7 @@ function updateHook(owner,who,dt){
     if(!hit&&who==='player')for(const r of G.rocks)if(!r.dead&&distW(r,h)<r.r+8){hit=r;break;}
     if(hit){h.mode='attached';h.target=hit;if(hit!=='player')hit.hookedBy=who;SFX.latch();
       if(who==='player')addText(h.x,h.y-24,'🪝 נתפס!','#fde68a',14);
-      if(hit==='player'){G.msg='🪝 נתפסתם! תנו דחף — אתם חזקים יותר 💪';G.msgT=2.2;}}
+      if(hit==='player'){G.msg=G.p.fuel>0?'🪝 נתפסתם! תנו דחף — אתם חזקים יותר 💪':'🪝 נתפסתם! על אדים קשה להשתחרר — ירו בפיראט!';G.msgT=2.2;}}
     else if(h.len>230)h.mode='back';
   }else if(h.mode==='back'){
     const hd2=deltaTo(h,owner),dx=hd2.x,dy=hd2.y,d=Math.hypot(dx,dy)||1;
@@ -1281,7 +1289,7 @@ function draw(){
     ctx.strokeText(G.msg,W/2,34);ctx.fillStyle='#fde68a';ctx.fillText(G.msg,W/2,34);ctx.globalAlpha=1;}
   if(p.fuel<22&&G.state==='play'&&Math.floor(G.t*2.4)%2===0){
     ctx.textAlign='center';ctx.font='900 14px Rubik,sans-serif';ctx.fillStyle='#fca5a5';
-    ctx.fillText('⛽ דלק נמוך!',W/2,H-14);}
+    ctx.fillText(p.fuel<=0?'⛽ על אדים — זזים לאט!':'⛽ דלק נמוך!',W/2,H-14);}
   // vignette
   const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.42,W/2,H/2,Math.max(W,H)*.78);
   vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(2,4,14,.5)');
