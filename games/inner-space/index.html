@@ -28,7 +28,7 @@ body{font-family:'Rubik',system-ui,sans-serif;background:radial-gradient(120% 90
 .gb-stamp{font-size:11.5px;color:#94a3b8;margin-top:1px;white-space:nowrap}
 .gb-actions{display:flex;gap:8px;flex:none}
 .gb-btn{width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;font-family:inherit}
-.hud{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;flex:none}
+.hud{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;flex:none}
 .stack{position:relative;height:21px;margin-top:1px}
 .stack i{position:absolute;top:2px;width:16px;height:16px;border-radius:5px;border:1.5px solid rgba(255,255,255,.85);box-shadow:0 2px 5px rgba(0,0,0,.5)}
 .stack b{position:absolute;top:0;right:1px;font-size:13px;font-weight:900;line-height:21px}
@@ -60,11 +60,12 @@ body{font-family:'Rubik',system-ui,sans-serif;background:radial-gradient(120% 90
 #shopExit:active{transform:translateX(-50%) translateY(3px);box-shadow:0 2px 0 #1e3a8a}
 #shopToast{position:absolute;bottom:64px;right:12px;background:rgba(5,46,22,.92);border:1.5px solid #4ade80;color:#bbf7d0;border-radius:999px;padding:6px 12px;font-weight:900;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none}
 .pill{background:rgba(15,27,61,.85);border:1px solid rgba(147,197,253,.25);border-radius:14px;padding:5px 4px 6px;text-align:center;min-width:0}
-.pill .lab{font-size:11px;font-weight:700;color:#93c5fd;line-height:1.15;white-space:nowrap}
-.pill .val{font-size:16px;font-weight:900;line-height:1.15;white-space:nowrap}
+.pill .lab{font-size:10.5px;font-weight:700;color:#93c5fd;line-height:1.15;white-space:nowrap}
+.pill .val{font-size:15px;font-weight:900;line-height:1.15;white-space:nowrap}
 .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.14);margin:3px 6px 1px;overflow:hidden}
 .bar>i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#f59e0b,#facc15);transition:width .15s}
 .bar.hull>i{background:linear-gradient(90deg,#22c55e,#4ade80)}
+.bar.boost>i{background:linear-gradient(90deg,#06b6d4,#22d3ee 55%,#a78bfa)}
 .stage{position:relative;flex:1;min-height:0;border-radius:20px;overflow:hidden;border:1px solid rgba(147,197,253,.3);box-shadow:0 18px 44px rgba(0,0,0,.5),inset 0 0 60px rgba(37,99,235,.15)}
 canvas{display:block;width:100%;height:100%}
 #fps{position:absolute;bottom:7px;left:8px;z-index:4;direction:ltr;min-width:52px;text-align:center;padding:2px 6px;border-radius:999px;background:rgba(4,10,30,.55);border:1px solid rgba(147,197,253,.28);color:#a5c8ff;font-size:10.5px;font-weight:800;line-height:1.35;font-variant-numeric:tabular-nums;pointer-events:none}
@@ -75,12 +76,12 @@ canvas{display:block;width:100%;height:100%}
 .bigbtn:active{transform:scale(.96)}
 .hidden{display:none!important}
 .controls{flex:none;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 6px 2px}
-.joy{width:104px;height:104px;border-radius:50%;background:radial-gradient(circle at 50% 42%,rgba(56,189,248,.16),rgba(15,27,61,.9) 70%);border:1.5px solid rgba(147,197,253,.4);position:relative;flex:none;touch-action:none}
+.joy{width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 50% 42%,rgba(56,189,248,.16),rgba(15,27,61,.9) 70%);border:1.5px solid rgba(147,197,253,.4);position:relative;flex:none;touch-action:none}
 .joy .knob{position:absolute;left:50%;top:50%;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bae6fd,#0284c7 75%);box-shadow:0 6px 16px rgba(0,0,0,.5);transform:translate(-50%,-50%)}
 .joy .cap{position:absolute;left:0;right:0;bottom:-1px;text-align:center;font-size:10.5px;font-weight:800;color:#93c5fd}
 .resetbtn{position:absolute;top:8px;left:8px;z-index:4;border:1px solid rgba(147,197,253,.35);background:rgba(4,10,30,.62);color:#bfdbfe;border-radius:999px;padding:5px 12px;font-family:inherit;font-weight:800;font-size:12.5px;cursor:pointer;backdrop-filter:blur(2px)}.resetbtn:active{transform:scale(.95)}
 .mid{flex:1;text-align:center;font-size:11.5px;white-space:nowrap;font-weight:700;color:#93c5fd;line-height:1.5}
-.btns{display:flex;gap:10px;flex:none;align-items:flex-end;padding-bottom:2px}
+.btns{display:flex;gap:8px;flex:none;align-items:flex-end;padding-bottom:2px}
 .abtn{position:relative;width:68px;height:68px;border-radius:50%;border:0;font-family:inherit;font-weight:900;font-size:13px;color:#fff;cursor:pointer;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1;transition:transform .08s,box-shadow .12s,filter .12s;-webkit-tap-highlight-color:transparent}
 .abtn svg{width:30px;height:30px;flex:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
 .abtn::before{content:'';position:absolute;inset:3px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);pointer-events:none}
@@ -89,12 +90,18 @@ canvas{display:block;width:100%;height:100%}
 #fireBtn{background:radial-gradient(circle at 34% 28%,#fecaca,#ef4444 45%,#991b1b 100%);box-shadow:0 10px 24px rgba(220,38,38,.5),inset 0 -6px 14px rgba(0,0,0,.35),inset 0 4px 8px rgba(255,255,255,.35);text-shadow:0 1px 3px rgba(0,0,0,.6)}
 #fireBtn::after{border-color:rgba(248,113,113,.55)}
 #fireBtn.held{box-shadow:0 0 0 5px rgba(239,68,68,.35),0 0 34px rgba(239,68,68,.9),inset 0 -4px 10px rgba(0,0,0,.3)}
-#hookBtn{width:58px;height:58px;background:radial-gradient(circle at 34% 28%,#fef3c7,#f59e0b 48%,#92400e 100%);box-shadow:0 10px 22px rgba(217,119,6,.5),inset 0 -6px 12px rgba(0,0,0,.32),inset 0 4px 8px rgba(255,255,255,.4);color:#451a03}
-#hookBtn svg{width:26px;height:26px}
+#hookBtn{width:54px;height:54px;background:radial-gradient(circle at 34% 28%,#fef3c7,#f59e0b 48%,#92400e 100%);box-shadow:0 10px 22px rgba(217,119,6,.5),inset 0 -6px 12px rgba(0,0,0,.32),inset 0 4px 8px rgba(255,255,255,.4);color:#451a03}
+#hookBtn svg{width:24px;height:24px}
 #hookBtn::after{border-color:rgba(251,191,36,.55)}
 #hookBtn.held{box-shadow:0 0 0 5px rgba(245,158,11,.35),0 0 30px rgba(245,158,11,.9),inset 0 -4px 10px rgba(0,0,0,.3)}
+#boostBtn{--boost:100%;width:58px;height:58px;background:radial-gradient(circle at 34% 28%,#cffafe,#06b6d4 42%,#6d28d9 100%);box-shadow:0 10px 22px rgba(6,182,212,.5),inset 0 -6px 12px rgba(0,0,0,.32),inset 0 4px 8px rgba(255,255,255,.4);text-shadow:0 1px 3px rgba(0,0,0,.6)}
+#boostBtn svg{width:25px;height:25px}
+#boostBtn::after{inset:-6px;border:0;background:conic-gradient(from -90deg,#22d3ee var(--boost),rgba(103,232,249,.16) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px))}
+#boostBtn.held{box-shadow:0 0 0 5px rgba(34,211,238,.35),0 0 34px rgba(34,211,238,.95),inset 0 -4px 10px rgba(0,0,0,.3)}
+#boostBtn.empty{filter:grayscale(.75) brightness(.65)}
 @media (max-height:680px){#shopPanel{padding:7px}#shopPanel h2{font-size:16px}#shopPanel .hint{margin-bottom:5px}.shopItem{padding:3px;margin-bottom:3px}.shopItem .ic{width:24px;height:24px;font-size:15px}.shopItem b{font-size:12.5px}.buyBtn{padding:5px 4px}}
-@media (max-height:640px){.joy{width:88px;height:88px}.abtn{width:62px;height:62px}.abtn svg{width:25px;height:25px}#hookBtn{width:54px;height:54px}#hookBtn svg{width:22px;height:22px}}
+@media (max-height:640px){.joy{width:88px;height:88px}.abtn{width:62px;height:62px}.abtn svg{width:25px;height:25px}#hookBtn{width:50px;height:50px}#hookBtn svg{width:21px;height:21px}#boostBtn{width:54px;height:54px}#boostBtn svg{width:22px;height:22px}}
+@media (max-width:430px){.mid{display:none}}
 </style>
 </head>
 <body>
@@ -105,7 +112,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 14:19</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 19:08</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -118,6 +125,7 @@ canvas{display:block;width:100%;height:100%}
     <div class="pill"><div class="lab">📁 צלמיות</div><div class="stack" id="hStack"></div></div>
     <div class="pill"><div class="lab"><span class="coin">★</span> כסף</div><div class="val" id="hCoins">0</div></div>
     <div class="pill"><div class="lab">⛽ דלק</div><div class="bar"><i id="hFuel" style="width:100%"></i></div><div class="val" id="hFuelN" style="font-size:13px">100</div></div>
+    <div class="pill"><div class="lab">🚀 בוסט</div><div class="bar boost"><i id="hBoost" style="width:100%"></i></div><div class="val" id="hBoostN" style="font-size:13px">100</div></div>
     <div class="pill"><div class="lab">🛡️ גוף</div><div class="bar hull"><i id="hHull" style="width:100%"></i></div><div class="val" id="hHullN" style="font-size:13px">100</div></div>
   </div>
   <div class="stage" id="stage">
@@ -126,7 +134,7 @@ canvas{display:block;width:100%;height:100%}
     <button class="resetbtn" id="resetBtn" type="button">↻ מחדש</button>
     <div class="overlay" id="menu">
       <h2>🚀 חלל פנימי</h2>
-      <p>אספו צלמיות, מכרו בחנות ושדרגו 🏪<br>ג׳ויסטיק דחיפה · 🔴 ירי · 🪝 הוק</p>
+      <p>אספו צלמיות, מכרו בחנות ושדרגו 🏪<br>ג׳ויסטיק דחיפה · 🔴 ירי · 🪝 הוק · 🚀 בוסט</p>
       <button class="bigbtn" id="startBtn">▶ ממריאים</button>
     </div>
     <div id="shopOv" class="hidden">
@@ -149,6 +157,7 @@ canvas{display:block;width:100%;height:100%}
     <div class="mid">גוררים לדחיפה</div>
     <div class="btns">
       <button class="abtn" id="hookBtn" aria-label="הוק"><svg viewBox="0 0 48 48"><path d="M24 4v16" stroke="#451a03" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 6"/><circle cx="24" cy="6" r="4" fill="none" stroke="#78350f" stroke-width="3.4"/><path d="M24 20v8a10 10 0 1 1-10-10" fill="none" stroke="#451a03" stroke-width="5" stroke-linecap="round"/><path d="M14 18l-4-6 8 1z" fill="#451a03"/></svg>הוק</button>
+      <button class="abtn" id="boostBtn" aria-label="בוסט"><svg viewBox="0 0 48 48"><path d="M24 3c5 6 8 12 8 19l7 8-9-2c-1.6 2.4-3.6 4-6 5-2.4-1-4.4-2.6-6-5l-9 2 7-8c0-7 3-13 8-19z" fill="#fff"/><circle cx="24" cy="19" r="4.6" fill="#0891b2"/><path d="M19 35c1 4 2.6 7 5 10 2.4-3 4-6 5-10-3.2 1.4-6.8 1.4-10 0z" fill="#fde68a"/></svg>בוסט</button>
       <button class="abtn" id="fireBtn" aria-label="ירי"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="13" fill="none" stroke="#fff" stroke-width="3.4"/><circle cx="24" cy="24" r="4.6" fill="#fde68a"/><path d="M24 3v10M24 35v10M3 24h10M35 24h10" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg>ירי</button>
     </div>
   </div>
@@ -212,6 +221,11 @@ const SHIELD_LEVELS=[
  {cap:170,regen:6,price:460}];
 function shieldLevel(){if(!G||!G.up)return 0;return G.up.shield===true?1:Math.min(5,G.up.shield||0);}
 function shieldMax(){return SHIELD_LEVELS[shieldLevel()].cap;}
+// Boost: a separate tank from fuel. Hold (or tap repeatedly) the boost
+// button next to the hook for a much stronger burn; it drains while held
+// and is refilled in the shop. Full tank = ~3.8s of held boost.
+const BOOST_MAX=100,BOOST_DRAIN=26,BOOST_ACC=650,BOOST_SPEED_BONUS=250;
+function boostMax(){return BOOST_MAX;}
 function wrapCoord(v,size){return ((v%size)+size)%size;}
 function wrapDelta(d,size){return wrapCoord(d+size/2,size)-size/2;} // shortest signed delta on the round world
 function deltaTo(a,b){return{x:wrapDelta(b.x-a.x,WORLD.w),y:wrapDelta(b.y-a.y,WORLD.h)};}
@@ -296,7 +310,7 @@ function newGame(){
      station:(()=>{const q=nearPos(WORLD.w/2,WORLD.h/2,700,1150);return{x:q.x,y:q.y,p:0};})(),stationCd:0,stationArm:true,dockExitA:Math.PI/2,shopT:0,dockT:0,dock:null,missileCd:2,
      shake:0,flash:0,msg:'',msgT:0,deathT:0,cam:{x:WORLD.w/2,y:WORLD.h/2},
      bullets:[],parts:[],texts:[],icons:[],iconRenewals:[],ships:[],wormholes:[],viruses:[],rocks:[],pickups:[],hole:null,holeT:rr(10,16),holeBusy:null};
-  G.p={x:WORLD.w/2,y:WORLD.h/2,vx:0,vy:0,a:-Math.PI/2,hull:100,fuel:100,fireCd:0,inv:0,thrust:0,dead:0,holeTrip:null,holeScale:1,holeSpin:0,holeCd:0,
+  G.p={x:WORLD.w/2,y:WORLD.h/2,vx:0,vy:0,a:-Math.PI/2,hull:100,fuel:100,boost:BOOST_MAX,boosting:false,fireCd:0,inv:0,thrust:0,dead:0,holeTrip:null,holeScale:1,holeSpin:0,holeCd:0,
        hook:{mode:'idle',x:0,y:0,vx:0,vy:0,target:null,len:0},px:WORLD.w/2,py:WORLD.h/2,knockT:0,knockSpin:0,infectT:0,infectTick:0};
   spawnWave();
   if(DEMO)setupDemo();
@@ -476,7 +490,7 @@ function shipEnemy(sh){
 }
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 function setupDemo(){
-  const p=G.p;p.x=WORLD.w/2;p.y=WORLD.h/2;p.a=-.7;p.vx=55;p.vy=-38;p.fuel=72;p.hull=78;G.score=1240;G.got=3;G.coins=340;G.inv=ICON_TYPES.slice(0,7);G.state='play';
+  const p=G.p;p.x=WORLD.w/2;p.y=WORLD.h/2;p.a=-.7;p.vx=55;p.vy=-38;p.fuel=72;p.hull=78;p.boost=68;G.score=1240;G.got=3;G.coins=340;G.inv=ICON_TYPES.slice(0,7);G.state='play';
   G.icons=[];
   const spots=[[-120,-150],[95,-185],[170,-40],[-185,30],[60,150],[-70,185],[150,95],[-165,-60],[10,-235]];
   spots.forEach((s,i)=>{const ic=makeIcon(p.x+s[0],p.y+s[1],ICON_TYPES[i%ICON_TYPES.length]);ic.vx=rr(-6,6);ic.vy=rr(-6,6);G.icons.push(ic);});
@@ -563,6 +577,7 @@ const SFX={
   release(){tone(950,.16,'square',.055,260);},
   latch(){tone(1200,.08,'square',.1);tone(800,.12,'square',.09,null,.06);},
   fuel(){tone(440,.14,'triangle',.16);tone(587,.18,'triangle',.16,null,.1);},
+  boost(){noiseBurst(.45,.22,1600);tone(220,.45,'sawtooth',.07,880);tone(440,.4,'triangle',.08,1320,.03);},
   alarm(){tone(1046,.14,'square',.09);tone(1046,.14,'square',.09,null,.2);},
   coin(){tone(988,.1,'square',.09);tone(1319,.18,'square',.09,null,.07);tone(1568,.24,'sine',.1,null,.15);},
   virus(){tone(220,.4,'sawtooth',.1,90);tone(233,.4,'sawtooth',.08,95,.05);},
@@ -574,12 +589,13 @@ const SFX={
 document.getElementById('soundBtn').onclick=e=>{muted=!muted;e.currentTarget.textContent=muted?'🔇':'🔊';if(thrustGain)thrustGain.gain.value=0;if(!muted)audio();};
 
 // ---------- input ----------
-const keys={};let joyVec={x:0,y:0,mag:0},fireHeld=false;
+const keys={};let joyVec={x:0,y:0,mag:0},fireHeld=false,boostHeld=false;
 function controlsLocked(){return G&&(G.state==='dock'||G.state==='shop'||G.state==='dying'||G.state==='over'||!!G.p.holeTrip);}
-function clearControls(){fireHeld=false;joyVec={x:0,y:0,mag:0};joyId=null;
+function clearControls(){fireHeld=false;boostHeld=false;joyVec={x:0,y:0,mag:0};joyId=null;
   for(const k in keys)keys[k]=false;
   knob.style.transform='translate(-50%,-50%)';
-  fireBtn.classList.remove('held');hookBtn.classList.remove('held');}
+  fireBtn.classList.remove('held');hookBtn.classList.remove('held');boostBtn.classList.remove('held');
+  if(G&&G.p)G.p.boosting=false;}
 addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
   if(e.code==='KeyE'||e.code==='KeyH')fireHook();audio();});
 addEventListener('keyup',e=>keys[e.code]=false);
@@ -593,9 +609,11 @@ joy.addEventListener('pointerdown',e=>{if(controlsLocked())return;joyId=e.pointe
 joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId&&!controlsLocked())joyMove(e);});
 function joyEnd(e){if(e.pointerId!==joyId)return;joyId=null;joyVec={x:0,y:0,mag:0};knob.style.transform='translate(-50%,-50%)';}
 joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
-const fireBtn=document.getElementById('fireBtn'),hookBtn=document.getElementById('hookBtn');
+const fireBtn=document.getElementById('fireBtn'),hookBtn=document.getElementById('hookBtn'),boostBtn=document.getElementById('boostBtn');
 fireBtn.addEventListener('pointerdown',e=>{e.preventDefault();if(controlsLocked())return;fireHeld=true;fireBtn.classList.add('held');audio();});
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>fireBtn.addEventListener(ev,()=>{fireHeld=false;fireBtn.classList.remove('held');}));
+boostBtn.addEventListener('pointerdown',e=>{e.preventDefault();if(controlsLocked())return;boostHeld=true;boostBtn.classList.add('held');try{boostBtn.setPointerCapture(e.pointerId);}catch(_){}audio();});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>boostBtn.addEventListener(ev,()=>{boostHeld=false;boostBtn.classList.remove('held');}));
 hookBtn.addEventListener('pointerdown',e=>{e.preventDefault();if(controlsLocked())return;hookBtn.classList.add('held');audio();fireHook();setTimeout(()=>hookBtn.classList.remove('held'),220);});
 document.getElementById('startBtn').onclick=()=>{audio();startPlay();};
 document.getElementById('resetBtn').onclick=()=>{newGame();document.getElementById('menu').classList.remove('hidden');document.getElementById('overOv').classList.add('hidden');document.getElementById('pauseOv').classList.add('hidden');document.getElementById('shopOv').classList.add('hidden');if(thrustGain)thrustGain.gain.value=0;};
@@ -613,6 +631,8 @@ const SHOP=[
   buy(){G.p.hull=hullMax();return '🔧 הגוף תוקן לגמרי!';}},
  {id:'fuel',ic:'⛽',bg:'#713f12',name:'דלק מלא',price:()=>Math.max(8,Math.ceil((fuelMax()-G.p.fuel)*.6)),can:()=>G.p.fuel<fuelMax(),
   buy(){G.p.fuel=fuelMax();return '⛽ המיכל מלא!';}},
+ {id:'boostFill',ic:'🚀',bg:'#3b0764',name:'מילוי בוסט',price:()=>Math.max(8,Math.ceil((boostMax()-G.p.boost)*.45)),can:()=>G.p.boost<boostMax(),
+  buy(){G.p.boost=boostMax();return '🚀 מיכל הבוסט מלא!';}},
  {id:'tank',ic:'🛢️',bg:'#854d0e',name:'מיכל גדול',badge:()=>tankLevel()+'/5',price:()=>tankLevel()>=5?0:TANK_LEVELS[tankLevel()+1].price,
   can:()=>tankLevel()<5,owned:()=>tankLevel()>=5,ownedLabel:'מקסימום ✓',
   buy(){G.up.tank=tankLevel()+1;G.p.fuel=fuelMax();return '🛢️ מיכל גדול רמה '+G.up.tank+'/5 הותקן ומולא ל־'+fuelMax()+'!';}},
@@ -1415,13 +1435,44 @@ function update(dt){
     p.thrust=mag*(onFumes?.16:1+Math.min(engineLevel(),3)*.2+Math.max(0,engineLevel()-3)*.1); // bigger flame per engine level
     if(rnd()<(onFumes?.22:.8))G.parts.push({x:p.x-Math.cos(p.a)*15,y:p.y-Math.sin(p.a)*15,vx:-Math.cos(p.a)*rr(onFumes?18:60,onFumes?38:120)+rr(-14,14),vy:-Math.sin(p.a)*rr(onFumes?18:60,onFumes?38:120)+rr(-14,14),rot:0,vr:0,life:rr(.25,.5),max:.5,kind:'flame',c:onFumes?pick(['#94a3b8','#f59e0b']):pick(['#f59e0b','#facc15','#38bdf8']),s:rr(onFumes?1.8:3,onFumes?3.4:6)});
   }
+  // boost burn: hold or tap repeatedly; drains the boost tank while held.
+  // Direction follows the joystick when pushed, otherwise the ship's nose,
+  // so a plain press still shoots the ship forward. Works on fumes too.
+  const wantBoost=!holeTripping&&(boostHeld||keys.ShiftLeft||keys.ShiftRight||keys.KeyB);
+  const wasBoosting=!!p.boosting;
+  p.boosting=false;
+  if(wantBoost&&p.boost>0){
+    p.boosting=true;
+    p.boost=Math.max(0,p.boost-BOOST_DRAIN*dt);
+    const ba=mag>.12?Math.atan2(iy,ix):p.a;
+    p.a+=clamp(angDiff(ba,p.a),-9.5*dt,9.5*dt); // nose swings onto the burn fast
+    p.vx+=Math.cos(ba)*BOOST_ACC*dt;p.vy+=Math.sin(ba)*BOOST_ACC*dt;
+    p.thrust=Math.max(p.thrust,2.7); // huge flame in drawShip
+    if(!wasBoosting)SFX.boost();
+    G.shake=Math.max(G.shake,.7); // subtle rumble while burning
+    const bx=-Math.cos(p.a),by=-Math.sin(p.a),px2=-by,py2=bx;
+    for(let i=0;i<3;i++){const side=rr(-6,6),sp=rr(190,360);
+      G.parts.push({x:p.x+bx*16+px2*side,y:p.y+by*16+py2*side,
+        vx:bx*sp+p.vx*.25+px2*rr(-26,26),vy:by*sp+p.vy*.25+py2*rr(-26,26),
+        rot:0,vr:0,life:rr(.22,.48),max:.48,kind:'flame',
+        c:pick(['#ffffff','#a5f3fc','#22d3ee','#fde68a','#fb923c']),s:rr(3.2,6.8)});}
+    if(rnd()<.8)G.parts.push({x:p.x+bx*20+px2*rr(-10,10),y:p.y+by*20+py2*rr(-10,10),
+      vx:bx*rr(260,420)+p.vx*.3,vy:by*rr(260,420)+p.vy*.3,
+      rot:Math.atan2(by,bx),vr:0,life:rr(.16,.3),max:.3,kind:'streak',
+      c:pick(['#a5f3fc','#fde68a','#ffffff']),s:rr(11,22)});
+  }else if(wantBoost&&p.boost<=0&&!p._boostWarned){
+    p._boostWarned=true;G.msg='🚀 נגמר הבוסט! ממלאים בחנות 🏪';G.msgT=2.4;SFX.alarm();}
+  if(!wantBoost||p.boost>5)p._boostWarned=false;
   if(p.fuel<=0&&!p._fuelWarned){p._fuelWarned=true;G.msg='⛽ נגמר הדלק! זזים לאט על אדים — חפשו מיכל';G.msgT=2.6;SFX.alarm();}
   if(p.fuel>5)p._fuelWarned=false;
-  if(thrustGain)thrustGain.gain.value=muted?0:p.thrust*.16;
+  if(thrustGain)thrustGain.gain.value=muted?0:Math.min(.3,p.thrust*.16);
   // drag + move (position is driven by the black-hole animation while tripping)
   if(!holeTripping){
     p.vx*=Math.pow(.55,dt);p.vy*=Math.pow(.55,dt);
-    const sp=Math.hypot(p.vx,p.vy),maxSp=engineStats().maxSpeed;if(sp>maxSp){p.vx*=maxSp/sp;p.vy*=maxSp/sp;}
+    const sp=Math.hypot(p.vx,p.vy),maxSp=engineStats().maxSpeed+(p.boosting?BOOST_SPEED_BONUS:0);
+    if(sp>maxSp){ // after a burn the extra speed glides off instead of snapping back
+      const target=p.boosting?maxSp:Math.max(maxSp,sp*Math.pow(.32,dt));
+      p.vx*=target/sp;p.vy*=target/sp;}
     p.px=p.x;p.py=p.y;p.x+=p.vx*dt;p.y+=p.vy*dt;
     bounceWalls(p,16);
   }
@@ -1442,9 +1493,11 @@ function update(dt){
   G.pickups=G.pickups.filter(x=>!x.dead);
   // camera (the black-hole trip drives it while swallowing / travelling)
   if(!p.holeTrip){
-    const camK=Math.min(1,dt*(p.knockT>0?9:4.5));
-    G.cam.x=wrapCoord(G.cam.x+wrapDelta(p.x-G.cam.x,WORLD.w)*camK,WORLD.w);
-    G.cam.y=wrapCoord(G.cam.y+wrapDelta(p.y-G.cam.y,WORLD.h)*camK,WORLD.h);
+    const camK=Math.min(1,dt*(p.knockT>0||p.boosting?9:4.5));
+    const lead=p.boosting?.16:.05; // look ahead along the flight path
+    const tx=wrapCoord(p.x+p.vx*lead,WORLD.w),ty=wrapCoord(p.y+p.vy*lead,WORLD.h);
+    G.cam.x=wrapCoord(G.cam.x+wrapDelta(tx-G.cam.x,WORLD.w)*camK,WORLD.w);
+    G.cam.y=wrapCoord(G.cam.y+wrapDelta(ty-G.cam.y,WORLD.h)*camK,WORLD.h);
     const sd=distW(p,G.station);
     if(sd>175)G.stationArm=true; // re-arm only once clear of the station
     if(G.stationCd<=0&&G.stationArm&&sd<86){
@@ -1794,6 +1847,11 @@ function updateHud(){
       `<b dir="ltr">×${G.inv.length}</b>`;}
   document.getElementById('hFuel').style.width=clamp(G.p.fuel/fuelMax()*100,0,100)+'%';
   document.getElementById('hFuelN').textContent=Math.ceil(G.p.fuel);
+  const boostPct=clamp(G.p.boost/boostMax()*100,0,100);
+  document.getElementById('hBoost').style.width=boostPct+'%';
+  document.getElementById('hBoostN').textContent=Math.ceil(G.p.boost);
+  boostBtn.style.setProperty('--boost',boostPct.toFixed(1)+'%');
+  boostBtn.classList.toggle('empty',G.p.boost<=0);
   document.getElementById('hHull').style.width=clamp(G.p.hull/hullMax()*100,0,100)+'%';
   document.getElementById('hHullN').textContent=Math.ceil(G.p.hull);
 }
@@ -2739,10 +2797,13 @@ function drawShip(x,y,a,col,thrust,hullFrac,kind,blink,up,scale){
   ctx.save();ctx.translate(x,y);ctx.rotate(a+Math.PI/2+(hullFrac<.3?Math.sin(G.t*9+x)*.06:0));ctx.scale(.84*scale,.84*scale); // slightly smaller ships
   if(blink)ctx.globalAlpha=.72;
   // engine flame
-  if(thrust>0){const fl=(15+Math.sin(G.t*42+x)*5)*thrust;
+  if(thrust>0){const fl=(15+Math.sin(G.t*42+x)*5)*thrust,boostFl=thrust>2,fw=boostFl?8.5:5;
+    if(boostFl){const og=ctx.createLinearGradient(0,10,0,16+fl*1.18); // cyan outer burn
+      og.addColorStop(0,'rgba(165,243,252,.85)');og.addColorStop(.45,'rgba(34,211,238,.55)');og.addColorStop(1,'rgba(109,40,217,0)');
+      ctx.fillStyle=og;ctx.beginPath();ctx.moveTo(-fw-2.5,11);ctx.quadraticCurveTo(0,16+fl*1.18,fw+2.5,11);ctx.closePath();ctx.fill();}
     const g=ctx.createLinearGradient(0,12,0,14+fl);
     g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.35,'rgba(250,204,21,.9)');g.addColorStop(1,'rgba(249,115,22,0)');
-    ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-5,12);ctx.quadraticCurveTo(0,14+fl,5,12);ctx.closePath();ctx.fill();}
+    ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-fw,12);ctx.quadraticCurveTo(0,14+fl,fw,12);ctx.closePath();ctx.fill();}
   // smoke puffs trailing from the damaged hull (always visible when hurt)
   if(hullFrac<.55){const n=hullFrac<.35?5:3;
     for(let i=0;i<n;i++){const ph=((G.t*.9+i/n)%1),r=(4+ph*11)*(hullFrac<.35?1.25:.9);
@@ -2935,10 +2996,11 @@ if(DEMO){document.getElementById('menu').classList.add('hidden');
   for(let i=0;i<steps;i++){
     joyVec={x:-.55,y:-.84,mag:.85};
     fireHeld=(i%70)<26;
+    boostHeld=qs.has('boost');
     if(i===90)fireHook();
     update(1/60);
   }
-  joyVec={x:0,y:0,mag:0};fireHeld=false;
+  joyVec={x:0,y:0,mag:0};fireHeld=false;boostHeld=false;
   draw();
 }
 let last=performance.now();
