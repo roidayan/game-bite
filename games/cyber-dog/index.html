@@ -46,6 +46,21 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
 .card{background:rgba(15,23,42,.94);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:20px;text-align:center;max-width:360px;width:100%;box-shadow:0 16px 40px rgba(0,0,0,.5)}
 .card h2{margin:0 0 8px;font-size:26px}.card p{color:#cbd5e1;font-weight:600;line-height:1.5;margin:6px 0 14px}
 .big{background:linear-gradient(180deg,#22c55e,#16a34a);color:#fff;border:0;border-radius:999px;padding:13px 30px;font-size:18px;font-weight:900;cursor:pointer;font-family:inherit;box-shadow:0 8px 20px rgba(34,197,94,.4)}
+.card.death-card{max-width:380px;padding:18px 16px;border:2px solid rgba(248,113,113,.75);background:rgba(15,23,42,.96)}
+.death-pills{display:flex;justify-content:center;gap:8px;margin:10px 0 12px;flex-wrap:wrap}
+.death-pill{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:5px 16px;font-size:16px;font-weight:900;color:#f8fafc}
+.death-pill.score{color:#fde047}
+.card p.death-question{margin:0 0 12px;color:#e2e8f0;font-size:17px}
+.death-actions{display:grid;gap:10px}
+.death-btn{width:100%;border-radius:18px;padding:12px 14px;font-family:inherit;cursor:pointer;color:#fff;transition:transform .12s,filter .12s}
+.death-btn strong{display:block;font-size:20px;line-height:1.2;font-weight:900}
+.death-btn span{display:block;margin-top:3px;font-size:12.5px;font-weight:700;line-height:1.3}
+.death-retry{border:2px solid #4ade80;background:linear-gradient(180deg,#22c55e,#15803d);box-shadow:0 8px 22px rgba(34,197,94,.35)}
+.death-retry span{color:rgba(255,255,255,.92)}
+.death-restart{border:2px solid rgba(148,163,184,.65);background:rgba(30,41,59,.92)}
+.death-restart span{color:#94a3b8}
+.death-btn:active{transform:scale(.97);filter:brightness(1.12)}
+@media(max-height:640px){.card.death-card{padding:14px}.card.death-card h2{font-size:23px}.death-pills{margin:7px 0 9px}.card p.death-question{margin-bottom:9px}.death-btn{padding:9px 12px}.death-btn strong{font-size:18px}}
 .card.upgrade-card{max-width:380px;max-height:100%;overflow-y:auto;padding:12px;border:2px solid #facc15;background:#0f172a}
 .card.upgrade-card.shake{animation:upgradeShake .3s ease-in-out}
 @keyframes upgradeShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
@@ -99,7 +114,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 26.12.2026 · 20:35</div>
+      <div class="gh-upd">עודכן 26.12.2026 · 20:40</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -162,6 +177,7 @@ let paused=false; // auto-pause when leaving the browser/app mid-mission (like t
 let speedLvl=0,rapidLvl=0,regenLvl=0,magnetLvl=0,dmgLvl=0; // permanent run upgrades (alternative level-up choices)
 let walls=[],crates=[],enemies=[],bullets=[],ebullets=[],pickups=[],parts=[],docs=[],barrels=[],traps=[],doors=[],rooms=[],blasts=[],thrown=[];
 let grenades=3,grenadeCd=0; // grenades accumulate without a cap, carried between levels
+let levelStart={score:0,ammo:60,grenades:3}; // snapshot at level entry: retrying a level restores these (no score farming)
 let player=null,keys={},joyVec={x:0,y:0},firing=false,lastShot=0,invuln=0,armorRegenT=0,deathT=0,deathStart=0; // deathT/deathStart: visible death sequence timing (wall clock)
 // invisible perf only (no dynamic quality): spatial lookups, cached tiles/minimap, budgeted AI
 let frameNo=0,wallTiles=null,floorPattern=null,haloSprites={},vignetteCv=null,minimapCv=null,minimapFrame=-99,bfsBudget=2;
@@ -323,7 +339,8 @@ function updateCam(dt){
  cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
 }
 function startLevel(lv){
- level=lv;walls=[];crates=[];enemies=[];bullets=[];ebullets=[];pickups=[];parts=[];docs=[];barrels=[];traps=[];blasts=[];thrown=[];grenadeCd=0;
+ level=lv;levelStart={score,ammo,grenades}; // retrying this level returns to exactly these values
+ walls=[];crates=[];enemies=[];bullets=[];ebullets=[];pickups=[];parts=[];docs=[];barrels=[];traps=[];blasts=[];thrown=[];grenadeCd=0;
  buildWorld(lv);
  player={x:75,y:WH-75,r:14,angle:-Math.PI/2,walk:0,moving:false};
  cam={x:0,y:WH-H};updateCam(0);
@@ -451,8 +468,29 @@ function gameOver(){if(state==='dying'||state==='over')return;
  // wall-clock backup so the button appears at 2s even if frame rate drops
  setTimeout(()=>{if(state==='dying')showGameOverCard()},2000);
 }
-function showGameOverCard(){state='over';showCard('<h2>💀 המשימה נכשלה</h2><p>הגעתם לשלב '+level+' · ניקוד ⭐ '+score+'</p><button class="big" id="againBtn">🔄 נסו שוב</button>');
- $('againBtn').onclick=()=>{hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;speedLvl=0;rapidLvl=0;regenLvl=0;magnetLvl=0;dmgLvl=0;grenades=3;startLevel(1)}}
+function retryLevel(){
+ // same level again: full hearts/armor, weapon and permanent upgrades kept,
+ // but score/ammo/grenades return to their level-entry values (levelStart)
+ score=levelStart.score;ammo=levelStart.ammo;grenades=levelStart.grenades;
+ hearts=5;armor=maxArmor;firing=false;joyVec={x:0,y:0};keys={};
+ startLevel(level);
+}
+function restartRun(){hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;speedLvl=0;rapidLvl=0;regenLvl=0;magnetLvl=0;dmgLvl=0;grenades=3;firing=false;joyVec={x:0,y:0};keys={};startLevel(1)}
+function showGameOverCard(){
+ if(state==='over')return;
+ state='over';toast='';toastT=0; // no toast peeking out from behind the death card
+ const retryLabel=level>1?'🔁 נסו שוב את שלב '+level:'🔁 נסו שוב';
+ showCard('<h2>💀 המשימה נכשלה</h2>'+
+  '<div class="death-pills"><span class="death-pill">שלב '+level+'</span><span class="death-pill score">⭐ '+score+'</span></div>'+
+  (level>1?'<p class="death-question">מה עושים עכשיו?</p>':'')+
+  '<div class="death-actions">'+
+  '<button class="death-btn death-retry" id="againBtn" type="button"><strong>'+retryLabel+'</strong><span>שומרים נשק ושדרוגים · חיים ושריון מלאים</span></button>'+
+  (level>1?'<button class="death-btn death-restart" id="fromStartBtn" type="button"><strong>↻ מהתחלה · שלב 1</strong><span>ניקוד ושדרוגים מתאפסים</span></button>':'')+
+  '</div>');
+ $('card').classList.add('death-card');
+ $('againBtn').onclick=retryLevel;
+ const fromStart=$('fromStartBtn');if(fromStart)fromStart.onclick=restartRun;
+}
 function rollDrop(types){const t=types[Math.floor(Math.random()*types.length)];return t==='weapon'&&weaponIdx>=WEAPONS.length-1?'ammo':t}
 function burst(x,y,color,n=12){n=Math.max(2,Math.round(n*particleScale));const smoke=/78716c|94a3b8|64748b/.test(color),fire=/fb923c|fde047|f97316|ef4444/.test(color);
  for(let i=0;i<n;i++){const a=Math.random()*6.28,s=(smoke?18:45)+Math.random()*(fire?190:135),life=(smoke?.65:.32)+Math.random()*(smoke?.7:.42);
