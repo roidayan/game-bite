@@ -105,7 +105,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 14:10</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 14:17</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -185,20 +185,33 @@ const ENGINE_LEVELS=[
  {thrust:340,maxSpeed:330,turn:7,fumes:38},
  {thrust:405,maxSpeed:368,turn:7.6,fumes:44,price:100},
  {thrust:475,maxSpeed:405,turn:8.2,fumes:50,price:160},
- {thrust:555,maxSpeed:445,turn:8.9,fumes:58,price:240}];
-function engineLevel(){return G&&G.up?Math.min(3,G.up.engine||0):0;}
+ {thrust:555,maxSpeed:445,turn:8.9,fumes:58,price:240},
+ {thrust:640,maxSpeed:485,turn:9.5,fumes:66,price:340},
+ {thrust:730,maxSpeed:525,turn:10.1,fumes:74,price:470}];
+function engineLevel(){return G&&G.up?Math.min(5,G.up.engine||0):0;}
 function engineStats(){return ENGINE_LEVELS[engineLevel()];}
 // Bigger fuel tank levels bought in the shop (0 = stock 100). Buying a tank
 // also fills it completely, and the extra tanks are visible on the ship.
-const TANK_LEVELS=[{cap:100},{cap:145,price:80},{cap:200,price:130},{cap:270,price:200}];
-function tankLevel(){return G&&G.up?Math.min(3,G.up.tank||0):0;}
+const TANK_LEVELS=[{cap:100},{cap:145,price:80},{cap:200,price:130},{cap:270,price:200},{cap:355,price:290},{cap:455,price:410}];
+function tankLevel(){return G&&G.up?Math.min(5,G.up.tank||0):0;}
 function fuelMax(){return TANK_LEVELS[tankLevel()].cap;}
 // Stronger hull levels bought in the shop (0 = stock 100). Buying a level
 // raises the maximum and adds the difference to the current hull, and the
 // reinforced ribs are visible on the ship.
-const HULL_LEVELS=[{cap:100},{cap:145,price:90},{cap:200,price:150},{cap:270,price:220}];
-function hullLevel(){return G&&G.up?Math.min(3,G.up.hull||0):0;}
+const HULL_LEVELS=[{cap:100},{cap:145,price:90},{cap:200,price:150},{cap:270,price:220},{cap:355,price:320},{cap:455,price:450}];
+function hullLevel(){return G&&G.up?Math.min(5,G.up.hull||0):0;}
 function hullMax(){return HULL_LEVELS[hullLevel()].cap;}
+// Bubble-shield levels bought in the shop (0 = none). Each level absorbs
+// more damage and regenerates faster; the ring grows thicker/more layered.
+const SHIELD_LEVELS=[
+ {cap:0,regen:0},
+ {cap:40,regen:3,price:150},
+ {cap:65,regen:3.6,price:190},
+ {cap:95,regen:4.3,price:250},
+ {cap:130,regen:5.1,price:340},
+ {cap:170,regen:6,price:460}];
+function shieldLevel(){if(!G||!G.up)return 0;return G.up.shield===true?1:Math.min(5,G.up.shield||0);}
+function shieldMax(){return SHIELD_LEVELS[shieldLevel()].cap;}
 function wrapCoord(v,size){return ((v%size)+size)%size;}
 function wrapDelta(d,size){return wrapCoord(d+size/2,size)-size/2;} // shortest signed delta on the round world
 function deltaTo(a,b){return{x:wrapDelta(b.x-a.x,WORLD.w),y:wrapDelta(b.y-a.y,WORLD.h)};}
@@ -279,7 +292,7 @@ const ICON_TYPES=[
 let G=null;
 function newGame(){
   G={t:0,state:'menu',score:0,best:+(localStorage.getItem('game-bite-inner-best')||0),
-     wave:1,goal:8,got:0,coins:0,inv:[],up:{cannon:false,shield:false,missiles:false,engine:0,tank:0,hull:0,magnet:false,armor:false,longHook:false},shieldHp:0,shieldCd:0,
+     wave:1,goal:8,got:0,coins:0,inv:[],up:{cannon:false,shield:0,missiles:false,engine:0,tank:0,hull:0,magnet:false,armor:false,longHook:false},shieldHp:0,shieldCd:0,
      station:(()=>{const q=nearPos(WORLD.w/2,WORLD.h/2,700,1150);return{x:q.x,y:q.y,p:0};})(),stationCd:0,stationArm:true,dockExitA:Math.PI/2,shopT:0,dockT:0,dock:null,missileCd:2,
      shake:0,flash:0,msg:'',msgT:0,deathT:0,cam:{x:WORLD.w/2,y:WORLD.h/2},
      bullets:[],parts:[],texts:[],icons:[],iconRenewals:[],ships:[],wormholes:[],viruses:[],rocks:[],pickups:[],hole:null,holeT:rr(10,16),holeBusy:null};
@@ -488,7 +501,7 @@ function setupDemo(){
   G.bullets.push({x:pir.x+60,y:pir.y+34,vx:300,vy:170,from:'pirate',life:.7});
   addText(p.x-40,p.y-232,'💥 צלמית נשברה!','#fca5a5',15);
   G.cam.x=p.x;G.cam.y=p.y;
-  if(qs.has('shop')){p.hull=73;p.fuel=42;G.up={cannon:true,shield:true,missiles:true,engine:2,tank:2,hull:2,magnet:true,armor:true,longHook:true};G.shieldHp=40;
+  if(qs.has('shop')){p.hull=73;p.fuel=42;G.up={cannon:true,shield:2,missiles:true,engine:2,tank:2,hull:2,magnet:true,armor:true,longHook:true};G.shieldHp=65;
     G.state='shop';G.shopT=parseFloat(qs.get('land')||'2.2');
     document.getElementById('shopOv').classList.remove('hidden');
     const pe=clamp((G.shopT-.85)/.55,0,1),eo=1-Math.pow(1-pe,3);
@@ -498,7 +511,7 @@ function setupDemo(){
   if(qs.has('hole')){G.hole=makeHole(p.x+40,p.y-70,'open');G.hole.life=999;G.ships=[];G.viruses=[];
     startHoleTrip(p,true);const target=parseFloat(qs.get('hole')||'0.8');
     for(let t=0;t<target;t+=1/60)update(1/60);}
-  if(qs.has('dock')){p.hull=73;p.fuel=42;G.up={cannon:true,shield:true,missiles:true,engine:2,tank:2,hull:2,magnet:true,armor:true,longHook:true};G.shieldHp=40;
+  if(qs.has('dock')){p.hull=73;p.fuel=42;G.up={cannon:true,shield:2,missiles:true,engine:2,tank:2,hull:2,magnet:true,armor:true,longHook:true};G.shieldHp=65;
     p.x=wrapCoord(G.station.x-58,WORLD.w);p.y=wrapCoord(G.station.y+38,WORLD.h);p.a=-.45;
     G.cam.x=p.x;G.cam.y=p.y;startDocking();
     const target=parseFloat(qs.get('dock')||'1');
@@ -600,19 +613,20 @@ const SHOP=[
   buy(){G.p.hull=hullMax();return '🔧 הגוף תוקן לגמרי!';}},
  {id:'fuel',ic:'⛽',bg:'#713f12',name:'דלק מלא',price:()=>Math.max(8,Math.ceil((fuelMax()-G.p.fuel)*.6)),can:()=>G.p.fuel<fuelMax(),
   buy(){G.p.fuel=fuelMax();return '⛽ המיכל מלא!';}},
- {id:'tank',ic:'🛢️',bg:'#854d0e',name:'מיכל גדול',price:()=>tankLevel()>=3?0:TANK_LEVELS[tankLevel()+1].price,
-  can:()=>tankLevel()<3,owned:()=>tankLevel()>=3,ownedLabel:'מקסימום ✓',
-  buy(){G.up.tank=tankLevel()+1;G.p.fuel=fuelMax();return '🛢️ מיכל גדול רמה '+G.up.tank+' הותקן ומולא ל־'+fuelMax()+'!';}},
- {id:'engine',ic:'🔥',bg:'#7c2d12',name:'מנוע דחף',price:()=>engineLevel()>=3?0:ENGINE_LEVELS[engineLevel()+1].price,
-  can:()=>engineLevel()<3,owned:()=>engineLevel()>=3,ownedLabel:'מקסימום ✓',
-  buy(){G.up.engine=engineLevel()+1;return '🔥 מנוע דחף רמה '+G.up.engine+' הותקן!';}},
- {id:'hull',ic:'💪',bg:'#14532d',name:'גוף חזק',price:()=>hullLevel()>=3?0:HULL_LEVELS[hullLevel()+1].price,
-  can:()=>hullLevel()<3,owned:()=>hullLevel()>=3,ownedLabel:'מקסימום ✓',
-  buy(){const before=hullMax();G.up.hull=hullLevel()+1;G.p.hull=Math.min(hullMax(),G.p.hull+(hullMax()-before));return '💪 גוף חזק רמה '+G.up.hull+' — עכשיו עד '+hullMax()+'!';}},
+ {id:'tank',ic:'🛢️',bg:'#854d0e',name:'מיכל גדול',badge:()=>tankLevel()+'/5',price:()=>tankLevel()>=5?0:TANK_LEVELS[tankLevel()+1].price,
+  can:()=>tankLevel()<5,owned:()=>tankLevel()>=5,ownedLabel:'מקסימום ✓',
+  buy(){G.up.tank=tankLevel()+1;G.p.fuel=fuelMax();return '🛢️ מיכל גדול רמה '+G.up.tank+'/5 הותקן ומולא ל־'+fuelMax()+'!';}},
+ {id:'engine',ic:'🔥',bg:'#7c2d12',name:'מנוע דחף',badge:()=>engineLevel()+'/5',price:()=>engineLevel()>=5?0:ENGINE_LEVELS[engineLevel()+1].price,
+  can:()=>engineLevel()<5,owned:()=>engineLevel()>=5,ownedLabel:'מקסימום ✓',
+  buy(){G.up.engine=engineLevel()+1;return '🔥 מנוע דחף רמה '+G.up.engine+'/5 הותקן!';}},
+ {id:'hull',ic:'💪',bg:'#14532d',name:'גוף חזק',badge:()=>hullLevel()+'/5',price:()=>hullLevel()>=5?0:HULL_LEVELS[hullLevel()+1].price,
+  can:()=>hullLevel()<5,owned:()=>hullLevel()>=5,ownedLabel:'מקסימום ✓',
+  buy(){const before=hullMax();G.up.hull=hullLevel()+1;G.p.hull=Math.min(hullMax(),G.p.hull+(hullMax()-before));return '💪 גוף חזק רמה '+G.up.hull+'/5 — עכשיו עד '+hullMax()+'!';}},
  {id:'cannon',ic:'🔫',bg:'#1e3a8a',name:'תותח כפול',price:()=>120,
   can:()=>!G.up.cannon,owned:()=>G.up.cannon,buy(){G.up.cannon=true;return '🔫 תותח כפול הותקן!';}},
- {id:'shield',ic:'🫧',bg:'#164e63',name:'מגן בועה',price:()=>150,
-  can:()=>!G.up.shield,owned:()=>G.up.shield,buy(){G.up.shield=true;G.shieldHp=40;return '🫧 מגן בועה הותקן!';}},
+ {id:'shield',ic:'🫧',bg:'#164e63',name:'מגן בועה',badge:()=>shieldLevel()+'/5',price:()=>shieldLevel()>=5?0:SHIELD_LEVELS[shieldLevel()+1].price,
+  can:()=>shieldLevel()<5,owned:()=>shieldLevel()>=5,ownedLabel:'מקסימום ✓',
+  buy(){const before=shieldMax();G.up.shield=shieldLevel()+1;G.shieldHp=Math.min(shieldMax(),G.shieldHp+(shieldMax()-before));G.shieldCd=0;return '🫧 מגן בועה רמה '+G.up.shield+'/5 — סופג עד '+shieldMax()+'!';}},
  {id:'missiles',ic:'🚀',bg:'#4a044e',name:'טילי צד',price:()=>180,
   can:()=>!G.up.missiles,owned:()=>G.up.missiles,buy(){G.up.missiles=true;return '🚀 טילי צד הותקנו!';}},
  {id:'magnet',ic:'🧲',bg:'#831843',name:'מגנט',price:()=>110,
@@ -643,7 +657,8 @@ function renderShop(){
     const owned=it.owned&&it.owned(),price=it.price();
     const label=owned?(it.ownedLabel||'מותקן ✓'):`<span dir="ltr">${it.sell?'+':''}${price} <span class="coin">★</span></span>`;
     const dis=!it.can()||(!it.sell&&G.coins<price);
-    return `<div class="shopItem"><div class="ic" style="background:${it.bg}">${it.ic}</div>`+
+    const badge=it.badge?`<span style="position:absolute;bottom:-5px;inset-inline-end:-7px;background:#0284c7;color:#fff;font-size:8px;font-weight:900;border:1px solid rgba(255,255,255,.65);border-radius:99px;padding:0 3.5px;line-height:1.45" dir="ltr">${it.badge()}</span>`:'';
+    return `<div class="shopItem"><div class="ic" style="background:${it.bg};position:relative">${it.ic}${badge}</div>`+
       `<b>${it.name}</b>`+
       `<button class="buyBtn${it.sell?' sell':''}${owned?' owned':''}" data-shop="${it.id}" ${dis?'disabled':''}>${label}</button></div>`;
   }).join('');
@@ -794,7 +809,7 @@ function damagePlayer(dmg,srcA,label,attacker){
   const p=G.p;if(p.inv>0||p.dead||G.state!=='play')return;
   if(attacker){p.lastAttacker=attacker;p.lastAttackT=G.t;}
   knockPlayer(srcA,G.up.armor?.6:1);if(label)addText(p.x,p.y-38,label,'#fca5a5',15);
-  if(G.up.shield&&G.shieldHp>0){ // bubble shield absorbs first
+  if(shieldLevel()>0&&G.shieldHp>0){ // bubble shield absorbs first
     const absorbed=Math.min(G.shieldHp,dmg);G.shieldHp-=absorbed;dmg-=absorbed;G.shieldCd=5;p.inv=.35;
     burst(p.x,p.y,'#38bdf8',12,'spark');SFX.latch();
     addText(p.x,p.y-30,G.shieldHp>0?'🫧 המגן ספג!':'🫧 המגן נשבר!','#7dd3fc',14);
@@ -1349,7 +1364,7 @@ function update(dt){
       addText(p.x,p.y-42,'✨ ההדבקה עברה!','#a5f3fc',15);}}
   if(p.knockT>0){p.knockT-=dt;if(Math.hypot(p.vx,p.vy)>90&&rnd()<.65)G.parts.push({x:p.x+rr(-7,7),y:p.y+rr(-7,7),vx:-p.vx*.25,vy:-p.vy*.25,rot:Math.atan2(p.vy,p.vx),vr:0,life:.32,max:.32,kind:'streak',c:'#7dd3fc',s:rr(8,15)});}
   if(G.stationCd>0)G.stationCd-=dt;G.station.p+=dt;
-  if(G.up.shield){if(G.shieldCd>0)G.shieldCd-=dt;else G.shieldHp=Math.min(40,G.shieldHp+dt*3);}
+  if(shieldLevel()>0){if(G.shieldCd>0)G.shieldCd-=dt;else G.shieldHp=Math.min(shieldMax(),G.shieldHp+dt*SHIELD_LEVELS[shieldLevel()].regen);}
   if(G.up.missiles){G.missileCd-=dt;
     if(G.missileCd<=0){G.missileCd=2.4;
       let tgt=null,bd=1e12;
@@ -1382,7 +1397,7 @@ function update(dt){
     p.vx+=Math.cos(p.a)*acc*dt;p.vy+=Math.sin(p.a)*acc*dt;
     if(!onFumes)p.fuel=Math.max(0,p.fuel-2.0*mag*dt);
     // small sputtering flame + quiet engine on fumes, full flame otherwise
-    p.thrust=mag*(onFumes?.16:1+engineLevel()*.2); // bigger flame per engine level
+    p.thrust=mag*(onFumes?.16:1+Math.min(engineLevel(),3)*.2+Math.max(0,engineLevel()-3)*.1); // bigger flame per engine level
     if(rnd()<(onFumes?.22:.8))G.parts.push({x:p.x-Math.cos(p.a)*15,y:p.y-Math.sin(p.a)*15,vx:-Math.cos(p.a)*rr(onFumes?18:60,onFumes?38:120)+rr(-14,14),vy:-Math.sin(p.a)*rr(onFumes?18:60,onFumes?38:120)+rr(-14,14),rot:0,vr:0,life:rr(.25,.5),max:.5,kind:'flame',c:onFumes?pick(['#94a3b8','#f59e0b']):pick(['#f59e0b','#facc15','#38bdf8']),s:rr(onFumes?1.8:3,onFumes?3.4:6)});
   }
   if(p.fuel<=0&&!p._fuelWarned){p._fuelWarned=true;G.msg='⛽ נגמר הדלק! זזים לאט על אדים — חפשו מיכל';G.msgT=2.6;SFX.alarm();}
@@ -1996,11 +2011,15 @@ function drawHangar(){
   const sx=cx,sy=H*.54-(1-ease)*Math.min(245,H*.44)+Math.sin(t*2.2)*4*ease;
   ctx.save();ctx.translate(sx,fy+40);ctx.scale(1,.26);
   ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.arc(0,0,58*ease+20,0,TAU);ctx.fill();ctx.restore();
-  if(G.up.shield){ // bubble shield, rotating dashed ring
-    ctx.save();ctx.translate(sx,sy);ctx.rotate(t*.35);
-    ctx.strokeStyle='rgba(56,189,248,.85)';ctx.lineWidth=3;ctx.setLineDash([14,10]);
-    ctx.shadowColor='#38bdf8';ctx.shadowBlur=16;
-    ctx.beginPath();ctx.arc(0,0,86+Math.sin(t*3)*3,0,TAU);ctx.stroke();ctx.restore();
+  const shLv=shieldLevel();
+  if(shLv>0){ // bubble shield, rotating dashed rings — more/thicker per level
+    ctx.save();ctx.translate(sx,sy);
+    const rings=shLv>=4?3:shLv>=2?2:1;
+    for(let ri=0;ri<rings;ri++){ctx.save();ctx.rotate(t*(.35+ri*.18)*(ri%2?-1:1));
+      ctx.strokeStyle=`rgba(56,189,248,${.85-ri*.18})`;ctx.lineWidth=2.4+shLv*.55-ri*.7;ctx.setLineDash([14,10]);
+      ctx.shadowColor='#38bdf8';ctx.shadowBlur=16;
+      ctx.beginPath();ctx.arc(0,0,82+shLv*2.2-ri*9+Math.sin(t*3+ri)*3,0,TAU);ctx.stroke();ctx.restore();}
+    ctx.restore();
     const sg=ctx.createRadialGradient(sx-30,sy-40,8,sx,sy,94);
     sg.addColorStop(0,'rgba(125,211,252,.2)');sg.addColorStop(1,'rgba(56,189,248,0)');
     ctx.fillStyle=sg;ctx.beginPath();ctx.arc(sx,sy,94,0,TAU);ctx.fill();}
@@ -2026,12 +2045,12 @@ function drawHangar(){
     ctx.fillStyle='#facc15';rrPath(L[2]-12,L[3],24,7,3);ctx.fill();});
   const tankLv=tankLevel();
   if(tankLv>=1)for(const tx of[-34,34]){ // visible external fuel tanks, bigger per level
-    const tw=13+tankLv*3,th=42+tankLv*8;
+    const tw=13+Math.min(tankLv,3)*3+Math.max(0,tankLv-3)*1.6,th=42+Math.min(tankLv,3)*8+Math.max(0,tankLv-3)*5;
     const tg=ctx.createLinearGradient(tx-tw/2,0,tx+tw/2,0);
     tg.addColorStop(0,'#92400e');tg.addColorStop(.45,'#f59e0b');tg.addColorStop(1,'#78350f');
     ctx.fillStyle=tg;rrPath(tx-tw/2,18-th/2,tw,th,tw/2);ctx.fill();
     ctx.strokeStyle='#fde68a';ctx.lineWidth=2.4;ctx.stroke();
-    ctx.fillStyle='#451a03';for(let i=0;i<tankLv;i++)ctx.fillRect(tx-tw/2+2,4+i*11,tw-4,3.4);
+    ctx.fillStyle='#451a03';for(let i=0;i<tankLv;i++)ctx.fillRect(tx-tw/2+2,18-th/2+13+i*((th-22)/Math.max(1,tankLv)),tw-4,3.4);
     ctx.fillStyle='#fef3c7';ctx.beginPath();ctx.arc(tx,18-th/2+7,3.2,0,TAU);ctx.fill();}
   // wings (right one torn when badly damaged)
   const wg=ctx.createLinearGradient(-70,0,70,0);
@@ -2053,13 +2072,15 @@ function drawHangar(){
       ctx.moveTo(x+dx-3,30);ctx.lineTo(x+dx,20);ctx.lineTo(x+dx+3,30);ctx.closePath();ctx.fill();}}
   if(engLv>=1)for(const bx of[-34,34]){ // visible side engine pods, bigger per level
     ctx.fillStyle='#334155';rrPath(bx-9-engLv,8,18+engLv*2,38,8);ctx.fill();
-    ctx.strokeStyle=engLv>=3?'#67e8f9':'#f59e0b';ctx.lineWidth=3;ctx.stroke();
+    ctx.strokeStyle=engLv>=3?'#67e8f9':'#f59e0b';ctx.lineWidth=2.6+engLv*.35;ctx.stroke();
     ctx.fillStyle='#111827';ctx.beginPath();ctx.moveTo(bx-8,44);ctx.lineTo(bx+8,44);ctx.lineTo(bx+5.5,54);ctx.lineTo(bx-5.5,54);ctx.closePath();ctx.fill();
-    ctx.fillStyle=engLv>=3?'#67e8f9':engLv===2?'#facc15':'#fb923c';
+    ctx.fillStyle=engLv>=4?'#e0f2fe':engLv>=3?'#67e8f9':engLv===2?'#facc15':'#fb923c';
     ctx.beginPath();ctx.ellipse(bx,53,4.6,2.6,0,0,TAU);ctx.fill();}
-  if(engLv>=3)for(const bx of[-52,52]){ // outer boosters at max level
-    ctx.fillStyle='#1f2937';rrPath(bx-7,26,14,24,6);ctx.fill();
-    ctx.fillStyle='#67e8f9';ctx.beginPath();ctx.ellipse(bx,50,4,2.2,0,0,TAU);ctx.fill();}
+  if(engLv>=3)for(const bx of[-52,52]){ // outer boosters from level 3, bigger at 4-5
+    const bw=14+Math.max(0,engLv-3)*3,bh=24+Math.max(0,engLv-3)*5;
+    ctx.fillStyle='#1f2937';rrPath(bx-bw/2,50-bh,bw,bh,6);ctx.fill();
+    ctx.strokeStyle=engLv>=5?'#e0f2fe':'#67e8f9';ctx.lineWidth=2.4;ctx.stroke();
+    ctx.fillStyle=engLv>=5?'#e0f2fe':'#67e8f9';ctx.beginPath();ctx.ellipse(bx,50,4+Math.max(0,engLv-3),2.2,0,0,TAU);ctx.fill();}
   // body
   const bg2=ctx.createLinearGradient(-28,0,28,0);
   bg2.addColorStop(0,'#94a3b8');bg2.addColorStop(.35,'#f8fafc');bg2.addColorStop(.65,'#cbd5e1');bg2.addColorStop(1,'#64748b');
@@ -2091,14 +2112,14 @@ function drawHangar(){
   const hullLv=hullLevel();
   if(hullLv>=1){ // reinforced hull ribs in the hangar too, one band per level
     ctx.lineCap='round';
-    for(let i=0;i<hullLv;i++){const ry=-2+i*17;
+    for(let i=0;i<hullLv;i++){const ry=hullLv===1?8:-8+i*(44/(hullLv-1));
       ctx.strokeStyle='#14532d';ctx.lineWidth=8.5;
       ctx.beginPath();ctx.moveTo(-25,ry);ctx.quadraticCurveTo(0,ry+11,25,ry);ctx.stroke();
       ctx.strokeStyle='#22c55e';ctx.lineWidth=5;
       ctx.beginPath();ctx.moveTo(-25,ry);ctx.quadraticCurveTo(0,ry+11,25,ry);ctx.stroke();
       ctx.fillStyle='#bbf7d0';for(const rx of[-22,22]){ctx.beginPath();ctx.arc(rx,ry+1.5,3,0,TAU);ctx.fill();}}
     for(let i=0;i<hullLv;i++){ctx.fillStyle='#4ade80';ctx.shadowColor='#22c55e';ctx.shadowBlur=10;
-      ctx.beginPath();ctx.arc(-12+i*12,-58,3.6,0,TAU);ctx.fill();}ctx.shadowBlur=0;}
+      ctx.beginPath();ctx.arc(-(hullLv-1)*6+i*12,-58,3.6,0,TAU);ctx.fill();}ctx.shadowBlur=0;}
   if(G.up.magnet){ // big horseshoe magnet above the cockpit, with pulse rings
     ctx.strokeStyle='rgba(244,114,182,.55)';ctx.lineWidth=2.6;ctx.setLineDash([8,8]);ctx.lineDashOffset=-t*26;
     ctx.beginPath();ctx.arc(0,-58,26+Math.sin(t*4)*3,0,TAU);ctx.stroke();ctx.setLineDash([]);
@@ -2120,7 +2141,7 @@ function drawHangar(){
     ctx.lineTo(9+engLv*1.5,56);ctx.lineTo(-9-engLv*1.5,56);ctx.closePath();ctx.fill();
     ctx.strokeStyle=engLv>=3?'#67e8f9':'#f59e0b';ctx.lineWidth=3;ctx.stroke();
     for(let i=0;i<engLv;i++){ctx.fillStyle='#67e8f9';ctx.shadowColor='#22d3ee';ctx.shadowBlur=9;
-      ctx.beginPath();ctx.arc(-11+i*11,34,3.4,0,TAU);ctx.fill();}ctx.shadowBlur=0;}
+      ctx.beginPath();ctx.arc(-(engLv-1)*5.5+i*11,34,3.4,0,TAU);ctx.fill();}ctx.shadowBlur=0;}
   ctx.restore();
   // coins sparkle near the panel
   ctx.font='900 8px Rubik';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -2690,10 +2711,12 @@ function drawShipMood(s){ // face + name pill: 😠 hostile · 😐 neutral · �
 function drawShip(x,y,a,col,thrust,hullFrac,kind,blink,up,scale){
   scale=scale||1;
   // bubble shield around the player ship
-  if(up&&up.shield&&G.shieldHp>0){ctx.save();ctx.translate(x,y);ctx.rotate(G.t*.8);
-    ctx.strokeStyle='rgba(56,189,248,.8)';ctx.lineWidth=2.2;ctx.setLineDash([9,7]);
-    ctx.shadowColor='#38bdf8';ctx.shadowBlur=10;
-    ctx.beginPath();ctx.arc(0,0,(27+Math.sin(G.t*3)*1.6)*scale,0,TAU);ctx.stroke();ctx.restore();}
+  const upShieldLv=up?(up.shield===true?1:Math.min(5,up.shield||0)):0;
+  if(upShieldLv>0&&G.shieldHp>0){const rings=upShieldLv>=4?3:upShieldLv>=2?2:1;
+    for(let ri=0;ri<rings;ri++){ctx.save();ctx.translate(x,y);ctx.rotate(G.t*(.8+ri*.35)*(ri%2?-1:1));
+      ctx.strokeStyle=`rgba(56,189,248,${.8-ri*.16})`;ctx.lineWidth=(1.8+upShieldLv*.35-ri*.5)*scale;ctx.setLineDash([9,7]);
+      ctx.shadowColor='#38bdf8';ctx.shadowBlur=10;
+      ctx.beginPath();ctx.arc(0,0,(25+upShieldLv*1.1-ri*4+Math.sin(G.t*3+ri)*1.6)*scale,0,TAU);ctx.stroke();ctx.restore();}}
   if(up&&up.magnet){ctx.save();ctx.translate(x,y);ctx.rotate(-G.t*1.4);
     ctx.strokeStyle='rgba(244,114,182,.4)';ctx.lineWidth=2;ctx.setLineDash([7,9]);
     ctx.beginPath();ctx.arc(0,0,(24+Math.sin(G.t*4)*2)*scale,0,TAU);ctx.stroke();ctx.restore();}
@@ -2754,22 +2777,23 @@ function drawShip(x,y,a,col,thrust,hullFrac,kind,blink,up,scale){
   if(hullFrac<.25){ctx.fillStyle='rgba(5,4,3,.9)';ctx.beginPath();ctx.ellipse(0,6,5.6,4.6,0,0,TAU);ctx.fill();
     ctx.strokeStyle='rgba(20,14,8,.95)';ctx.lineWidth=1.6;ctx.beginPath();
     ctx.moveTo(2,-14);ctx.lineTo(-1,-8);ctx.lineTo(3,-3);ctx.stroke();}
-  if(up&&up.tank){const tl=Math.min(3,up.tank); // external fuel tanks, bigger per level
-    for(const tx of[-9.5,9.5]){const tw=4.6+tl*1.1,th=15+tl*3.4;
+  if(up&&up.tank){const tl=Math.min(5,up.tank); // external fuel tanks, bigger per level
+    for(const tx of[-9.5,9.5]){const tw=4.6+Math.min(tl,3)*1.1+Math.max(0,tl-3)*.7,th=15+Math.min(tl,3)*3.4+Math.max(0,tl-3)*2;
       const tg=ctx.createLinearGradient(tx-tw/2,0,tx+tw/2,0);
       tg.addColorStop(0,'#92400e');tg.addColorStop(.45,'#fbbf24');tg.addColorStop(1,'#78350f');
       ctx.fillStyle=tg;rrPath(tx-tw/2,4-th/2,tw,th,tw/2);ctx.fill();
       ctx.strokeStyle='#fde68a';ctx.lineWidth=1.1;ctx.stroke();
-      ctx.fillStyle='#451a03';for(let i=0;i<tl;i++)ctx.fillRect(tx-tw/2+.8,-1+i*4.6,tw-1.6,1.5);}}
-  if(up&&up.engine){const lv=Math.min(3,up.engine); // engine upgrade: extra nozzles + level pips
+      ctx.fillStyle='#451a03';for(let i=0;i<tl;i++)ctx.fillRect(tx-tw/2+.8,4-th/2+3.4+i*((th-7)/Math.max(1,tl)),tw-1.6,1.5);}}
+  if(up&&up.engine){const lv=Math.min(5,up.engine); // engine upgrade: extra nozzles + level pips
     const noz=(nx,ny,r)=>{ctx.fillStyle='#1f2937';ctx.beginPath();ctx.moveTo(nx-r,ny);ctx.lineTo(nx+r,ny);ctx.lineTo(nx+r*.72,ny+r*1.5);ctx.lineTo(nx-r*.72,ny+r*1.5);ctx.closePath();ctx.fill();
-      ctx.fillStyle=lv>=3?'#67e8f9':lv===2?'#facc15':'#fb923c';ctx.beginPath();ctx.ellipse(nx,ny+r*1.45,r*.58,r*.34,0,0,TAU);ctx.fill();};
-    noz(0,12.5,4.6+lv*.7); // main nozzle grows each level
-    if(lv>=1){noz(-9.5,11.5,3.1);noz(9.5,11.5,3.1);} // twin side boosters
+      ctx.fillStyle=lv>=4?'#e0f2fe':lv>=3?'#67e8f9':lv===2?'#facc15':'#fb923c';ctx.beginPath();ctx.ellipse(nx,ny+r*1.45,r*.58,r*.34,0,0,TAU);ctx.fill();};
+    noz(0,12.5,4.6+Math.min(lv,3)*.7+Math.max(0,lv-3)*.45); // main nozzle grows each level
+    if(lv>=1){const sr=3.1+Math.max(0,lv-3)*.45;noz(-9.5,11.5,sr);noz(9.5,11.5,sr);} // twin side boosters
     if(lv>=2){ctx.strokeStyle='#facc15';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-7,9);ctx.lineTo(7,9);ctx.stroke();} // gold engine band
-    if(lv>=3){noz(-14.5,12.5,2.4);noz(14.5,12.5,2.4);} // outer boosters
+    if(lv>=3){const orr=2.4+Math.max(0,lv-3)*.5;noz(-14.5,12.5,orr);noz(14.5,12.5,orr);} // outer boosters
+    if(lv>=5){ctx.strokeStyle='#e0f2fe';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(-7,5.5);ctx.lineTo(7,5.5);ctx.stroke();} // white-hot band at max
     for(let i=0;i<lv;i++){ctx.fillStyle='#67e8f9';ctx.shadowColor='#22d3ee';ctx.shadowBlur=6;
-      ctx.beginPath();ctx.arc(-4+i*4,16.8,1.35,0,TAU);ctx.fill();}ctx.shadowBlur=0;}
+      ctx.beginPath();ctx.arc(-(lv-1)*2+i*4,16.8,1.35,0,TAU);ctx.fill();}ctx.shadowBlur=0;}
   if(up&&up.cannon){for(const sx of[-15.5,15.5]){ // twin wing cannons, visible on the ship
       ctx.fillStyle='#1f2937';rrPath(sx-2.6,-4,5.2,15,2.4);ctx.fill();
       ctx.fillStyle='#9ca3af';rrPath(sx-1.4,-13,2.8,11,1.4);ctx.fill();
@@ -2787,13 +2811,13 @@ function drawShip(x,y,a,col,thrust,hullFrac,kind,blink,up,scale){
       ctx.lineTo(sd*4,-2);ctx.closePath();ctx.fill();
       ctx.strokeStyle='#f59e0b';ctx.lineWidth=1.3;ctx.stroke();
       ctx.fillStyle='#1e293b';for(const ry of[-5,1,7]){ctx.beginPath();ctx.arc(sd*7.6,ry,1.05,0,TAU);ctx.fill();}}}
-  if(up&&up.hull){const hl=Math.min(3,up.hull); // reinforced hull ribs, one band per level
+  if(up&&up.hull){const hl=Math.min(5,up.hull); // reinforced hull ribs, one band per level
     ctx.strokeStyle='#22c55e';ctx.lineCap='round';
-    for(let i=0;i<hl;i++){const ry=-1+i*6;ctx.lineWidth=1.9+hl*.45;
+    for(let i=0;i<hl;i++){const ry=hl===1?4:-4+i*(16/(hl-1));ctx.lineWidth=1.7+hl*.32;
       ctx.beginPath();ctx.moveTo(-7.2,ry);ctx.quadraticCurveTo(0,ry+3.4,7.2,ry);ctx.stroke();
       ctx.fillStyle='#bbf7d0';for(const rx of[-6.4,6.4]){ctx.beginPath();ctx.arc(rx,ry+.4,1.05,0,TAU);ctx.fill();}}
     for(let i=0;i<hl;i++){ctx.fillStyle='#4ade80';ctx.shadowColor='#22c55e';ctx.shadowBlur=6;
-      ctx.beginPath();ctx.arc(-4+i*4,-15.5,1.3,0,TAU);ctx.fill();}ctx.shadowBlur=0;}
+      ctx.beginPath();ctx.arc(-(hl-1)*2+i*4,-15.5,1.3,0,TAU);ctx.fill();}ctx.shadowBlur=0;}
   if(up&&up.magnet){ // horseshoe magnet on the nose
     ctx.strokeStyle='#dc2626';ctx.lineWidth=3.6;ctx.lineCap='round';
     ctx.beginPath();ctx.arc(0,-13.5,4.4,Math.PI*.95,Math.PI*2.05);ctx.stroke();
