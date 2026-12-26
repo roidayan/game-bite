@@ -91,13 +91,13 @@
                 <div class="min-w-0">
                     <h1 class="text-[19px] font-black text-white leading-tight">חשבון ה׳</h1>
                     <p class="text-sm whitespace-nowrap text-slate-400 leading-tight" style="font-size:14px;white-space:nowrap;letter-spacing:-.015em">שאלות מילוליות וגאומטריה!</p>
-<div style="font-size:11.5px;color:#64748b;font-weight:600;line-height:1.3">עודכן 26.12.2026 · 10:41</div>
+<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 26.12.2026 · 23:03</div>
                 </div>
             </div>
 
             <!-- Sound & home -->
             <div class="flex items-center gap-2 shrink-0">
-                <button id="toggleSoundBtn" class="w-10 h-10 rounded-full bg-slate-700/70 hover:bg-slate-700 border border-slate-600 shadow-sm flex items-center justify-center text-base transition active:scale-95 cursor-pointer" title="הפעל / השתק צלילים" aria-label="צליל">🔊</button>
+                <button id="toggleSoundBtn" class="w-10 h-10 rounded-full bg-slate-700/70 hover:bg-slate-700 border border-slate-600 shadow-sm flex items-center justify-center text-base transition active:scale-95 cursor-pointer" title="הפעל / השתק צלילים" aria-label="צליל" aria-pressed="false">🔊</button>
                 <a href="../../" class="w-10 h-10 rounded-full bg-slate-600 hover:bg-slate-500 border border-slate-600 shadow-sm flex items-center justify-center text-base transition active:scale-95" aria-label="כל המשחקים" title="כל המשחקים">🏠</a>
             </div>
         </div>
@@ -201,15 +201,17 @@
             <form id="answerForm" class="mt-4 sm:mt-6 flex flex-col gap-3 sm:gap-4">
                 <!-- שדה התשובה וכפתור הבדיקה בשורות נפרדות למניעת חיתוך ונוחות הקלדה מקסימלית -->
                 <div class="flex flex-col gap-2.5 sm:gap-3 w-full">
-                    <input 
-                        type="number" 
+                    <input
+                        type="text"
                         id="userAnswer"
-                        inputmode="numeric" 
-                        step="any"
-                        placeholder="רשמו את התוצאה..." 
+                        inputmode="decimal"
+                        placeholder="רשמו את התוצאה..."
                         autocomplete="off"
-                        class="w-full bg-slate-900/90 border-2 border-slate-600 focus:border-indigo-500 rounded-xl sm:rounded-2xl py-3 px-4 text-center text-xl sm:text-2xl font-bold text-white placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/20 transition shadow-inner math-font"
-                        required
+                        autocorrect="off"
+                        spellcheck="false"
+                        maxlength="12"
+                        aria-label="התשובה שלכם"
+                        class="w-full bg-slate-900/90 border-2 border-slate-600 focus:border-indigo-500 rounded-xl sm:rounded-2xl py-3 px-4 text-center text-xl sm:text-2xl font-bold text-white placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-indigo-500/20 transition shadow-inner math-font"
                     />
                     <button 
                         type="submit" 
@@ -266,7 +268,7 @@
     <div id="streakMilestoneModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 backdrop-blur-md hidden opacity-0 transition-opacity duration-300 p-4">
         <div id="milestoneModalContent" class="relative bg-gradient-to-b from-indigo-900/95 via-purple-900/90 to-slate-900/95 border-2 border-amber-400/80 rounded-3xl p-5 sm:p-9 max-w-md w-full text-center shadow-[0_0_50px_rgba(245,158,11,0.4)] transform transition-all duration-300 scale-90">
             <!-- דמות מעודדת מקפצת -->
-            <div class="relative mx-auto -mt-14 sm:-mt-18 w-24 h-24 sm:w-28 sm:h-28 bg-gradient-to-tr from-amber-400 to-yellow-300 rounded-full flex items-center justify-center text-5xl sm:text-6xl shadow-2xl border-4 border-slate-900 animate-bounce">
+            <div class="relative mx-auto -mt-14 sm:-mt-16 w-24 h-24 sm:w-28 sm:h-28 bg-gradient-to-tr from-amber-400 to-yellow-300 rounded-full flex items-center justify-center text-5xl sm:text-6xl shadow-2xl border-4 border-slate-900 animate-bounce">
                 🦁
             </div>
             <div class="mt-3 sm:mt-4">
@@ -293,7 +295,7 @@
     </div>
 
     <!-- תחתית הדף (Footer) -->
-    <footer class="text-center py-2.5 sm:py-4 px-2 text-xs sm:text-sm text-slate-500 border-t border-slate-800">
+    <footer class="text-center pt-2.5 pb-[4.5rem] sm:py-4 px-2 text-xs sm:text-sm text-slate-400 border-t border-slate-800">
         תרגול מתמטיקה חכם • מותאם לתוכנית הלימודים של משרד החינוך לכיתה ה' • <span class="text-slate-400 font-mono">v1.9.2</span>
     </footer>
 
@@ -416,6 +418,7 @@
         const solvedCountEl = document.getElementById('solvedCount');
         const toggleSoundBtn = document.getElementById('toggleSoundBtn');
         const skipBtn = document.getElementById('skipBtn');
+        const checkBtn = document.getElementById('checkBtn');
         const equationDisplay = document.getElementById('equationDisplay');
         const wordProblemDisplay = document.getElementById('wordProblemDisplay');
         const wordStoryText = document.getElementById('wordStoryText');
@@ -445,7 +448,10 @@
                 'schoolDistribution', 
                 'boxesPackaging', 
                 'libraryBooks', 
-                'cinemaTickets'
+                'cinemaTickets',
+                'rectanglePerimeter',
+                'rectangleArea',
+                'squareGeometry'
             ];
             const choice = problemTypes[getRandomInt(0, problemTypes.length - 1)];
 
@@ -538,6 +544,47 @@
                     unit: 'ספרים',
                     correctAnswer: remaining,
                     title: 'בעיה מילולית: מאזן ספרים',
+                    diff: 'רמת כיתה ה\''
+                };
+            }
+
+            if (choice === 'rectanglePerimeter') {
+                const length = getRandomInt(14, 38);
+                const width = getRandomInt(6, 20);
+                return {
+                    isWord: true,
+                    story: `למלבן אורך של ${length} ס״מ ורוחב של ${width} ס״מ.<br><strong class="text-indigo-300">מהו היקף המלבן בס״מ?</strong>`,
+                    unit: 'ס״מ',
+                    correctAnswer: 2 * (length + width),
+                    title: 'בעיה מילולית: היקף מלבן',
+                    diff: 'רמת כיתה ה\''
+                };
+            }
+
+            if (choice === 'rectangleArea') {
+                const length = getRandomInt(9, 24);
+                const width = getRandomInt(6, 14);
+                return {
+                    isWord: true,
+                    story: `למלבן אורך של ${length} ס״מ ורוחב של ${width} ס״מ.<br><strong class="text-indigo-300">מהו שטח המלבן בסמ״ר?</strong>`,
+                    unit: 'סמ״ר',
+                    correctAnswer: length * width,
+                    title: 'בעיה מילולית: שטח מלבן',
+                    diff: 'רמת כיתה ה\''
+                };
+            }
+
+            if (choice === 'squareGeometry') {
+                const side = getRandomInt(7, 25);
+                const askArea = Math.random() > 0.5;
+                return {
+                    isWord: true,
+                    story: askArea
+                        ? `אורך צלע של ריבוע הוא ${side} ס״מ.<br><strong class="text-indigo-300">מהו שטח הריבוע בסמ״ר?</strong>`
+                        : `אורך צלע של ריבוע הוא ${side} ס״מ.<br><strong class="text-indigo-300">מהו היקף הריבוע בס״מ?</strong>`,
+                    unit: askArea ? 'סמ״ר' : 'ס״מ',
+                    correctAnswer: askArea ? side * side : 4 * side,
+                    title: askArea ? 'בעיה מילולית: שטח ריבוע' : 'בעיה מילולית: היקף ריבוע',
                     diff: 'רמת כיתה ה\''
                 };
             }
@@ -738,7 +785,7 @@
 
         let advanceTimer = null;
         function cancelAdvance() { if (advanceTimer) { clearTimeout(advanceTimer); advanceTimer = null; } }
-        function focusAnswerIfDesktop() { if (userAnswerInput && window.matchMedia && matchMedia('(pointer:fine)').matches) userAnswerInput.focus(); }
+        function focusAnswerIfDesktop() { const scr = document.getElementById('gbScr'); if (scr && scr.classList.contains('open')) return; if (userAnswerInput && window.matchMedia && matchMedia('(pointer:fine)').matches) userAnswerInput.focus(); }
         function displayProblem(problem) {
             cancelAdvance();
             state.currentProblem = problem;
@@ -767,11 +814,12 @@
                 userAnswerInput.value = '';
                 userAnswerInput.disabled = false;
             }
+            if (checkBtn) checkBtn.disabled = false;
 
             if (placeholderQuestionEl) {
                 placeholderQuestionEl.textContent = '?';
                 placeholderQuestionEl.classList.remove('text-emerald-400', 'border-emerald-400');
-                placeholderQuestionEl.classList.add('text-indigo-400', 'border-indigo-400');
+                placeholderQuestionEl.classList.add('text-indigo-400', 'border-indigo-400/50');
             }
 
             if (feedbackMessage) {
@@ -863,6 +911,12 @@
             }, 4200);
         }
 
+        function cancelMilestone() {
+            if (milestoneCountdownTimer) { clearInterval(milestoneCountdownTimer); milestoneCountdownTimer = null; }
+            if (milestoneDismissTimeout) { clearTimeout(milestoneDismissTimeout); milestoneDismissTimeout = null; }
+            if (streakMilestoneModal) streakMilestoneModal.classList.add('hidden');
+        }
+
         function closeMilestoneAndProceed() {
             if (milestoneCountdownTimer) {
                 clearInterval(milestoneCountdownTimer);
@@ -891,6 +945,18 @@
             closeMilestoneBtn.addEventListener('click', closeMilestoneAndProceed);
         }
 
+        // פענוח תשובה מוקלדת: פסיקי אלפים (1,200), רווחים, נקודה/פסיק עשרוני, אפסים מובילים
+        function parseAnswer(raw) {
+            let s = String(raw).trim()
+                .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+                .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+                .replace(/[\s\u00a0']/g, '');
+            if (/^[-+]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
+            else if (/^[-+]?\d+,\d+$/.test(s)) s = s.replace(',', '.');
+            if (!/^[-+]?(\d+(\.\d*)?|\.\d+)$/.test(s)) return NaN;
+            return Number(s);
+        }
+
         function checkAnswer(e) {
             if (e) e.preventDefault();
             if (state.isLocked || !state.currentProblem) return;
@@ -902,11 +968,18 @@
                 return;
             }
 
-            const userVal = Number(userValStr);
+            const userVal = parseAnswer(userValStr);
+            if (Number.isNaN(userVal)) {
+                showFeedback('הקלידו מספר בלבד, למשל 1,200 😊', 'warning');
+                focusAnswerIfDesktop();
+                return;
+            }
             const isCorrect = userVal === state.currentProblem.correctAnswer;
 
             if (isCorrect) {
                 state.isLocked = true;
+                if (userAnswerInput) userAnswerInput.disabled = true;
+                if (checkBtn) checkBtn.disabled = true;
                 state.streak++;
                 state.score += 1; // נקודה אחת על כל תרגיל שהצליח
                 state.solved++;
@@ -916,7 +989,7 @@
 
                 if (!state.currentProblem.isWord && placeholderQuestionEl) {
                     placeholderQuestionEl.textContent = state.currentProblem.correctAnswer.toLocaleString('he-IL');
-                    placeholderQuestionEl.classList.remove('text-indigo-400', 'border-indigo-400');
+                    placeholderQuestionEl.classList.remove('text-indigo-400', 'border-indigo-400/50');
                     placeholderQuestionEl.classList.add('text-emerald-400', 'border-emerald-400');
                 }
 
@@ -1146,6 +1219,7 @@
             toggleSoundBtn.addEventListener('click', () => {
                 isSoundMuted = !isSoundMuted;
                 toggleSoundBtn.textContent = isSoundMuted ? '🔇' : '🔊';
+                toggleSoundBtn.setAttribute('aria-pressed', isSoundMuted ? 'true' : 'false');
             });
         }
 
@@ -1167,6 +1241,9 @@
             ];
 
             skipBtn.addEventListener('click', () => {
+                cancelMilestone();
+                state.streak = 0;
+                updateStats();
                 displayProblem(getNextProblem());
                 const randomMsg = skipEncouragements[Math.floor(Math.random() * skipEncouragements.length)];
                 showFeedback(randomMsg, 'info');
@@ -1174,6 +1251,7 @@
         }
 
         document.getElementById('restartBtn').addEventListener('click', () => {
+            cancelMilestone();
             state.streak = 0; state.score = 0; state.solved = 0; state.selectedOp = 'all';
             categoryButtons.forEach(b => {
                 const on = b.getAttribute('data-op') === 'all';
@@ -1189,6 +1267,7 @@
         const categoryButtons = document.querySelectorAll('.category-btn');
         categoryButtons.forEach(btn => {
             btn.addEventListener('click', () => {
+                cancelMilestone();
                 categoryButtons.forEach(b => {
                     b.classList.remove('bg-indigo-600', 'text-white', 'shadow-md', 'active');
                     b.classList.add('bg-slate-700/50', 'text-slate-300');
@@ -1213,7 +1292,7 @@
 
         document.querySelectorAll('.numpad-btn').forEach(btn => {
             btn.addEventListener('click', () => {
-                if (userAnswerInput) {
+                if (userAnswerInput && !state.isLocked && userAnswerInput.value.length < 12) {
                     userAnswerInput.value += btn.textContent.trim();
                 }
             });
@@ -1222,7 +1301,7 @@
         const numClearBtn = document.getElementById('numClearBtn');
         if (numClearBtn) {
             numClearBtn.addEventListener('click', () => {
-                if (userAnswerInput) {
+                if (userAnswerInput && !state.isLocked) {
                     userAnswerInput.value = '';
                 }
             });
@@ -1231,7 +1310,7 @@
         const numBackBtn = document.getElementById('numBackBtn');
         if (numBackBtn) {
             numBackBtn.addEventListener('click', () => {
-                if (userAnswerInput) {
+                if (userAnswerInput && !state.isLocked) {
                     userAnswerInput.value = userAnswerInput.value.slice(0, -1);
                 }
             });
@@ -1278,7 +1357,7 @@
 <script>
 (function(){
 var btn=document.getElementById('gbScrBtn'),ov=document.getElementById('gbScr'),cv=document.getElementById('gbScrCv'),ctx=cv.getContext('2d'),era=document.getElementById('gbEraser');
-var strokes=[],cur=null,color='#1d4ed8',erasing=false,lastW=0,lastH=0,crumbs=[];
+var strokes=[],cur=null,color='#1d4ed8',erasing=false,lastW=0,lastH=0,crumbs=[],activePtr=null;
 function size(){var r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);
  if(lastW&&r.width&&(r.width!==lastW||r.height!==lastH)){var sx=r.width/lastW,sy=r.height/lastH;
   strokes.forEach(function(s){s.pts.forEach(function(p){p[0]*=sx;p[1]*=sy})});}
@@ -1294,14 +1373,14 @@ function pos(e){var r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clien
 function crumb(x,y){for(var i=0;i<3;i++)crumbs.push({x:x+(Math.random()-.5)*26,y:y+(Math.random()-.5)*16,r:1+Math.random()*2.2,a:.85});
  if(crumbs.length>90)crumbs.splice(0,crumbs.length-90);
  clearTimeout(crumb.t);crumb.t=setTimeout(function(){crumbs=[];draw()},900);}
-cv.addEventListener('pointerdown',function(e){e.preventDefault();cv.setPointerCapture(e.pointerId);
+cv.addEventListener('pointerdown',function(e){if(activePtr!==null)return;activePtr=e.pointerId;e.preventDefault();cv.setPointerCapture(e.pointerId);
  cur={color:color,erase:erasing,w:erasing?30:3.4,pts:[pos(e)]};strokes.push(cur);draw();
  if(erasing){era.style.display='block';moveEra(e);crumb(cur.pts[0][0],cur.pts[0][1]);}});
-cv.addEventListener('pointermove',function(e){if(!cur)return;e.preventDefault();
+cv.addEventListener('pointermove',function(e){if(!cur||e.pointerId!==activePtr)return;e.preventDefault();
  var p=pos(e),l=cur.pts[cur.pts.length-1];
  if(Math.hypot(p[0]-l[0],p[1]-l[1])<1.6)return;cur.pts.push(p);draw();
  if(erasing){moveEra(e);crumb(p[0],p[1]);}});
-function end(e){cur=null;era.style.display='none'}
+function end(e){if(e.pointerId!==activePtr)return;activePtr=null;cur=null;era.style.display='none'}
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 function moveEra(e){era.style.left=(e.clientX-22)+'px';era.style.top=(e.clientY-14)+'px';
  era.style.transform='rotate('+(-18+Math.sin(Date.now()/70)*9)+'deg)';}

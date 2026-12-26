@@ -15,13 +15,13 @@ h1{margin:0;font-size:19px;font-weight:900}.sub{font-size:14px;color:#a5f3fc;whi
 main{flex:1;min-height:0;width:min(560px,100%);margin:0 auto;padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
 .pills{display:flex;gap:8px;flex-wrap:wrap;flex:none}.pill{background:#164e63;border:1px solid #0e7490;border-radius:999px;padding:6px 12px;font-weight:800;font-size:14px;color:#fff}
 .card{flex:1;min-height:0;background:rgba(255,255,255,.97);color:#164e63;border-radius:24px;padding:16px;box-shadow:0 12px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:12px}
-.q{font-size:28px;font-weight:900;text-align:center;line-height:1.4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
-.q svg{max-width:220px;max-height:118px}
+.q{font-size:28px;font-weight:900;text-align:center;line-height:1.4}
+.q svg{display:block;margin:0 auto 6px;max-width:220px;max-height:118px}
 .math{direction:ltr;unicode-bidi:isolate}
 .opts{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:10px}
 button.opt{font:inherit;font-size:24px;font-weight:900;padding:10px 8px;border-radius:18px;border:3px solid #67e8f9;background:#ecfeff;color:#0f4c5c;cursor:pointer}
 button.opt:active{transform:scale(.98)}button.opt.good{background:#bbf7d0;border-color:#15803d;color:#14532d}button.opt.bad{background:#fecaca;border-color:#b91c1c;color:#7f1d1d}
-.feedback{min-height:56px;text-align:center;font-size:18px;font-weight:800;line-height:1.35;display:flex;align-items:center;justify-content:center}
+.feedback{min-height:56px;text-align:center;font-size:18px;font-weight:800;line-height:1.35;display:flex;align-items:center;justify-content:center;padding-inline-end:84px}
 .cats{flex:1;min-height:0;display:grid;grid-template-columns:1fr;grid-auto-rows:1fr;gap:9px}
 button.cat{font:inherit;text-align:right;padding:8px 14px;border-radius:18px;border:2px solid #a5f3fc;background:#ecfeff;color:#0f4c5c;cursor:pointer;display:flex;align-items:center;gap:12px}
 .cat .ic{font-size:30px;flex:none}.cat b{font-size:19px;display:block;line-height:1.2}.cat span{font-size:15px;color:#155e75;line-height:1.25}
@@ -32,7 +32,7 @@ button.cat{font:inherit;text-align:right;padding:8px 14px;border-radius:18px;bor
 @media(max-width:430px){.tile{width:40px;height:40px}.q{font-size:26px}button.opt{font-size:23px}.cat b{font-size:18px}}
 @media(max-height:640px){.q svg{max-height:78px}.feedback{min-height:44px;font-size:16px}}
 </style></head><body>
-<header><div class="brand"><div class="tile" aria-hidden="true"><svg width="30" height="34" viewBox="0 0 34 38" aria-hidden="true" focusable="false"><text x="17" y="15" text-anchor="middle" font-family="Rubik,Arial,sans-serif" font-size="17" font-weight="900" fill="#0e7490">1</text><line x1="5" y1="19" x2="29" y2="19" stroke="#0e7490" stroke-width="3" stroke-linecap="round"/><text x="17" y="36" text-anchor="middle" font-family="Rubik,Arial,sans-serif" font-size="17" font-weight="900" fill="#0e7490">2</text></svg></div><div><h1>חשבון ד׳</h1><div class="sub">מספרים, שברים וגאומטריה!</div><div class="stamp">עודכן 26.12.2026 · 10:41</div></div></div>
+<header><div class="brand"><div class="tile" aria-hidden="true"><svg width="30" height="34" viewBox="0 0 34 38" aria-hidden="true" focusable="false"><text x="17" y="15" text-anchor="middle" font-family="Rubik,Arial,sans-serif" font-size="17" font-weight="900" fill="#0e7490">1</text><line x1="5" y1="19" x2="29" y2="19" stroke="#0e7490" stroke-width="3" stroke-linecap="round"/><text x="17" y="36" text-anchor="middle" font-family="Rubik,Arial,sans-serif" font-size="17" font-weight="900" fill="#0e7490">2</text></svg></div><div><h1>חשבון ד׳</h1><div class="sub">מספרים, שברים וגאומטריה!</div><div class="stamp">עודכן 26.12.2026 · 23:06</div></div></div>
 <div style="display:flex;gap:8px"><button class="icon" id="sound" aria-label="צליל">🔊</button><a class="icon" href="../../" aria-label="בית">🏠</a></div></header>
 <main>
 <div class="pills"><span class="pill">⭐ <span id="score">0</span></span><span class="pill">🏆 <span id="best">0</span></span><span class="pill">שאלה <span id="num">–</span>/10</span><button class="pill" id="reset" style="color:#fff;cursor:pointer">↻ מחדש</button></div>
@@ -63,8 +63,10 @@ function optsFrom(ans,cands,fmtFn=v=>fmt(v)){let pool=shuffle([...new Set(cands)
 function fracOpts(ans,d){let same=[],other=[];
  for(let n=1;n<d;n++)if(n!==ans)same.push(n+'/'+d);
  for(let dd=2;dd<=10;dd++)for(let n=1;n<dd;n++)if(Math.abs(n/dd-ans/d)>1e-9)other.push(n+'/'+dd);
- let pool=[...new Set([...shuffle(same),...shuffle(other)])].filter(t=>t!==ans+'/'+d);
- return shuffle([{t:ans+'/'+d,ok:true},...pool.slice(0,3).map(t=>({t,ok:false}))])}
+ let seen=new Set([ans/d]),pool=[];
+ for(let t of [...shuffle(same),...shuffle(other)]){let [n,dd]=t.split('/').map(Number),v=n/dd;
+  if(!seen.has(v)){seen.add(v);pool.push(t)}if(pool.length===3)break}
+ return shuffle([{t:ans+'/'+d,ok:true},...pool.map(t=>({t,ok:false}))])}
 function Q(html,options,why){return{html,options,why}}
 const rectSVG=(a,b)=>`<svg viewBox="0 0 220 110" role="img" aria-label="מלבן"><rect x="35" y="18" width="150" height="72" rx="4" fill="#cffafe" stroke="#0e7490" stroke-width="4"/><text x="110" y="106" text-anchor="middle" font-size="17" font-weight="800" fill="#155e75">${a} ס״מ</text><text x="18" y="58" text-anchor="middle" font-size="17" font-weight="800" fill="#155e75">${b}</text></svg>`;
 const boxSVG=(a,b,c)=>`<svg viewBox="0 0 220 118" role="img" aria-label="תיבה"><polygon points="55,42 150,42 150,98 55,98" fill="#cffafe" stroke="#0e7490" stroke-width="4"/><polygon points="55,42 85,16 180,16 150,42" fill="#a5f3fc" stroke="#0e7490" stroke-width="4"/><polygon points="150,42 180,16 180,72 150,98" fill="#67e8f9" stroke="#0e7490" stroke-width="4"/><text x="102" y="114" text-anchor="middle" font-size="16" font-weight="800" fill="#155e75">${a}×${b}×${c} ס״מ</text></svg>`;
@@ -102,10 +104,12 @@ function gen(id){
   if(t===3){let whole=pick([12,18,20,24,30,40]),dd=pick([2,3,4,5,6].filter(x=>whole%x===0)),a=R(1,dd-1);
    return Q(`כמה זה&nbsp;<span class="math">${a}/${dd}</span>&nbsp;מתוך ${whole}?`,opts(whole/dd*a,6),`${whole}÷${dd}=${whole/dd} לחלק אחד, כפול ${a} חלקים = ${whole/dd*a}`)}
   let a=R(1,d-2),target=a/d,cands=[];
-  for(let dd=2;dd<=20;dd++)for(let nn=1;nn<dd;nn++)if(nn/dd<=target&&!(nn===a&&dd===d))cands.push(nn+'/'+dd);
-  cands=shuffle([...new Set(cands)]).slice(0,3);
-  return Q(`איזה שבר גדול יותר מ־&nbsp;<span class="math">${a}/${d}</span>?`,
-   shuffle([{t:(a+1)+'/'+d,ok:true},...cands.map(t=>({t,ok:false}))]),
+  for(let dd=2;dd<=20;dd++)for(let nn=1;nn<dd;nn++)if(nn/dd<target-1e-9)cands.push(nn+'/'+dd);
+  let seen=new Set(),picked=[];
+  for(let t of shuffle([...new Set(cands)])){let [nn,dd]=t.split('/').map(Number),v=nn/dd;
+   if(!seen.has(v)){seen.add(v);picked.push(t)}if(picked.length===3)break}
+  return Q(`איזה שבר גדול יותר מ־<span class="math">${a}/${d}</span>?`,
+   shuffle([{t:(a+1)+'/'+d,ok:true},...picked.map(t=>({t,ok:false}))]),
    `באותו מכנה ${d}, מונה גדול יותר הוא שבר גדול יותר: ${a+1}/${d}`)}
  let t=R(1,5);
  if(t===1){let a=R(3,15),b=R(3,12);return Q(`${rectSVG(a,b)}<span>מה שטח המלבן?</span>`,opts(a*b,20,v=>v+' סמ״ר'),`שטח = אורך × רוחב = ${a}×${b} = ${a*b} סמ״ר`)}
@@ -116,8 +120,9 @@ function gen(id){
  let h=R(1,10),m=pick([0,15,30,45]),add=pick([30,45,60,90]),total=h*60+m+add;
  if(total>=12*60){h=9;total=h*60+m+add}
  let fmtT=v=>Math.floor(v/60)+':'+String(v%60).padStart(2,'0');
+ let offs=shuffle([15,-15,30,-30,45,-45,60]).filter(x=>total+x>=60&&total+x<=12*60).slice(0,3);
  return Q(`השעה&nbsp;<span class="math">${fmtT(h*60+m)}</span>,&nbsp;מה תהיה השעה בעוד ${add} דקות?`,
-  shuffle([0,15,-15,30].map(x=>({t:fmtT(total+x),ok:x===0}))),`מוסיפים ${add} דקות ומקבלים ${fmtT(total)}`)}
+  shuffle([0,...offs].map(x=>({t:fmtT(total+x),ok:x===0}))),`מוסיפים ${add} דקות ומקבלים ${fmtT(total)}`)}
 function start(id){clearTimeout(timer);cat=id;score=0;idx=0;qs=[];let seen=new Set(),guard=0;
  while(qs.length<10&&guard<200){guard++;let q=gen(id);if(!seen.has(q.html)){seen.add(q.html);qs.push(q)}}
  while(qs.length<10)qs.push(gen(id));
@@ -126,9 +131,10 @@ function next(){$('score').textContent=score;$('num').textContent=idx+1;$('prog'
  $('opts').innerHTML=q.options.map((o,i)=>`<button class="opt" onclick="answer(${i},this)">${o.t}</button>`).join('')}
 function beep(ok){if(!sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),g=audio.createGain();o.frequency.value=ok?880:220;g.gain.value=.12;o.connect(g).connect(audio.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.25);o.stop(audio.currentTime+.26)}catch(e){}}
 function answer(i,btn){if(locked)return;locked=true;let q=qs[idx],ok=q.options[i].ok;btn.classList.add(ok?'good':'bad');btn.textContent=(ok?'✓ ':'✗ ')+btn.textContent;beep(ok);
- if(ok){score+=10;$('fb').textContent='כל הכבוד! 🎉 '+q.why}else{$('fb').textContent='לא בדיוק. '+q.why;[...$('opts').children].forEach((b,j)=>{if(q.options[j].ok&&b!==btn){b.classList.add('good');b.textContent='✓ '+b.textContent}})}
+ let why=q.why.replace(/[0-9][0-9,]*(?:\s*[×÷+\-−=\/:]\s*\(?[0-9][0-9,]*\)?)+/g,'<span class="math">$&</span>');
+ if(ok){score+=10;$('fb').innerHTML='<span>כל הכבוד! 🎉 '+why+'</span>'}else{$('fb').innerHTML='<span>לא בדיוק. '+why+'</span>';[...$('opts').children].forEach((b,j)=>{if(q.options[j].ok&&b!==btn){b.classList.add('good');b.textContent='✓ '+b.textContent}})}
  $('score').textContent=score;timer=setTimeout(()=>{idx++;idx<10?next():finish()},2100)}
-function finish(){$('game').classList.add('hidden');$('end').classList.remove('hidden');$('prog').style.width='100%';$('num').textContent=10;
+function finish(){$('game').classList.add('hidden');$('end').classList.remove('hidden');$('prog').style.width='100%';$('num').textContent=10;$('score').textContent=score;
  let isBest=score>best;if(isBest){best=score;try{localStorage.setItem('game-bite-math4-best',best)}catch(e){}}
  $('best').textContent=best;
  $('stars').textContent=score>=90?'⭐⭐⭐':score>=60?'⭐⭐':score>=30?'⭐':'💪';
