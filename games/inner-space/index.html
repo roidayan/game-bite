@@ -105,7 +105,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 13:47</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 13:49</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -298,7 +298,22 @@ function spawnWave(){
     for(const [kind,mood] of mix){const sh=makeShip(kind);setMood(sh,mood,null,true);G.ships.push(sh);}
   }
 }
-function makeIcon(x,y){const t=pick(ICON_TYPES);return{x,y,px:x,py:y,vx:rr(-9,9),vy:rr(-9,9),type:t,r:17,hp:2,infected:false,infectT:0,infectMax:0,immuneT:0,healFx:0,spreadCd:0,rot:rr(-.12,.12),vr:rr(-.15,.15),p:rr(0,TAU),spawn:0,dropT:0,hookedBy:null};}
+// Scattered icons should each be a different type: a fresh spawn (wave
+// start, renewal portal, replacement for a broken icon) picks only from
+// types not already floating in space. What the player / computer ships
+// are carrying does not count, and loot dropped by an exploded ship keeps
+// its exact types (passed in explicitly), so duplicates from a drop are OK.
+function pickScatteredIconType(){
+  const used=new Map();
+  if(G&&G.icons)for(const ic of G.icons)if(ic&&!ic.dead&&ic.type)used.set(ic.type.k,(used.get(ic.type.k)||0)+1);
+  const free=ICON_TYPES.filter(t=>!used.has(t.k));
+  if(free.length)return pick(free);
+  // Every type is already scattered (very late wave): duplicate the
+  // least-common type instead of piling onto one.
+  let min=Infinity;for(const t of ICON_TYPES)min=Math.min(min,used.get(t.k)||0);
+  return pick(ICON_TYPES.filter(t=>(used.get(t.k)||0)===min));
+}
+function makeIcon(x,y,type){const t=type||pickScatteredIconType();return{x,y,px:x,py:y,vx:rr(-9,9),vy:rr(-9,9),type:t,r:17,hp:2,infected:false,infectT:0,infectMax:0,immuneT:0,healFx:0,spreadCd:0,rot:rr(-.12,.12),vr:rr(-.15,.15),p:rr(0,TAU),spawn:0,dropT:0,hookedBy:null};}
 // An infected icon is not lost forever: the virus burns itself out after
 // roughly half a minute and the icon heals (see updateIcons). A short
 // immunity afterwards stops the same virus re-infecting it instantly.
@@ -395,7 +410,7 @@ function setupDemo(){
   const p=G.p;p.x=WORLD.w/2;p.y=WORLD.h/2;p.a=-.7;p.vx=55;p.vy=-38;p.fuel=72;p.hull=78;G.score=1240;G.got=3;G.coins=340;G.inv=ICON_TYPES.slice(0,7);G.state='play';
   G.icons=[];
   const spots=[[-120,-150],[95,-185],[170,-40],[-185,30],[60,150],[-70,185],[150,95],[-165,-60],[10,-235]];
-  spots.forEach((s,i)=>{const ic=makeIcon(p.x+s[0],p.y+s[1]);ic.type=ICON_TYPES[i%ICON_TYPES.length];ic.vx=rr(-6,6);ic.vy=rr(-6,6);G.icons.push(ic);});
+  spots.forEach((s,i)=>{const ic=makeIcon(p.x+s[0],p.y+s[1],ICON_TYPES[i%ICON_TYPES.length]);ic.vx=rr(-6,6);ic.vy=rr(-6,6);G.icons.push(ic);});
   infectIcon(G.icons[4]);G.icons[4].infectT=3.5; // demo: about to heal
   // player hook dragging an icon
   const drag=G.icons[2];drag.x=p.x+128;drag.y=p.y-88;
@@ -722,8 +737,8 @@ function dropIcons(x,y,types,vx,vy){
   const n=types.length;
   types.forEach((type,i)=>{
     const a=(i/n)*TAU+rr(-.35,.35),sp=rr(105,235);
-    const ic=makeIcon(wrapCoord(x+Math.cos(a)*10,WORLD.w),wrapCoord(y+Math.sin(a)*10,WORLD.h));
-    ic.type=type;ic.vx=(vx||0)*.35+Math.cos(a)*sp;ic.vy=(vy||0)*.35+Math.sin(a)*sp;
+    const ic=makeIcon(wrapCoord(x+Math.cos(a)*10,WORLD.w),wrapCoord(y+Math.sin(a)*10,WORLD.h),type);
+    ic.vx=(vx||0)*.35+Math.cos(a)*sp;ic.vy=(vy||0)*.35+Math.sin(a)*sp;
     ic.rot=rr(-.5,.5);ic.vr=rr(-2.6,2.6);ic.dropT=.7;G.icons.push(ic);
     burst(ic.x,ic.y,type.c2,5,'spark');});
   addText(x,y-48,`📁 ${n} צלמיות התפזרו!`,'#fde68a',15);
