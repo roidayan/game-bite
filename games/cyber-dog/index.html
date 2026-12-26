@@ -114,7 +114,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 26.12.2026 · 20:40</div>
+      <div class="gh-upd">עודכן 26.12.2026 · 20:41</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -173,6 +173,7 @@ const WEAPONS=[
 // maps are generated per level (big maze, connectivity-checked)
 const T=30;
 let state='menu',level=1,score=0,weaponIdx=0,ammo=60,hearts=3,armor=2,maxArmor=3,shake=0,toast='',toastT=0,goalsT=0; // goalsT: 2s "מטרות הושגו" banner before the upgrade screen
+let goalMsg='',goalMsgT=0,goalMsgColor='#facc15',docsGoalDone=false,enemiesGoalDone=false; // one message per goal (docs / enemies), once per level
 let paused=false; // auto-pause when leaving the browser/app mid-mission (like the other games)
 let speedLvl=0,rapidLvl=0,regenLvl=0,magnetLvl=0,dmgLvl=0; // permanent run upgrades (alternative level-up choices)
 let walls=[],crates=[],enemies=[],bullets=[],ebullets=[],pickups=[],parts=[],docs=[],barrels=[],traps=[],doors=[],rooms=[],blasts=[],thrown=[];
@@ -362,7 +363,7 @@ function startLevel(lv){
  for(let i=0;i<5;i++){const s=hazardSpot();barrels.push({x:s.x,y:s.y,r:13,hp:2,fuse:-1,dead:false})}
  for(let i=0;i<3;i++){const s=hazardSpot();traps.push({x:s.x,y:s.y,type:'mine',fuse:-1,dead:false,blink:Math.random()*6})}
  for(let i=0;i<3;i++){const s=hazardSpot();traps.push({x:s.x,y:s.y,type:'spikes',up:0,cd:0,dead:false})}
- armorRegenT=0;deathT=0;goalsT=0;invuln=0;state='play';clearPause();$('overlay').classList.add('hidden');updateHUD();
+ armorRegenT=0;deathT=0;goalsT=0;goalMsgT=0;docsGoalDone=false;enemiesGoalDone=false;invuln=0;state='play';clearPause();$('overlay').classList.add('hidden');updateHUD();
  toast='משימה: אספו '+nD+' מסמכים 📄 וחסלו אויבים!';toastT=3.4;
 }
 function updateHUD(){
@@ -402,6 +403,22 @@ function upgradeChoices(){
  for(const a of alts){if(list.length>=4)break;list.push(a)}
  return list;
 }
+function showGoalMsg(msg,color){
+ goalMsg=msg;goalMsgT=2.4;goalMsgColor=color;
+ tone(740,.14,'triangle',.14);setTimeout(()=>{if(state==='play')tone(990,.18,'triangle',.14)},130);
+ if(player)burst(player.x,player.y,color,20);
+}
+function checkGoalMessages(){
+ // called once per frame after every kill/collect source (bullets, grenades,
+ // barrels, mines, spikes, docs, pickups) so no path can miss or overwrite it.
+ // When the second goal completes too, only the final "מטרות הושגו" banner shows.
+ if(state!=='play')return;
+ const docsDone=docs.length>0&&docs.every(d=>d.taken);
+ const enemiesDone=enemies.every(e=>e.dead);
+ if(docsDone&&enemiesDone){docsGoalDone=true;enemiesGoalDone=true;return}
+ if(docsDone&&!docsGoalDone){docsGoalDone=true;showGoalMsg('📄 כל המסמכים נאספו!','#38bdf8')}
+ else if(enemiesDone&&!enemiesGoalDone){enemiesGoalDone=true;showGoalMsg('🎯 כל האויבים חוסלו!','#4ade80')}
+}
 function levelComplete(){
  if(state!=='play')return;
  // goals done (all docs collected + all enemies down): freeze the mission and
@@ -409,7 +426,7 @@ function levelComplete(){
  // screen. The countdown runs in update() — pause freezes it, reset cancels it,
  // and no stray timer can fire the upgrade screen into a new game.
  state='goals';goalsT=2;firing=false;joyVec={x:0,y:0};keys={};if(player)player.moving=false;
- toastT=0;score+=100*level;tone(660,.15,'triangle',.15);
+ toastT=0;goalMsgT=0;score+=100*level;tone(660,.15,'triangle',.15);
  setTimeout(()=>{if(state==='goals'||state==='upgrade')tone(880,.2,'triangle',.15)},140);
  if(player){burst(player.x,player.y,'#facc15',26);burst(player.x,player.y,'#22c55e',18)}
  updateHUD();
@@ -478,7 +495,7 @@ function retryLevel(){
 function restartRun(){hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;speedLvl=0;rapidLvl=0;regenLvl=0;magnetLvl=0;dmgLvl=0;grenades=3;firing=false;joyVec={x:0,y:0};keys={};startLevel(1)}
 function showGameOverCard(){
  if(state==='over')return;
- state='over';toast='';toastT=0; // no toast peeking out from behind the death card
+ state='over';toast='';toastT=0;goalMsgT=0; // no toast peeking out from behind the death card
  const retryLabel=level>1?'🔁 נסו שוב את שלב '+level:'🔁 נסו שוב';
  showCard('<h2>💀 המשימה נכשלה</h2>'+
   '<div class="death-pills"><span class="death-pill">שלב '+level+'</span><span class="death-pill score">⭐ '+score+'</span></div>'+
@@ -662,7 +679,7 @@ function update(dt,now){
   return}
  if(state!=='play')return;
  frameNo++;bfsBudget=2; // at most 2 BFS pathfinds per frame, the rest stagger to next frames
- invuln=Math.max(0,invuln-dt);toastT=Math.max(0,toastT-dt);shake=Math.max(0,shake-dt*22);
+ invuln=Math.max(0,invuln-dt);toastT=Math.max(0,toastT-dt);goalMsgT=Math.max(0,goalMsgT-dt);shake=Math.max(0,shake-dt*22);
  grenadeCd=Math.max(0,grenadeCd-dt);
  thrown=thrown.filter(g=>{g.t+=dt/g.dur;
   if(g.t>=1){explode(g.tx,g.ty,88,4);toast='💣 רימון התפוצץ!';toastT=Math.max(toastT,1.1);return false}return true});
@@ -802,6 +819,7 @@ function update(dt,now){
    toastT=1.6;tone(720,.14,'triangle',.13);burst(p.x,p.y,p.type==='armor'?'#38bdf8':p.type==='grenade'?'#fb923c':p.type==='ammo'||p.type==='weapon'?'#facc15':'#f87171',p.type==='weapon'?22:12);updateHUD();return false}return true});
  stepParts(dt);
  blasts=blasts.filter(b=>(b.t+=dt)<b.life);
+ checkGoalMessages();
  if(docs.every(d=>d.taken)&&enemies.length===0)levelComplete();
 }
 function drawWeaponShape(wi,accent,flash){
@@ -1384,9 +1402,21 @@ function draw(){
   ctx.drawImage(minimapCv,mx,my);
  }
  if(toastT>0){ctx.font='800 17px Rubik';ctx.textAlign='center';
+  const ty=goalMsgT>0&&state==='play'?58:14; // goal banner owns the top spot, toast slides below it
   const w=ctx.measureText(toast).width+28;ctx.fillStyle='rgba(15,23,42,.88)';
-  ctx.beginPath();ctx.roundRect(W/2-w/2,14,w,34,17);ctx.fill();
-  ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.fillText(toast,W/2,32)}
+  ctx.beginPath();ctx.roundRect(W/2-w/2,ty,w,34,17);ctx.fill();
+  ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.fillText(toast,W/2,ty+18)}
+ if(goalMsgT>0&&state==='play'){ // single-goal message, smooth in/out, full duration
+  const age=2.4-goalMsgT,alpha=Math.max(0,Math.min(1,age/.2,goalMsgT/.3));
+  const pop=1+Math.sin(Math.min(1,age/.3)*Math.PI)*.05;
+  ctx.save();ctx.globalAlpha=alpha;ctx.translate(W/2,38);ctx.scale(pop,pop);
+  ctx.font='900 20px Rubik';ctx.textAlign='center';ctx.textBaseline='middle';
+  const w=Math.min(W-20,ctx.measureText(goalMsg).width+36);
+  ctx.fillStyle='rgba(15,23,42,.92)';
+  ctx.beginPath();ctx.roundRect(-w/2,-22,w,44,22);ctx.fill();
+  ctx.strokeStyle=goalMsgColor;ctx.lineWidth=2.5;ctx.stroke();
+  ctx.fillStyle='#fff';ctx.fillText(goalMsg,0,1);
+  ctx.restore()}
  if(state==='goals'){ // "מטרות הושגו" banner at the top for the full 2s, smooth in/out
   const age=2-goalsT,alpha=Math.max(0,Math.min(1,age/.22,goalsT/.28));
   const pop=1+Math.sin(Math.min(1,age/.3)*Math.PI)*.05;
