@@ -112,7 +112,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 19:47</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 19:52</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -2073,10 +2073,18 @@ function draw(){
   if(G.state==='dock'){
     const fade=clamp((G.dockT-DOCK_T)/DOCK_FADE_T,0,1);
     if(fade<.75){ctx.save();ctx.globalAlpha=1-fade/.75;
-      ctx.fillStyle='rgba(4,10,30,.78)';rrPath(W/2-104,H-42,208,30,15);ctx.fill();
-      ctx.strokeStyle='rgba(125,211,252,.65)';ctx.lineWidth=1.4;rrPath(W/2-104,H-42,208,30,15);ctx.stroke();
-      ctx.textAlign='center';ctx.font='900 14px Rubik,sans-serif';ctx.fillStyle='#bae6fd';
-      ctx.fillText('🛬 טייס אוטומטי'+'.'.repeat(1+Math.floor(G.t*2.4)%3),W/2,H-22);ctx.restore();}
+      // reserve room for all 3 dots so the label never shifts as they cycle
+      ctx.font='900 14px Rubik,sans-serif';
+      const base='🛬 טייס אוטומטי',dots='.'.repeat(1+Math.floor(G.t*2.4)%3);
+      const baseW=ctx.measureText(base).width,dotsW=ctx.measureText('...').width;
+      const pillW=Math.ceil(baseW+dotsW)+44,pillX=W/2-pillW/2;
+      ctx.fillStyle='rgba(4,10,30,.78)';rrPath(pillX,H-42,pillW,30,15);ctx.fill();
+      ctx.strokeStyle='rgba(125,211,252,.65)';ctx.lineWidth=1.4;rrPath(pillX,H-42,pillW,30,15);ctx.stroke();
+      ctx.fillStyle='#bae6fd';ctx.textBaseline='middle';
+      // base sits right of center (dots take the left slot in RTL), dots anchored to its edge
+      ctx.textAlign='center';ctx.fillText(base,W/2+dotsW/2,H-26);
+      ctx.direction='ltr';ctx.textAlign='right';
+      ctx.fillText(dots,W/2+dotsW/2-baseW/2,H-26);ctx.restore();}
     if(fade>0){ctx.fillStyle=`rgba(1,2,10,${fade.toFixed(3)})`;ctx.fillRect(0,0,W,H);}}
 }
 
