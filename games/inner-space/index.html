@@ -94,7 +94,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 12:37</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 12:40</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -229,7 +229,7 @@ let G=null;
 function newGame(){
   G={t:0,state:'menu',score:0,best:+(localStorage.getItem('game-bite-inner-best')||0),
      wave:1,goal:8,got:0,coins:0,inv:[],up:{cannon:false,shield:false,missiles:false},shieldHp:0,shieldCd:0,
-     station:{x:wrapCoord(WORLD.w/2+460,WORLD.w),y:wrapCoord(WORLD.h/2-300,WORLD.h),p:0},stationCd:0,shopT:0,dockT:0,dock:null,missileCd:2,
+     station:{x:wrapCoord(WORLD.w/2+460,WORLD.w),y:wrapCoord(WORLD.h/2-300,WORLD.h),p:0},stationCd:0,stationArm:true,dockExitA:Math.PI/2,shopT:0,dockT:0,dock:null,missileCd:2,
      shake:0,flash:0,msg:'',msgT:0,cam:{x:WORLD.w/2,y:WORLD.h/2},
      bullets:[],parts:[],texts:[],icons:[],iconRenewals:[],ships:[],wormholes:[],viruses:[],rocks:[],pickups:[],hole:null,holeT:rr(10,16),holeBusy:null};
   G.p={x:WORLD.w/2,y:WORLD.h/2,vx:0,vy:0,a:-Math.PI/2,hull:100,fuel:100,fireCd:0,inv:0,thrust:0,dead:0,holeTrip:null,holeScale:1,holeSpin:0,holeCd:0,
@@ -295,6 +295,9 @@ function setupDemo(){
     document.getElementById('shopPanel').style.transform=`translateX(${(-200*(1-eo)).toFixed(1)}px)`;
     const ex=document.getElementById('shopExit'),ready=G.shopT>=1.45;
     ex.style.opacity=ready?'1':'0';ex.style.pointerEvents=ready?'auto':'none';renderShop();}
+  if(qs.has('hole')){G.hole={x:p.x+40,y:p.y-70,r:52,p:0,open:1};G.ships=[];G.viruses=[];
+    startHoleTrip(p,true);const target=parseFloat(qs.get('hole')||'0.8');
+    for(let t=0;t<target;t+=1/60)update(1/60);}
   if(qs.has('dock')){p.hull=73;p.fuel=42;G.up={cannon:true,shield:true,missiles:true};G.shieldHp=40;
     p.x=wrapCoord(G.station.x-58,WORLD.w);p.y=wrapCoord(G.station.y+38,WORLD.h);p.a=-.45;
     G.cam.x=p.x;G.cam.y=p.y;startDocking();
@@ -432,7 +435,8 @@ function startDocking(){
   if(G.state!=='play')return;
   const p=G.p,d=deltaTo(p,G.station);
   G.state='dock';G.dockT=0;
-  G.dock={sx:p.x,sy:p.y,dx:d.x,dy:d.y,a0:p.a};
+  G.dock={sx:p.x,sy:p.y,dx:d.x,dy:d.y,a0:p.a,camX:G.cam.x,camY:G.cam.y};
+  G.dockExitA=Math.atan2(-d.y,-d.x); // leave back out the way we came in
   clearControls();
   if(p.hook.target&&p.hook.target!=='player')p.hook.target.hookedBy=null;
   p.hook={mode:'idle',x:0,y:0,vx:0,vy:0,target:null,len:0};
@@ -457,7 +461,7 @@ function updateDock(dt){
   if(G.dockT<DOCK_T){
     const u=clamp(G.dockT/DOCK_T,0,1),e=smooth01(u);
     const dist=Math.hypot(d.dx,d.dy)||1;
-    const arc=Math.sin(Math.PI*u)*Math.min(26,dist*.24);
+    const arc=Math.sin(Math.PI*u)*Math.min(13,dist*.14); // gentle curve, no sideways jump
     const px=-d.dy/dist,py=d.dx/dist;
     p.px=p.x;p.py=p.y;
     p.x=wrapCoord(d.sx+d.dx*e+px*arc,WORLD.w);
@@ -477,18 +481,23 @@ function updateDock(dt){
   }else{
     p.x=G.station.x;p.y=G.station.y;p.thrust=Math.max(0,p.thrust-dt*2.4);
   }
-  G.cam.x=wrapCoord(G.cam.x+wrapDelta(G.station.x-G.cam.x,WORLD.w)*Math.min(1,dt*2.1),WORLD.w);
-  G.cam.y=wrapCoord(G.cam.y+wrapDelta(G.station.y-G.cam.y,WORLD.h)*Math.min(1,dt*2.1),WORLD.h);
+  const cu=smooth01(G.dockT/DOCK_T); // camera glides to the station, never snaps
+  G.cam.x=wrapCoord(d.camX+wrapDelta(G.station.x-d.camX,WORLD.w)*cu,WORLD.w);
+  G.cam.y=wrapCoord(d.camY+wrapDelta(G.station.y-d.camY,WORLD.h)*cu,WORLD.h);
   if(thrustGain)thrustGain.gain.value=muted?0:p.thrust*.11;
   if(G.dockT>=DOCK_T+DOCK_FADE_T)finishDocking();
 }
 function exitShop(){
   if(G.state!=='shop'||G.shopT<1.45)return; // wait until the landing finishes
   document.getElementById('shopOv').classList.add('hidden');
-  const p=G.p,st=G.station,d=deltaTo(st,p),m=Math.hypot(d.x,d.y)||1;
-  p.x=wrapCoord(st.x+d.x/m*105,WORLD.w);p.y=wrapCoord(st.y+d.y/m*105,WORLD.h);
-  p.a=Math.atan2(d.y,d.x);p.vx=Math.cos(p.a)*130;p.vy=Math.sin(p.a)*130;p.inv=Math.max(p.inv,1);
-  G.cam.x=p.x;G.cam.y=p.y;G.stationCd=5;G.state='play';
+  const p=G.p,st=G.station,a=G.dockExitA===undefined?Math.PI/2:G.dockExitA;
+  // (the ship sits at the station centre in the shop, so deltaTo(st,p) is
+  // zero — exiting along it used to drop the ship inside the station)
+  p.x=wrapCoord(st.x+Math.cos(a)*118,WORLD.w);p.y=wrapCoord(st.y+Math.sin(a)*118,WORLD.h);
+  p.px=p.x;p.py=p.y;
+  p.a=a;p.vx=Math.cos(a)*150;p.vy=Math.sin(a)*150;p.inv=Math.max(p.inv,1.2);
+  G.cam.x=st.x;G.cam.y=st.y; // follow-cam pans out smoothly from the station
+  G.stationCd=5;G.stationArm=false;G.state='play'; // must fly clear before docking again
   G.msg='🚀 בהצלחה בחלל!';G.msgT=1.8;SFX.hook();updateHud();
 }
 document.getElementById('shopExit').onclick=exitShop;
@@ -677,6 +686,7 @@ function holePull(e,dt,factor){
   if(dist>470)return dist;
   const open=G.hole.open===undefined?1:G.hole.open;
   if(open<.35)return dist;
+  if(G.holeBusy&&e!==G.holeBusy&&e.hull!==undefined)factor*=.3; // another ship is travelling: no silent slingshot
   const f=(56000/(dist+72))*factor*open; // gentle far away, irresistible close in
   const ux=d.x/dist,uy=d.y/dist;
   e.vx=(e.vx||0)+(ux*f-uy*f*.38)*dt; // inward + tangential swirl
@@ -709,10 +719,10 @@ function startHoleTrip(e,isPlayer){
   if(G.holeBusy||e.holeTrip||e.dead)return;
   const d=deltaTo(G.hole,e);
   e.holeTrip={phase:'swallow',t:0,isPlayer:!!isPlayer,
-    r:Math.max(14,Math.hypot(d.x,d.y)),ang:Math.atan2(d.y,d.x),a0:e.a,
+    r:Math.max(58,Math.hypot(d.x,d.y)),ang:Math.atan2(d.y,d.x),a0:e.a,
     camX:G.cam.x,camY:G.cam.y,dest:null,outAng:rr(0,TAU)};
   G.holeBusy=e;
-  e.vx=0;e.vy=0;e.thrust=0;e.inv=Math.max(e.inv||0,3.2);
+  e.vx=0;e.vy=0;e.thrust=0;e.inv=Math.max(e.inv||0,5.5);
   releaseHooksFor(e,isPlayer);
   if(isPlayer){clearControls();G.msg='🕳️ החור השחור בולע אתכם!';G.msgT=2.2;}
   else addText(e.x,e.y-34,'🕳️ נבלע!',e.kind==='pirate'?'#fca5a5':'#86efac',15);
@@ -722,13 +732,13 @@ function updateHoleTrip(e,dt){
   const tr=e.holeTrip;if(!tr)return;
   tr.t+=dt;e.thrust=tr.phase==='eject'?.75:0;e.inv=Math.max(e.inv||0,.4);
   if(tr.phase==='swallow'){
-    const u=clamp(tr.t/.85,0,1),e2=u*u*(3-2*u);
+    const u=clamp(tr.t/1.7,0,1),e2=u*u*(3-2*u);
     const r=tr.r*(1-e2),ang=tr.ang+e2*5.2; // spiral into the centre
     e.px=e.x;e.py=e.y;
     e.x=wrapCoord(G.hole.x+Math.cos(ang)*r,WORLD.w);
     e.y=wrapCoord(G.hole.y+Math.sin(ang)*r,WORLD.h);
-    e.a=ang+Math.PI/2;e.holeSpin=e2*7;e.holeScale=Math.max(.06,1-e2*.94);
-    if(tr.isPlayer){G.cam.x=e.x;G.cam.y=e.y;}
+    e.a=ang+Math.PI/2;e.holeSpin=e2*9;e.holeScale=Math.max(.04,1-e2*.96);
+    if(tr.isPlayer){const k=Math.min(1,dt*3.2);G.cam.x=wrapCoord(G.cam.x+wrapDelta(G.hole.x-G.cam.x,WORLD.w)*k,WORLD.w);G.cam.y=wrapCoord(G.cam.y+wrapDelta(G.hole.y-G.cam.y,WORLD.h)*k,WORLD.h);}
     if(rnd()<.8){const a=rr(0,TAU),rr2=rr(35,85);
       G.parts.push({x:wrapCoord(G.hole.x+Math.cos(a)*rr2,WORLD.w),y:wrapCoord(G.hole.y+Math.sin(a)*rr2,WORLD.h),
         vx:-Math.cos(a)*120,vy:-Math.sin(a)*120,rot:0,vr:0,life:rr(.25,.5),max:.5,
@@ -742,7 +752,7 @@ function updateHoleTrip(e,dt){
       if(tr.isPlayer){G.msg='🌀 חור שחור חדש נפתח!';G.msgT=2.2;}
     }
   }else if(tr.phase==='transit'){
-    const u=clamp(tr.t/.55,0,1),e2=smooth01(u);
+    const u=clamp(tr.t/1.15,0,1),e2=smooth01(u);
     G.hole.open=e2;e.x=G.hole.x;e.y=G.hole.y;e.holeScale=0;
     if(tr.isPlayer){ // the screen itself moves to the new place
       G.cam.x=wrapCoord(tr.camX+wrapDelta(G.hole.x-tr.camX,WORLD.w)*e2,WORLD.w);
@@ -754,15 +764,15 @@ function updateHoleTrip(e,dt){
       else addText(G.hole.x,G.hole.y-44,'🕳️ נפלט!',e.kind==='pirate'?'#fca5a5':'#86efac',15);
     }
   }else{ // eject: spiral back out, growing to full size
-    const u=clamp(tr.t/.8,0,1),e2=1-Math.pow(1-u,3);
-    const r=98*e2,ang=tr.outAng+(1-e2)*4.6;
+    const u=clamp(tr.t/1.5,0,1),e2=1-Math.pow(1-u,3);
+    const r=112*e2,ang=tr.outAng+(1-e2)*5.2;
     e.px=e.x;e.py=e.y;
     e.x=wrapCoord(G.hole.x+Math.cos(ang)*r,WORLD.w);
     e.y=wrapCoord(G.hole.y+Math.sin(ang)*r,WORLD.h);
-    e.a=ang;e.holeSpin=(1-e2)*6;e.holeScale=.12+.88*e2;
-    if(tr.isPlayer){G.cam.x=e.x;G.cam.y=e.y;}
+    e.a=ang;e.holeSpin=(1-e2)*7;e.holeScale=.08+.92*e2;
+    if(tr.isPlayer){const k=Math.min(1,dt*3.2);G.cam.x=wrapCoord(G.cam.x+wrapDelta(G.hole.x-G.cam.x,WORLD.w)*k,WORLD.w);G.cam.y=wrapCoord(G.cam.y+wrapDelta(G.hole.y-G.cam.y,WORLD.h)*k,WORLD.h);}
     if(u>=1){
-      e.holeTrip=null;e.holeScale=1;e.holeSpin=0;e.holeCd=3;e.inv=Math.max(e.inv||0,1.2);
+      e.holeTrip=null;e.holeScale=1;e.holeSpin=0;e.holeCd=4;e.inv=Math.max(e.inv||0,1.2);
       e.a=tr.outAng;
       e.vx=Math.cos(tr.outAng)*275-Math.sin(tr.outAng)*85;
       e.vy=Math.sin(tr.outAng)*275+Math.cos(tr.outAng)*85;
@@ -784,7 +794,7 @@ function updateBlackHole(dt){
   for(const s of G.ships)if(s.holeCd>0)s.holeCd-=dt;
   if(!G.hole){
     G.holeT-=dt;
-    if(G.holeT<=0){const q=nearPos(p.x,p.y,500,900);
+    if(G.holeT<=0){const q=nearPos(p.x,p.y,430,760);
       G.hole={x:q.x,y:q.y,r:52,p:0,open:0};
       G.msg='🕳️ חור שחור נפתח — הוא מושך הכול!';G.msgT=2.6;SFX.holeOut();}
     return;
@@ -793,10 +803,12 @@ function updateBlackHole(dt){
   if(!G.holeBusy)G.hole.open=Math.min(1,(G.hole.open===undefined?1:G.hole.open)+dt*1.4);
   // gravity on everything
   const dp=holePull(p,dt,1);
-  if(dp<G.hole.r*.66&&!p.holeTrip&&p.holeCd<=0&&G.state==='play')startHoleTrip(p,true);
+  if(dp<300&&dp>=G.hole.r*.85&&!p.holeTrip&&!p._holeWarned){p._holeWarned=true;G.msg='🕳️ זהירות! חור שחור מושך אתכם!';G.msgT=2.2;}
+  if(dp>390)p._holeWarned=false;
+  if(dp<G.hole.r*.85&&!p.holeTrip&&p.holeCd<=0&&G.state==='play')startHoleTrip(p,true);
   for(const s of G.ships){if(s.dead)continue;
     const d=holePull(s,dt,1);
-    if(d<G.hole.r*.66&&!s.holeTrip&&s.holeCd<=0)startHoleTrip(s,false);}
+    if(d<G.hole.r*.85&&!s.holeTrip&&s.holeCd<=0)startHoleTrip(s,false);}
   for(const ic of G.icons){if(ic.dead)continue;
     if(holePull(ic,dt,1.25)<26)spitObject(ic);}
   for(const v of G.viruses){if(v.dead)continue;
@@ -952,7 +964,12 @@ function update(dt){
   if(!p.holeTrip){
     G.cam.x=wrapCoord(G.cam.x+wrapDelta(p.x-G.cam.x,WORLD.w)*Math.min(1,dt*4.5),WORLD.w);
     G.cam.y=wrapCoord(G.cam.y+wrapDelta(p.y-G.cam.y,WORLD.h)*Math.min(1,dt*4.5),WORLD.h);
-    if(G.stationCd<=0&&distW(p,G.station)<82){startDocking();}
+    const sd=distW(p,G.station);
+    if(sd>175)G.stationArm=true; // re-arm only once clear of the station
+    if(G.stationCd<=0&&G.stationArm&&sd<86){
+      const dd=deltaTo(p,G.station),closing=sd>1?(p.vx*dd.x+p.vy*dd.y)/sd:0;
+      // dock when inside the ring, or clearly flying in — not when just passing by
+      if(sd<60||closing>55)startDocking();}
   }
   updateHud();
 }
@@ -1248,6 +1265,17 @@ function draw(){
   }
   drawMinimap(camX,camY);
   drawEdgeArrows(ox,oy);
+  if(p.holeTrip){const ph=p.holeTrip.phase;
+    if(ph==='transit'){const u=clamp(p.holeTrip.t/1.15,0,1),fade=Math.sin(u*Math.PI);
+      ctx.fillStyle=`rgba(3,0,14,${(.88*fade).toFixed(3)})`;ctx.fillRect(0,0,W,H);
+      ctx.save();ctx.translate(W/2,H/2);
+      for(let i=0;i<4;i++){ctx.save();ctx.rotate(G.t*(2.6-i*.45)*(i%2?-1:1));
+        ctx.strokeStyle=i%2?'rgba(103,232,249,.9)':'rgba(192,132,252,.95)';ctx.lineWidth=4-i*.6;
+        ctx.shadowColor='#a855f7';ctx.shadowBlur=16;ctx.beginPath();ctx.arc(0,0,26+i*24,i*1.4,i*1.4+4.2);ctx.stroke();ctx.restore();}
+      ctx.restore();}
+    const label=ph==='swallow'?'🕳️ נבלעים בחור השחור…':ph==='transit'?'🌀 עוברים בחור השחור…':'🚀 נפלטים מחור שחור חדש!';
+    ctx.textAlign='center';ctx.font='900 18px Rubik,sans-serif';ctx.lineWidth=4.5;ctx.strokeStyle='rgba(2,6,23,.9)';
+    ctx.strokeText(label,W/2,H-34);ctx.fillStyle='#e9d5ff';ctx.fillText(label,W/2,H-34);}
   if(G.msgT>0){ctx.globalAlpha=clamp(G.msgT,0,1);ctx.textAlign='center';
     ctx.font='900 17px Rubik,sans-serif';ctx.lineWidth=4;ctx.strokeStyle='rgba(2,6,23,.85)';
     ctx.strokeText(G.msg,W/2,34);ctx.fillStyle='#fde68a';ctx.fillText(G.msg,W/2,34);ctx.globalAlpha=1;}
@@ -1454,7 +1482,11 @@ function drawHole(h){
   g.addColorStop(0,'#000');g.addColorStop(.72,'#160a2e');g.addColorStop(1,'rgba(124,58,237,.0)');
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,h.r,0,TAU);ctx.fill();
     ctx.strokeStyle='rgba(216,180,254,.9)';ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(0,0,h.r*.62,0,TAU);ctx.stroke();
-  ctx.font='17px Rubik';ctx.textAlign='center';ctx.fillText('🕳️',0,-h.r-16);
+  ctx.save();ctx.rotate(-h.p*2.2);ctx.strokeStyle='rgba(103,232,249,.95)';ctx.lineWidth=3.4;ctx.shadowColor='#a855f7';ctx.shadowBlur=14;
+  ctx.beginPath();ctx.arc(0,0,h.r*.82,.4,2.5);ctx.stroke();ctx.beginPath();ctx.arc(0,0,h.r*.82,3.6,5.7);ctx.stroke();ctx.restore();
+  ctx.font='17px Rubik';ctx.textAlign='center';ctx.fillText('🕳️',0,-h.r-22);
+  ctx.font='900 13px Rubik,sans-serif';ctx.lineWidth=3.5;ctx.strokeStyle='rgba(2,6,23,.9)';
+  ctx.strokeText('חור שחור',0,h.r+24);ctx.fillStyle='#e9d5ff';ctx.fillText('חור שחור',0,h.r+24);
   ctx.restore();ctx.globalAlpha=1;
 }
 function drawWormhole(w){
@@ -1922,6 +1954,7 @@ function drawEdgeArrows(ox,oy){
   let best=null,bd=1e12;
   for(const ic of G.icons)if(!ic.infected){const d=dist2(G.p,ic);if(d<bd){bd=d;best=ic;}}
   if(best)targets.push({e:best,c:'#facc15',lab:'📁'});
+  if(G.hole&&!G.p.holeTrip)targets.push({e:G.hole,c:'#c084fc',lab:'🕳️'});
   if(G.inv.length>=3||G.p.hull<45)targets.push({e:G.station,c:'#38bdf8',lab:'🏪'});
   if(G.p.fuel<35){let bf=null,bfd=1e12;
     for(const pk of G.pickups)if(pk.kind==='fuel'){const d=dist2(G.p,pk);if(d<bfd){bfd=d;bf=pk;}}
