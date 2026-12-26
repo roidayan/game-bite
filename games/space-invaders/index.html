@@ -68,7 +68,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
       <div>
         <h1 class="gb-title">פולשים מהחלל</h1>
         <div class="gb-sub">הגנו על כדור הארץ!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 18:58</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 19:04</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -430,9 +430,45 @@ function damageBoss(d,hx,hy){
   if (b.hp<=0){
     explode(b.x,b.y,'#f472b6',90,2.2); explode(b.x,b.y,'#fde68a',50,1.5);
     addScore(1000,b.x,b.y-40); G.boss=null; G.shake=.8; sfx('bomb');
-    G.drops.push({x:b.x,y:b.y,vy:95,kind:'life',t:0});
-    beginWaveClear();
+    /* the shockwave takes the summoned helpers with it, so nothing is
+       left frozen on screen during the bonus-collection grace */
+    for (const inv of G.invaders) if (inv.alive){
+      inv.alive=false;
+      explode(inv.x+G.formX+(inv.dx||0), inv.y+G.formY+(inv.dy||0), inv.type.color, 18, .9);
+    }
+    bossBonusRain(b);
+    beginWaveClear('הבוס הושמד! אוספים בונוסים! 🎁');
   }
+}
+/* Boss reward: a rain of 8 random bonuses instead of the single life
+   drop there used to be. Kinds are shuffled (one life guaranteed while
+   lives are not full; shield/bomb only while they can still help, so
+   no drop is wasted on a cap), spread in an arc around the boss, and
+   staggered in fall speed so they reach the ship one after another
+   inside the 2s grace instead of all at once. */
+function bossBonusRain(b){
+  const pool=['double','triple','rapid','pierce','splash'];
+  if (G.player.shield<=0) pool.push('shield');
+  if (G.bombs<3) pool.push('bomb');
+  if (G.lives<5) pool.push('life');
+  for (let i=pool.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1));
+    const tmp=pool[i]; pool[i]=pool[j]; pool[j]=tmp; }
+  const kinds=[];
+  if (G.lives<5) kinds.push('life');
+  for (const k of pool) if (k!=='life' && kinds.length<8) kinds.push(k);
+  while (kinds.length<8) kinds.push(pick(['double','triple','rapid','pierce','splash']));
+  for (let i=kinds.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1));
+    const tmp=kinds[i]; kinds[i]=kinds[j]; kinds[j]=tmp; }
+  const offsets=[-126,-90,-54,-18,18,54,90,126];
+  kinds.forEach((kind,i)=>{
+    const off=offsets[i];
+    G.drops.push({
+      x:clamp(b.x+off+rr(-7,7),30,W-30),
+      y:b.y+16-Math.abs(off)*.16+rr(-5,5),
+      vy:242-Math.abs(off)*.28,
+      kind, t:rnd()*.6,
+    });
+  });
 }
 /* Wave-clear grace: killing the last invader (by shots or by bomb) used
    to open the upgrade screen in the same frame. Drops froze behind the
@@ -444,12 +480,12 @@ function damageBoss(d,hx,hy){
    still not be enough to collect it. The countdown runs inside
    update(), so pausing freezes it and reset/startWave cancel it —
    the old boss setTimeout could even fire into a restarted game. */
-function beginWaveClear(){
+function beginWaveClear(msg){
   if (G.mode!=='play' || G.clearT>0) return;
   G.clearT=2;
   G.bullets=[]; G.ebullets=[]; /* nobody dies during the celebration */
   for (const d of G.drops) d.vy=Math.max(d.vy,220);
-  banner(G.drops.length ? 'אוספים בונוסים! 🎁' : 'גל הושלם! 🎉');
+  banner(msg || (G.drops.length ? 'אוספים בונוסים! 🎁' : 'גל הושלם! 🎉'));
   updateHUD();
 }
 function updateDrops(dt){
@@ -504,6 +540,9 @@ function update(dt){
   if (G.clearT>0){
     G.clearT-=dt;
     updateDrops(dt);
+    /* the mothership keeps flying through the grace instead of freezing */
+    if (G.mother){ G.mother.x+=G.mother.vx*dt;
+      if (G.mother.x<-50||G.mother.x>W+50){ G.mother=null; G.motherT=rr(16,26); } }
     if (G.clearT<=0) waveCleared();
     return;
   }
