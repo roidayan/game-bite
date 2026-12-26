@@ -68,7 +68,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
       <div>
         <h1 class="gb-title">פולשים מהחלל</h1>
         <div class="gb-sub">הגנו על כדור הארץ!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 10:45</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 11:03</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -96,6 +96,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
       <h2>גל הושלם! 🎉</h2>
       <p>בחרו שדרוג אחד:</p>
       <div class="cards" id="cards"></div>
+    </div>
+    <div class="overlay" id="pause" hidden>
+      <h2>השהיה ⏸️</h2>
+      <p>המשחק מחכה לכם.<br>אפשר להמשיך בדיוק מאותה נקודה.</p>
+      <button class="bigbtn" id="resumeBtn">▶ ממשיכים</button>
     </div>
     <div class="overlay" id="over" hidden>
       <h2 id="overTitle">המשחק נגמר 💥</h2>
@@ -392,7 +397,7 @@ function waveCleared(){
   document.getElementById('upgrade').hidden=false; updateHUD();
 }
 function useBomb(){
-  if (G.bombs<=0 || G.mode!=='play') return;
+  if (paused || G.bombs<=0 || G.mode!=='play') return;
   G.bombs--; G.flash=.5; G.shake=.6; sfx('bomb'); G.ebullets=[];
   G.invaders.filter(i=>i.alive).forEach(i=>{ i.hp-=2; if(i.hp<=0) killInvader(i); });
   if (G.boss) damageBoss(12);
@@ -406,7 +411,7 @@ function damageBoss(d){
     explode(b.x,b.y,'#f472b6',90,2.2); explode(b.x,b.y,'#fde68a',50,1.5);
     addScore(1000,b.x,b.y-40); G.boss=null; G.shake=.8; sfx('bomb');
     G.drops.push({x:b.x,y:b.y,vy:95,kind:'life',t:0});
-    setTimeout(()=>{ if(G.mode==='play') waveCleared(); }, 900);
+    setTimeout(function wc(){ if(paused){ setTimeout(wc,400); } else if(G.mode==='play') waveCleared(); }, 900);
   }
 }
 function checkClear(){
@@ -606,8 +611,8 @@ function drawBackground(){
      slowly precesses (angle + opening), like a gentle rotation on X */
   ctx.save(); ctx.globalAlpha=.8;
   const planetX=324, planetY=48+Math.sin(G.time*.22)*1.1;
-  const axisTilt=-.32+Math.sin(G.time*.18)*.055;
-  const ringRy=8.5+Math.cos(G.time*.18)*1.15;
+  const axisTilt=-.32+Math.sin(G.time*.30)*.10;
+  const ringRy=8.5+Math.cos(G.time*.30)*3.4;
   ctx.strokeStyle='rgba(253,230,138,.55)'; ctx.lineWidth=3.4;
   ctx.beginPath(); ctx.ellipse(planetX,planetY,33,ringRy,axisTilt,Math.PI,6.29); ctx.stroke();
   const pg=ctx.createRadialGradient(planetX-10,planetY-10,3,planetX,planetY,26);
@@ -616,18 +621,24 @@ function drawBackground(){
   ctx.save();
   ctx.beginPath(); ctx.arc(planetX,planetY,20,0,6.29); ctx.clip();
   ctx.translate(planetX,planetY); ctx.rotate(axisTilt);
-  /* latitude bands + surface spots sliding sideways = slow spin */
-  [[-11,'rgba(146,64,14,.20)',3.2],[-4,'rgba(254,243,199,.22)',4.2],
-   [4,'rgba(146,64,14,.18)',3.6],[11,'rgba(254,243,199,.16)',2.8]].forEach(band=>{
-    ctx.fillStyle=band[1]; ctx.fillRect(-21,band[0]-band[2]/2,42,band[2]);
+  /* X-axis spin: bands + spots travel top-to-bottom over the face,
+     foreshortening and fading as they roll around the poles */
+  [[0,'rgba(146,64,14,.22)',3.4],[13,'rgba(254,243,199,.24)',4.4],
+   [26,'rgba(146,64,14,.20)',3.8],[39,'rgba(254,243,199,.18)',3.0]].forEach(band=>{
+    const by=((band[0]+G.time*4.6)%52)-26;
+    const edge=Math.max(0,1-Math.abs(by)/23);
+    ctx.globalAlpha=.25+.75*edge;
+    ctx.fillStyle=band[1];
+    ctx.fillRect(-21,by-band[2]/2*(.35+.65*edge),42,band[2]*(.35+.65*edge));
   });
-  [[-13,-7,5.5,2.2,0],[-2,2,7,2.8,19],[9,-11,4.5,1.8,34],
-   [3,9,6,2.3,47],[-9,6,4,1.7,12],[14,5,5,2,27]].forEach(spot=>{
-    const sx=((spot[4]+G.time*2.1)%56)-28;
-    const edge=Math.max(0,1-Math.abs(sx)/24);
-    ctx.globalAlpha=.10+.20*edge;
+  ctx.globalAlpha=.8;
+  [[-13,5.5,2.4,0],[-2,7,3.0,19],[9,4.5,2.0,34],
+   [3,6,2.5,47],[-9,4,1.9,12],[14,5,2.2,27]].forEach(spot=>{
+    const sy=((spot[3]+G.time*4.6)%52)-26;
+    const edge=Math.max(0,1-Math.abs(sy)/23);
+    ctx.globalAlpha=.08+.24*edge;
     ctx.fillStyle='#92400e';
-    ctx.beginPath(); ctx.ellipse(sx,spot[1],spot[2]*(.45+.55*edge),spot[3],0,0,6.29); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(spot[0],sy,spot[1],spot[2]*(.3+.7*edge),0,0,6.29); ctx.fill();
   });
   ctx.globalAlpha=.8;
   ctx.restore();
@@ -1076,16 +1087,36 @@ addEventListener('keydown',e=>{
   if (e.key==='ArrowRight') G.player.x=clamp(G.player.x+18,26,W-26);
   if (e.key===' ') { e.preventDefault(); useBomb(); }
 });
+/* ===== Pause when tab/app loses focus ===== */
+let paused=false;
+function pauseGame(){
+  if (paused || G.mode!=='play') return;
+  paused=true; dragId=null;
+  document.getElementById('pause').hidden=false;
+  if (AC && AC.state==='running') AC.suspend();
+}
+function resumeGame(){
+  if (!paused) return;
+  paused=false;
+  document.getElementById('pause').hidden=true;
+  if (!muted) audio();
+}
+document.addEventListener('visibilitychange',()=>{ if (document.hidden) pauseGame(); });
+addEventListener('blur',pauseGame);
+addEventListener('pagehide',pauseGame);
+document.getElementById('resumeBtn').onclick=resumeGame;
 function startGame(){
   audio(); resetGame();
   document.getElementById('menu').hidden=true;
   document.getElementById('over').hidden=true;
   document.getElementById('upgrade').hidden=true;
+  paused=false; document.getElementById('pause').hidden=true;
   startWave(1);
 }
 document.getElementById('playBtn').onclick=startGame;
 document.getElementById('againBtn').onclick=startGame;
 document.getElementById('resetBtn').onclick=()=>{
+  paused=false; document.getElementById('pause').hidden=true;
   resetGame();
   document.getElementById('menu').hidden=false;
   document.getElementById('over').hidden=true;
@@ -1127,7 +1158,8 @@ if (q.has('demo')){
   let last=performance.now();
   (function loop(now){
     const dt=Math.min(.05,(now-last)/1000); last=now;
-    update(dt); draw();
+    if (!paused) update(dt);
+    draw();
     requestAnimationFrame(loop);
   })(last);
 }
