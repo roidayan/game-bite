@@ -94,7 +94,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 12:48</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 12:50</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -245,7 +245,7 @@ function newGame(){
      shake:0,flash:0,msg:'',msgT:0,cam:{x:WORLD.w/2,y:WORLD.h/2},
      bullets:[],parts:[],texts:[],icons:[],iconRenewals:[],ships:[],wormholes:[],viruses:[],rocks:[],pickups:[],hole:null,holeT:rr(10,16),holeBusy:null};
   G.p={x:WORLD.w/2,y:WORLD.h/2,vx:0,vy:0,a:-Math.PI/2,hull:100,fuel:100,fireCd:0,inv:0,thrust:0,dead:0,holeTrip:null,holeScale:1,holeSpin:0,holeCd:0,
-       hook:{mode:'idle',x:0,y:0,vx:0,vy:0,target:null,len:0}};
+       hook:{mode:'idle',x:0,y:0,vx:0,vy:0,target:null,len:0},px:WORLD.w/2,py:WORLD.h/2,knockT:0,knockSpin:0};
   spawnWave();
   if(DEMO)setupDemo();
 }
@@ -254,10 +254,10 @@ function spawnWave(){
   const n=G.goal+3;
   for(let i=0;i<n;i++){const q=nearPos(G.p.x,G.p.y,300,1250);G.icons.push(makeIcon(q.x,q.y));}
   for(let i=0;i<2+Math.min(4,G.wave);i++){const q=nearPos(G.p.x,G.p.y,450,1300);
-    G.viruses.push({x:q.x,y:q.y,vx:rr(-14,14),vy:rr(-14,14),r:15,p:rr(0,TAU),hp:2});}
-  for(let i=0;i<26;i++)G.rocks.push(makeRock(rr(0,WORLD.w),rr(0,WORLD.h),rr(16,31),rr(-16,16),rr(-16,16)));
+    G.viruses.push({x:q.x,y:q.y,px:q.x,py:q.y,vx:rr(-14,14),vy:rr(-14,14),r:15,p:rr(0,TAU),hp:2,hitCd:0});}
+  for(let i=0;i<26;i++){let q=null;for(let k=0;k<24;k++){q={x:rr(0,WORLD.w),y:rr(0,WORLD.h)};if(distW(q,G.p)<210||distW(q,G.station)<170||G.ships.some(sh=>!sh.dead&&distW(q,sh)<170))continue;break;}G.rocks.push(makeRock(q.x,q.y,rr(16,31),rr(-16,16),rr(-16,16)));}
   for(let i=0;i<5;i++){const q=nearPos(G.p.x,G.p.y,320,1150);
-    G.pickups.push({x:q.x,y:q.y,vx:0,vy:0,kind:i<4?'fuel':'repair',p:rr(0,TAU)});}
+    G.pickups.push({x:q.x,y:q.y,px:q.x,py:q.y,vx:0,vy:0,kind:i<4?'fuel':'repair',p:rr(0,TAU)});}
   // Computer players: always 4 in total (2 pirates + 2 friends).
   // A killed ship is replaced through a wormhole, so later waves keep the same count.
   if(!G.ships.length&&!G.wormholes.length){
@@ -265,11 +265,12 @@ function spawnWave(){
     for(let i=0;i<2;i++)G.ships.push(makeShip('friend'));
   }
 }
-function makeIcon(x,y){const t=pick(ICON_TYPES);return{x,y,vx:rr(-9,9),vy:rr(-9,9),type:t,r:17,hp:2,infected:false,rot:rr(-.12,.12),vr:rr(-.15,.15),p:rr(0,TAU),spawn:0,hookedBy:null};}
+function makeIcon(x,y){const t=pick(ICON_TYPES);return{x,y,px:x,py:y,vx:rr(-9,9),vy:rr(-9,9),type:t,r:17,hp:2,infected:false,rot:rr(-.12,.12),vr:rr(-.15,.15),p:rr(0,TAU),spawn:0,hookedBy:null};}
 function makeShip(kind,pos){
   const a=rr(0,TAU),d=rr(520,850);
-  return{kind,x:pos?pos.x:wrapCoord(G.p.x+Math.cos(a)*d,WORLD.w),y:pos?pos.y:wrapCoord(G.p.y+Math.sin(a)*d,WORLD.h),
-    vx:0,vy:0,a:rr(0,TAU),hull:kind==='pirate'?55:70,fireCd:rr(1,2.4),hookCd:rr(2,5),think:0,tx:0,ty:0,thrust:0,inv:0,holeTrip:null,holeScale:1,holeSpin:0,holeCd:0,
+  const sx0=pos?pos.x:wrapCoord(G.p.x+Math.cos(a)*d,WORLD.w),sy0=pos?pos.y:wrapCoord(G.p.y+Math.sin(a)*d,WORLD.h);
+  return{kind,x:sx0,y:sy0,px:sx0,py:sy0,
+    vx:0,vy:0,a:rr(0,TAU),hull:kind==='pirate'?55:70,fireCd:rr(1,2.4),hookCd:rr(2,5),ramCd:0,knockT:0,knockSpin:0,think:0,tx:0,ty:0,thrust:0,inv:0,holeTrip:null,holeScale:1,holeSpin:0,holeCd:0,
     hook:{mode:'idle',x:0,y:0,vx:0,vy:0,target:null,len:0},
     col:kind==='pirate'?pick(['#ef4444','#a855f7','#f97316']):pick(['#22c55e','#eab308','#06b6d4'])};
 }
@@ -549,8 +550,10 @@ function shoot(from,x,y,a,col){
   }else G.bullets.push({x:x+Math.cos(a)*16,y:y+Math.sin(a)*16,vx:Math.cos(a)*450,vy:Math.sin(a)*450,from,life:1.1,col});
   if(from==='player')SFX.shoot();else SFX.eshoot();
 }
-function damagePlayer(dmg,srcA){
+function knockPlayer(srcA,strength){const p=G.p;p.knockT=Math.max(p.knockT||0,.65);p.knockSpin=(Math.sin((srcA||0)-p.a)>=0?1:-1)*rr(5.5,8)*(strength||1);for(let i=0;i<7;i++)G.parts.push({x:p.x+rr(-8,8),y:p.y+rr(-8,8),vx:-Math.cos(srcA||0)*rr(90,220)+rr(-30,30),vy:-Math.sin(srcA||0)*rr(90,220)+rr(-30,30),rot:srcA||0,vr:0,life:rr(.25,.5),max:.5,kind:'streak',c:'#bae6fd',s:rr(7,13)});}
+function damagePlayer(dmg,srcA,label){
   const p=G.p;if(p.inv>0||G.state!=='play')return;
+  knockPlayer(srcA,1);if(label)addText(p.x,p.y-38,label,'#fca5a5',15);
   if(G.up.shield&&G.shieldHp>0){ // bubble shield absorbs first
     const absorbed=Math.min(G.shieldHp,dmg);G.shieldHp-=absorbed;dmg-=absorbed;G.shieldCd=5;p.inv=.35;
     burst(p.x,p.y,'#38bdf8',12,'spark');SFX.latch();
@@ -579,7 +582,7 @@ function collectIcon(ic){
   ic.dead=true;G.got++;const pts=ic.infected?0:100;G.score+=pts;if(!ic.infected)G.inv.push(ic.type);
   burst(ic.x,ic.y,ic.type.c2,14,'spark');
   addText(ic.x,ic.y-26,ic.infected?'🦠 נגועה!':`+${pts} ${ic.type.label}`,ic.infected?'#86efac':'#fde68a',15);
-  if(ic.infected){SFX.virus();damagePlayer(6,rr(0,TAU));}else SFX.collect();
+  if(ic.infected){SFX.virus();damagePlayer(6,rr(0,TAU),'🦠 צלמית נגועה!');}else SFX.collect();
   if(G.got>=G.goal){G.wave++;G.goal+=2;G.got=0;G.msg=`גל ${G.wave}! עוד צלמיות 🌀`;G.msgT=2.6;
     G.p.fuel=clamp(G.p.fuel+35,0,100);spawnWaveKeepShips();}
 }
@@ -631,7 +634,7 @@ function splitRock(r,bvx,bvy,byPlayer){
       const a=ba+side*rr(.65,1.05),sp=rr(145,205); // fragments burst out fast...
       const child=makeRock(r.x+Math.cos(a)*r.r*.45,r.y+Math.sin(a)*r.r*.45,
         Math.max(9,r.r*.62),r.vx+Math.cos(a)*sp,r.vy+Math.sin(a)*sp);
-      child.vr=side*rr(1.5,2.7);child.hitCd=.6;G.rocks.push(child);
+      child.vr=side*rr(1.5,2.7);child.hitCd=.6;child.spawnT=.45;child.px=child.x;child.py=child.y;G.rocks.push(child);
     }
     if(byPlayer){G.score+=20;addText(r.x,r.y-r.r-8,'☄️ התפרק! +20','#e7e5e4',14);}
   }else if(byPlayer){G.score+=30;addText(r.x,r.y-r.r-8,'☄️ +30','#e7e5e4',14);}
@@ -818,7 +821,7 @@ function spitObject(e){ // icons/viruses/asteroids/pickups: spat out, never dest
   const a=rr(0,TAU);
   e.x=wrapCoord(G.hole.x+Math.cos(a)*58,WORLD.w);
   e.y=wrapCoord(G.hole.y+Math.sin(a)*58,WORLD.h);
-  e.vx=Math.cos(a)*rr(190,260);e.vy=Math.sin(a)*rr(190,260);
+  e.px=e.x;e.py=e.y;e.vx=Math.cos(a)*rr(190,260);e.vy=Math.sin(a)*rr(190,260);
   if(e.hookedBy)e.hookedBy=null;
   burst(e.x,e.y,'#c084fc',8,'spark');
 }
@@ -869,29 +872,35 @@ function updateBlackHole(dt){
 // the asteroid cracks / splits apart, and nobody passes through.
 function collideShipRock(s,isPlayer){
   for(const r of G.rocks){
-    if(r.dead||s.dead)continue;
+    if(r.dead||s.dead||r.spawnT>0)continue; // fresh fragments get a brief grace
     if(isPlayer&&(r.hookedBy==='player'||r.thrownT>0))continue; // dragging / just thrown: no self-hit
     const minD=r.r+12;
     let dx=wrapDelta(s.x-r.x,WORLD.w),dy=wrapDelta(s.y-r.y,WORLD.h);
     const pdx=wrapDelta((s.px!==undefined?s.px:s.x)-(r.px!==undefined?r.px:r.x),WORLD.w);
     const pdy=wrapDelta((s.py!==undefined?s.py:s.y)-(r.py!==undefined?r.py:r.y),WORLD.h);
     const d=Math.hypot(dx,dy),sx=dx-pdx,sy=dy-pdy,seg2=sx*sx+sy*sy;
+    const sweptOk=seg2<=90*90; // longer segment = teleport/stale px, not a real path
     let closest=d; // swept relative path, so a fast ship cannot tunnel through
-    if(seg2>0){const t=clamp(-(pdx*sx+pdy*sy)/seg2,0,1);closest=Math.hypot(pdx+sx*t,pdy+sy*t);}
+    if(sweptOk&&seg2>0){const t=clamp(-(pdx*sx+pdy*sy)/seg2,0,1);closest=Math.hypot(pdx+sx*t,pdy+sy*t);}
     if(d>=minD&&closest>=minD)continue;
     let nx,ny;
-    if(Math.hypot(pdx,pdy)>=minD&&seg2>0){ // entered/crossed this frame: stop at the surface it hit
+    if(sweptOk&&Math.hypot(pdx,pdy)>=minD&&seg2>0){ // entered/crossed this frame: stop at the surface it hit
       const b=2*(pdx*sx+pdy*sy),c=pdx*pdx+pdy*pdy-minD*minD;
       const t=clamp((-b-Math.sqrt(Math.max(0,b*b-4*seg2*c)))/(2*seg2),0,1);
       dx=pdx+sx*t;dy=pdy+sy*t;const dd=Math.hypot(dx,dy)||1;nx=dx/dd;ny=dy/dd;
     }else if(d>.01){nx=dx/d;ny=dy/d;}
     else{const a=Math.atan2(s.vy-r.vy,s.vx-r.vx);nx=Math.cos(a);ny=Math.sin(a);}
-    s.x=wrapCoord(r.x+nx*minD,WORLD.w);s.y=wrapCoord(r.y+ny*minD,WORLD.h); // solid: pushed out, never inside / through
+    {const tx2=wrapCoord(r.x+nx*minD,WORLD.w),ty2=wrapCoord(r.y+ny*minD,WORLD.h);
+    const mx=wrapDelta(tx2-s.x,WORLD.w),my=wrapDelta(ty2-s.y,WORLD.h),md=Math.hypot(mx,my),cap=16;
+    if(md>cap){s.x=wrapCoord(s.x+mx/md*cap,WORLD.w);s.y=wrapCoord(s.y+my/md*cap,WORLD.h);}
+    else{s.x=tx2;s.y=ty2;}} // solid, but pushed out gradually: no position snap
     const rvx=s.vx-r.vx,rvy=s.vy-r.vy;
     const approach=-(rvx*nx+rvy*ny); // >0 = moving into the asteroid
     if(approach>0){ // bounce the ship off, shove + spin the asteroid
       const rest=approach>65?.5:.35;
-      s.vx+=(1+rest)*approach*nx;s.vy+=(1+rest)*approach*ny;
+      const bounce=Math.min((1+rest)*approach,300);
+      s.vx+=bounce*nx;s.vy+=bounce*ny;
+      if(approach>28){s.knockT=Math.max(s.knockT||0,.65);s.knockSpin=(Math.sin(Math.atan2(ny,nx)-s.a)>=0?1:-1)*rr(5,7.5);}
       const shove=approach*clamp(18/r.r,.45,1.4);
       r.vx-=nx*shove;r.vy-=ny*shove;
       r.vr+=clamp((rvx*-ny+rvy*nx)*.004,-1.2,1.2)+(approach>65?rr(-.8,.8):0);
@@ -901,7 +910,7 @@ function collideShipRock(s,isPlayer){
     const cx=r.x+nx*r.r,cy=r.y+ny*r.r;
     burst(cx,cy,'#d6d3d1',approach>65?16:9,'frag');burst(cx,cy,'#fbbf24',8,'spark');
     G.shake=Math.min(9,G.shake+(approach>65?5:2.5));
-    addText(cx,cy-18,'☄️ התנגשות!','#fde68a',15);
+    addText(cx,cy-18,isPlayer?'☄️ פגעת באסטרואיד!':'☄️ התנגשות!','#fde68a',15);
     const credit=isPlayer||s.hookedBy==='player'||r.hookedBy==='player';
     if(approach>65){ // hard crash: ship damaged AND asteroid splits apart
       const dmg=Math.round(clamp(7+(approach-65)*.07+r.r*.28,9,30));
@@ -932,6 +941,7 @@ function update(dt){
   G.t+=dt;const p=G.p;
   if(G.msgT>0)G.msgT-=dt;
   if(p.inv>0)p.inv-=dt;if(p.fireCd>0)p.fireCd-=dt;
+  if(p.knockT>0){p.knockT-=dt;if(Math.hypot(p.vx,p.vy)>90&&rnd()<.65)G.parts.push({x:p.x+rr(-7,7),y:p.y+rr(-7,7),vx:-p.vx*.25,vy:-p.vy*.25,rot:Math.atan2(p.vy,p.vx),vr:0,life:.32,max:.32,kind:'streak',c:'#7dd3fc',s:rr(8,15)});}
   if(G.stationCd>0)G.stationCd-=dt;G.station.p+=dt;
   if(G.up.shield){if(G.shieldCd>0)G.shieldCd-=dt;else G.shieldHp=Math.min(40,G.shieldHp+dt*3);}
   if(G.up.missiles){G.missileCd-=dt;
@@ -996,13 +1006,14 @@ function update(dt){
       if(pk.kind==='fuel'){p.fuel=clamp(p.fuel+60,0,100);addText(p.x,p.y-30,'⛽ +דלק','#fde68a',16);SFX.fuel();}
       else{p.hull=clamp(p.hull+30,0,100);addText(p.x,p.y-30,'🔧 תוקן!','#86efac',16);SFX.collect();}
       burst(pk.x,pk.y,pk.kind==='fuel'?'#f59e0b':'#4ade80',12,'spark');
-      {const q=nearPos(p.x,p.y,420,1150);G.pickups.push({x:q.x,y:q.y,vx:0,vy:0,kind:pk.kind,p:0});}
+      {const q=nearPos(p.x,p.y,420,1150);G.pickups.push({x:q.x,y:q.y,px:q.x,py:q.y,vx:0,vy:0,kind:pk.kind,p:0});}
     }}
   G.pickups=G.pickups.filter(x=>!x.dead);
   // camera (the black-hole trip drives it while swallowing / travelling)
   if(!p.holeTrip){
-    G.cam.x=wrapCoord(G.cam.x+wrapDelta(p.x-G.cam.x,WORLD.w)*Math.min(1,dt*4.5),WORLD.w);
-    G.cam.y=wrapCoord(G.cam.y+wrapDelta(p.y-G.cam.y,WORLD.h)*Math.min(1,dt*4.5),WORLD.h);
+    const camK=Math.min(1,dt*(p.knockT>0?9:4.5));
+    G.cam.x=wrapCoord(G.cam.x+wrapDelta(p.x-G.cam.x,WORLD.w)*camK,WORLD.w);
+    G.cam.y=wrapCoord(G.cam.y+wrapDelta(p.y-G.cam.y,WORLD.h)*camK,WORLD.h);
     const sd=distW(p,G.station);
     if(sd>175)G.stationArm=true; // re-arm only once clear of the station
     if(G.stationCd<=0&&G.stationArm&&sd<86){
@@ -1062,7 +1073,7 @@ function updateHook(owner,who,dt){
 function updateShips(dt){
   const p=G.p;
   for(const s of G.ships){
-    if(s.inv>0)s.inv-=dt;if(s.fireCd>0)s.fireCd-=dt;if(s.hookCd>0)s.hookCd-=dt;s.think-=dt;
+    if(s.inv>0)s.inv-=dt;if(s.fireCd>0)s.fireCd-=dt;if(s.hookCd>0)s.hookCd-=dt;if(s.ramCd>0)s.ramCd-=dt;if(s.knockT>0)s.knockT-=dt;s.think-=dt;
     if(s.holeTrip)continue; // being swallowed / ejected: no flying, shooting or ramming
     const dp=distW(p,s),pd=deltaTo(s,p);
     let tx=s.tx,ty=s.ty,wantThrust=.55;
@@ -1102,8 +1113,41 @@ function updateShips(dt){
     const sMax=s.kind==='pirate'?55:70;
     if(s.hull<sMax*.45&&rnd()<.55){const sx=-Math.sin(s.a),sy=Math.cos(s.a);G.parts.push({x:s.x-Math.cos(s.a)*7+sx*10+rr(-3,3),y:s.y-Math.sin(s.a)*7+sy*10+rr(-3,3),vx:-s.vx*.25+sx*20-Math.cos(s.a)*16+rr(-8,8),vy:-s.vy*.25+sy*20-Math.sin(s.a)*16-10,rot:rr(0,TAU),vr:rr(-1,1),life:rr(.8,1.4),max:1.4,kind:'smoke',c:'#475569',s:rr(6,11)});}
     updateHook(s,s.kind,dt);
-    // ramming player
-    if(dp<30&&s.kind==='pirate'&&!p.holeTrip){damagePlayer(9,Math.atan2(pd.y,pd.x));p.vx+=pd.x*4;p.vy+=pd.y*4;s.vx-=pd.x*3;s.vy-=pd.y*3;}
+    // ship <-> player collision, measured AFTER both moved.
+    // One impulse + cooldown: the old code added pd*4 EVERY FRAME while
+    // overlapping (damage was inv-blocked, the impulse was not), so the
+    // player was slingshotted to max speed in a frame and seemed to
+    // vanish and reappear elsewhere on screen.
+    if(!p.holeTrip){
+      const cd=deltaTo(s,p),dist=Math.hypot(cd.x,cd.y),minD2=34;
+      if(dist<minD2){
+        const nx2=dist>.01?cd.x/dist:Math.cos(s.a),ny2=dist>.01?cd.y/dist:Math.sin(s.a);
+        const overlap=minD2-dist,push=Math.min(overlap,10); // gradual separation, no snap
+        p.x=wrapCoord(p.x+nx2*push*.6,WORLD.w);p.y=wrapCoord(p.y+ny2*push*.6,WORLD.h);
+        s.x=wrapCoord(s.x-nx2*push*.4,WORLD.w);s.y=wrapCoord(s.y-ny2*push*.4,WORLD.h);
+        const closing=-((p.vx-s.vx)*nx2+(p.vy-s.vy)*ny2); // >0 = closing in
+        if(s.ramCd<=0&&closing>25){
+          s.ramCd=.9;
+          const imp=clamp(closing*.85+70,80,230); // thrown, visibly, once
+          p.vx+=nx2*imp;p.vy+=ny2*imp;
+          s.vx-=nx2*imp*.8;s.vy-=ny2*imp*.8;
+          s.knockT=.65;s.knockSpin=(Math.sin(Math.atan2(-ny2,-nx2)-s.a)>=0?1:-1)*rr(5,7.5);
+          burst((p.x+s.x)/2,(p.y+s.y)/2,'#fbbf24',12,'spark');
+          G.shake=Math.min(9,G.shake+4);SFX.hit();
+          if(s.kind==='pirate')damagePlayer(closing>130?11:7,Math.atan2(ny2,nx2),'☠️ פיראט נגח בכם!');
+          else knockPlayer(Math.atan2(ny2,nx2),.7),addText(p.x,p.y-38,'🤝 נתקלתם בחבר','#a7f3d0',14);
+        }
+      }
+    }
+  }
+  // computer ships gently separate instead of overlapping / merging visually
+  for(let i=0;i<G.ships.length;i++)for(let j=i+1;j<G.ships.length;j++){
+    const A=G.ships[i],B=G.ships[j];if(A.dead||B.dead||A.holeTrip||B.holeTrip)continue;
+    const dd=deltaTo(A,B),dist=Math.hypot(dd.x,dd.y);
+    if(dist<34&&dist>.01){const push=Math.min(34-dist,8),ux=dd.x/dist,uy=dd.y/dist;
+      A.x=wrapCoord(A.x-ux*push*.5,WORLD.w);A.y=wrapCoord(A.y-uy*push*.5,WORLD.h);
+      B.x=wrapCoord(B.x+ux*push*.5,WORLD.w);B.y=wrapCoord(B.y+uy*push*.5,WORLD.h);
+      A.vx-=ux*26*dt*8;A.vy-=uy*26*dt*8;B.vx+=ux*26*dt*8;B.vy+=uy*26*dt*8;}
   }
   G.ships=G.ships.filter(s=>!s.dead);
 }
@@ -1133,13 +1177,18 @@ function updateIcons(dt){
     for(const ic of G.icons)if(!ic.infected&&!(ic.spawn>0)){const d=dist2(v,ic);if(d<bd){bd=d;best=ic;}}
     if(best){const bd2=deltaTo(v,best),a=Math.atan2(bd2.y,bd2.x);v.vx+=Math.cos(a)*26*dt;v.vy+=Math.sin(a)*26*dt;}
     v.vx*=Math.pow(.7,dt);v.vy*=Math.pow(.7,dt);
-    v.x+=v.vx*dt;v.y+=v.vy*dt;bounceWalls(v,20);
-    if(!p.holeTrip&&distW(v,p)<32){const vd2=deltaTo(v,p);damagePlayer(8,Math.atan2(vd2.y,vd2.x));v.vx*=-1.6;v.vy*=-1.6;}
+    v.px=v.x;v.py=v.y;v.x+=v.vx*dt;v.y+=v.vy*dt;bounceWalls(v,20);
+    if(v.hitCd>0)v.hitCd-=dt;
+    if(!p.holeTrip&&distW(v,p)<32){const vd2=deltaTo(v,p),vd=Math.hypot(vd2.x,vd2.y)||1,nx3=vd2.x/vd,ny3=vd2.y/vd;
+      const push3=Math.min(32-vd,9);p.x=wrapCoord(p.x+nx3*push3*.6,WORLD.w);p.y=wrapCoord(p.y+ny3*push3*.6,WORLD.h);
+      v.x=wrapCoord(v.x-nx3*push3*.4,WORLD.w);v.y=wrapCoord(v.y-ny3*push3*.4,WORLD.h);
+      if(v.hitCd<=0){v.hitCd=.9;p.vx+=nx3*150;p.vy+=ny3*150;v.vx=-nx3*170;v.vy=-ny3*170;
+        damagePlayer(8,Math.atan2(ny3,nx3),'🦠 וירוס פגע בכם!');}}
   }
   G.viruses=G.viruses.filter(v=>!v.dead);
   for(const r of G.rocks){
     if(r.dead)continue;
-    if(r.thrownT>0)r.thrownT-=dt;if(r.hitCd>0)r.hitCd-=dt;
+    if(r.thrownT>0)r.thrownT-=dt;if(r.hitCd>0)r.hitCd-=dt;if(r.spawnT>0)r.spawnT-=dt;
     r.px=r.x;r.py=r.y;
     // ...then slow down until they just drift like every other asteroid
     // (a freshly thrown asteroid keeps its speed briefly; a hooked one is dragged)
@@ -1177,7 +1226,7 @@ function updateBullets(dt){
       b.dead=true;v.hp--;burst(b.x,b.y,'#4ade80',9,'spark');
       if(v.hp<=0){v.dead=true;burst(v.x,v.y,'#22c55e',20,'frag');SFX.boom(false);
         if(b.from==='player'){G.score+=60;addText(v.x,v.y-24,'+60 וירוס הושמד','#86efac',14);}
-        setTimeout(()=>{if(G){const q=nearPos(G.p.x,G.p.y,650,1250);G.viruses.push({x:q.x,y:q.y,vx:0,vy:0,r:15,p:0,hp:2});}},6000);}
+        setTimeout(()=>{if(G){const q=nearPos(G.p.x,G.p.y,650,1250);G.viruses.push({x:q.x,y:q.y,px:q.x,py:q.y,vx:0,vy:0,r:15,p:0,hp:2,hitCd:0});}},6000);}
       break;}
     if(b.dead)continue;
     for(const r of G.rocks)if(!r.dead&&distW(r,b)<r.r+2){b.dead=true;splitRock(r,b.vx,b.vy,b.from==='player');break;}
@@ -1186,7 +1235,8 @@ function updateBullets(dt){
       for(const s of G.ships)if(!s.dead&&!s.holeTrip&&distW(s,b)<17){
         b.dead=true;hurtShip(s,b.kind==='missile'?30:16,b.x,b.y);if(b.kind==='missile')burst(b.x,b.y,'#f59e0b',16,'spark');break;}
     }else if(b.from==='pirate'&&!p.holeTrip&&distW(p,b)<15){
-      b.dead=true;damagePlayer(9,Math.atan2(b.vy,b.vx));
+      b.dead=true;p.vx+=Math.cos(Math.atan2(b.vy,b.vx))*65;p.vy+=Math.sin(Math.atan2(b.vy,b.vx))*65;
+      damagePlayer(9,Math.atan2(b.vy,b.vx),'💥 נפגעתם מירי פיראט!');
     }
   }
   G.bullets=G.bullets.filter(b=>!b.dead);
@@ -1278,10 +1328,10 @@ function draw(){
   // hooks under ships
   drawHook(p,'#fbbf24');
   for(const s of G.ships)drawHook(s,s.kind==='pirate'?'#f87171':'#4ade80');
-  for(const s of G.ships)if(s.holeScale!==0)drawShip(s.x,s.y,s.a+(s.holeSpin||0),s.col,s.thrust,s.hull/(s.kind==='pirate'?55:70),s.kind,false,null,s.holeScale===undefined?1:s.holeScale);
+  for(const s of G.ships)if(s.holeScale!==0)drawShip(s.x,s.y,s.a+(s.holeSpin||0)+((s.knockT>0)?Math.sin((0.65-s.knockT)/0.65*Math.PI)*(s.knockSpin||0)*0.16:0),s.col,s.thrust,s.hull/(s.kind==='pirate'?55:70),s.kind,false,null,s.holeScale===undefined?1:s.holeScale);
   if(G.state!=='over'){const dockScale=G.state==='dock'
       ?1-.58*smooth01((G.dockT/DOCK_T-.66)/.34):1; // shrink as it slips into the door
-    if(p.holeScale!==0)drawShip(p.x,p.y,p.a+(p.holeSpin||0),'#38bdf8',p.thrust,p.hull/100,'player',
+    if(p.holeScale!==0)drawShip(p.x,p.y,p.a+(p.holeSpin||0)+((p.knockT>0)?Math.sin((0.65-p.knockT)/0.65*Math.PI)*(p.knockSpin||0)*0.16:0),'#38bdf8',p.thrust,p.hull/100,'player',
       G.state==='play'&&!p.holeTrip&&p.inv>0&&Math.floor(G.t*16)%2===0,G.up,dockScale*(p.holeScale===undefined?1:p.holeScale));}
   // bullets
   for(const b of G.bullets){const a=Math.atan2(b.vy,b.vx);
@@ -1893,7 +1943,7 @@ function drawShip(x,y,a,col,thrust,hullFrac,kind,blink,up,scale){
     ctx.shadowColor='#38bdf8';ctx.shadowBlur=10;
     ctx.beginPath();ctx.arc(0,0,(27+Math.sin(G.t*3)*1.6)*scale,0,TAU);ctx.stroke();ctx.restore();}
   ctx.save();ctx.translate(x,y);ctx.rotate(a+Math.PI/2+(hullFrac<.3?Math.sin(G.t*9+x)*.06:0));ctx.scale(.84*scale,.84*scale); // slightly smaller ships
-  if(blink)ctx.globalAlpha=.35;
+  if(blink)ctx.globalAlpha=.72;
   // engine flame
   if(thrust>0){const fl=(15+Math.sin(G.t*42+x)*5)*thrust;
     const g=ctx.createLinearGradient(0,12,0,14+fl);
@@ -1902,10 +1952,10 @@ function drawShip(x,y,a,col,thrust,hullFrac,kind,blink,up,scale){
   // smoke puffs trailing from the damaged hull (always visible when hurt)
   if(hullFrac<.55){const n=hullFrac<.35?5:3;
     for(let i=0;i<n;i++){const ph=((G.t*.9+i/n)%1),r=(4+ph*11)*(hullFrac<.35?1.25:.9);
-      ctx.globalAlpha=(blink?.35:1)*(.5*(1-ph)+.12);ctx.fillStyle=hullFrac<.35?'#475569':'#94a3b8';
+      ctx.globalAlpha=(blink?.72:1)*(.5*(1-ph)+.12);ctx.fillStyle=hullFrac<.35?'#475569':'#94a3b8';
       const px=10+Math.sin(ph*9+i*2.1)*4+ph*5; // half over the hull edge, half beside it
       ctx.beginPath();ctx.arc(px,12+ph*30,r,0,TAU);ctx.arc(px+r*.5,12+ph*30+r*.25,r*.65,0,TAU);ctx.fill();}
-    ctx.globalAlpha=blink?.35:1;}
+    ctx.globalAlpha=blink?.72:1;}
   // shadow glow
   ctx.shadowColor=col;ctx.shadowBlur=11;
   // wings (one torn when badly damaged)
@@ -1979,6 +2029,7 @@ function drawParts(){
     ctx.save();ctx.translate(pt.x,pt.y);ctx.rotate(pt.rot);ctx.globalAlpha=al;
     if(pt.kind==='spark'){ctx.shadowColor=pt.c;ctx.shadowBlur=8;ctx.fillStyle=pt.c;
       ctx.beginPath();ctx.arc(0,0,pt.s*.45,0,TAU);ctx.fill();}
+    else if(pt.kind==='streak'){ctx.strokeStyle=pt.c;ctx.lineWidth=2.4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-pt.s,0);ctx.lineTo(pt.s,0);ctx.stroke();}
     else if(pt.kind==='flame'){ctx.fillStyle=pt.c;ctx.beginPath();ctx.arc(0,0,pt.s*al,0,TAU);ctx.fill();}
     else if(pt.kind==='smoke'){ctx.globalAlpha=al*.55;ctx.fillStyle=pt.c||'#64748b';
       const r=pt.s*(1.8-al);ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.arc(r*.55,r*.25,r*.65,0,TAU);ctx.arc(-r*.5,r*.3,r*.55,0,TAU);ctx.fill();}
