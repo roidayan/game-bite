@@ -114,7 +114,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 26.12.2026 · 20:41</div>
+      <div class="gh-upd">עודכן 26.12.2026 · 20:49</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
@@ -178,7 +178,7 @@ let paused=false; // auto-pause when leaving the browser/app mid-mission (like t
 let speedLvl=0,rapidLvl=0,regenLvl=0,magnetLvl=0,dmgLvl=0; // permanent run upgrades (alternative level-up choices)
 let walls=[],crates=[],enemies=[],bullets=[],ebullets=[],pickups=[],parts=[],docs=[],barrels=[],traps=[],doors=[],rooms=[],blasts=[],thrown=[];
 let grenades=3,grenadeCd=0; // grenades accumulate without a cap, carried between levels
-let levelStart={score:0,ammo:60,grenades:3}; // snapshot at level entry: retrying a level restores these (no score farming)
+let levelStart={score:0,ammo:60,grenades:3,hearts:3,armor:2,maxArmor:3}; // snapshot at level entry: retrying restores these exactly, incl. hearts/armor and the armor upgrade (maxArmor)
 let player=null,keys={},joyVec={x:0,y:0},firing=false,lastShot=0,invuln=0,armorRegenT=0,deathT=0,deathStart=0; // deathT/deathStart: visible death sequence timing (wall clock)
 // invisible perf only (no dynamic quality): spatial lookups, cached tiles/minimap, budgeted AI
 let frameNo=0,wallTiles=null,floorPattern=null,haloSprites={},vignetteCv=null,minimapCv=null,minimapFrame=-99,bfsBudget=2;
@@ -340,7 +340,7 @@ function updateCam(dt){
  cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
 }
 function startLevel(lv){
- level=lv;levelStart={score,ammo,grenades}; // retrying this level returns to exactly these values
+ level=lv;levelStart={score,ammo,grenades,hearts,armor,maxArmor}; // retrying this level returns to exactly these values (hearts/armor as at entry, armor upgrade kept)
  walls=[];crates=[];enemies=[];bullets=[];ebullets=[];pickups=[];parts=[];docs=[];barrels=[];traps=[];blasts=[];thrown=[];grenadeCd=0;
  buildWorld(lv);
  player={x:75,y:WH-75,r:14,angle:-Math.PI/2,walk:0,moving:false};
@@ -486,10 +486,11 @@ function gameOver(){if(state==='dying'||state==='over')return;
  setTimeout(()=>{if(state==='dying')showGameOverCard()},2000);
 }
 function retryLevel(){
- // same level again: full hearts/armor, weapon and permanent upgrades kept,
- // but score/ammo/grenades return to their level-entry values (levelStart)
+ // same level again: weapon and permanent upgrades kept (incl. armor upgrade),
+ // and score/ammo/grenades/hearts/armor all return to their level-entry values
  score=levelStart.score;ammo=levelStart.ammo;grenades=levelStart.grenades;
- hearts=5;armor=maxArmor;firing=false;joyVec={x:0,y:0};keys={};
+ hearts=levelStart.hearts;armor=levelStart.armor;maxArmor=levelStart.maxArmor;
+ firing=false;joyVec={x:0,y:0};keys={};
  startLevel(level);
 }
 function restartRun(){hearts=3;armor=2;maxArmor=3;score=0;weaponIdx=0;ammo=60;speedLvl=0;rapidLvl=0;regenLvl=0;magnetLvl=0;dmgLvl=0;grenades=3;firing=false;joyVec={x:0,y:0};keys={};startLevel(1)}
@@ -501,7 +502,7 @@ function showGameOverCard(){
   '<div class="death-pills"><span class="death-pill">שלב '+level+'</span><span class="death-pill score">⭐ '+score+'</span></div>'+
   (level>1?'<p class="death-question">מה עושים עכשיו?</p>':'')+
   '<div class="death-actions">'+
-  '<button class="death-btn death-retry" id="againBtn" type="button"><strong>'+retryLabel+'</strong><span>שומרים נשק ושדרוגים · חיים ושריון מלאים</span></button>'+
+  '<button class="death-btn death-retry" id="againBtn" type="button"><strong>'+retryLabel+'</strong><span>שומרים נשק ושדרוגים · חיים ושריון כמו בתחילת השלב</span></button>'+
   (level>1?'<button class="death-btn death-restart" id="fromStartBtn" type="button"><strong>↻ מהתחלה · שלב 1</strong><span>ניקוד ושדרוגים מתאפסים</span></button>':'')+
   '</div>');
  $('card').classList.add('death-card');
