@@ -73,7 +73,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 11:37</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 11:39</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -93,7 +93,7 @@ canvas{display:block;width:100%;height:100%}
       <h2>🚀 חלל פנימי</h2>
       <p>החללית קטנה, החלל ענקי.<br>אספו צלמיות, גררו בהוק, היזהרו מווירוסים ומפיראטים — ואל תירו בצלמיות!</p>
       <button class="bigbtn" id="startBtn">▶ ממריאים</button>
-      <p style="font-size:12.5px">ג׳ויסטיק = דחיפה · 🔴 ירי · 🪝 הוק</p>
+      <p style="font-size:12.5px">ג׳ויסטיק = דחיפה · 🔴 ירי · 🪝 הוק (לחיצה נוספת משחררת / זורקת אסטרואיד)</p>
     </div>
     <div class="overlay hidden" id="pauseOv">
       <h2>השהיה ⏸️</h2>
@@ -179,7 +179,7 @@ function spawnWave(){
     G.icons.push(makeIcon(x,y));
   }
   for(let i=0;i<2+Math.min(4,G.wave);i++)G.viruses.push({x:rr(150,WORLD.w-150),y:rr(150,WORLD.h-150),vx:rr(-14,14),vy:rr(-14,14),r:15,p:rr(0,TAU),hp:2});
-  for(let i=0;i<16;i++)G.rocks.push({x:rr(80,WORLD.w-80),y:rr(80,WORLD.h-80),vx:rr(-16,16),vy:rr(-16,16),r:rr(13,30),rot:rr(0,TAU),vr:rr(-.5,.5),seed:rr(0,9)});
+  for(let i=0;i<16;i++)G.rocks.push(makeRock(rr(80,WORLD.w-80),rr(80,WORLD.h-80),rr(16,31),rr(-16,16),rr(-16,16)));
   for(let i=0;i<4;i++)G.pickups.push({x:rr(150,WORLD.w-150),y:rr(150,WORLD.h-150),kind:i<3?'fuel':'repair',p:rr(0,TAU)});
   G.ships=[];
   const pirates=1+Math.min(3,G.wave),friends=2;
@@ -304,8 +304,17 @@ function burst(x,y,c,n,kind){
 }
 function fireHook(){
   if(!G||G.state!=='play')return;const p=G.p,h=p.hook;
-  if(h.mode!=='idle'){ // release / retract
-    if(h.target&&h.target!=='player')h.target.hookedBy=null;
+  if(h.mode!=='idle'){ // second press: release — a dragged asteroid is thrown where you face
+    const t=h.target;
+    if(t&&t!=='player'){
+      t.hookedBy=null;
+      if(t.seed!==undefined&&!t.type){ // asteroid: fling it
+        const sp=300+Math.hypot(p.vx,p.vy)*.6;
+        t.vx=p.vx+Math.cos(p.a)*sp;t.vy=p.vy+Math.sin(p.a)*sp;
+        t.vr=rr(-2.4,2.4);t.thrownT=1.2;
+        addText(t.x,t.y-t.r-10,'☄️ נזרק!','#fde68a',15);SFX.hook();
+      }
+    }
     h.mode='idle';h.target=null;return;
   }
   h.mode='out';h.x=p.x+Math.cos(p.a)*16;h.y=p.y+Math.sin(p.a)*16;
@@ -350,6 +359,34 @@ function breakIcon(ic){
   addText(ic.x,ic.y-26,'💥 צלמית נשברה!','#fca5a5',15);SFX.boom(false);
   // replacement drifts in far away so the goal stays reachable
   const a=rr(0,TAU);G.icons.push(makeIcon(clamp(G.p.x+Math.cos(a)*750,100,WORLD.w-100),clamp(G.p.y+Math.sin(a)*750,100,WORLD.h-100)));
+}
+
+function makeRock(x,y,r,vx,vy){return{x,y,vx:vx||0,vy:vy||0,r,rot:rr(0,TAU),vr:rr(-.7,.7),seed:rr(0,9),hookedBy:null,thrownT:0,hitCd:0};}
+function splitRock(r,bvx,bvy,byPlayer){
+  if(r.dead)return;r.dead=true;
+  burst(r.x,r.y,'#a8a29e',r.r>20?16:10,'frag');burst(r.x,r.y,'#d6d3d1',8,'spark');
+  SFX.boom(false);G.shake=Math.min(8,G.shake+3);
+  if(G.p.hook.target===r){G.p.hook.mode='idle';G.p.hook.target=null;}
+  r.hookedBy=null;
+  if(r.r>15){ // split into two smaller asteroids
+    const ba=Math.atan2(bvy||0,bvx||1);
+    for(const side of[-1,1]){
+      const a=ba+side*rr(.65,1.05),sp=rr(75,125);
+      const child=makeRock(r.x+Math.cos(a)*r.r*.45,r.y+Math.sin(a)*r.r*.45,
+        Math.max(9,r.r*.62),r.vx+Math.cos(a)*sp,r.vy+Math.sin(a)*sp);
+      child.vr=side*rr(.8,1.6);child.hitCd=.6;G.rocks.push(child);
+    }
+    if(byPlayer){G.score+=20;addText(r.x,r.y-r.r-8,'☄️ התפרק! +20','#e7e5e4',14);}
+  }else if(byPlayer){G.score+=30;addText(r.x,r.y-r.r-8,'☄️ +30','#e7e5e4',14);}
+}
+function hurtShip(s,dmg,srcX,srcY){
+  if(s.dead)return;s.hull-=dmg;burst(s.x,s.y,'#fbbf24',12,'spark');SFX.hit();
+  G.parts.push({x:s.x,y:s.y,vx:rr(-120,120),vy:rr(-120,120),rot:0,vr:rr(-8,8),life:2.2,max:2.2,kind:pick(['wing','panel','fin']),c:s.col,s:rr(8,13)});
+  if(s.hook.mode==='attached'&&s.hook.target==='player'){s.hook.mode='idle';s.hook.target=null;addText(G.p.x,G.p.y-34,'🪝 השתחררתם!','#fde68a',15);}
+  if(s.hull<=0){s.dead=true;burst(s.x,s.y,s.col,26,'frag');burst(s.x,s.y,'#f59e0b',18,'spark');SFX.boom(true);G.shake=8;
+    if(s.kind==='pirate'){G.score+=250;addText(s.x,s.y-30,'+250 פיראט הובס!','#fde68a',16);
+      setTimeout(()=>{if(G&&G.state==='play')G.ships.push(makeShip('pirate'));},8000);}
+    else addText(s.x,s.y-30,'😢 חבר נפל','#fca5a5',15);}
 }
 
 // ---------- update ----------
@@ -421,7 +458,8 @@ function updateHook(owner,who,dt){
     for(const ic of G.icons)if(!ic.dead&&Math.hypot(ic.x-h.x,ic.y-h.y)<24){hit=ic;break;}
     if(!hit&&who!=='player'&&Math.hypot(G.p.x-h.x,G.p.y-h.y)<22)hit='player';
     if(!hit&&who==='player')for(const s of G.ships)if(Math.hypot(s.x-h.x,s.y-h.y)<22){hit=s;break;}
-    if(hit){h.mode='attached';h.target=hit;if(hit!=='player'&&hit.type)hit.hookedBy=who;SFX.latch();
+    if(!hit&&who==='player')for(const r of G.rocks)if(!r.dead&&Math.hypot(r.x-h.x,r.y-h.y)<r.r+8){hit=r;break;}
+    if(hit){h.mode='attached';h.target=hit;if(hit!=='player')hit.hookedBy=who;SFX.latch();
       if(who==='player')addText(h.x,h.y-24,'🪝 נתפס!','#fde68a',14);
       if(hit==='player'){G.msg='🪝 פיראט גרר אתכם! ירו בו!';G.msgT=2.2;}}
     else if(h.len>230)h.mode='back';
@@ -438,11 +476,12 @@ function updateHook(owner,who,dt){
     const rest=who==='player'?64:120;
     if(d>rest){const f=(d-rest)*3.4;
       if(t==='player'){G.p.vx+=dx/d*f*dt*1.6;G.p.vy+=dy/d*f*dt*1.6;}
-      else{t.vx+=dx/d*f*dt*2.2;t.vy+=dy/d*f*dt*2.2;
-        owner.vx-=dx/d*f*dt*.35;owner.vy-=dy/d*f*dt*.35;}
+      else{const isRock=t.seed!==undefined&&!t.type,mass=isRock?clamp(26/t.r,.55,1.5):1;
+        t.vx+=dx/d*f*dt*2.2*mass;t.vy+=dy/d*f*dt*2.2*mass;
+        owner.vx-=dx/d*f*dt*(isRock?.6:.35);owner.vy-=dy/d*f*dt*(isRock?.6:.35);}
     }
     if(who==='player'&&t.type&&d<40){collectIcon(t);h.mode='idle';h.target=null;}
-    if(d>420){if(t.type)t.hookedBy=null;h.mode='idle';h.target=null;}
+    if(d>420){t.hookedBy=null;h.mode='idle';h.target=null;}
   }
 }
 function updateShips(dt){
@@ -512,10 +551,25 @@ function updateIcons(dt){
   }
   G.viruses=G.viruses.filter(v=>!v.dead);
   for(const r of G.rocks){
+    if(r.dead)continue;
+    if(r.thrownT>0)r.thrownT-=dt;if(r.hitCd>0)r.hitCd-=dt;
     r.rot+=r.vr*dt;r.x+=r.vx*dt;r.y+=r.vy*dt;bounceWalls(r,r.r);
-    if(Math.hypot(r.x-p.x,r.y-p.y)<r.r+13){damagePlayer(7,Math.atan2(p.y-r.y,p.x-r.x));
-      const a=Math.atan2(p.y-r.y,p.x-r.x);p.vx+=Math.cos(a)*150;p.vy+=Math.sin(a)*150;}
+    const rsp=Math.hypot(r.vx,r.vy);
+    // a fast (thrown / split-off) asteroid smashes into ships and breaks apart
+    if(rsp>150&&!r.hookedBy&&r.hitCd<=0)for(const s of G.ships){
+      if(!s.dead&&Math.hypot(r.x-s.x,r.y-s.y)<r.r+15){
+        const dmg=Math.round(clamp(r.r*.9,10,30));
+        addText(s.x,s.y-30,'☄️ פגיעת אסטרואיד!','#fde68a',15);
+        hurtShip(s,dmg,r.x,r.y);
+        splitRock(r,r.vx,r.vy,true);
+        break;
+      }}
+    if(r.dead)continue;
+    if(!r.hookedBy&&r.thrownT<=0&&Math.hypot(r.x-p.x,r.y-p.y)<r.r+13){damagePlayer(7,Math.atan2(p.y-r.y,p.x-r.x));
+      const a=Math.atan2(p.y-r.y,p.x-r.x);p.vx+=Math.cos(a)*150;p.vy+=Math.sin(a)*150;
+      r.vx-=Math.cos(a)*60;r.vy-=Math.sin(a)*60;}
   }
+  G.rocks=G.rocks.filter(r=>!r.dead);
 }
 function updateBullets(dt){
   const p=G.p;
@@ -535,18 +589,11 @@ function updateBullets(dt){
         setTimeout(()=>{if(G)G.viruses.push({x:rr(150,WORLD.w-150),y:rr(150,WORLD.h-150),vx:0,vy:0,r:15,p:0,hp:2});},6000);}
       break;}
     if(b.dead)continue;
-    for(const r of G.rocks)if(Math.hypot(r.x-b.x,r.y-b.y)<r.r){b.dead=true;burst(b.x,b.y,'#a8a29e',6,'frag');break;}
+    for(const r of G.rocks)if(!r.dead&&Math.hypot(r.x-b.x,r.y-b.y)<r.r+2){b.dead=true;splitRock(r,b.vx,b.vy,b.from==='player');break;}
     if(b.dead)continue;
     if(b.from==='player'){
       for(const s of G.ships)if(!s.dead&&Math.hypot(s.x-b.x,s.y-b.y)<20){
-        b.dead=true;s.hull-=16;burst(b.x,b.y,'#fbbf24',10,'spark');SFX.hit();
-        G.parts.push({x:s.x,y:s.y,vx:rr(-120,120),vy:rr(-120,120),rot:0,vr:rr(-8,8),life:2.2,max:2.2,kind:pick(['wing','panel','fin']),c:s.col,s:rr(8,13)});
-        if(s.hook.mode==='attached'&&s.hook.target==='player'){s.hook.mode='idle';s.hook.target=null;addText(p.x,p.y-34,'🪝 השתחררתם!','#fde68a',15);}
-        if(s.hull<=0){s.dead=true;burst(s.x,s.y,s.col,26,'frag');burst(s.x,s.y,'#f59e0b',18,'spark');SFX.boom(true);G.shake=8;
-          if(s.kind==='pirate'){G.score+=250;addText(s.x,s.y-30,'+250 פיראט הובס!','#fde68a',16);
-            setTimeout(()=>{if(G&&G.state==='play')G.ships.push(makeShip('pirate'));},8000);}
-          else addText(s.x,s.y-30,'😢 חבר נפל','#fca5a5',15);}
-        break;}
+        b.dead=true;hurtShip(s,16,b.x,b.y);break;}
     }else if(b.from==='pirate'&&Math.hypot(p.x-b.x,p.y-b.y)<17){
       b.dead=true;damagePlayer(9,Math.atan2(b.vy,b.vx));
     }
@@ -664,7 +711,10 @@ function drawPickup(pk){
   ctx.restore();
 }
 function drawRock(r){
-  ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.rot);
+  ctx.save();ctx.translate(r.x,r.y);
+  if(r.hookedBy){ctx.strokeStyle='rgba(251,191,36,.85)';ctx.lineWidth=2.2;ctx.setLineDash([6,5]);ctx.lineDashOffset=-G.t*26;
+    ctx.beginPath();ctx.arc(0,0,r.r+7,0,TAU);ctx.stroke();ctx.setLineDash([]);}
+  ctx.rotate(r.rot);
   ctx.beginPath();
   for(let i=0;i<8;i++){const a=i/8*TAU,rad=r.r*(0.78+0.3*Math.abs(Math.sin(r.seed+i*2.3)));
     i?ctx.lineTo(Math.cos(a)*rad,Math.sin(a)*rad):ctx.moveTo(Math.cos(a)*rad,Math.sin(a)*rad);}
