@@ -34,10 +34,17 @@ body{font-family:'Rubik',system-ui,sans-serif;background:radial-gradient(120% 90
 .stack b{position:absolute;top:0;right:1px;font-size:13px;font-weight:900;line-height:21px}
 #shopOv{position:absolute;inset:0;z-index:6;pointer-events:none}
 #shopWrap{position:absolute;top:10px;left:10px;width:196px;height:calc(100% - 68px);pointer-events:none}
-#shopPanel{position:relative;width:178px;max-height:100%;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#38bdf8 rgba(255,255,255,.12);overflow-y:auto;touch-action:pan-y;pointer-events:auto;background:linear-gradient(160deg,rgba(10,25,70,.95),rgba(6,12,40,.95));border:1.5px solid #38bdf8;border-radius:18px;padding:9px;box-shadow:0 10px 30px rgba(0,0,0,.65),0 0 22px rgba(14,165,233,.35)}
-#shopPanel::-webkit-scrollbar{width:5px}#shopPanel::-webkit-scrollbar-thumb{background:#38bdf8;border-radius:99px}#shopPanel::-webkit-scrollbar-track{background:rgba(255,255,255,.12);border-radius:99px}
-#shopScrollHint{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);z-index:2;pointer-events:none;background:linear-gradient(#0ea5e9,#2563eb);color:#fff;border:1.5px solid #bae6fd;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:900;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.55),0 0 16px rgba(56,189,248,.55);opacity:0;transition:opacity .25s;animation:shopHintBounce 1.1s ease-in-out infinite}
-@keyframes shopHintBounce{0%,100%{margin-bottom:0}50%{margin-bottom:5px}}
+#shopPanel{position:relative;width:178px;max-height:100%;box-sizing:border-box;scrollbar-width:none;overflow-y:auto;touch-action:pan-y;pointer-events:auto;background:linear-gradient(160deg,rgba(10,25,70,.95),rgba(6,12,40,.95));border:1.5px solid #38bdf8;border-radius:18px;padding:9px;box-shadow:0 10px 30px rgba(0,0,0,.65),0 0 22px rgba(14,165,233,.35)}
+#shopPanel::-webkit-scrollbar{display:none}
+#shopPanel.canDown{box-shadow:0 10px 30px rgba(0,0,0,.65),0 0 22px rgba(14,165,233,.35),0 7px 16px -5px #38bdf8}
+#shopPanel.canUp{box-shadow:0 10px 30px rgba(0,0,0,.65),0 0 22px rgba(14,165,233,.35),0 -7px 16px -5px #38bdf8}
+#shopPanel.canDown.canUp{box-shadow:0 10px 30px rgba(0,0,0,.65),0 0 22px rgba(14,165,233,.35),0 7px 16px -5px #38bdf8,0 -7px 16px -5px #38bdf8}
+#shopScrollTrack{position:absolute;top:2px;bottom:2px;left:183px;width:11px;z-index:2;pointer-events:none;opacity:0;transition:opacity .25s}
+#shopScrollTrack .chev{position:absolute;left:50%;transform:translateX(-50%);font-size:9px;line-height:1;color:#7dd3fc;text-shadow:0 0 6px #0ea5e9;transition:opacity .2s}
+#shopScrollTrack .chev.up{top:0}#shopScrollTrack .chev.down{bottom:0;animation:shopChevPulse 1.1s ease-in-out infinite}
+#shopScrollTrack .rail{position:absolute;top:14px;bottom:14px;left:50%;transform:translateX(-50%);width:3px;border-radius:99px;background:rgba(125,211,252,.22)}
+#shopScrollThumb{position:absolute;left:50%;transform:translateX(-50%);width:7px;border-radius:99px;background:linear-gradient(#7dd3fc,#0284c7);box-shadow:0 0 8px rgba(56,189,248,.8)}
+@keyframes shopChevPulse{0%,100%{margin-bottom:0;opacity:.65}50%{margin-bottom:3px;opacity:1}}
 #shopPanel h2{margin:0;font-size:18px;text-align:center}
 #shopPanel .hint{text-align:center;color:#fde68a;font-size:11px;font-weight:800;margin:2px 0 7px}
 .shopItem{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:4px;margin-bottom:4px}
@@ -98,7 +105,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 13:23</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 13:28</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -123,7 +130,7 @@ canvas{display:block;width:100%;height:100%}
       <p style="font-size:12.5px">ג׳ויסטיק = דחיפה · 🔴 ירי · 🪝 הוק (לחיצה נוספת משחררת / זורקת אסטרואיד)<br>בחנות שדרוגים: מנוע 🔥 מיכל ⛽ מגנט 🧲 שריון 🛡️ הוק ארוך 🪝 · הדחף שלכם חזק מהמחשב — גם בהוק אתם גוררים אותם 💪 · בלי דלק זזים לאט על אדים ⛽</p>
     </div>
     <div id="shopOv" class="hidden">
-      <div id="shopWrap"><div id="shopPanel"><h2>🛒 חנות חלל</h2><div class="hint">מוכרים צלמיות · קונים שדרוגים</div><div id="shopItems"></div></div><div id="shopScrollHint">⬇ עוד פריטים</div></div>
+      <div id="shopWrap"><div id="shopPanel"><h2>🛒 חנות חלל</h2><div class="hint">מוכרים צלמיות · קונים שדרוגים</div><div id="shopItems"></div></div><div id="shopScrollTrack" aria-hidden="true"><span class="chev up">▲</span><div class="rail"></div><div id="shopScrollThumb"></div><span class="chev down">▼</span></div></div>
       <div id="shopToast"></div>
       <button id="shopExit">🚀 יציאה מהחנות</button>
     </div>
@@ -443,10 +450,16 @@ const SHOP=[
 let shopToastTimer=null;
 function shopToast(msg){const el=document.getElementById('shopToast');el.innerHTML=msg;el.style.opacity=1;
   clearTimeout(shopToastTimer);shopToastTimer=setTimeout(()=>el.style.opacity=0,2200);}
-function updateShopScrollHint(){const p=document.getElementById('shopPanel'),h=document.getElementById('shopScrollHint');
+function updateShopScrollHint(){const p=document.getElementById('shopPanel'),t=document.getElementById('shopScrollTrack'),th=document.getElementById('shopScrollThumb');
   const max=p.scrollHeight-p.clientHeight;
-  if(max<=4){h.style.opacity=0;return;}
-  h.style.opacity=1;h.textContent=p.scrollTop>=max-6?'⬆ חזרה למעלה':'⬇ עוד פריטים';}
+  if(max<=4){t.style.opacity=0;p.classList.remove('canDown','canUp');return;}
+  t.style.opacity=1;
+  const canUp=p.scrollTop>4,canDown=p.scrollTop<max-4;
+  p.classList.toggle('canUp',canUp);p.classList.toggle('canDown',canDown);
+  t.querySelector('.chev.up').style.opacity=canUp?1:.25;
+  t.querySelector('.chev.down').style.opacity=canDown?1:.25;
+  const railH=t.clientHeight-28,thumbH=Math.max(30,railH*p.clientHeight/p.scrollHeight);
+  th.style.height=thumbH+'px';th.style.top=(14+(railH-thumbH)*(p.scrollTop/max))+'px';}
 document.getElementById('shopPanel').addEventListener('scroll',updateShopScrollHint,{passive:true});
 window.addEventListener('resize',updateShopScrollHint);
 function renderShop(){
