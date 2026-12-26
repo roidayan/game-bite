@@ -101,7 +101,7 @@
           <div class="min-w-0">
             <h1 class="text-[19px] font-black text-white leading-tight">חשבון ו׳</h1>
             <p class="text-sm whitespace-nowrap text-slate-400 leading-tight" style="font-size:14px;white-space:nowrap;letter-spacing:-.015em">אחוזים, שברים ומספרים מכוונים!</p>
-<div style="font-size:11.5px;color:#64748b;font-weight:600;line-height:1.3">עודכן 26.12.2026 · 10:17</div>
+<div style="font-size:11.5px;color:#64748b;font-weight:600;line-height:1.3">עודכן 26.12.2026 · 10:41</div>
           </div>
         </div>
 
@@ -138,10 +138,6 @@
         <div class="h-3.5 w-px bg-slate-700"></div>
 
         <button onclick="restartAll()" class="font-black text-slate-100 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-full px-2.5 py-1 whitespace-nowrap" title="התחלה מחדש">↻ מחדש</button>
-        <!-- Scratchpad -->
-        <button onclick="toggleScratchpad()" class="p-1 hover:scale-110 text-emerald-300 transition" title="לוח טיוטה וחישוב">
-          ✏️
-        </button>
 
       </div>
 
@@ -211,37 +207,12 @@
 
     <!-- Quick Action / Skip & Scratchpad Controls -->
     <div class="w-full flex items-center justify-between gap-3 px-1">
-      <button onclick="toggleScratchpad()" class="flex-1 py-2.5 px-3 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 border border-slate-800 text-slate-300 text-sm font-bold flex items-center justify-center gap-1.5 transition shadow">
-        <span>✏️</span><span>פתח טיוטה לחישוב</span>
-      </button>
-      <button onclick="nextQuestion(true)" class="py-2.5 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 border border-slate-800 text-slate-400 hover:text-slate-200 text-sm font-bold transition shadow">
+      <button onclick="nextQuestion(true)" class="flex-1 py-2.5 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 border border-slate-800 text-slate-400 hover:text-slate-200 text-sm font-bold transition shadow">
         דלג שאלה ↷
       </button>
     </div>
 
   </main>
-
-  <!-- Scratchpad Canvas Drawer Modal -->
-  <div id="scratchModal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex flex-col hidden">
-    <div class="p-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
-      <div class="flex items-center gap-2">
-        <span class="text-lg">✏️</span>
-        <span class="font-bold text-sm text-white">לוח טיוטה וחישוב</span>
-      </div>
-      <div class="flex items-center gap-2">
-        <button onclick="clearScratchpad()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-900/50 hover:text-rose-300 text-slate-300 text-xs font-bold border border-slate-700 transition">
-          נקה הכל 🗑️
-        </button>
-        <button onclick="toggleScratchpad()" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
-          סגור ✓
-        </button>
-      </div>
-    </div>
-    <div class="flex-1 relative bg-slate-950 touch-none">
-      <canvas id="scratchCanvas" class="w-full h-full block cursor-crosshair"></canvas>
-    </div>
-  </div>
-
   <!-- Audio Synth & Game Engine -->
   <script>
     let audioCtx = null;
@@ -810,5 +781,83 @@
       nextQuestion();
     });
   </script>
+
+<!-- gb-scratchpad -->
+<style>
+#gbScrBtn{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:70;border:none;cursor:pointer;font-family:Rubik,system-ui,sans-serif;font-size:15px;font-weight:900;color:#fff;background:#059669;padding:11px 16px;border-radius:999px;box-shadow:0 8px 22px rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.85)}
+#gbScrBtn:active{transform:scale(.96)}
+#gbScr{position:fixed;inset:0;z-index:80;display:none;flex-direction:column;background:#fffdf4;background-image:radial-gradient(circle,#b6c6d8 1.7px,transparent 1.8px);background-size:24px 24px;background-position:12px 12px;font-family:Rubik,system-ui,sans-serif}
+#gbScr.open{display:flex}
+#gbScrBar{flex:none;display:flex;flex-direction:column;gap:7px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:rgba(255,253,244,.94);border-bottom:2px dashed #cbd5e1}
+#gbScrBar b{font-size:17px;color:#1e3a5f;margin-inline-end:auto;white-space:nowrap}
+.gbRow{display:flex;align-items:center;gap:7px}
+.gbTool{border:2px solid #cbd5e1;background:#fff;color:#1e3a5f;font-family:inherit;font-size:14px;font-weight:800;border-radius:999px;padding:7px 11px;cursor:pointer;white-space:nowrap}
+.gbTool:active{transform:scale(.95)}
+.gbTool.on{border-color:#059669;background:#059669;color:#fff}
+.gbDot{width:26px;height:26px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #cbd5e1;cursor:pointer;padding:0;flex:none}
+.gbDot.on{box-shadow:0 0 0 3px #059669;transform:scale(1.12)}
+#gbScrClose{background:#059669;color:#fff;border-color:#059669}
+#gbScrCv{flex:1;min-height:0;width:100%;touch-action:none;display:block;cursor:crosshair}
+#gbEraser{position:fixed;z-index:81;width:44px;height:28px;border-radius:6px;background:linear-gradient(180deg,#fbcfe8,#f472b6);border:2px solid #db2777;box-shadow:0 4px 10px rgba(0,0,0,.25);pointer-events:none;display:none;transform:rotate(-18deg)}
+#gbEraser::after{content:'';position:absolute;inset-inline-start:0;top:0;bottom:0;width:11px;background:#f8fafc;border-inline-end:2px solid #db2777;border-radius:4px 0 0 4px}
+</style>
+<button id="gbScrBtn" type="button" aria-label="פתחו עמוד טיוטה">✏️ טיוטה</button>
+<div id="gbScr" role="dialog" aria-label="עמוד טיוטה מנוקד">
+  <div id="gbScrBar"><div class="gbRow"><b>✏️ טיוטה</b><button class="gbTool" id="gbScrClose" type="button">✕ סגור</button></div>
+    <div class="gbRow"><button class="gbDot on" data-c="#1d4ed8" style="background:#1d4ed8" aria-label="עט כחול"></button>
+    <button class="gbDot" data-c="#dc2626" style="background:#dc2626" aria-label="עט אדום"></button>
+    <button class="gbDot" data-c="#111827" style="background:#111827" aria-label="עט שחור"></button>
+    <button class="gbTool" id="gbErase" type="button">🧽 מחק</button>
+    <button class="gbTool" id="gbUndo" type="button">↩️ בטל</button>
+    <button class="gbTool" id="gbClear" type="button" style="margin-inline-start:auto">🗑️ נקה</button></div>
+  </div>
+  <canvas id="gbScrCv"></canvas>
+</div>
+<div id="gbEraser"></div>
+<script>
+(function(){
+var btn=document.getElementById('gbScrBtn'),ov=document.getElementById('gbScr'),cv=document.getElementById('gbScrCv'),ctx=cv.getContext('2d'),era=document.getElementById('gbEraser');
+var strokes=[],cur=null,color='#1d4ed8',erasing=false,lastW=0,lastH=0,crumbs=[];
+function size(){var r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);
+ if(lastW&&r.width&&(r.width!==lastW||r.height!==lastH)){var sx=r.width/lastW,sy=r.height/lastH;
+  strokes.forEach(function(s){s.pts.forEach(function(p){p[0]*=sx;p[1]*=sy})});}
+ lastW=r.width;lastH=r.height;cv.width=r.width*d;cv.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);draw();}
+function draw(){ctx.clearRect(0,0,lastW,lastH);ctx.lineCap='round';ctx.lineJoin='round';
+ strokes.forEach(function(s){ctx.globalCompositeOperation=s.erase?'destination-out':'source-over';
+  ctx.strokeStyle=s.color;ctx.lineWidth=s.w;ctx.beginPath();
+  s.pts.forEach(function(p,i){i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])});
+  if(s.pts.length===1)ctx.lineTo(s.pts[0][0]+.1,s.pts[0][1]+.1);ctx.stroke();});
+ ctx.globalCompositeOperation='source-over';
+ crumbs.forEach(function(c){ctx.fillStyle='rgba(244,114,182,'+c.a+')';ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,7);ctx.fill();});}
+function pos(e){var r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+function crumb(x,y){for(var i=0;i<3;i++)crumbs.push({x:x+(Math.random()-.5)*26,y:y+(Math.random()-.5)*16,r:1+Math.random()*2.2,a:.85});
+ if(crumbs.length>90)crumbs.splice(0,crumbs.length-90);
+ clearTimeout(crumb.t);crumb.t=setTimeout(function(){crumbs=[];draw()},900);}
+cv.addEventListener('pointerdown',function(e){e.preventDefault();cv.setPointerCapture(e.pointerId);
+ cur={color:color,erase:erasing,w:erasing?30:3.4,pts:[pos(e)]};strokes.push(cur);draw();
+ if(erasing){era.style.display='block';moveEra(e);crumb(cur.pts[0][0],cur.pts[0][1]);}});
+cv.addEventListener('pointermove',function(e){if(!cur)return;e.preventDefault();
+ var p=pos(e),l=cur.pts[cur.pts.length-1];
+ if(Math.hypot(p[0]-l[0],p[1]-l[1])<1.6)return;cur.pts.push(p);draw();
+ if(erasing){moveEra(e);crumb(p[0],p[1]);}});
+function end(e){cur=null;era.style.display='none'}
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+function moveEra(e){era.style.left=(e.clientX-22)+'px';era.style.top=(e.clientY-14)+'px';
+ era.style.transform='rotate('+(-18+Math.sin(Date.now()/70)*9)+'deg)';}
+btn.onclick=function(){ov.classList.add('open');document.body.style.overflow='hidden';size();};
+document.getElementById('gbScrClose').onclick=function(){ov.classList.remove('open');document.body.style.overflow='';};
+document.getElementById('gbClear').onclick=function(){strokes=[];crumbs=[];draw();};
+document.getElementById('gbUndo').onclick=function(){strokes.pop();draw();};
+var eb=document.getElementById('gbErase');
+eb.onclick=function(){erasing=!erasing;eb.classList.toggle('on',erasing);
+ document.querySelectorAll('.gbDot').forEach(function(d){d.classList.toggle('on',!erasing&&d.dataset.c===color)});};
+document.querySelectorAll('.gbDot').forEach(function(d){d.onclick=function(){color=d.dataset.c;erasing=false;eb.classList.remove('on');
+ document.querySelectorAll('.gbDot').forEach(function(x){x.classList.toggle('on',x===d)});};});
+addEventListener('resize',function(){if(ov.classList.contains('open'))size()});
+addEventListener('keydown',function(e){if(e.key==='Escape'&&ov.classList.contains('open'))document.getElementById('gbScrClose').click()});
+window.__gbScratch={open:function(){btn.click()},strokes:function(){return strokes.length}};
+})();
+</script>
+<!-- /gb-scratchpad -->
 </body>
 </html>
