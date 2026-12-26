@@ -95,7 +95,7 @@ canvas{display:block;width:100%;height:100%}
 #hookBtn.held{box-shadow:0 0 0 5px rgba(245,158,11,.35),0 0 30px rgba(245,158,11,.9),inset 0 -4px 10px rgba(0,0,0,.3)}
 #boostBtn{--boost:100%;width:58px;height:58px;background:radial-gradient(circle at 34% 28%,#cffafe,#06b6d4 42%,#6d28d9 100%);box-shadow:0 10px 22px rgba(6,182,212,.5),inset 0 -6px 12px rgba(0,0,0,.32),inset 0 4px 8px rgba(255,255,255,.4);text-shadow:0 1px 3px rgba(0,0,0,.6)}
 #boostBtn svg{width:25px;height:25px}
-#boostBtn::after{inset:-6px;border:0;background:conic-gradient(from -90deg,#22d3ee var(--boost),rgba(103,232,249,.16) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px))}
+#boostBtn::after{inset:-7px;border:0;background:conic-gradient(from -90deg,#22d3ee 0%,#818cf8 calc(var(--boost)*.34),#e879f9 calc(var(--boost)*.67),#fbbf24 var(--boost),rgba(103,232,249,.16) var(--boost));filter:drop-shadow(0 0 5px rgba(129,140,248,.8));-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4.5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 4.5px),#000 calc(100% - 4px))}
 #boostBtn.held{box-shadow:0 0 0 5px rgba(34,211,238,.35),0 0 34px rgba(34,211,238,.95),inset 0 -4px 10px rgba(0,0,0,.3)}
 #boostBtn.empty{filter:grayscale(.75) brightness(.65)}
 @media (max-height:680px){#shopPanel{padding:7px}#shopPanel h2{font-size:16px}#shopPanel .hint{margin-bottom:5px}.shopItem{padding:3px;margin-bottom:3px}.shopItem .ic{width:24px;height:24px;font-size:15px}.shopItem b{font-size:12.5px}.buyBtn{padding:5px 4px}}
@@ -111,7 +111,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 19:25</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 19:26</div>
       </div>
     </div>
     <div class="gb-actions">
