@@ -56,18 +56,18 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .cbtn.flip:active,.cbtn.flip.on{transform:translateY(3px) scale(.98);filter:brightness(1.2) saturate(1.18)}
 #flipR:active,#flipR.on{box-shadow:0 3px 12px rgba(236,72,153,.75),0 0 20px rgba(249,115,22,.65),inset 0 2px 3px rgba(255,255,255,.8),inset 0 -4px 8px rgba(127,29,29,.4)}
 #flipL:active,#flipL.on{box-shadow:0 3px 12px rgba(6,182,212,.75),0 0 20px rgba(99,102,241,.7),inset 0 2px 3px rgba(255,255,255,.8),inset 0 -4px 8px rgba(49,46,129,.45)}
-.flip-ico{width:25px;height:14px;flex:none;background:linear-gradient(#fff 0 38%,#facc15 42% 100%);border:2px solid rgba(15,23,42,.82);filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
-.flip-ico::after{content:"";position:absolute;top:50%;width:6px;height:6px;border-radius:50%;background:#ef4444;border:1.5px solid #fff;transform:translateY(-50%)}
-.flip-ico-r{border-radius:999px 6px 6px 999px;transform:rotate(-15deg)}
-.flip-ico-r::after{right:1px}
-.flip-ico-l{border-radius:6px 999px 999px 6px;transform:rotate(15deg)}
-.flip-ico-l::after{left:1px}
+.flip-ico{width:66px;height:27px;flex:none;background:linear-gradient(#fff 0 38%,#facc15 42% 100%);border:2px solid rgba(15,23,42,.82);filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+.flip-ico::after{content:"";position:absolute;top:50%;width:11px;height:11px;border-radius:50%;background:#ef4444;border:1.5px solid #fff;transform:translateY(-50%)}
+.flip-ico-r{border-radius:999px 10px 10px 999px;transform:rotate(-15deg)}
+.flip-ico-r::after{right:3px}
+.flip-ico-l{border-radius:10px 999px 999px 10px;transform:rotate(15deg)}
+.flip-ico-l::after{left:3px}
 #shakeBtn{background:#164e63;border-color:#22d3ee88}
 #shakeBtn.armed{background:#0e7490;border-color:#67e8f9;box-shadow:0 0 14px #22d3ee66}
 @media (max-width:380px){
   #controls{gap:5px;padding-inline:7px}
   .cbtn.flip{font-size:13px;gap:2px}
-  .flip-ico{width:19px}
+  .flip-ico{width:54px;height:23px}
   .cbtn.small{font-size:12px}
   .pill b{font-size:15px}
 }
@@ -77,7 +77,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="pbbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#312e81"/><stop offset=".55" stop-color="#581c87"/><stop offset="1" stop-color="#9d174d"/></linearGradient><linearGradient id="pbfield" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e1b4b"/><stop offset="1" stop-color="#701a4d"/></linearGradient><radialGradient id="pbball" cx=".32" cy=".26" r=".9"><stop offset="0" stop-color="#fff"/><stop offset=".28" stop-color="#f1f5f9"/><stop offset=".55" stop-color="#94a3b8"/><stop offset=".8" stop-color="#475569"/><stop offset="1" stop-color="#1e293b"/></radialGradient><linearGradient id="pbflame" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#dc2626"/><stop offset=".55" stop-color="#f97316"/><stop offset="1" stop-color="#fde047"/></linearGradient><clipPath id="pbclip"><rect width="100" height="100" rx="24"/></clipPath></defs><g clip-path="url(#pbclip)"><rect width="100" height="100" fill="url(#pbbg)"/><circle cx="13" cy="14" r="1.7" fill="#fff"/><circle cx="88" cy="18" r="1.4" fill="#fde68a"/><circle cx="84" cy="66" r="1.5" fill="#a5f3fc"/><path d="M24 5 L76 5 L91 96 L9 96Z" fill="url(#pbfield)" stroke="#22d3ee" stroke-width="3" stroke-linejoin="round"/><path d="M30 12 L16 92 M70 12 L84 92" stroke="#38bdf8" stroke-width="2" opacity=".55"/><path d="M25 31 Q50 3 75 31" fill="none" stroke="#facc15" stroke-width="4" stroke-linecap="round"/><circle cx="33" cy="36" r="11" fill="#0f172a"/><circle cx="33" cy="36" r="8.8" fill="#ec4899"/><circle cx="33" cy="36" r="6.4" fill="#fbcfe8"/><circle cx="30.6" cy="32.9" r="2.2" fill="#fff" opacity=".9"/><circle cx="67" cy="36" r="11" fill="#0f172a"/><circle cx="67" cy="36" r="8.8" fill="#06b6d4"/><circle cx="67" cy="36" r="6.4" fill="#cffafe"/><circle cx="64.6" cy="32.9" r="2.2" fill="#fff" opacity=".9"/><path d="M38 70 C28 62 27 50 36 42 C34 52 40 55 43 50 C46 58 44 66 38 70Z" fill="url(#pbflame)"/><circle cx="54" cy="66" r="16" fill="url(#pbball)"/><path d="M40.4 72.1 Q54 66.8 67.6 72.1 L63.9 78.5 Q54 82 44.1 78.5Z" fill="#db2777" opacity=".55"/><ellipse cx="48.2" cy="59" rx="5.4" ry="2.9" fill="#fff" transform="rotate(-28 48.2 59)"/><circle cx="60.7" cy="63.1" r="1.6" fill="#fff" opacity=".85"/><g stroke-linecap="round"><path d="M24 90 L45 82" stroke="#0f172a" stroke-width="11"/><path d="M24 90 L45 82" stroke="#f8fafc" stroke-width="7.5"/><path d="M24 90 L45 82" stroke="#facc15" stroke-width="3"/><path d="M76 90 L55 82" stroke="#0f172a" stroke-width="11"/><path d="M76 90 L55 82" stroke="#f8fafc" stroke-width="7.5"/><path d="M76 90 L55 82" stroke="#facc15" stroke-width="3"/></g><circle cx="23" cy="90" r="4.6" fill="#ef4444" stroke="#fff" stroke-width="1.6"/><circle cx="77" cy="90" r="4.6" fill="#ef4444" stroke="#fff" stroke-width="1.6"/></g></svg>
-  <div><h1>פינבול משוגע</h1><div class="sub">מכונה ענקית · לייזרים וצינורות</div><div class="gb-stamp">עודכן 26.12.2026 · 18:12</div></div>
+  <div><h1>פינבול משוגע</h1><div class="sub">מכונה ענקית · לייזרים וצינורות</div><div class="gb-stamp">עודכן 26.12.2026 · 18:18</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -102,10 +102,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
   </div>
 </div>
 <div id="controls">
-  <button class="cbtn flip" id="flipR" aria-label="זרוע ימין"><span>זרוע ימין</span><span class="flip-ico flip-ico-r" aria-hidden="true"></span></button>
+  <button class="cbtn flip" id="flipR" aria-label="זרוע ימין"><span class="flip-ico flip-ico-r" aria-hidden="true"></span></button>
   <button class="cbtn small" id="shakeBtn">📳 ניעור</button>
   <button class="cbtn small" id="launchBtn">🚀 שיגור</button>
-  <button class="cbtn flip" id="flipL" aria-label="זרוע שמאל"><span class="flip-ico flip-ico-l" aria-hidden="true"></span><span>זרוע שמאל</span></button>
+  <button class="cbtn flip" id="flipL" aria-label="זרוע שמאל"><span class="flip-ico flip-ico-l" aria-hidden="true"></span></button>
 </div>
 </div>
 <script>
@@ -244,60 +244,62 @@ const T=()=>THEMES[themeKey];
 // targets [cx,cy,w,h,bank,dir] dir: hit side that bounces the ball back
 // mini: mini-flipper pivots [px,py,len] · safe: anti-stuck rescue point
 const LAYOUTS={
- space:{ // the original table: cave left, boss right, ramp on the right
-  dividers:[225,383,542],rollovers:[[145,460],[304,430],[463,415],[621,430],[719,470]],
-  guides:[[60,650,157,730],[782,700,694,770],
-          [60,1480,237,1630],[782,1480,609,1630],[60,1900,206,2020],[782,1900,627,2020],
-          [609,1180,782,1030],[609,1280,782,1170]],
-  bumpers:[[237,810,46,100],[469,730,50,100],[658,830,46,100],[340,970,42,150],[597,990,42,150],
-           [279,1750,44,200,1],[560,1800,44,200,1],[420,1930,40,250,1],
-           [255,2300,40,200,1],[590,2400,40,200,1]],
-  posts:[[157,1070,15],[706,1070,15],[139,2060,15],[706,2730,15],[420,2930,16]],
-  targets:[[98,1577,20,74,'L',1],[98,1697,20,74,'L',1],[98,1817,20,74,'L',1],
-           [752,1577,20,74,'R',-1],[752,1697,20,74,'R',-1],[752,1817,20,74,'R',-1]],
-  cave:[181,2760],boss:[585,2825],spinner:[121,1160],
-  ramp:[[706,1155],[755,710],[194,650],[157,1070]],
-  mini:[[300,1330,64],[542,1330,64]],
-  slings:[[[205,2995],[300,3075],[205,3120]],[[623,2995],[528,3075],[623,3120]]],
-  freezeTube:[285,1185,557,1185],safe:[421,1000],
+ space:{ // orbital rings, symmetric: pentagon bumpers, cave LEFT high, boss RIGHT lower, ramp right, spinner left
+  dividers:[170,330,510,665],rollovers:[[115,462],[250,432],[420,415],[587,432],[724,462]],
+  guides:[[60,640,175,720],[782,640,667,720],
+          [225,1180,60,1040],[225,1285,60,1180],
+          [617,1180,782,1040],[617,1285,782,1180]],
+  bumpers:[[421,690,48,100],[255,800,44,100],[587,800,44,100],[300,1010,42,150],[542,1010,42,150],
+           [421,1680,46,200,1],[190,1780,42,200,1],[652,1780,42,250,1],
+           [300,2320,40,200,1],[542,2420,40,200,1]],
+  posts:[[421,1120,15],[130,2050,15],[712,2050,15],[150,2660,15],[692,2660,15]],
+  targets:[[98,1500,20,74,'L',1],[98,1620,20,74,'L',1],[98,1740,20,74,'L',1],
+           [752,1500,20,74,'R',-1],[752,1620,20,74,'R',-1],[752,1740,20,74,'R',-1]],
+  cave:[175,2790],boss:[640,2860],spinner:[121,1240],
+  ramp:[[700,1210],[758,760],[210,700],[165,1130]],
+  mini:[[295,1380,64],[547,1380,64]],
+  slings:[[[200,3000],[295,3075],[200,3120]],[[642,3000],[547,3075],[642,3120]]],
+  freezeTube:[300,1265,542,1265],safe:[421,900],
   lasers:[[95,2195,747,2195],[95,2495,747,2415],[421,2230,421,2470]],
   tube:[[140,2450],[300,2190],[545,2510],[702,2250]]},
- monsters:{ // asymmetric zigzag: cave RIGHT, boss LEFT, ramp on the LEFT, staggered mini flippers
-  dividers:[190,360,585],rollovers:[[125,465],[275,432],[472,418],[650,432],[728,468]],
-  guides:[[60,690,230,762],[782,620,640,738],
-          [60,1420,285,1600],[782,1560,565,1712],[60,1980,190,2078],[782,1880,600,2052],
-          [233,1180,60,1030],[233,1280,60,1170]],
-  bumpers:[[205,790,48,100],[430,700,54,100],[650,815,44,100],[315,980,42,150],[565,1010,46,150],
-           [235,1760,46,200,1],[470,1870,50,200,1],[655,1720,40,250,1],
-           [625,2280,40,200,1],[255,2410,40,200,1]],
-  posts:[[421,1165,15],[130,2050,15],[712,2050,15],[150,2665,15],[421,2940,16]],
-  targets:[[98,1537,20,74,'L',1],[98,1677,20,74,'L',1],[98,1817,20,74,'L',1],
-           [752,1757,20,74,'R',-1],[752,1897,20,74,'R',-1],[752,2037,20,74,'R',-1]],
-  cave:[661,2760],boss:[257,2825],spinner:[721,1160],
-  ramp:[[136,1155],[87,710],[648,650],[685,1070]],
-  mini:[[285,1365,62],[560,1285,68]],
-  slings:[[[185,2970],[285,3065],[185,3115]],[[640,3000],[540,3095],[640,3145]]],
-  freezeTube:[330,1960,520,2130],safe:[421,1120],
+ monsters:{ // asymmetric zigzag: cave RIGHT high, boss LEFT low, ramp LEFT, spinner RIGHT, staggered everything
+  dividers:[150,285,455,620],rollovers:[[105,465],[218,435],[370,418],[538,430],[700,460]],
+  guides:[[60,760,200,845],[782,610,645,720],
+          [225,1180,60,1040],[225,1285,60,1180],
+          [617,1180,782,1040],[617,1285,782,1180],
+          [782,1480,640,1580],[60,2050,260,2160]],
+  bumpers:[[190,720,46,100],[360,830,52,100],[545,740,46,100],[660,920,44,100],[250,1020,42,150],
+           [620,1700,46,200,1],[400,1850,50,200,1],[185,1950,42,250,1],
+           [610,2260,40,200,1],[210,2380,40,200,1]],
+  posts:[[421,1080,15],[140,1500,15],[700,2050,15],[180,2620,15],[421,2950,16]],
+  targets:[[98,1780,20,74,'L',1],[98,1890,20,74,'L',1],[98,2000,20,74,'L',1],
+           [752,1600,20,74,'R',-1],[752,1720,20,74,'R',-1],[752,1840,20,74,'R',-1]],
+  cave:[665,2740],boss:[255,2860],spinner:[721,1220],
+  ramp:[[140,1210],[84,760],[632,700],[680,1130]],
+  mini:[[270,1420,60],[565,1310,70]],
+  slings:[[[185,2960],[290,3050],[185,3100]],[[645,3020],[550,3095],[645,3140]]],
+  freezeTube:[360,1960,590,2120],safe:[300,1180],
   lasers:[[95,2240,747,2160],[95,2430,747,2510],[250,2200,600,2480]],
-  tube:[[702,2450],[545,2190],[300,2510],[140,2250]]},
- classic:{ // symmetric: even lanes, diamond + square bumpers, horizontal target rows, wide mini flippers
+  tube:[[702,2380],[520,2560],[320,2180],[140,2320]]},
+ classic:{ // symmetric casino: even lanes, diamond + square bumpers, horizontal target rows,
+  // cave CENTER, boss CENTER guarding the drain, ramp LEFT, freeze RIGHT, vertical laser bumpers, wide mini flippers, center spinner
   dividers:[205,350,492,637],rollovers:[[132,458],[277,430],[421,418],[564,430],[709,458]],
   guides:[[60,660,180,745],[782,660,662,745],
-          [60,1500,220,1645],[782,1500,622,1645],[60,1920,220,2045],[782,1920,622,2045],
-          [610,1345,782,1195],[610,1445,782,1335]],
-  bumpers:[[421,675,50,100],[238,850,47,100],[604,850,47,100],[421,1015,47,150],
-           [255,1740,44,200,1],[587,1740,44,200,1],[255,1960,44,250,1],[587,1960,44,250,1],
-           [250,2330,40,200,1],[592,2330,40,200,1]],
-  posts:[[135,1540,15],[707,1540,15],[421,1850,16],[150,2665,15],[421,2900,16]],
-  targets:[[285,1510,82,20,'C',0],[421,1510,82,20,'C',0],[557,1510,82,20,'C',0],
+          [60,1560,175,1660],[782,1560,667,1660],
+          [225,1245,60,1110],[225,1350,60,1245]],
+  bumpers:[[421,665,50,100],[230,845,47,100],[612,845,47,100],[421,1030,47,150],
+           [250,1720,44,200,1],[592,1720,44,200,1],[250,1970,44,250,1],[592,1970,44,250,1],
+           [421,2280,44,200,1],[421,2460,40,200,1]],
+  posts:[[135,1450,15],[707,1450,15],[421,1845,16],[160,2620,15],[682,2620,15]],
+  targets:[[285,1500,82,20,'C',0],[421,1500,82,20,'C',0],[557,1500,82,20,'C',0],
            [285,2580,82,20,'D',0],[421,2580,82,20,'D',0],[557,2580,82,20,'D',0]],
-  cave:[175,2785],boss:[667,2785],spinner:[121,1160],
-  ramp:[[706,1320],[760,820],[250,760],[170,1180]],
-  mini:[[270,1320,66],[572,1320,66]],
-  slings:[[[195,2990],[305,3075],[195,3125]],[[647,2990],[537,3075],[647,3125]]],
-  freezeTube:[421,1180,421,1380],safe:[180,1220],
-  lasers:[[95,2205,747,2205],[95,2480,747,2480],[180,2240,662,2445]],
-  tube:[[140,2340],[320,2135],[522,2545],[702,2340]]},
+  cave:[421,2745],boss:[421,2960],spinner:[421,1200],
+  ramp:[[250,1280],[180,820],[620,760],[680,1150]],
+  mini:[[255,1400,68],[575,1400,68]],
+  slings:[[[212,3020],[307,3100],[212,3145]],[[630,3020],[535,3100],[630,3145]]],
+  freezeTube:[662,1180,662,1400],safe:[421,1600],
+  lasers:[[95,2205,747,2205],[95,2480,747,2480],[662,2240,180,2445]],
+  tube:[[180,2400],[330,2200],[512,2600],[662,2400]]},
 };
 const L=()=>LAYOUTS[themeKey];
 
