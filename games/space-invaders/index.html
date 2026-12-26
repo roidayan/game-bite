@@ -68,7 +68,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
       <div>
         <h1 class="gb-title">פולשים מהחלל</h1>
         <div class="gb-sub">הגנו על כדור הארץ!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 10:38</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 10:43</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -441,7 +441,7 @@ function update(dt){
 
   /* auto fire */
   shootT-=dt;
-  const interval=(G.weapon==='rapid'?.16:.34)/G.fireRate;
+  const interval=(G.weapon==='rapid'?.09:.20)/G.fireRate;
   if (shootT<=0){ shootT=interval; playerShoot(); }
 
   /* formation movement: faster as it thins (classic tension) */
