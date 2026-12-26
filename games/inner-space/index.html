@@ -110,7 +110,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 19:30</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 19:33</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -774,9 +774,16 @@ function burst(x,y,c,n,kind){
 }
 // Release is animated: the claw lets go (prongs open, little spark) and
 // zips back to the ship fast instead of vanishing in one frame.
-function startRetract(h){
+function startRetract(h,manual){
   if(!h||h.mode==='idle'||h.mode==='back')return;
+  // Remember what just came off the claw so the returning claw does not
+  // instantly re-grab it (infected icon, black-hole slip, broken rock).
+  h.ignore=(h.target&&h.target!=='player')?h.target:null;h.ignoreT=.8;
   if(h.target&&h.target!=='player')h.target.hookedBy=null;
+  // A manual release (second press) catches nothing on the way home and
+  // zips back fast, exactly as before. Any other return — max reach,
+  // rope snap, after a collect — can still latch onto a passing object.
+  h.noCatch=!!manual;
   h.mode='back';h.target=null;h.fast=1;h.spin=0;
 }
 function fireHook(){
@@ -794,9 +801,9 @@ function fireHook(){
       }
     }
     burst(h.x,h.y,'#fde68a',6,'spark'); // claw pops open
-    startRetract(h);SFX.release();return;
+    startRetract(h,true);SFX.release();return; // manual: no catch on the way back
   }
-  h.mode='out';h.x=p.x+Math.cos(p.a)*16;h.y=p.y+Math.sin(p.a)*16;
+  h.mode='out';h.noCatch=false;h.ignore=null;h.ignoreT=0;h.x=p.x+Math.cos(p.a)*16;h.y=p.y+Math.sin(p.a)*16;
   const hsp=G.up.longHook?580:460;h.vx=Math.cos(p.a)*hsp+p.vx;h.vy=Math.sin(p.a)*hsp+p.vy;h.len=0;SFX.hook();
 }
 function shoot(from,x,y,a,col,owner,targetShip){
@@ -1513,35 +1520,83 @@ function update(dt){
   updateHud();
 }
 function bounceWalls(e,r){wrapEntity(e);} // round world: no walls, exit one side and enter the other
+// Distance from a target to the claw's path this frame (segment, wrap-aware),
+// so a fast claw cannot tunnel past an object between two frames.
+function hookPathDist(x0,y0,x1,y1,t){
+  const ax=wrapDelta(x0-t.x,WORLD.w),ay=wrapDelta(y0-t.y,WORLD.h);
+  const bx=wrapDelta(x1-t.x,WORLD.w),by=wrapDelta(y1-t.y,WORLD.h);
+  const dx=bx-ax,dy=by-ay,len2=dx*dx+dy*dy;
+  const u=len2?clamp(-(ax*dx+ay*dy)/len2,0,1):0;
+  return Math.hypot(ax+dx*u,ay+dy*u);
+}
+// What can the claw latch onto along its path? The player's claw is
+// generous (bigger catch radius than the claw drawing) and picks the
+// closest miss, so near misses still grab. On the way back it only
+// grabs objects (icons / fuel / repair / asteroids), never ships —
+// latching onto a ship you did not aim at would just anger it.
+function findHookHit(owner,who,x0,y0,x1,y1,returning){
+  const easy=who==='player';
+  let best=null,bestScore=1e9;
+  const consider=(t,radius)=>{
+    if(!t||t.dead||t===owner.hook.ignore)return;
+    const d=hookPathDist(x0,y0,x1,y1,t);
+    if(d<radius&&d-radius<bestScore){bestScore=d-radius;best=t;}
+  };
+  for(const ic of G.icons)if(!(ic.spawn>0)&&!(ic.dropT>0)&&!ic.hookedBy)consider(ic,easy?38:24);
+  if(easy)for(const pk of G.pickups)if(!pk.hookedBy)consider(pk,40);
+  if(!returning){
+    if(!easy&&owner.mood==='hostile'&&hookPathDist(x0,y0,x1,y1,G.p)<19)return'player';
+    for(const sh of G.ships)if(sh!==owner&&!sh.dead&&!sh.holeTrip&&(easy||sh===owner.targetShip||owner.mood==='hostile'))consider(sh,easy?30:19);
+  }
+  if(easy)for(const r of G.rocks)if(!r.hookedBy)consider(r,r.r+18);
+  return best;
+}
+function latchHook(owner,who,hit){
+  const h=owner.hook;h.mode='attached';h.target=hit;h.noCatch=false;h.spin=0;
+  if(hit!=='player'){hit.hookedBy=who;h.x=hit.x;h.y=hit.y;}
+  SFX.latch();
+  if(who==='player'&&hit.mood)adjustAttitude(hit,-38,`😠 ${hit.name} כועס על ההוק!`);
+  if(who!=='player'&&hit.mood){hit.lastAttacker=owner;hit.lastAttackT=G.t;}
+  if(who==='player')addText(h.x,h.y-24,'🪝 נתפס!','#fde68a',14);
+  if(hit==='player'){G.msg=G.p.fuel>0?'🪝 נתפסתם! תנו דחף — אתם חזקים יותר 💪':'🪝 נתפסתם! על אדים קשה להשתחרר — ירו בפיראט!';G.msgT=2.2;}
+}
 function updateHook(owner,who,dt){
   const h=owner.hook;if(h.mode==='idle')return;
+  if(h.ignoreT>0){h.ignoreT-=dt;if(h.ignoreT<=0)h.ignore=null;}
   if(h.mode==='out'){
+    // Gentle aim assist for the player: a near object ahead bends the
+    // claw toward it a little, so a shot that was almost right still
+    // connects instead of sailing past.
+    if(who==='player'){
+      let near=null,nd=72;
+      const scan=t=>{if(!t||t.dead||t.hookedBy)return;const d=distW(t,h);if(d<nd){nd=d;near=t;}};
+      for(const ic of G.icons)if(!(ic.spawn>0)&&!(ic.dropT>0))scan(ic);
+      for(const pk of G.pickups)scan(pk);
+      for(const r of G.rocks)scan(r);
+      if(near){const dd=deltaTo(h,near),d=Math.hypot(dd.x,dd.y)||1;
+        const sp=Math.hypot(h.vx,h.vy)||460,steer=620*dt;
+        h.vx+=dd.x/d*steer;h.vy+=dd.y/d*steer;
+        const ns=Math.hypot(h.vx,h.vy)||1;h.vx*=sp/ns;h.vy*=sp/ns;}
+    }
+    const x0=h.x,y0=h.y;
     h.x=wrapCoord(h.x+h.vx*dt,WORLD.w);h.y=wrapCoord(h.y+h.vy*dt,WORLD.h);h.len=distW(owner,h);
     // latch onto icon / fuel / repair / player / ship / asteroid
     // (ships and pickups both carry .kind, so a ship is told apart by .mood)
-    let hit=null;
-    for(const ic of G.icons)if(!ic.dead&&!(ic.spawn>0)&&!(ic.dropT>0)&&!ic.hookedBy&&distW(ic,h)<24){hit=ic;break;}
-    if(!hit&&who==='player')for(const pk of G.pickups)
-      if(!pk.dead&&!pk.hookedBy&&distW(pk,h)<26){hit=pk;break;} // ⛽ fuel / 🔧 repair reel in too
-    if(!hit&&who!=='player'&&owner.mood==='hostile'&&distW(G.p,h)<19)hit='player';
-    if(!hit&&who!=='player')for(const s of G.ships)
-      if(s!==owner&&!s.dead&&!s.holeTrip&&distW(s,h)<19&&(owner.targetShip===s||owner.mood==='hostile')){hit=s;break;}
-    if(!hit&&who==='player')for(const s of G.ships)if(!s.dead&&!s.holeTrip&&distW(s,h)<19){hit=s;break;}
-    if(!hit&&who==='player')for(const r of G.rocks)if(!r.dead&&!r.hookedBy&&distW(r,h)<r.r+8){hit=r;break;}
-    if(hit){h.mode='attached';h.target=hit;if(hit!=='player')hit.hookedBy=who;SFX.latch();
-      if(who==='player'&&hit.mood)adjustAttitude(hit,-38,`😠 ${hit.name} כועס על ההוק!`);
-      if(who!=='player'&&hit.mood){hit.lastAttacker=owner;hit.lastAttackT=G.t;}
-      if(who==='player')addText(h.x,h.y-24,'🪝 נתפס!','#fde68a',14);
-      if(hit==='player'){G.msg=G.p.fuel>0?'🪝 נתפסתם! תנו דחף — אתם חזקים יותר 💪':'🪝 נתפסתם! על אדים קשה להשתחרר — ירו בפיראט!';G.msgT=2.2;}}
+    const hit=findHookHit(owner,who,x0,y0,h.x,h.y,false);
+    if(hit)latchHook(owner,who,hit);
     else if(h.len>(who==='player'&&G.up.longHook?380:230))startRetract(h);
   }else if(h.mode==='back'){
     const hd2=deltaTo(h,owner),dx=hd2.x,dy=hd2.y,d=Math.hypot(dx,dy)||1;
     h.spin=(h.spin||0)+dt*14; // claw twirls on the way home
     const sp=Math.min(1050,420+d*2.6); // fast zip, gentle snap at the ship
-    const step=Math.min(d,sp*dt);
+    const step=Math.min(d,sp*dt),x0=h.x,y0=h.y;
     h.x=wrapCoord(h.x+dx/d*step,WORLD.w);h.y=wrapCoord(h.y+dy/d*step,WORLD.h);
     if(Math.random()<.55)G.parts.push({x:h.x,y:h.y,vx:rr(-25,25),vy:rr(-25,25),rot:0,vr:0,life:.22,max:.22,kind:'spark',c:'#fde68a',s:rr(2,4)});
-    if(d<20){h.mode='idle';h.target=null;h.fast=0;burst(owner.x,owner.y,'#fde68a',4,'spark');}
+    // Unless the player released it by hand, the returning claw still
+    // catches an object it passes — then it drags it in as usual.
+    const hit=(who==='player'&&!h.noCatch&&d>26)?findHookHit(owner,who,x0,y0,h.x,h.y,true):null;
+    if(hit)latchHook(owner,who,hit);
+    else if(d<20){h.mode='idle';h.target=null;h.fast=0;h.noCatch=false;burst(owner.x,owner.y,'#fde68a',4,'spark');}
   }else if(h.mode==='attached'){
     const t=h.target;
     if(!t||t.dead){startRetract(h);return;}
@@ -2735,7 +2790,7 @@ function drawHook(owner,c){
   ctx.translate(ex,ey);ctx.rotate(Math.atan2(hd.y,hd.x)+(h.mode==='back'?(h.spin||0):0));
   ctx.strokeStyle=longH?'#facc15':'#e2e8f0';ctx.lineWidth=longH?3.6:2.6;ctx.lineCap='round';
   const cs=longH?1.45:1;
-  const open=h.mode==='back'?1.15:.65; // prongs spring open when released
+  const open=h.mode==='back'?(h.noCatch?1.15:.8):.65; // manual release: prongs wide open, catches nothing; natural return: prongs ready
   [-open,0,open].forEach(a=>{ctx.beginPath();ctx.moveTo(0,0);
     ctx.quadraticCurveTo(Math.cos(a)*10*cs,Math.sin(a)*10*cs,Math.cos(a)*13*cs-Math.sin(a)*4*cs,Math.sin(a)*13*cs+Math.cos(a)*4*cs);ctx.stroke();});
   ctx.fillStyle=longH?'#f59e0b':c;ctx.beginPath();ctx.arc(0,0,longH?5:3.6,0,TAU);ctx.fill();
