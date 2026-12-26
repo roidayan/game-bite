@@ -28,7 +28,7 @@ body{font-family:'Rubik',system-ui,sans-serif;background:radial-gradient(120% 90
 .gb-stamp{font-size:11.5px;color:#94a3b8;margin-top:1px;white-space:nowrap}
 .gb-actions{display:flex;gap:8px;flex:none}
 .gb-btn{width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;font-family:inherit}
-.hud{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;flex:none}
+.hud{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;flex:none}
 .stack{position:relative;height:21px;margin-top:1px}
 .stack i{position:absolute;top:2px;width:16px;height:16px;border-radius:5px;border:1.5px solid rgba(255,255,255,.85);box-shadow:0 2px 5px rgba(0,0,0,.5)}
 .stack b{position:absolute;top:0;right:1px;font-size:13px;font-weight:900;line-height:21px}
@@ -65,7 +65,6 @@ body{font-family:'Rubik',system-ui,sans-serif;background:radial-gradient(120% 90
 .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.14);margin:3px 6px 1px;overflow:hidden}
 .bar>i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#f59e0b,#facc15);transition:width .15s}
 .bar.hull>i{background:linear-gradient(90deg,#22c55e,#4ade80)}
-.bar.boost>i{background:linear-gradient(90deg,#06b6d4,#22d3ee 55%,#a78bfa)}
 .stage{position:relative;flex:1;min-height:0;border-radius:20px;overflow:hidden;border:1px solid rgba(147,197,253,.3);box-shadow:0 18px 44px rgba(0,0,0,.5),inset 0 0 60px rgba(37,99,235,.15)}
 canvas{display:block;width:100%;height:100%}
 #fps{position:absolute;bottom:7px;left:8px;z-index:4;direction:ltr;min-width:52px;text-align:center;padding:2px 6px;border-radius:999px;background:rgba(4,10,30,.55);border:1px solid rgba(147,197,253,.28);color:#a5c8ff;font-size:10.5px;font-weight:800;line-height:1.35;font-variant-numeric:tabular-nums;pointer-events:none}
@@ -112,7 +111,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 19:22</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 19:25</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -125,7 +124,6 @@ canvas{display:block;width:100%;height:100%}
     <div class="pill"><div class="lab">📁 צלמיות</div><div class="stack" id="hStack"></div></div>
     <div class="pill"><div class="lab"><span class="coin">★</span> כסף</div><div class="val" id="hCoins">0</div></div>
     <div class="pill"><div class="lab">⛽ דלק</div><div class="bar"><i id="hFuel" style="width:100%"></i></div><div class="val" id="hFuelN" style="font-size:13px">100</div></div>
-    <div class="pill"><div class="lab">🚀 בוסט</div><div class="bar boost"><i id="hBoost" style="width:100%"></i></div><div class="val" id="hBoostN" style="font-size:13px">100</div></div>
     <div class="pill"><div class="lab">🛡️ גוף</div><div class="bar hull"><i id="hHull" style="width:100%"></i></div><div class="val" id="hHullN" style="font-size:13px">100</div></div>
   </div>
   <div class="stage" id="stage">
@@ -1857,8 +1855,6 @@ function updateHud(){
   document.getElementById('hFuel').style.width=clamp(G.p.fuel/fuelMax()*100,0,100)+'%';
   document.getElementById('hFuelN').textContent=Math.ceil(G.p.fuel);
   const boostPct=clamp(G.p.boost/boostMax()*100,0,100);
-  document.getElementById('hBoost').style.width=boostPct+'%';
-  document.getElementById('hBoostN').textContent=Math.ceil(G.p.boost);
   boostBtn.style.setProperty('--boost',boostPct.toFixed(1)+'%');
   boostBtn.classList.toggle('empty',G.p.boost<=0);
   document.getElementById('hHull').style.width=clamp(G.p.hull/hullMax()*100,0,100)+'%';
