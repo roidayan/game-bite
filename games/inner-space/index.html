@@ -73,7 +73,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 11:46</div>
+        <div class="gb-stamp">עודכן 26.12.2026 · 11:48</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -375,10 +375,10 @@ function splitRock(r,bvx,bvy,byPlayer){
   if(r.r>15){ // split into two smaller asteroids
     const ba=Math.atan2(bvy||0,bvx||1);
     for(const side of[-1,1]){
-      const a=ba+side*rr(.65,1.05),sp=rr(75,125);
+      const a=ba+side*rr(.65,1.05),sp=rr(145,205); // fragments burst out fast...
       const child=makeRock(r.x+Math.cos(a)*r.r*.45,r.y+Math.sin(a)*r.r*.45,
         Math.max(9,r.r*.62),r.vx+Math.cos(a)*sp,r.vy+Math.sin(a)*sp);
-      child.vr=side*rr(.8,1.6);child.hitCd=.6;G.rocks.push(child);
+      child.vr=side*rr(1.5,2.7);child.hitCd=.6;G.rocks.push(child);
     }
     if(byPlayer){G.score+=20;addText(r.x,r.y-r.r-8,'☄️ התפרק! +20','#e7e5e4',14);}
   }else if(byPlayer){G.score+=30;addText(r.x,r.y-r.r-8,'☄️ +30','#e7e5e4',14);}
@@ -401,7 +401,7 @@ function collideShipRock(s,isPlayer){
   for(const r of G.rocks){
     if(r.dead||s.dead)continue;
     if(isPlayer&&(r.hookedBy==='player'||r.thrownT>0))continue; // dragging / just thrown: no self-hit
-    const minD=r.r+14;
+    const minD=r.r+12;
     let dx=wrapDelta(s.x-r.x,WORLD.w),dy=wrapDelta(s.y-r.y,WORLD.h);
     const pdx=wrapDelta((s.px!==undefined?s.px:s.x)-(r.px!==undefined?r.px:r.x),WORLD.w);
     const pdy=wrapDelta((s.py!==undefined?s.py:s.y)-(r.py!==undefined?r.py:r.y),WORLD.h);
@@ -511,8 +511,8 @@ function updateHook(owner,who,dt){
     // latch onto icon / player / ship
     let hit=null;
     for(const ic of G.icons)if(!ic.dead&&distW(ic,h)<24){hit=ic;break;}
-    if(!hit&&who!=='player'&&distW(G.p,h)<22)hit='player';
-    if(!hit&&who==='player')for(const s of G.ships)if(distW(s,h)<22){hit=s;break;}
+    if(!hit&&who!=='player'&&distW(G.p,h)<19)hit='player';
+    if(!hit&&who==='player')for(const s of G.ships)if(distW(s,h)<19){hit=s;break;}
     if(!hit&&who==='player')for(const r of G.rocks)if(!r.dead&&distW(r,h)<r.r+8){hit=r;break;}
     if(hit){h.mode='attached';h.target=hit;if(hit!=='player')hit.hookedBy=who;SFX.latch();
       if(who==='player')addText(h.x,h.y-24,'🪝 נתפס!','#fde68a',14);
@@ -576,7 +576,7 @@ function updateShips(dt){
     if(s.hull<sMax*.45&&rnd()<.55)G.parts.push({x:s.x+rr(-6,6),y:s.y+rr(-6,6),vx:-s.vx*.25+rr(-12,12),vy:-s.vy*.25-26,rot:rr(0,TAU),vr:rr(-1,1),life:rr(.8,1.4),max:1.4,kind:'smoke',c:'#475569',s:rr(7,13)});
     updateHook(s,s.kind,dt);
     // ramming player
-    if(dp<34&&s.kind==='pirate'){damagePlayer(9,Math.atan2(pd.y,pd.x));p.vx+=pd.x*4;p.vy+=pd.y*4;s.vx-=pd.x*3;s.vy-=pd.y*3;}
+    if(dp<30&&s.kind==='pirate'){damagePlayer(9,Math.atan2(pd.y,pd.x));p.vx+=pd.x*4;p.vy+=pd.y*4;s.vx-=pd.x*3;s.vy-=pd.y*3;}
   }
   G.ships=G.ships.filter(s=>!s.dead);
 }
@@ -609,6 +609,13 @@ function updateIcons(dt){
     if(r.dead)continue;
     if(r.thrownT>0)r.thrownT-=dt;if(r.hitCd>0)r.hitCd-=dt;
     r.px=r.x;r.py=r.y;
+    // ...then slow down until they just drift like every other asteroid
+    // (a freshly thrown asteroid keeps its speed briefly; a hooked one is dragged)
+    if(r.hookedBy!=='player'&&r.thrownT<=0){
+      const rsp=Math.hypot(r.vx,r.vy),drift=24;
+      if(rsp>drift){const ns=drift+(rsp-drift)*Math.pow(.35,dt);r.vx*=ns/rsp;r.vy*=ns/rsp;}
+      if(Math.abs(r.vr)>.6)r.vr=Math.sign(r.vr)*(.6+(Math.abs(r.vr)-.6)*Math.pow(.4,dt));
+    }
     r.rot+=r.vr*dt;r.x+=r.vx*dt;r.y+=r.vy*dt;bounceWalls(r,r.r);
   }
   collideShipRock(p,true);
@@ -637,9 +644,9 @@ function updateBullets(dt){
     for(const r of G.rocks)if(!r.dead&&distW(r,b)<r.r+2){b.dead=true;splitRock(r,b.vx,b.vy,b.from==='player');break;}
     if(b.dead)continue;
     if(b.from==='player'){
-      for(const s of G.ships)if(!s.dead&&distW(s,b)<20){
+      for(const s of G.ships)if(!s.dead&&distW(s,b)<17){
         b.dead=true;hurtShip(s,16,b.x,b.y);break;}
-    }else if(b.from==='pirate'&&distW(p,b)<17){
+    }else if(b.from==='pirate'&&distW(p,b)<15){
       b.dead=true;damagePlayer(9,Math.atan2(b.vy,b.vx));
     }
   }
@@ -925,7 +932,7 @@ function drawHook(owner,c){
   ctx.restore();
 }
 function drawShip(x,y,a,col,thrust,hullFrac,kind,blink){
-  ctx.save();ctx.translate(x,y);ctx.rotate(a+Math.PI/2+(hullFrac<.3?Math.sin(G.t*9+x)*.06:0));
+  ctx.save();ctx.translate(x,y);ctx.rotate(a+Math.PI/2+(hullFrac<.3?Math.sin(G.t*9+x)*.06:0));ctx.scale(.84,.84); // slightly smaller ships
   if(blink)ctx.globalAlpha=.35;
   // engine flame
   if(thrust>0){const fl=(15+Math.sin(G.t*42+x)*5)*thrust;
@@ -984,8 +991,8 @@ function drawShip(x,y,a,col,thrust,hullFrac,kind,blink){
   if(kind==='pirate'){ctx.font='11px Rubik';ctx.textAlign='center';ctx.fillText('☠️',0,10.5);}
   ctx.restore();
   // hp bar for AI ships
-  if(kind!=='player'&&hullFrac<1){ctx.fillStyle='rgba(0,0,0,.55)';rrPath(x-16,y-30,32,5,2.5);ctx.fill();
-    ctx.fillStyle=hullFrac>.4?'#4ade80':'#f87171';rrPath(x-15,y-29,30*clamp(hullFrac,0,1),3,1.5);ctx.fill();}
+  if(kind!=='player'&&hullFrac<1){ctx.fillStyle='rgba(0,0,0,.55)';rrPath(x-14,y-26,28,5,2.5);ctx.fill();
+    ctx.fillStyle=hullFrac>.4?'#4ade80':'#f87171';rrPath(x-13,y-25,26*clamp(hullFrac,0,1),3,1.5);ctx.fill();}
 }
 function drawParts(){
   for(const pt of G.parts){
