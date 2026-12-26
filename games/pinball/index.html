@@ -77,7 +77,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="pbbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#312e81"/><stop offset=".55" stop-color="#581c87"/><stop offset="1" stop-color="#9d174d"/></linearGradient><linearGradient id="pbfield" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e1b4b"/><stop offset="1" stop-color="#701a4d"/></linearGradient><radialGradient id="pbball" cx=".32" cy=".26" r=".9"><stop offset="0" stop-color="#fff"/><stop offset=".28" stop-color="#f1f5f9"/><stop offset=".55" stop-color="#94a3b8"/><stop offset=".8" stop-color="#475569"/><stop offset="1" stop-color="#1e293b"/></radialGradient><linearGradient id="pbflame" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#dc2626"/><stop offset=".55" stop-color="#f97316"/><stop offset="1" stop-color="#fde047"/></linearGradient><clipPath id="pbclip"><rect width="100" height="100" rx="24"/></clipPath></defs><g clip-path="url(#pbclip)"><rect width="100" height="100" fill="url(#pbbg)"/><circle cx="13" cy="14" r="1.7" fill="#fff"/><circle cx="88" cy="18" r="1.4" fill="#fde68a"/><circle cx="84" cy="66" r="1.5" fill="#a5f3fc"/><path d="M24 5 L76 5 L91 96 L9 96Z" fill="url(#pbfield)" stroke="#22d3ee" stroke-width="3" stroke-linejoin="round"/><path d="M30 12 L16 92 M70 12 L84 92" stroke="#38bdf8" stroke-width="2" opacity=".55"/><path d="M25 31 Q50 3 75 31" fill="none" stroke="#facc15" stroke-width="4" stroke-linecap="round"/><circle cx="33" cy="36" r="11" fill="#0f172a"/><circle cx="33" cy="36" r="8.8" fill="#ec4899"/><circle cx="33" cy="36" r="6.4" fill="#fbcfe8"/><circle cx="30.6" cy="32.9" r="2.2" fill="#fff" opacity=".9"/><circle cx="67" cy="36" r="11" fill="#0f172a"/><circle cx="67" cy="36" r="8.8" fill="#06b6d4"/><circle cx="67" cy="36" r="6.4" fill="#cffafe"/><circle cx="64.6" cy="32.9" r="2.2" fill="#fff" opacity=".9"/><path d="M38 70 C28 62 27 50 36 42 C34 52 40 55 43 50 C46 58 44 66 38 70Z" fill="url(#pbflame)"/><circle cx="54" cy="66" r="16" fill="url(#pbball)"/><path d="M40.4 72.1 Q54 66.8 67.6 72.1 L63.9 78.5 Q54 82 44.1 78.5Z" fill="#db2777" opacity=".55"/><ellipse cx="48.2" cy="59" rx="5.4" ry="2.9" fill="#fff" transform="rotate(-28 48.2 59)"/><circle cx="60.7" cy="63.1" r="1.6" fill="#fff" opacity=".85"/><g stroke-linecap="round"><path d="M24 90 L45 82" stroke="#0f172a" stroke-width="11"/><path d="M24 90 L45 82" stroke="#f8fafc" stroke-width="7.5"/><path d="M24 90 L45 82" stroke="#facc15" stroke-width="3"/><path d="M76 90 L55 82" stroke="#0f172a" stroke-width="11"/><path d="M76 90 L55 82" stroke="#f8fafc" stroke-width="7.5"/><path d="M76 90 L55 82" stroke="#facc15" stroke-width="3"/></g><circle cx="23" cy="90" r="4.6" fill="#ef4444" stroke="#fff" stroke-width="1.6"/><circle cx="77" cy="90" r="4.6" fill="#ef4444" stroke="#fff" stroke-width="1.6"/></g></svg>
-  <div><h1>פינבול משוגע</h1><div class="sub">מכונה ענקית · לייזרים וצינורות</div><div class="gb-stamp">עודכן 26.12.2026 · 18:23</div></div>
+  <div><h1>פינבול משוגע</h1><div class="sub">מכונה ענקית · לייזרים וצינורות</div><div class="gb-stamp">עודכן 26.12.2026 · 18:31</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -97,7 +97,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
   <div id="menu">
     <div class="big">🎱</div>
     <h2>פינבול משוגע!</h2>
-    <p>🎲 שולחן אקראי · קומת לייזר 🔦 · פורטל 🌀<br>לחיצה בצדדים = זרועות · החזקה = שיגור 🚀<br>🔥 מהירות מדליקה · ⭐ טבעות כוכב · ❄️ הקפאה</p>
+    <p>🎲 שולחן אקראי · קומת לייזר 🔦 · פורטל 🌀<br>לחיצה בצדדים = זרועות · החזקה = שיגור 🚀<br>🍯 דביק · 🧲 מגנט · 🎡 גלגל · תותח ומעלית</p>
     <button class="btn" id="startBtn">▶ התחל</button>
   </div>
 </div>
@@ -167,6 +167,14 @@ const sfx={
   portal:()=>{[392,587,880,1175].forEach((f,i)=>tone(f,.22,'sine',.14,300,i*.08))},
   laser:()=>{tone(1560,.16,'sawtooth',.07,-1150);tone(2340,.1,'square',.04,-1500,.02)},
   tube:()=>tone(320,.55,'sine',.13,980),
+  sticky:()=>{tone(180,.28,'sine',.18,240);tone(90,.34,'triangle',.14,90,.05)},
+  release:()=>tone(520,.18,'sine',.14,-260),
+  magnet:()=>{tone(392,.22,'triangle',.12,392);tone(784,.18,'sine',.1,196,.07)},
+  belt:()=>tone(240,.2,'square',.08,360),
+  rotor:()=>tone(300,.12,'square',.11,300),
+  wheel:()=>{[523,659,784].forEach((f,i)=>tone(f,.16,'triangle',.13,0,i*.11))},
+  cannon:()=>{tone(90,.5,'sawtooth',.22,500);tone(1200,.25,'square',.08,-700,.03)},
+  elevator:()=>{tone(659,.18,'sine',.13);tone(880,.22,'sine',.13,0,.16);tone(1318,.3,'triangle',.12,0,.34)},
 };
 
 // ---------- table geometry ----------
@@ -225,7 +233,8 @@ computeRampPts();
 let freezeTube={x1:285,y1:1185,x2:557,y2:1185};        // pass through it -> frozen (layout-driven)
 let lasers=[];                                          // laser beams on the laser floor (layout-driven)
 let warpTube=null,warpPts=[],warpCool=0;
-let starRings=[],safePoint=[500,900]; // pass-through star rings + anti-stuck rescue point (layout-driven)                // glass warp tube between two mouths (layout-driven)
+let starRings=[],safePoint=[500,900];
+let stickyPads=[],magnetDev=null,conveyor=null,rotorGate=null,wheelDev=null,cannonDev=null,elevatorDev=null; // mid-table devices (layout-driven) // pass-through star rings + anti-stuck rescue point (layout-driven)                // glass warp tube between two mouths (layout-driven)
 function cubicPt(P,t){const u=1-t;return[
   u*u*u*P[0][0]+3*u*u*t*P[1][0]+3*u*t*t*P[2][0]+t*t*t*P[3][0],
   u*u*u*P[0][1]+3*u*u*t*P[1][1]+3*u*t*t*P[2][1]+t*t*t*P[3][1]]}
@@ -266,6 +275,7 @@ const LAYOUTS={
   freezeTube:[300,1265,542,1265],safe:[421,900],
   lasers:[[95,2195,747,2195],[95,2495,747,2415],[421,2230,421,2470],[240,2620,602,2620]],
   rings:[[421,900],[421,1900],[421,2550]],
+  sticky:[[175,2020],[665,2380]],magnet:[665,2580],belt:[190,2140,590,2140,1],rotor:[190,2550,1],wheel:[660,1550,1],cannon:[180,2250],elevator:[300,2550,1950,1],
   tube:[[140,2450],[300,2190],[545,2510],[702,2250]]},
  monsters:{ // asymmetric zigzag: cave RIGHT high, boss LEFT low, ramp LEFT, spinner RIGHT, staggered everything
   dividers:[150,285,455,620],rollovers:[[105,465],[218,435],[370,418],[538,430],[700,460]],
@@ -286,6 +296,7 @@ const LAYOUTS={
   freezeTube:[360,1960,590,2120],safe:[300,1180],
   lasers:[[95,2240,747,2160],[95,2430,747,2510],[250,2200,600,2480],[120,1520,340,1520]],
   rings:[[421,620],[300,1650],[421,2550]],
+  sticky:[[665,2020],[175,2380]],magnet:[185,2580],belt:[650,2140,250,2140,1],rotor:[650,2550,-1],wheel:[250,1550,-1],cannon:[665,2250],elevator:[545,2550,1950,-1],
   tube:[[702,2380],[520,2560],[320,2180],[140,2320]]},
  classic:{ // symmetric casino: even lanes, diamond + square bumpers, horizontal target rows,
   // cave CENTER, boss CENTER guarding the drain, ramp LEFT, freeze RIGHT, vertical laser bumpers, wide mini flippers, center spinner
@@ -306,6 +317,7 @@ const LAYOUTS={
   freezeTube:[662,1180,662,1400],safe:[421,1600],
   lasers:[[95,2205,747,2205],[95,2480,747,2480],[662,2240,180,2445],[240,2620,602,2620]],
   rings:[[421,860],[200,1845],[642,1845]],
+  sticky:[[175,2320],[665,2320]],magnet:[421,2140],belt:[190,2020,650,2020,1],rotor:[421,2620,1],wheel:[180,1250,1],cannon:[665,1600],elevator:[300,2450,1850,1],
   tube:[[180,2400],[330,2200],[512,2600],[662,2400]]},
 };
 const L=()=>LAYOUTS[themeKey];
@@ -385,8 +397,15 @@ function applyLayout(key){
   warpCool=0;
   starRings=ly.rings.map(r=>({x:SX(r[0]),y:SY(r[1]),flash:0,cool:0}));
   safePoint=[SX(ly.safe[0]),SY(ly.safe[1])];
+  stickyPads=ly.sticky.map(q=>({x:SX(q[0]),y:SY(q[1]),r:48,flash:0,cool:0}));
+  magnetDev={x:SX(ly.magnet[0]),y:SY(ly.magnet[1]),r:42,flash:0,cool:0,phase:0,dir:ly.magnet[0]<421?1:-1,active:true};
+  conveyor={x1:SX(ly.belt[0]),y1:SY(ly.belt[1]),x2:SX(ly.belt[2]),y2:SY(ly.belt[3]),dir:ly.belt[4],flash:0,cool:0};
+  rotorGate={x:SX(ly.rotor[0]),y:SY(ly.rotor[1]),len:86,ang:.6,dir:ly.rotor[2],flash:0,cool:0};
+  wheelDev={x:SX(ly.wheel[0]),y:SY(ly.wheel[1]),r:104,ang:.4,dir:ly.wheel[2],flash:0,cool:0};
+  cannonDev={x:SX(ly.cannon[0]),y:SY(ly.cannon[1]),r:46,flash:0,cool:0,recoil:0};
+  elevatorDev={x:SX(ly.elevator[0]),bottom:SY(ly.elevator[1]),top:SY(ly.elevator[2]),dir:ly.elevator[3],flash:0,cool:0};
 }
-function newBall(x,y,vx=0,vy=0){return{x,y,px:x,py:y,vx,vy,r:BALL_R,trail:[],spin:0,held:false,ramp:null,tube:null,cave:0,dead:false,anchorX:x,anchorY:y,stuckT:0,rescues:0,lastRescue:-99}}
+function newBall(x,y,vx=0,vy=0){return{x,y,px:x,py:y,vx,vy,r:BALL_R,trail:[],spin:0,held:false,ramp:null,tube:null,cave:0,sticky:null,stickyCool:0,ride:null,dead:false,anchorX:x,anchorY:y,stuckT:0,rescues:0,lastRescue:-99}}
 function serve(){openLauncherGate();balls=[newBall(970,3758)];balls[0].held=true;cam.y=3300;cam.x=430;if(!DEMO)showMsg('🚀 החזיקו שיגור ושחררו!')}
 function resetGame(){
   gameGen++;
@@ -568,8 +587,82 @@ function enterWarpTube(b,dir){
   warpCool=time+3;addScore(300,P[0][0],P[0][1]-56,'🌀 צינור!');
   sfx.tube();burst(P[0][0],P[0][1],'#67e8f9',26,320);
 }
+function releaseSticky(b,pop=false){
+  if(!b.sticky)return;const pad=b.sticky.pad;
+  const dx=b.x-pad.x,dy=b.y-pad.y,d=Math.hypot(dx,dy)||1;
+  b.sticky=null;b.stickyCool=time+2.2;pad.cool=time+4.5;pad.flash=1;
+  // slide off the bottom of the blob, never straight back into it
+  b.vx=dx/d*170+(pop?(b.x<500?260:-260):0);b.vy=Math.max(280,dy/d*240)+(pop?-260:0);
+  b.px=b.x;b.py=b.y;sfx.release();burst(b.x,b.y,'#f59e0b',18,260);
+}
+function stickBall(b,pad){
+  if(ballKind()==='fire'){ // fire melts the honey and burns straight through
+    if(time>=pad.cool){pad.cool=time+3;pad.flash=1;addScore(200,pad.x,pad.y-70,'🔥 המסתם דבש!');sfx.sticky();burst(b.x,b.y,'#f97316',24,320)}
+    return;
+  }
+  const dx=b.x-pad.x,dy=b.y-pad.y,d=Math.hypot(dx,dy)||1;
+  const dur=isFrozen()||FORCE_KIND==='ice'?.55:1; // exactly the requested second (ice slides off sooner)
+  b.sticky={pad,t:dur,dur,ang:Math.atan2(dy,dx)};
+  b.x=pad.x+Math.cos(b.sticky.ang)*52;b.y=pad.y+Math.sin(b.sticky.ang)*52;
+  b.vx=b.vy=0;b.trail=[];pad.flash=1;bonus++;
+  addScore(200,pad.x,pad.y-104,'🍯 דביק! +'+scoreValue(200).toLocaleString());
+  showMsg('🍯 נתקעתם בדבש — משתחררים עוד שנייה');sfx.sticky();
+  burst(b.x,b.y,'#fbbf24',22,240);hud();
+}
+function startRide(b,kind){
+  bonus++;
+  if(kind==='wheel'){b.ride={kind,t:0,dur:1.65,ang:Math.PI/2};wheelDev.flash=1;
+    addScore(300,wheelDev.x,wheelDev.y-wheelDev.r-34,'🎡 +'+scoreValue(300).toLocaleString());showMsg('🎡 הגלגל מעלה אתכם!');sfx.wheel()}
+  else if(kind==='cannon'){b.ride={kind,t:0,dur:.9};cannonDev.flash=1;
+    addScore(300,cannonDev.x,cannonDev.y-84,'💣 +'+scoreValue(300).toLocaleString());showMsg('💣 התותח מכוון למעלה…');sfx.target()}
+  else{b.ride={kind,t:0,dur:2.15};elevatorDev.flash=1;
+    addScore(400,elevatorDev.x,elevatorDev.bottom-92,'🛗 +'+scoreValue(400).toLocaleString());showMsg('🛗 עולים לקומה העליונה!');sfx.elevator()}
+  b.vx=b.vy=0;b.trail=[];hud();
+}
+function stepRide(b,dt){
+  const r=b.ride;r.t+=dt;
+  if(r.kind==='wheel'){
+    r.ang+=wheelDev.dir*dt*1.18;
+    b.px=b.x;b.py=b.y;
+    b.x=wheelDev.x+Math.cos(r.ang)*wheelDev.r;b.y=wheelDev.y+Math.sin(r.ang)*wheelDev.r;
+    b.spin+=dt*5;
+    if(r.t>=r.dur){b.ride=null;wheelDev.cool=time+3.5;
+      const tx=-Math.sin(r.ang)*wheelDev.dir,ty=Math.cos(r.ang)*wheelDev.dir;
+      b.vx=tx*620;b.vy=Math.min(ty*620,-260);b.px=b.x;b.py=b.y;
+      burst(b.x,b.y,'#f9a8d4',24,320);sfx.launch()}
+    return;
+  }
+  if(r.kind==='cannon'){
+    const aim=-Math.PI/2+Math.sin(time*1.65)*.46;r.aim=aim;
+    b.px=b.x;b.py=b.y;
+    b.x=cannonDev.x+Math.cos(aim)*42;b.y=cannonDev.y+Math.sin(aim)*42;
+    if(r.t>=r.dur){b.ride=null;cannonDev.cool=time+4;cannonDev.recoil=1;cannonDev.flash=1;
+      b.vx=Math.cos(aim)*2050;b.vy=Math.sin(aim)*2050;b.px=b.x;b.py=b.y;
+      shake=Math.max(shake,9);sfx.cannon();burst(b.x,b.y,'#fde68a',42,480);
+      showMsg('💥 נורים לקומה העליונה!')}
+    return;
+  }
+  // elevator: doors close, cabin rises, doors open and eject sideways
+  const e=elevatorDev,up=clamp((r.t-.35)/1.35,0,1),ease=up*up*(3-2*up);
+  r.y=lerp(e.bottom,e.top,ease);
+  b.px=b.x;b.py=b.y;b.x=e.x;b.y=r.y;
+  if(r.t>=r.dur){b.ride=null;e.cool=time+4;e.flash=1;
+    b.vx=e.dir*560;b.vy=-210;b.px=b.x;b.py=b.y;
+    burst(b.x,b.y,'#a5f3fc',28,340);sfx.elevator();showMsg('🛗 הגעתם לקומה העליונה!')}
+}
 function stepBall(b,dt){
   if(b.held)return;
+  if(b.ride){stepRide(b,dt);return}
+  if(b.sticky){const st=b.sticky,pad=st.pad;st.t-=dt;
+    // sag/slide slowly around the blob toward its bottom while stuck
+    let da=Math.PI/2-st.ang;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;
+    st.ang+=clamp(da,-dt*.85,dt*.85);
+    b.px=b.x;b.py=b.y;
+    b.x=pad.x+Math.cos(st.ang)*52;b.y=pad.y+Math.sin(st.ang)*52+Math.sin(time*18)*1.6;
+    b.vx=b.vy=0;b.spin+=dt*2;
+    if(vrnd()<dt*10)particles.push({x:b.x+vrr(-12,12),y:b.y+12,vx:vrr(-25,25),vy:vrr(35,90),t:0,life:.55,c:'#f59e0b',r:vrr(2.5,5)});
+    if(st.t<=0)releaseSticky(b);
+    return}
   if(b.cave>0){b.cave-=dt;
     if(!b.portalSwitched&&b.cave<=.85)switchTableThroughPortal(b);
     if(b.cave<=0){const dir=cave.x<430?1:cave.x>570?-1:(rnd()<.5?-1:1);
@@ -612,6 +705,34 @@ function stepBall(b,dt){
   b.vx*=Math.exp(-drag*dt);b.vy*=Math.exp(-drag*.35*dt);
   const sp=Math.hypot(b.vx,b.vy),MAX=3850;
   if(sp>MAX){b.vx*=MAX/sp;b.vy*=MAX/sp}
+  // 🧲 magnet: cycles on/off; pulls in a curve and slings the ball around,
+  // never captures it (tangential boost + off phase guarantee escape)
+  if(magnetDev){
+    const cyc=(time+magnetDev.phase)%5,active=cyc<3.2;
+    magnetDev.active=active;
+    const dx=magnetDev.x-b.x,dy=magnetDev.y-b.y,d=Math.hypot(dx,dy);
+    if(active&&d>54&&d<300){
+      const pull=1500*(1-d/300)+260,tx=-dy/d*magnetDev.dir,ty=dx/d*magnetDev.dir;
+      b.vx+=(dx/d*pull+tx*620)*dt;b.vy+=(dy/d*pull+ty*620)*dt;
+      if(vrnd()<dt*18)particles.push({x:b.x+vrr(-16,16),y:b.y+vrr(-16,16),vx:dx/d*180,vy:dy/d*180,t:0,life:.35,c:'#f472b6',r:2.6});
+      if(d<118&&time>=magnetDev.cool){magnetDev.cool=time+3;magnetDev.flash=1;bonus++;
+        addScore(200,magnetDev.x,magnetDev.y-72,'🧲 מגנט!');sfx.magnet();hud()}
+    }
+  }
+  // conveyor belt: rolling over it carries the ball sideways
+  if(conveyor){
+    const dx=conveyor.x2-conveyor.x1,dy=conveyor.y2-conveyor.y1,L2=dx*dx+dy*dy||1;
+    const tt=clamp(((b.x-conveyor.x1)*dx+(b.y-conveyor.y1)*dy)/L2,0,1);
+    const cx=conveyor.x1+dx*tt,cy=conveyor.y1+dy*tt;
+    if(tt>.02&&tt<.98&&dist2(b.x,b.y,cx,cy)<46*46){
+      const L=Math.sqrt(L2),ux=dx/L*conveyor.dir,uy=dy/L*conveyor.dir;
+      const along=b.vx*ux+b.vy*uy,target=760;
+      if(along<target){b.vx+=ux*(target-along)*Math.min(1,dt*4.2);b.vy+=uy*(target-along)*Math.min(1,dt*4.2)}
+      conveyor.flash=Math.max(conveyor.flash,.55);
+      if(time>=conveyor.cool){conveyor.cool=time+3.5;bonus++;
+        addScore(150,cx,cy-58,'מסוע!');sfx.belt();hud()}
+    }
+  }
   b.px=b.x;b.py=b.y;
   b.x+=b.vx*dt;b.y+=b.vy*dt;b.spin+=b.vx*dt*.045;
   // trail (hero chrome / fire / ice) — timed, not per substep
@@ -693,6 +814,39 @@ function stepBall(b,dt){
     if(dist2(b.x,b.y,A[0],A[1])<42*42)enterWarpTube(b,1);
     else if(dist2(b.x,b.y,B[0],B[1])<42*42)enterWarpTube(b,-1);
   }
+  // rotating gate: a two-paddle rotor that sweeps the ball aside
+  if(rotorGate){
+    const gx=Math.cos(rotorGate.ang)*rotorGate.len,gy=Math.sin(rotorGate.ang)*rotorGate.len;
+    const beforeVx=b.vx,beforeVy=b.vy;
+    collideSeg(b,{x1:rotorGate.x-gx,y1:rotorGate.y-gy,x2:rotorGate.x+gx,y2:rotorGate.y+gy,kind:'rotor',rest:.55});
+    collideCircle(b,{x:rotorGate.x,y:rotorGate.y,r:20},.8,260);
+    if((Math.abs(b.vx-beforeVx)>90||Math.abs(b.vy-beforeVy)>90)&&time>=rotorGate.cool){
+      rotorGate.cool=time+1.2;rotorGate.flash=1;bonus++;
+      // paddle sweep kick, tangential to the rotor
+      const dx=b.x-rotorGate.x,dy=b.y-rotorGate.y,d=Math.hypot(dx,dy)||1;
+      b.vx+=-dy/d*rotorGate.dir*300;b.vy+=dx/d*rotorGate.dir*300-90;
+      addScore(150,rotorGate.x,rotorGate.y-104,'שער מסתובב!');sfx.rotor();burst(b.x,b.y,'#67e8f9',16,280);hud();
+    }
+  }
+  // 🍯 sticky honey pads: touch = stuck for a second, then slide off
+  if(time>=b.stickyCool)for(const pad of stickyPads){
+    if(time<pad.cool)continue;
+    if(dist2(b.x,b.y,pad.x,pad.y)<62*62){stickBall(b,pad);break}
+  }
+  // 🎡 wheel pocket (lower half only): ride up and get flung off the top side
+  if(wheelDev&&time>=wheelDev.cool&&Math.hypot(b.vx,b.vy)<1300){
+    for(let i=0;i<6;i++){const a=wheelDev.ang+i*Math.PI/3;
+      if(Math.sin(a)>.15&&dist2(b.x,b.y,wheelDev.x+Math.cos(a)*wheelDev.r,wheelDev.y+Math.sin(a)*wheelDev.r)<56*56){
+        b.ride={kind:'wheel',t:0,dur:1.65,ang:a};bonus++;wheelDev.flash=1;
+        addScore(300,wheelDev.x,wheelDev.y-wheelDev.r-34,'🎡 +'+scoreValue(300).toLocaleString());
+        showMsg('🎡 הגלגל מעלה אתכם!');sfx.wheel();b.vx=b.vy=0;b.trail=[];hud();break}}
+  }
+  // 💣 cannon saucer: load, aim sweeping upward, fire to the upper floors
+  if(!b.ride&&cannonDev&&time>=cannonDev.cool&&Math.hypot(b.vx,b.vy)<1150&&
+     dist2(b.x,b.y,cannonDev.x,cannonDev.y)<54*54)startRide(b,'cannon');
+  // 🛗 elevator cabin waiting at the bottom of its shaft
+  if(!b.ride&&elevatorDev&&time>=elevatorDev.cool&&Math.hypot(b.vx,b.vy)<1050&&
+     dist2(b.x,b.y,elevatorDev.x,elevatorDev.bottom)<58*58)startRide(b,'elevator');
   // drain
   if(b.y>4030)drainBall(b);
 }
@@ -702,7 +856,7 @@ function stepBall(b,dt){
 // pop it toward the middle; if pops keep failing, relocate it to open table.
 function antiStuck(dt){
   for(const b of balls){
-    if(b.dead||b.held||b.ramp||b.tube||b.cave>0){b.stuckT=0;b.anchorX=b.x;b.anchorY=b.y;continue}
+    if(b.dead||b.held||b.ramp||b.tube||b.cave>0||b.sticky||b.ride){b.stuckT=0;b.anchorX=b.x;b.anchorY=b.y;continue}
     const sp=Math.hypot(b.vx,b.vy);
     // weak launch / ball that fell into the plunger lane: rest -> serve again
     if(b.x>943&&b.y>3680&&b.y<3845&&sp<130){
@@ -742,7 +896,7 @@ function nudge(dx=0,dy=-1,src='btn'){
   if(now-tilt.cool>4)tilt.warn=0;
   tilt.cool=now;tilt.warn++;
   shake=Math.max(shake,9);sfx.nudge();
-  for(const b of balls)if(!b.held&&!b.ramp&&!b.tube&&!b.cave){b.vx+=dx*190+rr(-50,50);b.vy+=dy*230}
+  for(const b of balls){if(b.sticky)releaseSticky(b,true);else if(!b.held&&!b.ramp&&!b.tube&&!b.cave&&!b.ride){b.vx+=dx*190+rr(-50,50);b.vy+=dy*230}}
   if(tilt.warn>=3){tilt.until=now+3.2;tilt.warn=0;showMsg('⚠️ TILT! הזרועות מתות רגע',1);sfx.tilt()}
   else showMsg('📳 ניעור! אזהרה '+tilt.warn+'/3');
 }
@@ -890,7 +1044,7 @@ function update(dt){
     antiStuck(dt);
     // fire by speed (hysteresis so it does not flicker), frozen ball cannot burn
     const fb=balls[0],fsp=fb?Math.hypot(fb.vx,fb.vy):0;
-    const canBurn=fb&&!fb.held&&!fb.ramp&&!fb.tube&&!fb.cave&&!isFrozen()&&!FORCE_KIND;
+    const canBurn=fb&&!fb.held&&!fb.ramp&&!fb.tube&&!fb.cave&&!fb.sticky&&!fb.ride&&!isFrozen()&&!FORCE_KIND;
     if(canBurn&&!fireOn&&fsp>1580)ignite(fb);
     else if(!canBurn||fsp<1080)fireOn=false;
     fireLevel=lerp(fireLevel,fireOn?clamp((fsp-1080)/1400,.25,1):0,1-Math.exp(-7*dt));
@@ -898,6 +1052,10 @@ function update(dt){
   // fx decay
   for(const o of[...bumpers,...posts,...rollovers,...targets,...lasers,...starRings,spinner,cave,boss])o.flash=Math.max(0,(o.flash||0)-dt*3.2);
   slings.forEach(s=>s.flash=Math.max(0,s.flash-dt*3.2));
+  if(rotorGate)rotorGate.ang+=rotorGate.dir*dt*1.55;
+  if(wheelDev)wheelDev.ang+=wheelDev.dir*dt*1.18;
+  if(cannonDev)cannonDev.recoil=Math.max(0,cannonDev.recoil-dt*3.4); // steady sweep, gaps always open
+  for(const o of[...stickyPads,magnetDev,conveyor,rotorGate,wheelDev,cannonDev,elevatorDev])if(o)o.flash=Math.max(0,(o.flash||0)-dt*3.2);
   if(boss.dead>0){boss.dead-=dt;if(boss.dead<=0){boss.level++;boss.maxHp=boss.hp=12+boss.level*4;showMsg('👹 בוס חדש, חזק יותר!')}}
   spinner.ang+=spinner.spin*dt;spinner.spin*=Math.pow(.35,dt);
   particles=particles.filter(p=>(p.t+=dt)<p.life);
@@ -1351,6 +1509,225 @@ function drawStarRings(){
     ctx.restore();
   }
 }
+
+function drawDevices(){
+  // conveyor belt (under the ball)
+  if(conveyor&&inViewY((conveyor.y1+conveyor.y2)/2,190)){
+    const c=conveyor,dx=c.x2-c.x1,dy=c.y2-c.y1,len=Math.hypot(dx,dy),ang=Math.atan2(dy,dx);
+    ctx.save();ctx.translate(c.x1,c.y1);ctx.rotate(ang);
+    ctx.fillStyle='#00000066';rr2(-8,14,len+16,42,21);ctx.fill();
+    const g=ctx.createLinearGradient(0,-24,0,24);
+    g.addColorStop(0,'#475569');g.addColorStop(.45,'#1e293b');g.addColorStop(1,'#020617');
+    ctx.fillStyle=g;rr2(-8,-24,len+16,48,24);ctx.fill();
+    ctx.strokeStyle=c.flash>0?'#fde68a':'#38bdf8';ctx.lineWidth=3.5;rr2(-8,-24,len+16,48,24);ctx.stroke();
+    // moving chevrons show the carry direction
+    ctx.lineCap='round';
+    for(let x=18;x<len-8;x+=46){
+      const px=((x+time*210*c.dir)%(len-24)+(len-24))%(len-24)+12;
+      ctx.strokeStyle='#facc15';ctx.lineWidth=6;ctx.beginPath();
+      ctx.moveTo(px-11*c.dir,-13);ctx.lineTo(px+7*c.dir,0);ctx.lineTo(px-11*c.dir,13);ctx.stroke();
+    }
+    for(const rx of[0,len]){circle(rx,0,17,'#94a3b8');circle(rx,0,8,'#334155');circle(rx-3,-3,3,'#fff')}
+    ctx.restore();
+    ctx.font='900 20px system-ui';ctx.textAlign='center';ctx.fillStyle='#bae6fd';
+    ctx.fillText('מסוע '+((c.x2-c.x1)*c.dir>0?'▶':'◀'),labelX((c.x1+c.x2)/2,70),(c.y1+c.y2)/2-42);
+  }
+  // sticky honey pads
+  for(const pad of stickyPads){
+    if(!inViewY(pad.y,150))continue;
+    const ready=time>=pad.cool,bob=Math.sin(time*3+pad.x)*2;
+    ctx.save();ctx.translate(pad.x,pad.y+bob);ctx.globalAlpha=ready?1:.42;
+    ctx.fillStyle='#00000066';ctx.beginPath();ctx.ellipse(7,42,52,16,0,0,6.283);ctx.fill();
+    const g=ctx.createRadialGradient(-16,-20,6,0,0,62);
+    g.addColorStop(0,'#fef3c7');g.addColorStop(.35,'#fbbf24');g.addColorStop(.72,'#d97706');g.addColorStop(1,'#92400e');
+    ctx.fillStyle=g;ctx.beginPath();
+    const blob=[];for(let i=0;i<12;i++){const a=i/12*6.283,r=pad.r+Math.sin(a*3+time*2.2)*3.5;
+      blob.push([Math.cos(a)*r,Math.sin(a)*r*.92])}
+    ctx.moveTo((blob[11][0]+blob[0][0])/2,(blob[11][1]+blob[0][1])/2);
+    for(let i=0;i<12;i++){const q=blob[i],n=blob[(i+1)%12];
+      ctx.quadraticCurveTo(q[0],q[1],(q[0]+n[0])/2,(q[1]+n[1])/2)}
+    ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#fde68a';ctx.lineWidth=3.5;ctx.stroke();
+    // drips
+    ctx.fillStyle='#f59e0b';
+    for(const[dx2,dl]of[[-30,13],[-7,19],[20,15],[38,9]]){
+      ctx.beginPath();ctx.ellipse(dx2,38+dl/2,7,dl/2+6,0,0,6.283);ctx.fill();circle(dx2,42+dl,6,'#fbbf24')}
+    circle(-17,-20,11,'#ffffffcc');circle(-20,-24,4,'#fff');
+    ctx.font='34px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('🍯',2,3);ctx.textBaseline='alphabetic';
+    if(pad.flash>0){ctx.globalAlpha=pad.flash*.8;ctx.strokeStyle='#fff';ctx.lineWidth=4;
+      ctx.beginPath();ctx.arc(0,0,pad.r+(1-pad.flash)*34,0,6.283);ctx.stroke()}
+    ctx.restore();
+    ctx.font='900 20px system-ui';ctx.textAlign='center';ctx.fillStyle=ready?'#fde68a':'#a8a29e';
+    ctx.fillText('🍯 דביק',labelX(pad.x,66),pad.y-70);
+  }
+  // magnet
+  if(magnetDev&&inViewY(magnetDev.y,340)){
+    const m=magnetDev,active=m.active!==false;
+    if(active)for(let i=0;i<3;i++){
+      const r=78+((time*105+i*74)%222);
+      ctx.globalAlpha=.34*(1-r/320);ctx.strokeStyle='#f472b6';ctx.lineWidth=4;
+      ctx.beginPath();ctx.arc(m.x,m.y,r,0,6.283);ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+    ctx.save();ctx.translate(m.x,m.y);ctx.rotate(Math.sin(time*2.1)*.14);ctx.globalAlpha=active?1:.48;
+    ctx.fillStyle='#00000066';ctx.beginPath();ctx.ellipse(7,42,48,15,0,0,6.283);ctx.fill();
+    // horseshoe magnet
+    ctx.lineCap='butt';
+    ctx.strokeStyle='#dc2626';ctx.lineWidth=27;ctx.beginPath();ctx.arc(0,-4,30,Math.PI,0);ctx.stroke();
+    ctx.strokeStyle='#f8fafc';ctx.lineWidth=27;
+    ctx.beginPath();ctx.moveTo(-30,-4);ctx.lineTo(-30,28);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(30,-4);ctx.lineTo(30,28);ctx.stroke();
+    ctx.strokeStyle='#7f1d1d';ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(0,-4,43.5,Math.PI,0);ctx.stroke();
+    ctx.beginPath();ctx.arc(0,-4,16.5,Math.PI,0);ctx.stroke();
+    ctx.font='900 19px system-ui';ctx.textAlign='center';ctx.fillStyle='#111827';
+    ctx.fillText('N',-30,20);ctx.fillText('S',30,20);
+    circle(-18,-31,6,'#ffffffcc');
+    if(m.flash>0){ctx.globalAlpha=m.flash*.85;ctx.strokeStyle='#fff';ctx.lineWidth=4;
+      ctx.beginPath();ctx.arc(0,0,52+(1-m.flash)*38,0,6.283);ctx.stroke()}
+    ctx.restore();
+    ctx.font='900 20px system-ui';ctx.textAlign='center';ctx.fillStyle=active?'#fbcfe8':'#94a3b8';
+    ctx.fillText(active?'🧲 מגנט':'🧲 כבוי',labelX(m.x,66),m.y-70);
+  }
+  // rotating gate
+  if(rotorGate&&inViewY(rotorGate.y,190)){
+    const r=rotorGate;
+    ctx.globalAlpha=.20;ctx.strokeStyle='#67e8f9';ctx.lineWidth=5;ctx.setLineDash([16,20]);
+    ctx.lineDashOffset=-time*120*r.dir;
+    ctx.beginPath();ctx.arc(r.x,r.y,r.len+12,0,6.283);ctx.stroke();
+    ctx.setLineDash([]);ctx.globalAlpha=1;
+    ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.ang);
+    ctx.lineCap='round';
+    ctx.strokeStyle='#00000077';ctx.lineWidth=34;ctx.beginPath();ctx.moveTo(-r.len,9);ctx.lineTo(r.len,9);ctx.stroke();
+    const g=ctx.createLinearGradient(-r.len,0,r.len,0);
+    g.addColorStop(0,'#0891b2');g.addColorStop(.5,'#ecfeff');g.addColorStop(1,'#db2777');
+    ctx.strokeStyle=g;ctx.lineWidth=27;ctx.beginPath();ctx.moveTo(-r.len,0);ctx.lineTo(r.len,0);ctx.stroke();
+    ctx.strokeStyle='#ffffffcc';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-r.len,-8);ctx.lineTo(r.len,-8);ctx.stroke();
+    for(const ex of[-r.len,r.len]){circle(ex,0,17,ex<0?'#22d3ee':'#f472b6');circle(ex-4,-5,5,'#fff')}
+    ctx.restore();
+    circle(r.x,r.y,21,'#facc15');circle(r.x,r.y,12,'#92400e');circle(r.x-4,r.y-5,4,'#fff');
+    ctx.font='900 20px system-ui';ctx.textAlign='center';ctx.fillStyle='#a5f3fc';
+    ctx.fillText('שער מסתובב',labelX(r.x,82),r.y-r.len-30);
+  }
+}
+
+function drawRideDevices(){
+  // 🎡 ferris / paddle wheel with pockets
+  if(wheelDev&&inViewY(wheelDev.y,300)){
+    const w=wheelDev;
+    ctx.strokeStyle='#334155';ctx.lineWidth=13;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(w.x-72,w.y+w.r+92);ctx.lineTo(w.x,w.y);ctx.lineTo(w.x+72,w.y+w.r+92);ctx.stroke();
+    ctx.strokeStyle='#94a3b8';ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(w.x-72,w.y+w.r+92);ctx.lineTo(w.x,w.y);ctx.lineTo(w.x+72,w.y+w.r+92);ctx.stroke();
+    ctx.globalAlpha=.22;circle(w.x,w.y,w.r+24,'#f472b6');ctx.globalAlpha=1;
+    ctx.strokeStyle='#f472b6';ctx.lineWidth=9;ctx.beginPath();ctx.arc(w.x,w.y,w.r,0,6.283);ctx.stroke();
+    ctx.strokeStyle='#fbcfe8';ctx.lineWidth=3;ctx.beginPath();ctx.arc(w.x,w.y,w.r-13,0,6.283);ctx.stroke();
+    const cols=['#f472b6','#38bdf8','#facc15','#4ade80','#a78bfa','#fb923c'];
+    for(let i=0;i<6;i++){
+      const a=w.ang+i*Math.PI/3,x=w.x+Math.cos(a)*w.r,y=w.y+Math.sin(a)*w.r;
+      ctx.strokeStyle='#e2e8f0';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(w.x,w.y);ctx.lineTo(x,y);ctx.stroke();
+      // pocket cabin (stays upright like a ferris cabin)
+      ctx.fillStyle='#00000066';rr2(x-27,y+12,58,34,12);ctx.fill();
+      const g=ctx.createLinearGradient(x,y-18,x,y+28);
+      g.addColorStop(0,'#ffffff');g.addColorStop(.35,cols[i]);g.addColorStop(1,'#1e293b');
+      ctx.fillStyle=g;rr2(x-29,y-16,58,44,14);ctx.fill();
+      ctx.strokeStyle='#fff';ctx.lineWidth=2.5;rr2(x-29,y-16,58,44,14);ctx.stroke();
+      ctx.fillStyle='#0f172acc';rr2(x-19,y-7,38,22,8);ctx.fill();
+      circle(x,y-20,6,'#fde68a');
+    }
+    for(let i=0;i<18;i++){const a=w.ang*1.0+i/18*6.283;
+      circle(w.x+Math.cos(a)*(w.r+13),w.y+Math.sin(a)*(w.r+13),4.5,i%2?'#fde68a':'#67e8f9')}
+    circle(w.x,w.y,24,'#facc15');circle(w.x,w.y,14,'#92400e');circle(w.x-5,w.y-6,5,'#fff');
+    ctx.font='900 21px system-ui';ctx.textAlign='center';ctx.fillStyle='#fbcfe8';
+    ctx.fillText('🎡 גלגל',labelX(w.x,66),w.y-w.r-38);
+  }
+  // 🛗 elevator shaft + cabin
+  if(elevatorDev&&cam.y<elevatorDev.bottom+180&&cam.y+viewH>elevatorDev.top-180){
+    const e=elevatorDev,ride=balls.find(b=>b.ride&&b.ride.kind==='elevator');
+    const cy=ride?(ride.ride.y||e.bottom):e.bottom;
+    ctx.globalAlpha=.16;ctx.fillStyle='#22d3ee';rr2(e.x-52,e.top-58,104,e.bottom-e.top+116,26);ctx.fill();ctx.globalAlpha=1;
+    ctx.strokeStyle='#164e63';ctx.lineWidth=12;ctx.lineCap='round';
+    for(const rx of[e.x-44,e.x+44]){ctx.beginPath();ctx.moveTo(rx,e.top-52);ctx.lineTo(rx,e.bottom+52);ctx.stroke()}
+    ctx.strokeStyle='#67e8f9';ctx.lineWidth=4;
+    for(const rx of[e.x-44,e.x+44]){ctx.beginPath();ctx.moveTo(rx,e.top-52);ctx.lineTo(rx,e.bottom+52);ctx.stroke()}
+    // floor markers + chasing lights up the shaft
+    for(let i=0;i<=4;i++){const y=lerp(e.bottom,e.top,i/4);
+      ctx.strokeStyle='#ffffff55';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(e.x-52,y);ctx.lineTo(e.x+52,y);ctx.stroke();
+      const on=Math.floor(time*4+i)%5===0;circle(e.x+58,y,on?7:4.5,on?'#fde68a':'#38bdf8')}
+    // cabin
+    ctx.fillStyle='#00000066';rr2(e.x-40,cy-34,88,84,16);ctx.fill();
+    const g=ctx.createLinearGradient(e.x-42,cy-46,e.x+42,cy+46);
+    g.addColorStop(0,'#ecfeff');g.addColorStop(.35,'#22d3ee');g.addColorStop(1,'#155e75');
+    ctx.fillStyle=g;rr2(e.x-42,cy-46,84,92,16);ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=3;rr2(e.x-42,cy-46,84,92,16);ctx.stroke();
+    ctx.fillStyle='#082f49d9';rr2(e.x-31,cy-34,62,62,11);ctx.fill();
+    ctx.strokeStyle='#a5f3fc';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(e.x,cy-34);ctx.lineTo(e.x,cy+28);ctx.stroke();
+    circle(e.x,cy-54,8,ride?'#4ade80':'#facc15');circle(e.x-3,cy-57,2.6,'#fff');
+    ctx.font='900 20px system-ui';ctx.textAlign='center';ctx.fillStyle='#a5f3fc';
+    ctx.fillText('🛗 מעלית',labelX(e.x,72),e.top-76);
+    ctx.font='900 24px system-ui';ctx.fillStyle='#fde68a';
+    ctx.fillText('⬆',e.x,e.top-104);
+  }
+  // 💣 cannon
+  if(cannonDev&&inViewY(cannonDev.y,220)){
+    const c=cannonDev,ride=balls.find(b=>b.ride&&b.ride.kind==='cannon');
+    const aim=ride&&ride.ride.aim!==undefined?ride.ride.aim:-Math.PI/2+Math.sin(time*1.65)*.46;
+    // saucer base + wheels
+    ctx.fillStyle='#00000066';ctx.beginPath();ctx.ellipse(c.x+6,c.y+48,62,17,0,0,6.283);ctx.fill();
+    const bg=ctx.createRadialGradient(c.x-16,c.y+8,6,c.x,c.y+24,66);
+    bg.addColorStop(0,'#fde68a');bg.addColorStop(.45,'#d97706');bg.addColorStop(1,'#451a03');
+    ctx.fillStyle=bg;ctx.beginPath();ctx.ellipse(c.x,c.y+28,60,30,0,0,6.283);ctx.fill();
+    ctx.strokeStyle='#fde68a';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(c.x,c.y+28,60,30,0,0,6.283);ctx.stroke();
+    for(const wx of[-36,36]){circle(c.x+wx,c.y+52,15,'#1e293b');circle(c.x+wx,c.y+52,6,'#94a3b8')}
+    // barrel (recoils down its axis after firing)
+    ctx.save();ctx.translate(c.x-Math.cos(aim)*c.recoil*22,c.y-Math.sin(aim)*c.recoil*22);ctx.rotate(aim);
+    const g=ctx.createLinearGradient(0,-24,0,24);
+    g.addColorStop(0,'#f8fafc');g.addColorStop(.35,'#64748b');g.addColorStop(.62,'#1e293b');g.addColorStop(1,'#020617');
+    ctx.fillStyle=g;rr2(-16,-23,104,46,20);ctx.fill();
+    ctx.strokeStyle='#e2e8f0';ctx.lineWidth=3;rr2(-16,-23,104,46,20);ctx.stroke();
+    ctx.fillStyle='#f59e0b';rr2(58,-26,17,52,7);ctx.fill();
+    ctx.fillStyle='#0f172a';ctx.beginPath();ctx.ellipse(88,0,11,19,0,0,6.283);ctx.fill();
+    ctx.strokeStyle='#fde68a';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(88,0,11,19,0,0,6.283);ctx.stroke();
+    ctx.fillStyle='#ffffffaa';rr2(2,-17,66,8,4);ctx.fill();
+    ctx.restore();
+    circle(c.x,c.y+16,17,'#facc15');circle(c.x,c.y+16,9,'#92400e');circle(c.x-4,c.y+11,3.5,'#fff');
+    if(c.flash>0){ctx.globalAlpha=c.flash*.8;ctx.strokeStyle='#fff';ctx.lineWidth=4;
+      ctx.beginPath();ctx.arc(c.x,c.y,56+(1-c.flash)*36,0,6.283);ctx.stroke();ctx.globalAlpha=1}
+    ctx.font='900 21px system-ui';ctx.textAlign='center';ctx.fillStyle='#fde68a';
+    ctx.fillText('💣 תותח',labelX(c.x,66),c.y+92);
+  }
+}
+function drawRideFront(){
+  // elevator glass + doors over the ball, cannon muzzle ring over the loaded ball
+  const eb=balls.find(b=>b.ride&&b.ride.kind==='elevator');
+  if(eb&&elevatorDev){const e=elevatorDev,cy=eb.ride.y||e.bottom;
+    const open=eb.ride.t<.35?1-eb.ride.t/.35:eb.ride.t>1.8?(eb.ride.t-1.8)/.35:0;
+    ctx.globalAlpha=.20;ctx.fillStyle='#cffafe';rr2(e.x-31,cy-34,62,62,11);ctx.fill();ctx.globalAlpha=1;
+    ctx.fillStyle='#155e758c';
+    const dw=31*(1-clamp(open,0,1)*.82);
+    rr2(e.x-31,cy-34,dw,62,8);ctx.fill();rr2(e.x+31-dw,cy-34,dw,62,8);ctx.fill();
+    ctx.strokeStyle='#a5f3fc';ctx.lineWidth=2.5;
+    rr2(e.x-31,cy-34,dw,62,8);ctx.stroke();rr2(e.x+31-dw,cy-34,dw,62,8);ctx.stroke();
+  }
+}
+function drawStickyGoo(){
+  for(const b of balls){
+    if(!b.sticky)continue;const pad=b.sticky.pad;
+    ctx.lineCap='round';
+    for(const off of[-18,-6,7,18]){
+      ctx.strokeStyle=off%2?'#f59e0b':'#fbbf24';ctx.lineWidth=5-Math.abs(off)/9;
+      ctx.beginPath();ctx.moveTo(pad.x+off,pad.y+off*.35);
+      ctx.quadraticCurveTo((pad.x+b.x)/2+off*.4,(pad.y+b.y)/2+14,b.x+off*.45,b.y+8);ctx.stroke();
+    }
+    // one-second countdown ring around the stuck ball
+    const frac=clamp(b.sticky.t/b.sticky.dur,0,1);
+    ctx.strokeStyle='#fde68a';ctx.lineWidth=5;
+    ctx.beginPath();ctx.arc(b.x,b.y,b.r+10,-Math.PI/2,-Math.PI/2+frac*6.283);ctx.stroke();
+    ctx.font='900 19px system-ui';ctx.textAlign='center';ctx.fillStyle='#fef3c7';
+    ctx.fillText('🍯',b.x,b.y-b.r-20);
+  }
+}
 function drawBall(b){
   const kind=ballKind();
   const th=T(),elev=b.ramp?Math.sin(Math.min(1,b.ramp.t)*Math.PI):0;
@@ -1452,6 +1829,8 @@ function draw(){
     circle(p.x,p.y,p.r,g);ctx.strokeStyle='#fecdd3';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(p.x,p.y,p.r-1,0,6.283);ctx.stroke();
   }
   drawStarRings();
+  drawDevices();
+  drawRideDevices();
   drawCave();drawBoss();
   drawLasers();
   drawWarpTube(false);
@@ -1483,6 +1862,8 @@ function draw(){
   ctx.font='900 24px system-ui';ctx.textAlign='center';ctx.fillStyle='#fca5a5';
   ctx.fillText('🕳️',500,4005);
   for(const b of balls)if(!(b.cave>0))drawBall(b);
+  drawStickyGoo();
+  drawRideFront();
   drawFreezeTube(true); // translucent ice over the ball as it passes through
   drawWarpTube(true); // glass tube over the ball as it rides through
   // particles + floaters
@@ -1561,6 +1942,10 @@ if(DEMO||SHOT>0){
   if(Q.get('power')==='fire'){fireOn=true;fireLevel=.9}
   if(Q.get('floor')==='laser'){balls[0].held=false;balls[0].x=500;balls[0].y=2720;balls[0].vx=520;balls[0].vy=260;cam.y=2300;cam.x=175}
   if(Q.get('floor')==='tube'){balls[0].held=false;enterWarpTube(balls[0],1);balls[0].tube.t=.42;cam.y=2300;cam.x=175}
+  if(Q.get('floor')==='devices'){balls[0].held=false;balls[0].x=stickyPads[0].x+52;balls[0].y=stickyPads[0].y;balls[0].vx=0;balls[0].vy=0;stickBall(balls[0],stickyPads[0]);cam.y=stickyPads[0].y-430;cam.x=clamp(stickyPads[0].x-viewW/2,0,Math.max(0,W-viewW))}
+  if(Q.get('floor')==='wheel'){balls[0].held=false;startRide(balls[0],'wheel');balls[0].ride.ang=Math.PI*.78;balls[0].ride.t=.55;cam.y=wheelDev.y-430;cam.x=clamp(wheelDev.x-viewW/2,0,Math.max(0,W-viewW))}
+  if(Q.get('floor')==='cannon'){balls[0].held=false;startRide(balls[0],'cannon');balls[0].ride.t=.45;cam.y=cannonDev.y-430;cam.x=clamp(cannonDev.x-viewW/2,0,Math.max(0,W-viewW))}
+  if(Q.get('floor')==='elevator'){balls[0].held=false;startRide(balls[0],'elevator');balls[0].ride.t=1.05;cam.y=(elevatorDev.top+elevatorDev.bottom)/2-430;cam.x=clamp(elevatorDev.x-viewW/2,0,Math.max(0,W-viewW))}
   if(Q.get('boss')){balls[0].held=false;balls[0].x=500;balls[0].y=3085;balls[0].vx=180;balls[0].vy=420;boss.hp=parseInt(Q.get('boss'))||7}
   const ff=SHOT>0?SHOT:0;
   for(let t=0;t<ff;t+=1/60)update(1/60);
