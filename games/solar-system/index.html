@@ -90,7 +90,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0b1026"/><circle cx="18" cy="18" r="2.4" fill="#fff"/><circle cx="84" cy="24" r="2" fill="#fde68a"/><circle cx="50" cy="52" r="24" fill="#f59e0b"/><path d="M28 42 Q50 34 72 44 M26 58 Q50 50 74 60" stroke="#b45309" stroke-width="5" fill="none"/><ellipse cx="50" cy="56" rx="42" ry="12" fill="none" stroke="#fde68a" stroke-width="6" transform="rotate(-14 50 56)"/></svg>
-  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 09:36</div></div>
+  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 10:28</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -342,7 +342,7 @@ function burst(x,y,color,n,speed){n=Math.min(n,quality===0?14:30);
 function padGeom(){const st=STAGES[stageIdx];const w=LEVELS[level].pad+(failCount>=2?26:0);
  if(st.mode==='ground')return{x:cw/2,y:ch-58,w};
  if(st.mode==='station')return{x:cw/2,y:ch-118,w};
- return{x:cw/2,y:92,w:86};} // exit / dock ring
+ return{x:cw/2,y:142,w:68};} // exit / dock ring: below message banner, smaller
 
 // ---------- stage flow ----------
 function startStage(i){
@@ -352,12 +352,14 @@ function startStage(i){
  const rnd=mulberry(9000+i*131+level*17);
  pickups=[];const spots=[[.18,.3],[.66,.22],[.5,.48],[.24,.62],[.78,.6]];
  for(let k=0;k<3;k++){const s=spots[(k*2+i)%spots.length];
-  pickups.push({x:s[0]*cw+(rnd()-.5)*30,y:s[1]*ch+(rnd()-.5)*24,t:rnd()*TAU,got:false});}
+  let px=s[0]*cw+(rnd()-.5)*30,py=s[1]*ch+(rnd()-.5)*24;
+  if((st.mode==='exit'||st.mode==='dock')&&Math.hypot(px-cw/2,py-142)<104)py+=118; // keep stars clear of the ring + label
+  pickups.push({x:px,y:py,t:rnd()*TAU,got:false});}
  rocks=[];const nRocks=st.kind==='belt'?9:st.kind==='venus'?3:(i>=4?4:2);
  for(let k=0;k<nRocks;k++){let x,y,tries=0;
   do{x=30+rnd()*(cw-60);y=90+rnd()*(ch-230);tries++}while(tries<30&&(
    Math.hypot(x-ship.x,y-ship.y)<130||(x>cw-96&&y<250)||(y>ch-180&&Math.abs(x-cw/2)<110)||
-   pickups.some(p=>Math.hypot(x-p.x,y-p.y)<74)||rocks.some(r=>Math.hypot(x-r.x,y-r.y)<64)));
+   ((st.mode==='exit'||st.mode==='dock')&&Math.hypot(x-cw/2,y-142)<82)||pickups.some(p=>Math.hypot(x-p.x,y-p.y)<74)||rocks.some(r=>Math.hypot(x-r.x,y-r.y)<64)));
   rocks.push({x,y,vx:(rnd()-.5)*46,vy:(rnd()-.5)*30,r:13+rnd()*17,rot:rnd()*TAU,vr:(rnd()-.5)*1.4,seed:Math.floor(rnd()*1e6)});}
  particles=[];floaters=[];targets=[];
  show('');objective(st.mode==='ground'?'אספו ⭐ ונחתו לאט על המשטח 🛬':
@@ -499,9 +501,9 @@ function update(dt){
  ship.x+=ship.vx*dt;ship.y+=ship.vy*dt;
  ship.tilt=lerp(ship.tilt,clamp(ship.vx*.0016,-.45,.45),Math.min(1,dt*7));
  if(ship.invuln>0)ship.invuln-=dt;
- if(ship.x<26){ship.x=26;ship.vx=Math.abs(ship.vx)*.55;}
- if(ship.x>cw-26){ship.x=cw-26;ship.vx=-Math.abs(ship.vx)*.55;}
- if(ship.y<64){ship.y=64;ship.vy=Math.abs(ship.vy)*.55;}
+ if(ship.x<22){ship.x=22;ship.vx=Math.abs(ship.vx)*.55;}
+ if(ship.x>cw-22){ship.x=cw-22;ship.vx=-Math.abs(ship.vx)*.55;}
+ if(ship.y<56){ship.y=56;ship.vy=Math.abs(ship.vy)*.55;}
  // engine particles
  if(jm>.25&&particles.length<220){const bx=ship.x-jx*20,by=ship.y-jy*20+8;
   particles.push({x:bx,y:by,vx:-jx*130+(Math.random()-.5)*36,vy:-jy*130+40,t:0,life:.32+Math.random()*.25,r:2.4+Math.random()*2.4,color:Math.random()<.5?'#7dd3fc':'#fbbf24'});}
@@ -514,7 +516,7 @@ function update(dt){
  // asteroid collision: bounce + knockback, never teleport
  if(ship.invuln<=0)for(const r of rocks){
   const dx=ship.x-r.x,dy=ship.y-r.y,d=Math.hypot(dx,dy);
-  if(d<r.r+20&&d>0){const nx=dx/d,ny=dy/d;ship.x=r.x+nx*(r.r+21);ship.y=r.y+ny*(r.r+21);
+  if(d<r.r+17&&d>0){const nx=dx/d,ny=dy/d;ship.x=r.x+nx*(r.r+18);ship.y=r.y+ny*(r.r+18);
    ship.vx=nx*190+r.vx*.4;ship.vy=ny*190-40;hull-=9;ship.invuln=1.1;
    burst(ship.x,ship.y,'#fca5a5',20,160);sfx.crash();msg('💥 פגיעה באסטרואיד! היזהרו',1.8);updateHud();
    if(hull<=0){hull=0;updateHud();retryApproach();}break;}}
@@ -526,19 +528,19 @@ function update(dt){
   if(ship.invuln<=0){ship.invuln=.8;sfx.crash();msg('🛰️ זהירות, התחנה! עגנו מלמעלה',1.8);}}
  if(st.mode==='ground'||st.mode==='station'){
   const floorY=pad.y;
-  if(ship.y+22>=floorY&&ship.vy>-40){
+  if(ship.y+19>=floorY&&ship.vy>-40){
    const onPad=Math.abs(ship.x-pad.x)<pad.w/2;
    if(onPad&&speed<L.safe&&Math.abs(ship.vy)<L.safe*.85){
-    ship.y=floorY-22;ship.vx=0;ship.vy=0;
+    ship.y=floorY-19;ship.vx=0;ship.vy=0;
     landed(speed<L.safe*.45?3:speed<L.safe*.75?2:1);return;}
    // hard / off-pad touchdown: bounce, damage, stay in control
-   ship.y=floorY-23;ship.vy=-Math.abs(ship.vy)*.42-50;ship.vx*=.7;hull-=speed>L.safe?10:4;
+   ship.y=floorY-20;ship.vy=-Math.abs(ship.vy)*.42-50;ship.vx*=.7;hull-=speed>L.safe?10:4;
    burst(ship.x,floorY,'#d6d3d1',16,120);sfx.crash();updateHud();
    msg(onPad?'מהר מדי! בלמו לפני הנחיתה 🪂':'נחתו על המשטח המואר ✨',2);
    if(hull<=0){hull=0;updateHud();retryApproach();return;}}
  }else{ // exit / dock ring
   const d=Math.hypot(ship.x-pad.x,ship.y-pad.y);
-  if(d<44){if(speed<L.safe){ship.x=pad.x;ship.y=pad.y;ship.vx=0;ship.vy=0;sfx.dock();
+  if(d<34){if(speed<L.safe){ship.x=pad.x;ship.y=pad.y;ship.vx=0;ship.vy=0;sfx.dock();
      landed(speed<L.safe*.5?3:2);return;}
    if(!ship._warn||tGlobal-ship._warn>2){ship._warn=tGlobal;msg('מהר מדי לטבעת — בלמו 🪂',1.8);}}
   if(ship.y>ch-30){ship.y=ch-30;ship.vy=-Math.abs(ship.vy)*.5;}
@@ -654,7 +656,7 @@ function drawRock(r){
  circle(-r.r*.25,-r.r*.1,r.r*.2,'rgba(41,37,36,.5)');circle(r.r*.3,r.r*.28,r.r*.15,'rgba(41,37,36,.45)');
  ctx.restore();}
 function drawShip(x,y,tilt,thrust,big){
- const s=big?1.35:1;ctx.save();ctx.translate(x,y+Math.sin(tGlobal*2.1)*1.6);ctx.rotate(tilt);ctx.scale(s,s);
+ const s=big?1.15:.82;ctx.save();ctx.translate(x,y+Math.sin(tGlobal*2.1)*1.6);ctx.rotate(tilt);ctx.scale(s,s);
  if(ship.invuln>0&&phase==='fly'&&Math.floor(tGlobal*10)%2===0)ctx.globalAlpha=.45;
  // flame
  if(thrust>.12||phase==='menu'){const fl=16+thrust*30+Math.sin(tGlobal*26)*4;
@@ -755,14 +757,17 @@ function drawStation(st,pad){
 function drawRingTarget(pad,label){
  const pulse=1+Math.sin(tGlobal*3.4)*.07;
  ctx.save();ctx.translate(pad.x,pad.y);
- ctx.strokeStyle='rgba(250,204,21,.35)';ctx.lineWidth=10;
- ctx.beginPath();ctx.arc(0,0,44*pulse,0,TAU);ctx.stroke();
- ctx.strokeStyle='#facc15';ctx.lineWidth=3.4;ctx.setLineDash([12,8]);ctx.lineDashOffset=-tGlobal*36;
- ctx.beginPath();ctx.arc(0,0,44*pulse,0,TAU);ctx.stroke();ctx.setLineDash([]);
- for(let i=0;i<8;i++){const a=tGlobal*1.4+i/8*TAU;circle(Math.cos(a)*44*pulse,Math.sin(a)*44*pulse,3,'#fef08a');}
+ circle(0,0,38*pulse,'rgba(2,6,23,.45)'); // dark disc so ring reads over bright sun/planet
+ ctx.strokeStyle='rgba(250,204,21,.35)';ctx.lineWidth=8;
+ ctx.beginPath();ctx.arc(0,0,33*pulse,0,TAU);ctx.stroke();
+ ctx.strokeStyle='#facc15';ctx.lineWidth=3;ctx.setLineDash([10,7]);ctx.lineDashOffset=-tGlobal*36;
+ ctx.beginPath();ctx.arc(0,0,33*pulse,0,TAU);ctx.stroke();ctx.setLineDash([]);
+ for(let i=0;i<8;i++){const a=tGlobal*1.4+i/8*TAU;circle(Math.cos(a)*33*pulse,Math.sin(a)*33*pulse,2.4,'#fef08a');}
  ctx.restore();
- ctx.font='900 15px Rubik,sans-serif';ctx.textAlign='center';ctx.fillStyle='#fef08a';
- ctx.fillText(label,pad.x,pad.y+66);ctx.textAlign='start';}
+ ctx.font='900 15px Rubik,sans-serif';ctx.textAlign='center';
+ const lw=ctx.measureText(label).width+22;
+ ctx.fillStyle='rgba(2,6,23,.72)';ctx.beginPath();ctx.roundRect(pad.x-lw/2,pad.y+38,lw,24,12);ctx.fill();
+ ctx.fillStyle='#fef08a';ctx.fillText(label,pad.x,pad.y+55);ctx.textAlign='start';}
 function drawStarPickup(p){
  const bobY=Math.sin(p.t)*4,s=1+Math.sin(p.t*1.6)*.14;
  ctx.save();ctx.translate(p.x,p.y+bobY);ctx.scale(s,s);ctx.rotate(Math.sin(p.t*.7)*.25);
@@ -793,8 +798,8 @@ function drawSpeedGauge(){
  // velocity arrow
  if(sp>26){const a=Math.atan2(ship.vy,ship.vx),len=clamp(sp*.16,14,44);
   ctx.strokeStyle='rgba(125,211,252,.9)';ctx.lineWidth=3;ctx.lineCap='round';
-  const ex=ship.x+Math.cos(a)*(30+len),ey=ship.y+Math.sin(a)*(30+len);
-  ctx.beginPath();ctx.moveTo(ship.x+Math.cos(a)*30,ship.y+Math.sin(a)*30);ctx.lineTo(ex,ey);ctx.stroke();
+  const ex=ship.x+Math.cos(a)*(25+len),ey=ship.y+Math.sin(a)*(25+len);
+  ctx.beginPath();ctx.moveTo(ship.x+Math.cos(a)*25,ship.y+Math.sin(a)*25);ctx.lineTo(ex,ey);ctx.stroke();
   ctx.fillStyle='#7dd3fc';ctx.beginPath();
   ctx.moveTo(ex+Math.cos(a)*8,ey+Math.sin(a)*8);
   ctx.lineTo(ex+Math.cos(a+2.5)*7,ey+Math.sin(a+2.5)*7);
@@ -971,9 +976,9 @@ resize();updateHud();toMenu();
 if(Q.has('demo')){const i=clamp(parseInt(Q.get('demo')||'0',10)||0,0,STAGES.length-1);
  hull=100;startStage(i);
  const ph=Q.get('phase');
- if(ph==='mission'){ship.y=padGeom().y-22;landed(3);}
- if(ph==='read'){ship.y=padGeom().y-22;landed(3);showRead();}
- if(ph==='quiz'){ship.y=padGeom().y-22;landed(3);startQuiz();}
+ if(ph==='mission'){ship.y=padGeom().y-19;landed(3);}
+ if(ph==='read'){ship.y=padGeom().y-19;landed(3);showRead();}
+ if(ph==='quiz'){ship.y=padGeom().y-19;landed(3);startQuiz();}
  if(ph==='map')renderMap();}
 window.__solar={startStage,landed,showRead,startQuiz,renderMap,missionTap,ship,get pickups(){return pickups},
  get state(){return{phase,stageIdx,score,hull,missionLeft,quizIdx,unlocked,best,ship:{x:ship.x,y:ship.y,vx:ship.vx,vy:ship.vy},targets:targets.map(t=>({x:t.x,y:t.y,done:t.done}))}}};
