@@ -108,11 +108,13 @@
         text-align: center;
       }
       .stat .label {
-        font-size: .68rem;
+        font-size: 12.5px;
         font-weight: 800;
         letter-spacing: 0;
         color: var(--muted);
+        white-space: nowrap;
       }
+      @media (max-width: 380px) { .stat .label { font-size: 11.5px; } }
       .stat .value { direction: ltr;
         font-family: "Rubik", system-ui, sans-serif;
         font-size: 1.35rem;
@@ -408,7 +410,7 @@
           <div class="gb-text">
             <h1 class="gb-title">נחש פירות</h1>
             <div class="gb-sub">אכלו פירות וגדלו!</div>
-<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 26.12.2026 · 10:17</div>
+<div style="font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.3">עודכן 27.12.2026 · 20:35</div>
           </div>
         </div>
         <div class="gb-actions">
