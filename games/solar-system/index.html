@@ -94,7 +94,7 @@ canvas{position:absolute;left:0;right:0;top:0;width:100%;height:calc(100% - 48px
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0b1026"/><circle cx="18" cy="18" r="2.4" fill="#fff"/><circle cx="84" cy="24" r="2" fill="#fde68a"/><circle cx="50" cy="52" r="24" fill="#f59e0b"/><path d="M28 42 Q50 34 72 44 M26 58 Q50 50 74 60" stroke="#b45309" stroke-width="5" fill="none"/><ellipse cx="50" cy="56" rx="42" ry="12" fill="none" stroke="#fde68a" stroke-width="6" transform="rotate(-14 50 56)"/></svg>
-  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 13:45</div></div>
+  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 13:48</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -373,7 +373,7 @@ function speakItem(name,related){if(muted||!window.speechSynthesis||itemSpeechQu
 // ---------- helpers ----------
 function show(id){document.querySelectorAll('.overlay').forEach(o=>o.classList.toggle('on',o.id===id));
  if(id&&id!=='pauseOv'){msgTimer=0;$('msg').style.opacity=0;}}
-function schedule(fn,ms){const tok=flowToken;const run=()=>{if(tok!==flowToken)return;if(mapOpen){setTimeout(run,300);return;}fn();};setTimeout(run,ms);}
+function schedule(fn,ms){const tok=flowToken;const run=()=>{if(tok!==flowToken)return;if(mapOpen||resetOpen||paused){setTimeout(run,300);return;}fn();};setTimeout(run,ms);}
 function msg(t,sec){const m=$('msg');m.textContent=t;m.style.opacity=1;msgTimer=sec||2.4;}
 function objective(t){const o=$('objective');o.hidden=!t;o.textContent=t||'';}
 function addScore(n,x,y){score+=n;if(score>best){best=score;store.set('best',best);}
@@ -408,7 +408,7 @@ function startStage(i,keepScoreSnapshot){
   let px=s[0]*cw+(rnd()-.5)*30,py=s[1]*ch+(rnd()-.5)*24;
   if((st.mode==='exit'||st.mode==='dock')&&Math.hypot(px-cw/2,py-142)<104)py+=118; // keep stars clear of the ring + label
   pickups.push({x:px,y:py,t:rnd()*TAU,got:false});}
- rocks=[];const nRocks=st.kind==='belt'?9:st.kind==='venus'?3:(i>=4?4:2);
+ rocks=[];const nRocks=st.kind==='belt'?5:st.kind==='venus'?3:(i>=4?4:2); // belt: fewer rocks so collisions stay fun, not a wall
  for(let k=0;k<nRocks;k++){let x,y,tries=0;
   do{x=30+rnd()*(cw-60);y=90+rnd()*(ch-230);tries++}while(tries<30&&(
    Math.hypot(x-ship.x,y-ship.y)<130||(x>cw-96&&y<250)||(y>ch-180&&Math.abs(x-cw/2)<110)||
@@ -441,7 +441,7 @@ function missionTap(x,y){
   if(Math.hypot(x-t.x,y-t.y)<t.r+14){t.done=true;missionLeft--;addScore(100,t.x,t.y-40);
    burst(t.x,t.y,'#7dd3fc',22,140);sfx.photo();setTimeout(()=>sfx.collect(),70);speakItem(t.label,TARGET_SAY[t.label]);
    if(missionLeft>0)objective('🎯 '+STAGES[stageIdx].mission+' ('+missionLeft+')');
-   else{objective('');schedule(showRead,Math.max(650,itemSpeechQueue*1050));} // let item names finish before auto-read cancels them
+   else{objective('');schedule(showRead,Math.max(3000,itemSpeechQueue*1050));} // 3s to enjoy collecting all 3 before the reading card (and let item names finish)
    return true;}}
  return false;
 }
@@ -840,10 +840,13 @@ function drawRingTarget(pad,label){
  ctx.strokeStyle='#facc15';ctx.lineWidth=3;ctx.setLineDash([10,7]);ctx.lineDashOffset=-tGlobal*36;
  ctx.beginPath();ctx.arc(0,0,33*pulse,0,TAU);ctx.stroke();ctx.setLineDash([]);
  for(let i=0;i<8;i++){const a=tGlobal*1.4+i/8*TAU;circle(Math.cos(a)*33*pulse,Math.sin(a)*33*pulse,2.4,'#fef08a');}
- ctx.restore();
+ ctx.restore();}
+// Drawn last (after rocks/ship/vignette) so the label is never hidden behind a rock.
+function drawRingLabel(pad,label){
  ctx.font='900 15px Rubik,sans-serif';ctx.textAlign='center';
  const lw=ctx.measureText(label).width+22;
- ctx.fillStyle='rgba(2,6,23,.72)';ctx.beginPath();ctx.roundRect(pad.x-lw/2,pad.y+38,lw,24,12);ctx.fill();
+ ctx.fillStyle='rgba(2,6,23,.78)';ctx.beginPath();ctx.roundRect(pad.x-lw/2,pad.y+38,lw,24,12);ctx.fill();
+ ctx.strokeStyle='rgba(250,204,21,.55)';ctx.lineWidth=1.4;ctx.stroke();
  ctx.fillStyle='#fef08a';ctx.fillText(label,pad.x,pad.y+55);ctx.textAlign='start';}
 function drawStarPickup(p){
  const tap=p.tapT>0?p.tapT/.6:0;
@@ -981,6 +984,10 @@ function draw(){
  ctx.globalAlpha=1;ctx.textAlign='start';
  // vignette
  ctx.fillStyle=vigGrad;ctx.fillRect(0,0,cw,ch);
+ // ring label topmost: above rocks, ship and vignette
+ if(phase!=='menu'&&phase!=='map'&&phase!=='journal'){
+  if(st.mode==='exit')drawRingLabel(pad,'✨ טבעת יציאה');
+  if(st.mode==='dock')drawRingLabel(pad,'🔭 טבעת תצפית');}
 }
 
 // ---------- input ----------
