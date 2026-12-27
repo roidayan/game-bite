@@ -69,7 +69,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .mapnode.locked{opacity:.42;filter:grayscale(.7)}
 .mapnode.next{border-color:#facc15;box-shadow:0 0 0 4px #facc1544,0 0 22px #facc15aa;animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.12)}}
-#journalGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:350px}
+#journalGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:350px}
 .jitem{background:#ffffff12;border:1px solid #ffffff2c;border-radius:15px;padding:9px 4px;font-size:13.5px;font-weight:800;line-height:1.3}
 .jitem .ic{font-size:27px;display:block}
 .jitem.locked{opacity:.4;filter:grayscale(.8)}
@@ -80,8 +80,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .ctl-label{font-size:12px;font-weight:800;color:#a5b4fc;text-align:center;margin-top:2px}
 #brake{width:92px;height:92px;flex:none;border-radius:50%;border:2px solid #fda4af;background:radial-gradient(circle at 35% 28%,#fda4af,#e11d48 58%,#881337);color:#fff;font-weight:900;font-size:17px;line-height:1.2;box-shadow:0 8px 24px rgba(225,29,72,.5),inset 0 2px 4px #fff9;touch-action:none;user-select:none;-webkit-user-select:none}
 #brake:active,#brake.on{transform:scale(.94);filter:brightness(1.25)}
+#brake .bic{display:block;font-size:37px;line-height:1.08;margin-bottom:1px}
 #hint{flex:1;text-align:center;font-size:14.5px;font-weight:700;color:#e0e7ff;line-height:1.5;min-width:0}
-@media (max-height:680px){.big-planet{font-size:42px}.overlay{gap:7px;padding:10px 14px}.overlay h2{font-size:25px}.overlay p{font-size:15.5px}.card{padding:13px 16px}.card .read{font-size:17px;line-height:1.6}.answers{gap:7px}.answers button{padding:11px 14px;font-size:16.5px}#quizTitle{font-size:21px!important}#controls{height:calc(104px + env(safe-area-inset-bottom))}#joy{width:90px;height:90px}#knob{left:21px;top:21px}#brake{width:80px;height:80px}}
+@media (max-height:680px){.big-planet{font-size:42px}.overlay{gap:7px;padding:10px 14px}.overlay h2{font-size:25px}.overlay p{font-size:15.5px}.card{padding:13px 16px}.card .read{font-size:17px;line-height:1.6}.answers{gap:7px}.answers button{padding:11px 14px;font-size:16.5px}#quizTitle{font-size:21px!important}#controls{height:calc(104px + env(safe-area-inset-bottom))}#joy{width:90px;height:90px}#knob{left:21px;top:21px}#brake{width:80px;height:80px}#brake .bic{font-size:31px}}
 @media (max-width:380px){h1{font-size:17px}.sub{font-size:13px}.pill small{font-size:11.5px}.pill b{font-size:15px}#hint{font-size:13.5px}.levels button{font-size:13.5px;padding:8px 7px}}
 </style>
 </head>
@@ -89,7 +90,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0b1026"/><circle cx="18" cy="18" r="2.4" fill="#fff"/><circle cx="84" cy="24" r="2" fill="#fde68a"/><circle cx="50" cy="52" r="24" fill="#f59e0b"/><path d="M28 42 Q50 34 72 44 M26 58 Q50 50 74 60" stroke="#b45309" stroke-width="5" fill="none"/><ellipse cx="50" cy="56" rx="42" ry="12" fill="none" stroke="#fde68a" stroke-width="6" transform="rotate(-14 50 56)"/></svg>
-  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 09:32</div></div>
+  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 09:36</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -168,7 +169,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
   </div>
 </div>
 <div id="controls">
-  <button id="brake" type="button" aria-label="בלימה">🪂<br>בלימה</button>
+  <button id="brake" type="button" aria-label="בלימה"><span class="bic">🪂</span>בלימה</button>
   <div id="hint">ג׳ויסטיק = דחף וכיוון<br>אספו ⭐ ונחתו לאט על המשטח</div>
   <div id="joy" aria-label="ג׳ויסטיק דחף"><div id="knob"></div></div>
 </div>
@@ -182,7 +183,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
 const TAU=Math.PI*2;
 function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
-// ---------- journey data: Earth -> Moon -> Sun -> Mars -> Belt -> Jupiter -> Saturn -> Neptune ----------
+// ---------- journey data: Earth -> Moon -> Sun -> Venus -> Mars -> Belt -> Jupiter -> Saturn -> Neptune ----------
 const STAGES=[
 {id:'earth',name:'כדור הארץ',icon:'🌍',kind:'earth',mode:'exit',grav:52,wind:0,sky:['#0a2a5e','#123a7a','#050816'],neb:['#2563eb','#0ea5e9','#22c55e'],item:'🚀',itemName:'סיכת המראה',
  mission:'הפעילו את מערכות החללית',targets:[['🔥','מנוע'],['🛡️','מגן'],['📡','סורק']],
@@ -205,6 +206,13 @@ const STAGES=[
  quiz:[['מהי השמש?',['כוכב לכת','כוכב','ירח'],1,'השמש היא כוכב — היא מפיקה אור וחום בעצמה.'],
        ['מדוע אי אפשר לנחות על השמש?',['היא חמה מאוד ואין לה קרקע מוצקה','היא קטנה מדי','היא רחוקה מדי'],0,'השמש לוהטת ואין לה פני שטח מוצקים לנחיתה.'],
        ['מדוע כוכבי הלכת מקיפים את השמש?',['כי היא מאירה','בגלל כוח המשיכה שלה','כי אין מקום אחר'],1,'כוח המשיכה של השמש מחזיק את כוכבי הלכת במסלול.']]},
+{id:'venus',name:'נוגה',icon:'🟡',kind:'venus',mode:'station',grav:44,wind:26,sky:['#2a1503','#572a05','#120802'],neb:['#f59e0b','#facc15','#fb923c'],item:'🌡️',itemName:'מד חום חלל',
+ mission:'מדדו את החום ופזרו עננים',targets:[['🌡️','מד חום'],['☁️','ענן צהוב'],['🛡️','מגן חום']],
+ read:['<b>נוגה</b> הוא כוכב הלכת ה<b>חם ביותר</b> במערכת השמש! הוא מכוסה <b>עננים צהובים</b> עבים ששומרים את החום בפנים. לנוגה אין ירחים, והוא מסתובב לאט מאוד — ובכיוון ההפוך!',
+       '<b>נוגה</b> דומה בגודלו לכדור הארץ, אבל האטמוספירה העבה שלו, העשירה בפחמן דו־חמצני ובענני חומצה, לוכדת חום כמו חממה ענקית — לכן הוא החם ביותר במערכת השמש. הוא מסתובב על צירו לאט מאוד ובכיוון הפוך לרוב כוכבי הלכת, ואין לו ירחים. לכן עוגנים בתחנה מעל העננים ולא נוחתים על הקרקע הלוהטת.'],
+ quiz:[['איזה כוכב לכת הוא החם ביותר?',['חמה, כי הוא קרוב לשמש','נוגה','מאדים'],1,'נוגה חם ביותר — העננים העבים שלו לוכדים את החום.'],
+       ['מה מכסה את נוגה?',['עננים צהובים עבים','שלג לבן','ים כחול'],0,'נוגה מכוסה בעננים צהובים עבים שמסתירים את הקרקע.'],
+       ['מה מיוחד בסיבוב של נוגה?',['הוא מסתובב הכי מהר','הוא מסתובב לאט ובכיוון ההפוך','הוא לא מסתובב בכלל'],1,'נוגה מסתובב לאט מאוד ובכיוון הפוך לרוב כוכבי הלכת.']]},
 {id:'mars',name:'מאדים',icon:'🔴',kind:'mars',mode:'ground',grav:46,wind:20,sky:['#3b0d0d','#7f1d1d','#140404'],neb:['#dc2626','#f97316','#fbbf24'],item:'🤖',itemName:'צילום רובר',
  mission:'הפעילו את הרובר וצלמו סלעים',targets:[['🤖','רובר'],['🪨','סלע אדום'],['🧊','קרח']],
  read:['<b>מאדים</b> נקרא הכוכב האדום, כי האבק והסלעים שלו עשירים ב<b>ברזל</b>. האוויר שם דק מאוד ואי אפשר לנשום בלי חליפת חלל. <b>רוברים</b> נוסעים עליו וחוקרים אותו.',
@@ -247,6 +255,7 @@ const LEVELS=[{name:'טייס צעיר',pad:118,wind:.55,grav:.85,safe:150},{nam
 const store={get(k,d){try{const v=localStorage.getItem('game-bite-solar-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('game-bite-solar-'+k,JSON.stringify(v))}catch(e){}}};
 let level=clamp(store.get('level',1),0,2), best=store.get('best',0), muted=store.get('mute',false);
 let unlocked=clamp(store.get('unlocked',0),0,STAGES.length-1);
+if(!store.get('v2',false)){if(unlocked>=3)unlocked=Math.min(unlocked+1,STAGES.length-1);store.set('unlocked',unlocked);store.set('v2',true);}
 let stageStars=store.get('stars',{}), journal=store.get('journal',[]);
 let score=0, hull=100, stageIdx=0, phase='menu'; // menu|map|fly|mission|read|quiz|done|journal|final
 let paused=false,flowToken=0,landQuality=2, quizIdx=0, quizWrong=0, quizList=[], missionLeft=0, finalStep=0;
@@ -283,7 +292,7 @@ function makeBackground(){
 
 // ---------- audio: synth music + effects, no files ----------
 let AC=null,master=null,musicTimer=null,noteStep=0;
-function audio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();
+function audio(){if(AC){if(AC.state==='suspended')AC.resume();return;}try{AC=new(window.AudioContext||window.webkitAudioContext)();
  master=AC.createGain();master.gain.value=muted?0:.9;
  const comp=AC.createDynamicsCompressor();master.connect(comp);comp.connect(AC.destination);
  startMusic();}catch(e){}}
@@ -298,9 +307,9 @@ function noise(dur,vol,freq){if(!AC||muted)return;const len=AC.sampleRate*dur,bu
  const g=AC.createGain();g.gain.value=vol||.15;s.connect(f);f.connect(g);g.connect(master);s.start();}
 const SCALE=[261.6,293.7,329.6,392,440,523.3,587.3,659.3];
 function startMusic(){if(musicTimer)return;musicTimer=setInterval(()=>{if(!AC||muted||paused||document.hidden)return;
- const base=[0,2,4,7,4,2][noteStep%6];tone(SCALE[base]/2,1.6,'triangle',.035);
- if(noteStep%2===0)tone(SCALE[(base+2)%8],.9,'sine',.022);
- if(noteStep%8===7)tone(SCALE[7]*2,.5,'sine',.014);noteStep++;},620);}
+ const base=[0,2,4,7,4,2][noteStep%6];tone(SCALE[base]/2,1.6,'triangle',.085);tone(SCALE[base],1.2,'sine',.03);
+ if(noteStep%2===0)tone(SCALE[(base+2)%8],.9,'sine',.052);
+ if(noteStep%8===7)tone(SCALE[7]*2,.5,'sine',.03);noteStep++;},620);}
 const sfx={
  collect(){tone(880,.14,'sine',.12,1320);tone(1320,.2,'sine',.08,1760,.06)},
  tap(){tone(660,.1,'triangle',.1,990)},
@@ -344,7 +353,7 @@ function startStage(i){
  pickups=[];const spots=[[.18,.3],[.66,.22],[.5,.48],[.24,.62],[.78,.6]];
  for(let k=0;k<3;k++){const s=spots[(k*2+i)%spots.length];
   pickups.push({x:s[0]*cw+(rnd()-.5)*30,y:s[1]*ch+(rnd()-.5)*24,t:rnd()*TAU,got:false});}
- rocks=[];const nRocks=st.kind==='belt'?9:(i>=3?4:2);
+ rocks=[];const nRocks=st.kind==='belt'?9:st.kind==='venus'?3:(i>=4?4:2);
  for(let k=0;k<nRocks;k++){let x,y,tries=0;
   do{x=30+rnd()*(cw-60);y=90+rnd()*(ch-230);tries++}while(tries<30&&(
    Math.hypot(x-ship.x,y-ship.y)<130||(x>cw-96&&y<250)||(y>ch-180&&Math.abs(x-cw/2)<110)||
@@ -418,13 +427,13 @@ function finalQuiz(){flowToken++;phase='final';finalStep=0;$('quizReread').style
  $('quizTitle').textContent='🏆 חידון מסכם: סדרו מהקרוב לשמש';
  $('quizQ').textContent='לחצו על כוכבי הלכת לפי הסדר — מהקרוב לשמש אל הרחוק';
  $('quizExplain').textContent='';
- const order=[['נפטון',3],['מאדים',0],['שבתאי',2],['צדק',1]];
+ const order=[['נפטון',4],['מאדים',1],['נוגה',0],['שבתאי',3],['צדק',2]];
  const box=$('quizAnswers');box.innerHTML='';
  order.forEach(([name,rank])=>{const b=document.createElement('button');b.type='button';b.textContent=name;
   b.onclick=()=>{if(rank===finalStep){b.classList.add('right');b.disabled=true;finalStep++;sfx.collect();addScore(100);
-    if(finalStep===4)schedule(endJourney,800);}
+    if(finalStep===5)schedule(endJourney,800);}
    else{b.classList.add('wrong');sfx.bad();setTimeout(()=>b.classList.remove('wrong'),400);
-    $('quizExplain').textContent='💡 חשבו על המסע: התחלנו במאדים והתרחקנו…';}};
+    $('quizExplain').textContent='💡 חשבו על המסע: התחלנו בנוגה והתרחקנו…';}};
   box.appendChild(b);});}
 function endJourney(){flowToken++;phase='done';show('doneCard');
  const total=Object.values(stageStars).reduce((a,b)=>a+b,0);
@@ -433,7 +442,7 @@ function endJourney(){flowToken++;phase='done';show('doneCard');
  $('doneNext').textContent='🗺️ למפת המסע';sfx.good();burst(cw/2,ch*.35,'#fde68a',30,220);}
 function toMenu(){flowToken++;phase='menu';objective('');show('menu');updateHud();}
 function renderMap(){flowToken++;phase='map';objective('');const box=$('mapBox');box.innerHTML='';
- const pos=[[.5,.86],[.68,.74],[.5,.5],[.3,.68],[.18,.5],[.3,.3],[.55,.16],[.84,.3]];
+ const pos=[[.5,.88],[.7,.78],[.5,.5],[.3,.76],[.14,.58],[.2,.34],[.38,.18],[.64,.14],[.86,.32]];
  let svg='<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">';
  [14,24,34,44].forEach(r=>{svg+='<ellipse cx="50" cy="50" rx="'+r+'" ry="'+(r*.82)+'" fill="none" stroke="#ffffff2e" stroke-width=".5"/>';});
  svg+='</svg>';box.innerHTML=svg;
@@ -588,6 +597,16 @@ function drawPlanet(kind,cx,cy,r){
    craters(cx,cy,r*.9,10,7,'rgba(217,119,6,.45)');
    circle(cx-r*.3,cy+r*.18,r*.13,'rgba(120,53,15,.75)');circle(cx+r*.36,cy-r*.3,r*.09,'rgba(120,53,15,.7)');
    break;}
+  case 'venus':planetBody(cx,cy,r,'#fef3c7','#f59e0b','#713f12');
+   ctx.save();ctx.beginPath();ctx.arc(cx,cy,r,0,TAU);ctx.clip();
+   for(let i=0;i<7;i++){const yy=cy-r*.78+i*r*.26,off=Math.sin(t*.35+i*1.4)*r*.14;
+    ctx.strokeStyle=i%2?'rgba(254,243,199,.75)':'rgba(217,119,6,.55)';ctx.lineWidth=r*.11;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(cx-r*1.05+off,yy);
+    ctx.bezierCurveTo(cx-r*.35,yy-r*.2,cx+r*.3,yy+r*.2,cx+r*1.05+off,yy-r*.08);ctx.stroke();}
+   ctx.strokeStyle='rgba(255,251,235,.8)';ctx.lineWidth=r*.06;
+   ctx.beginPath();ctx.arc(cx+r*.18,cy+r*.05,r*.3,t*.5,t*.5+Math.PI*1.35);ctx.stroke();
+   ctx.beginPath();ctx.arc(cx+r*.18,cy+r*.05,r*.17,t*.5+2,t*.5+2+Math.PI*1.2);ctx.stroke();
+   ctx.restore();break;
   case 'mars':planetBody(cx,cy,r,'#fdba74','#dc2626','#450a0a');craters(cx,cy,r,12,99,'rgba(127,29,29,.5)');
    ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.ellipse(cx,cy-r*.88,r*.34,r*.16,0,0,TAU);ctx.fill();
    ctx.strokeStyle='rgba(69,10,10,.55)';ctx.lineWidth=r*.09;ctx.beginPath();
@@ -803,7 +822,8 @@ function draw(){
  ctx.fillStyle=skyGrad;ctx.fillRect(0,0,cw,ch);
  if(nebula)ctx.drawImage(nebula,0,0,cw,ch);
  for(const s of bgStars){const tw=.45+Math.sin(tGlobal*2+s.ph)*.4;
-  ctx.globalAlpha=clamp(tw,0.08,1)*s.layer;circle(s.x*cw,s.y*ch,s.r,'#ffffff');}
+  const sx=((s.x+tGlobal*.004*s.layer)%1)*cw;
+  ctx.globalAlpha=clamp(tw,0.08,1)*s.layer;circle(sx,s.y*ch,s.r,'#ffffff');}
  ctx.globalAlpha=1;
  if(comet){const g=ctx.createLinearGradient(comet.x,comet.y,comet.x-comet.vx*.45,comet.y-comet.vy*.45);
   g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.3,'rgba(125,211,252,.55)');g.addColorStop(1,'rgba(125,211,252,0)');
@@ -822,6 +842,13 @@ function draw(){
    if(st.kind==='earth'){drawPlanet('earth',cw*.82,ch*.2,44);drawMoonlet(cw*.82,ch*.2,72,11,'#94a3b8',.5,0);}
    else if(st.kind==='moon'){drawPlanet('earth',cw*.16,ch*.16,30);}
    else if(st.kind==='sun'){drawPlanet('sun',cw*.5,ch*.34,Math.min(cw,ch)*.24);}
+   else if(st.kind==='venus'){drawPlanet('venus',cw*.5,ch*.25,Math.min(cw,ch)*.21);
+     ctx.strokeStyle='rgba(254,243,199,.5)';ctx.lineWidth=5;ctx.lineCap='round';
+     for(let i=0;i<4;i++){const yy=ch*(.46+i*.09),off=((tGlobal*(14+i*6)+i*130)%(cw+180))-90;
+      ctx.beginPath();ctx.moveTo(off-52,yy);ctx.quadraticCurveTo(off,yy-9,off+52,yy);ctx.stroke();}
+     ctx.strokeStyle='rgba(251,146,60,.55)';ctx.lineWidth=2.6;
+     for(let i=0;i<5;i++){const xx=cw*(.14+i*.18),yy=ch*.72+Math.sin(tGlobal*3+i*1.7)*4;
+      ctx.beginPath();ctx.moveTo(xx,yy);ctx.quadraticCurveTo(xx+7,yy-16,xx,yy-32);ctx.stroke();}}
    else if(st.kind==='mars'){drawPlanet('mars',cw*.84,ch*.18,38);drawMoonlet(cw*.84,ch*.18,62,7,'#a8a29e',.8,2);}
    else if(st.kind==='jupiter'){drawPlanet('jupiter',cw*.5,ch+86,Math.min(cw,ch)*.46);
      drawMoonlet(cw*.5,ch*.3,cw*.4,10,'#fde68a',.3,0);drawMoonlet(cw*.5,ch*.3,cw*.33,8,'#e7e5e4',.45,3);}
@@ -905,7 +932,7 @@ $('readAloud').onclick=()=>{audio();const b=$('readAloud');
 $('quizReread').onclick=()=>{audio();showRead();};
 $('doneNext').onclick=()=>{audio();
  if($('doneNext').textContent.includes('מפת')){renderMap();return;}
- if(stageIdx>=STAGES.length-1){if(finalStep<4)finalQuiz();else renderMap();return;}
+ if(stageIdx>=STAGES.length-1){if(finalStep<5)finalQuiz();else renderMap();return;}
  hull=100;startStage(stageIdx+1);};
 $('resetBtn').onclick=()=>{audio();try{speechSynthesis.cancel()}catch(e){}
  score=0;hull=100;toMenu();updateHud();};
