@@ -104,7 +104,7 @@ canvas{position:absolute;left:0;right:0;top:0;width:100%;height:calc(100% - 48px
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0b1026"/><circle cx="18" cy="18" r="2.4" fill="#fff"/><circle cx="84" cy="24" r="2" fill="#fde68a"/><circle cx="50" cy="52" r="24" fill="#f59e0b"/><path d="M28 42 Q50 34 72 44 M26 58 Q50 50 74 60" stroke="#b45309" stroke-width="5" fill="none"/><ellipse cx="50" cy="56" rx="42" ry="12" fill="none" stroke="#fde68a" stroke-width="6" transform="rotate(-14 50 56)"/></svg>
-  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 16:46</div></div>
+  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 16:50</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -358,17 +358,18 @@ const sfx={
  starTap(){tone(1175,.16,'sine',.09,1760);tone(1760,.22,'sine',.06,2349,.06)},
  skyTap(){noise(.28,.045,2600);tone(784,.3,'sine',.045,1568)}
 };
-let speaking=false,speakTok=0,itemSpeechQueue=0,itemSpeechWaiters=[];
+let speaking=false,speakTok=0,itemSpeechQueue=0,itemSpeechWaiters=[],itemSpeechCallbacks=[];
 function notifyItemSpeechDone(){if(itemSpeechQueue===0&&itemSpeechWaiters.length){const w=itemSpeechWaiters;itemSpeechWaiters=[];w.forEach(fn=>fn());}}
 function afterItemSpeech(fn){if(itemSpeechQueue===0){fn();return;}
  let done=false;const run=()=>{if(done)return;done=true;itemSpeechWaiters=itemSpeechWaiters.filter(f=>f!==run);fn();};
  itemSpeechWaiters.push(run);setTimeout(run,15000);} // safety: never trap the player if a device never fires onend
-const TARGET_SAY={'מנוע':'דחף חזק','מגן':'הגנה בטוחה','סורק':'מחפש רמזים','אבן ירח':'סלע אפור','טביעת רגל':'עקבות באבק','גביש':'נוצץ באור','להבת שמש':'אש לוהטת','כתם שמש':'אזור כהה','קרן אור':'אור חזק','מד חום':'מודד חום','ענן צהוב':'ענן עבה','מגן חום':'הגנה מחום','רובר':'רכב חוקר','סלע אדום':'עשיר בברזל','קרח':'מים קפואים','דגימת סלע':'חתיכת אסטרואיד','מתכת':'חומר חזק','סערה ענקית':'רוחות מסתחררות','ברק':'חשמל בעננים','אירופה':'ירח קרחי','גביש קרח':'קרח נוצץ','חלקיק נוצץ':'אבק קרחי','טיטאן':'ירח גדול','שבשבת רוח':'אוספת אנרגיה','גביש רוח':'כחול וקר','טריטון':'ירח רחוק'};
-const ITEM_SAY={'earth':'תחילת המסע','moon':'סלע אפור','sun':'שמש לוהטת','venus':'חום קיצוני','mars':'רכב חוקר','belt':'סלע חלל','jupiter':'סערה ענקית','saturn':'קרח נוצץ','neptune':'רוחות חזקות'};
+const TARGET_SAY={'מנוע':'המנוע דוחף את החללית קדימה','מגן':'המגן שומר על החללית מפגיעות','סורק':'הסורק מחפש רמזים ומודד את הסביבה','אבן ירח':'אבני הירח מספרות איך נראו פני הירח בעבר','טביעת רגל':'טביעות רגל נשארות באבק הירח כי אין שם רוח וגשם','גביש':'גבישים נוצצים כשהאור פוגע בהם','להבת שמש':'להבות שמש הן התפרצויות של גז לוהט מהשמש','כתם שמש':'כתמי שמש הם אזורים כהים וקרים יותר על פני השמש','קרן אור':'אור השמש מאיר ומחמם את כוכבי הלכת','מד חום':'מד החום מראה שבנוגה חם מאוד','ענן צהוב':'העננים הצהובים של נוגה עבים ומסתירים את הקרקע','מגן חום':'מגן החום שומר על החללית מהחום של נוגה','רובר':'הרובר הוא רכב רובוטי שחוקר את מאדים ומצלם סלעים','סלע אדום':'הסלעים במאדים אדומים בגלל ברזל חלוד באבק','קרח':'במאדים יש קרח מתחת לאדמה','דגימת סלע':'דגימות מאסטרואידים עוזרות להבין ממה נבנתה מערכת השמש','מתכת':'באסטרואידים יש מתכות כמו ברזל וניקל','סערה ענקית':'הכתם האדום בצדק הוא סערה ענקית שנמשכת זמן רב','ברק':'בענני צדק יש ברקים חזקים','אירופה':'אירופה הוא ירח של צדק המכוסה בקרח','גביש קרח':'טבעות שבתאי עשויות מהמון גבישי קרח קטנים','חלקיק נוצץ':'בטבעות שבתאי יש חלקיקי קרח ואבק שמקיפים אותו','טיטאן':'טיטאן הוא הירח הגדול ביותר של שבתאי','שבשבת רוח':'שבשבת הרוח מודדת את הרוחות החזקות של נפטון','גביש רוח':'בנפטון קר מאוד והרוחות שם מהירות מאוד','טריטון':'טריטון הוא ירח של נפטון שמקיף אותו בכיוון הפוך'};
+const ITEM_SAY={'earth':'מכדור הארץ מתחיל המסע שלנו במערכת השמש','moon':'אבן מהירח מזכירה לנו את המכתשים שעל פניו','sun':'השמש היא כוכב לוהט שמאיר את כל מערכת השמש','venus':'נוגה הוא כוכב הלכת החם ביותר במערכת השמש','mars':'רוברים חוקרים את מאדים ומחפשים סימני מים קפואים','belt':'אסטרואידים הם סלעים קטנים שמקיפים את השמש','jupiter':'צדק הוא כוכב הלכת הגדול ביותר במערכת השמש','saturn':'טבעות שבתאי עשויות מחלקיקי קרח ואבק','neptune':'נפטון הוא כוכב הלכת הרחוק ביותר מהשמש'};
 const DEST_TO=['לכדור הארץ','לירח','לשמש','לנוגה','למאדים','לאסטרואידים','לצדק','לשבתאי','לנפטון'];
 function setReadBtn(){const b=$('readAloud');if(!b)return;
  b.textContent=speaking?'⏹️ עצור הקראה':(muted?'🔇 הצליל כבוי':'🔊 להקריא לי');}
-function stopSpeak(){speakTok++;speaking=false;itemSpeechQueue=0;try{speechSynthesis.cancel()}catch(e){}setReadBtn();notifyItemSpeechDone();}
+function flushItemSpeechCallbacks(){const c=itemSpeechCallbacks;itemSpeechCallbacks=[];c.forEach(fn=>{try{fn()}catch(e){}});}
+function stopSpeak(){speakTok++;speaking=false;itemSpeechQueue=0;try{speechSynthesis.cancel()}catch(e){}setReadBtn();flushItemSpeechCallbacks();notifyItemSpeechDone();}
 // Speech-only pronunciation hint: some device voices say נוגה as "no-geh".
 // Nikud goes only into the utterance; every displayed text stays unpointed.
 function speechText(text){return text.replace(/<[^>]+>/g,'')
@@ -376,21 +377,26 @@ function speechText(text){return text.replace(/<[^>]+>/g,'')
  .replace(/מנוגה/g,'מִנוֹגַהּ').replace(/ונוגה/g,'וְנוֹגַהּ')
  .replace(/נוגה/g,'נוֹגַהּ');}
 function speak(text){if(muted||!window.speechSynthesis){speaking=false;setReadBtn();return;}
- try{speechSynthesis.cancel();itemSpeechQueue=0;notifyItemSpeechDone();const tok=++speakTok;
+ try{speechSynthesis.cancel();itemSpeechQueue=0;flushItemSpeechCallbacks();notifyItemSpeechDone();const tok=++speakTok;
  const u=new SpeechSynthesisUtterance(speechText(text));u.lang='he-IL';u.rate=.95;
  const he=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith('he'));
  try{if(he)u.voice=he;}catch(e){}
  u.onend=u.onerror=()=>{if(tok===speakTok){speaking=false;setReadBtn();}};
  speaking=true;setReadBtn();speechSynthesis.speak(u);}catch(e){speaking=false;setReadBtn();}}
 
-function speakItem(name,related){if(muted||!window.speechSynthesis||itemSpeechQueue>=4)return;
- try{const u=new SpeechSynthesisUtterance(speechText(name+(related?' — '+related:'')));
- u.lang='he-IL';u.rate=1.08;u.pitch=1.05;
+function speakItem(name,related,onDone){
+ const finish=()=>{if(onDone){const f=onDone;onDone=null;itemSpeechCallbacks=itemSpeechCallbacks.filter(x=>x!==finish);f();}};
+ if(onDone)itemSpeechCallbacks.push(finish);
+ if(muted||!window.speechSynthesis||itemSpeechQueue>=4){setTimeout(finish,900);return;}
+ try{const u=new SpeechSynthesisUtterance(speechText(name+(related?' — '+related+'.':'')));
+ u.lang='he-IL';u.rate=1.02;u.pitch=1.05;
  const he=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith('he'));
  try{if(he)u.voice=he;}catch(e){}
  itemSpeechQueue++;let done=false;
- u.onend=u.onerror=()=>{if(!done){done=true;itemSpeechQueue=Math.max(0,itemSpeechQueue-1);notifyItemSpeechDone();}};
- speechSynthesis.speak(u);}catch(e){itemSpeechQueue=Math.max(0,itemSpeechQueue-1);notifyItemSpeechDone();}}
+ const end=()=>{if(!done){done=true;itemSpeechQueue=Math.max(0,itemSpeechQueue-1);finish();notifyItemSpeechDone();}};
+ u.onend=u.onerror=end;
+ setTimeout(end,20000); // safety: item never stays forever if onend never fires
+ speechSynthesis.speak(u);}catch(e){itemSpeechQueue=Math.max(0,itemSpeechQueue-1);finish();notifyItemSpeechDone();}}
 
 // ---------- helpers ----------
 function show(id){document.querySelectorAll('.overlay').forEach(o=>o.classList.toggle('on',o.id===id));
@@ -454,14 +460,16 @@ function landed(qualityStars){
  msg(qualityStars===3?'נחיתה מושלמת! ⭐⭐⭐':qualityStars===2?'נחיתה טובה! ⭐⭐':'נחתנו! ⭐',2.4);
  // mission targets spread over the scene, away from the ship
  const pos=[[.2,.4],[.8,.36],[.5,.6]];
- targets=st.targets.map((t,i)=>({icon:t[0],label:t[1],x:pos[i][0]*cw,y:pos[i][1]*ch,r:34,t:Math.random()*TAU,done:false}));
+ targets=st.targets.map((t,i)=>({icon:t[0],label:t[1],x:pos[i][0]*cw,y:pos[i][1]*ch,r:34,t:Math.random()*TAU,done:false,collecting:false,collectT:0}));
  missionLeft=targets.length;
  schedule(()=>{if(phase==='mission')objective('🎯 '+st.mission+' ('+missionLeft+')');},900);
 }
 function missionTap(x,y){
- for(const t of targets){if(t.done)continue;
-  if(Math.hypot(x-t.x,y-t.y)<t.r+14){t.done=true;missionLeft--;addScore(100,t.x,t.y-40);
-   burst(t.x,t.y,'#7dd3fc',22,140);sfx.photo();setTimeout(()=>sfx.collect(),70);speakItem(t.label,TARGET_SAY[t.label]);
+ for(const t of targets){if(t.done||t.collecting)continue;
+  if(Math.hypot(x-t.x,y-t.y)<t.r+14){t.collecting=true;t.collectT=0;missionLeft--;addScore(100,t.x,t.y-40);
+   burst(t.x,t.y,'#7dd3fc',22,140);sfx.photo();setTimeout(()=>sfx.collect(),70);
+   // The item stays on screen, animated, until its explanation finishes speaking.
+   speakItem(t.label,TARGET_SAY[t.label],()=>{if(!t.done){t.done=true;t.collecting=false;burst(t.x,t.y,'#fde68a',18,120);}});
    if(missionLeft>0)objective('🎯 '+STAGES[stageIdx].mission+' ('+missionLeft+')');
    else{objective('');afterItemSpeech(()=>schedule(showRead,2000));} // wait for the last item's speech to truly end, then 2s, then the summary/reading card
    return true;}}
@@ -674,7 +682,7 @@ function update(dt){
   if(playerThrusted&&Math.hypot(ship.x-p.x,ship.y-p.y)<46){p.got=true;addScore(50,p.x,p.y-16);
    burst(p.x,p.y,'#fde68a',18,130);sfx.collect();
    const left=pickups.filter(q=>!q.got).length;
-   msg(left?'⭐ נאסף! נשארו '+left:'⭐ כל הכוכבים נאספו!',1.6);speakItem('כוכב בונוס','נקודות נוספות');}}
+   msg(left?'⭐ נאסף! נשארו '+left:'⭐ כל הכוכבים נאספו!',1.6);speakItem('כוכב בונוס','אוספים כוכבי בונוס כדי לקבל נקודות נוספות');}}
  // asteroid collision: bounce + knockback, never teleport
  if(ship.invuln<=0)for(const r of rocks){
   const dx=ship.x-r.x,dy=ship.y-r.y,d=Math.hypot(dx,dy);
@@ -1052,15 +1060,27 @@ function draw(){
    for(const r of rocks)drawRock(r);
    // mission targets: glowing tappable discs
    if(phase==='mission')for(const t of targets){if(t.done)continue;
-     const bobY=Math.sin(tGlobal*2.4+t.t)*5,pulse=1+Math.sin(tGlobal*3.6+t.t)*.08;
-     const glow=ctx.createRadialGradient(t.x,t.y+bobY,4,t.x,t.y+bobY,52);
-     glow.addColorStop(0,'rgba(125,211,252,.55)');glow.addColorStop(1,'rgba(125,211,252,0)');
-     circle(t.x,t.y+bobY,52,glow);
-     ctx.fillStyle='rgba(8,47,73,.88)';ctx.beginPath();ctx.arc(t.x,t.y+bobY,t.r*pulse,0,TAU);ctx.fill();
-     ctx.strokeStyle='#38bdf8';ctx.lineWidth=3;ctx.stroke();
-     ctx.font='30px serif';ctx.textAlign='center';ctx.fillText(t.icon,t.x,t.y+bobY+11);
-     ctx.font='900 15px Rubik,sans-serif';ctx.fillStyle='#e0f2fe';
-     ctx.fillText(t.label,t.x,t.y+bobY+t.r+18);ctx.textAlign='start';}
+     const bobY=Math.sin(tGlobal*(t.collecting?5:2.4)+t.t)*(t.collecting?8:5);
+     const pulse=(t.collecting?1.18:1)+Math.sin(tGlobal*(t.collecting?7:3.6)+t.t)*(t.collecting?.14:.08);
+     const glowR=t.collecting?66:52;
+     const glow=ctx.createRadialGradient(t.x,t.y+bobY,4,t.x,t.y+bobY,glowR);
+     glow.addColorStop(0,t.collecting?'rgba(253,224,71,.75)':'rgba(125,211,252,.55)');glow.addColorStop(1,'rgba(125,211,252,0)');
+     circle(t.x,t.y+bobY,glowR,glow);
+     if(t.collecting){ // expanding gold rings + orbiting sparkles while it is being explained
+       for(let k=0;k<2;k++){const rr=38+((tGlobal*46+k*26)%52);
+         ctx.strokeStyle='rgba(253,224,71,'+(0.85-rr/90)+')';ctx.lineWidth=3;
+         ctx.beginPath();ctx.arc(t.x,t.y+bobY,rr,0,TAU);ctx.stroke();}
+       ctx.fillStyle='#fde68a';
+       for(let k=0;k<6;k++){const a=tGlobal*3.2+k*TAU/6;
+         circle(t.x+Math.cos(a)*48,t.y+bobY+Math.sin(a)*48,3.2,'#fde68a');}}
+     ctx.fillStyle=t.collecting?'rgba(69,26,3,.92)':'rgba(8,47,73,.88)';
+     ctx.beginPath();ctx.arc(t.x,t.y+bobY,t.r*pulse,0,TAU);ctx.fill();
+     ctx.strokeStyle=t.collecting?'#facc15':'#38bdf8';ctx.lineWidth=t.collecting?4:3;ctx.stroke();
+     ctx.save();ctx.translate(t.x,t.y+bobY);
+     if(t.collecting)ctx.rotate(Math.sin(tGlobal*6+t.t)*.22);
+     ctx.font=(t.collecting?36:30)+'px serif';ctx.textAlign='center';ctx.fillText(t.icon,0,12);ctx.restore();
+     ctx.font='900 15px Rubik,sans-serif';ctx.fillStyle=t.collecting?'#fef08a':'#e0f2fe';ctx.textAlign='center';
+     ctx.fillText((t.collecting?'✓ ':'')+t.label,t.x,t.y+bobY+t.r+20);ctx.textAlign='start';}
    drawWind(st);
    drawShip(ship.x,ship.y,ship.tilt,ship.thrust,false);
    drawSpeedGauge();
@@ -1098,7 +1118,7 @@ function handleCanvasTap(x,y){
  if(resetOpen||paused||mapOpen)return 'blocked';
  if(phase==='mission'&&missionTap(x,y))return 'mission';
  if(phase!=='fly'&&phase!=='mission')return 'none';
- if(comet&&Math.hypot(x-comet.x,y-comet.y)<44){addScore(30,x,y-14);burst(x,y,'#bae6fd',18,140);sfx.collect();comet=null;msg('☄️ תפסתם שביט! +30',1.6);speakItem('שביט','קרח ואבק');return 'comet';}
+ if(comet&&Math.hypot(x-comet.x,y-comet.y)<44){addScore(30,x,y-14);burst(x,y,'#bae6fd',18,140);sfx.collect();comet=null;msg('☄️ תפסתם שביט! +30',1.6);speakItem('שביט','שביט עשוי מקרח ואבק ומשאיר זנב זוהר');return 'comet';}
  // Tapping an asteroid: it wobbles, flashes a ring and sheds a few chips.
  for(const r of rocks){if(Math.hypot(x-r.x,y-r.y)<r.r+16){r.tapT=.55;
    r.vr=clamp(r.vr+(Math.random()<.5?-1:1)*.9,-2.4,2.4);
@@ -1221,7 +1241,7 @@ window.__solar={startStage,landed,finishStage,showRead,startQuiz,renderMap,trave
  get pickups(){return pickups},get rocks(){return rocks},get tapComets(){return tapComets},
  get state(){return{phase,stageIdx,score,scoreAtStageStart,hull,missionLeft,quizIdx,unlocked,best,resetOpen,itemSpeechQueue,
   mapOpen,mapViewOnly,travel:!!travelAnim,stars:Object.assign({},stageStars),journal:journal.slice(),
-  ship:{x:ship.x,y:ship.y,vx:ship.vx,vy:ship.vy},targets:targets.map(t=>({x:t.x,y:t.y,done:t.done}))}}};
+  ship:{x:ship.x,y:ship.y,vx:ship.vx,vy:ship.vy},targets:targets.map(t=>({x:t.x,y:t.y,done:t.done,collecting:!!t.collecting,label:t.label}))}}};
 requestAnimationFrame(frame);
 </script>
 </body>
