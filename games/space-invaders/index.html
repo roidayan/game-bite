@@ -72,7 +72,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
       <div>
         <h1 class="gb-title">פולשים מהחלל</h1>
         <div class="gb-sub">הגנו על כדור הארץ!</div>
-        <div class="gb-stamp">עודכן 27.12.2026 · 17:45</div>
+        <div class="gb-stamp">עודכן 27.12.2026 · 17:52</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -596,7 +596,7 @@ function updateDrops(dt){
                 lost (shield hits protect them). Catching the same weapon
                 again converts to points instead of being wasted. */
         if (G.weapon===d.kind){ addScore(200,d.x,d.y-18); banner(WEAPONS[d.kind].icon+' כבר יש לכם — ‎+200‎ ⭐'); }
-        else { G.weapon=d.kind; banner(WEAPONS[d.kind].icon+' נשק '+WEAPONS[d.kind].name+' — עד איבוד לב!'); } }
+        else { G.weapon=d.kind; banner(WEAPONS[d.kind].icon+' נשק '+WEAPONS[d.kind].name+'!'); } }
       explode(d.x,d.y,'#fde68a',16,.8); updateHUD();
     }
     if (d.y>H-14) d.dead=true;
