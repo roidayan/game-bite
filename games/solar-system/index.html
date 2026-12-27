@@ -90,7 +90,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0b1026"/><circle cx="18" cy="18" r="2.4" fill="#fff"/><circle cx="84" cy="24" r="2" fill="#fde68a"/><circle cx="50" cy="52" r="24" fill="#f59e0b"/><path d="M28 42 Q50 34 72 44 M26 58 Q50 50 74 60" stroke="#b45309" stroke-width="5" fill="none"/><ellipse cx="50" cy="56" rx="42" ry="12" fill="none" stroke="#fde68a" stroke-width="6" transform="rotate(-14 50 56)"/></svg>
-  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 10:31</div></div>
+  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 10:35</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -146,7 +146,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
     <div class="card"><div class="read" id="quizQ" style="text-align:center;font-weight:800"></div></div>
     <div class="answers" id="quizAnswers"></div>
     <div id="quizExplain"></div>
-    <button class="btn quiet" id="quizReread" type="button">📖 לקרוא שוב</button>
+    <div class="row">
+      <button class="btn" id="quizNext" type="button" style="display:none;font-size:17px;padding:12px 30px">ממשיכים ✓</button>
+      <button class="btn quiet" id="quizReread" type="button">📖 לקרוא שוב</button>
+    </div>
   </div>
 
   <div class="overlay" id="doneCard">
@@ -258,7 +261,7 @@ let unlocked=clamp(store.get('unlocked',0),0,STAGES.length-1);
 if(!store.get('v2',false)){if(unlocked>=3)unlocked=Math.min(unlocked+1,STAGES.length-1);store.set('unlocked',unlocked);store.set('v2',true);}
 let stageStars=store.get('stars',{}), journal=store.get('journal',[]);
 let score=0, hull=100, stageIdx=0, phase='menu'; // menu|map|fly|mission|read|quiz|done|journal|final
-let paused=false,flowToken=0,landQuality=2, quizIdx=0, quizWrong=0, quizList=[], missionLeft=0, finalStep=0;
+let paused=false,flowToken=0,landQuality=2, quizIdx=0, quizWrong=0, quizList=[], missionLeft=0, finalStep=0, rereadReturn=false;
 const ship={x:180,y:180,vx:0,vy:0,tilt:0,invuln:0,thrust:0};
 let pickups=[],rocks=[],targets=[],particles=[],floaters=[];
 let bgStars=[],nebula=null,skyGrad=null,vigGrad=null,gradKey='',comet=null,cometTimer=4,tGlobal=0,msgTimer=0,failCount=0;
@@ -355,7 +358,7 @@ function padGeom(){const st=STAGES[stageIdx];const w=LEVELS[level].pad+(failCoun
 
 // ---------- stage flow ----------
 function startStage(i){
- flowToken++;stageIdx=i;phase='fly';failCount=0;hull=Math.max(hull,70);landQuality=2;
+ flowToken++;rereadReturn=false;stageIdx=i;phase='fly';failCount=0;hull=Math.max(hull,70);landQuality=2;
  const st=STAGES[i];makeBackground();
  ship.x=cw/2;ship.y=(st.mode==='exit'||st.mode==='dock')?ch-150:120;ship.vx=0;ship.vy=0;ship.invuln=1;
  const rnd=mulberry(9000+i*131+level*17);
@@ -405,10 +408,11 @@ function showRead(){flowToken++;phase='read';objective('');const st=STAGES[stage
  $('readTitle').textContent=st.icon+' '+st.name;
  $('readText').innerHTML=st.read[level===0?0:1];show('readCard');
  speak(st.name+'. '+st.read[level===0?0:1]);}
-function startQuiz(){flowToken++;phase='quiz';objective('');$('quizReread').style.display='';const st=STAGES[stageIdx];
+function startQuiz(){flowToken++;phase='quiz';rereadReturn=false;objective('');const st=STAGES[stageIdx];
  const idx=level===0?[0,1]:level===1?[1,2]:[2,0];
  quizList=idx.map(i=>st.quiz[i]);quizIdx=0;show('quiz');renderQuiz();}
-function renderQuiz(){quizWrong=0;const q=quizList[quizIdx];
+function renderQuiz(keepWrong){if(!keepWrong)quizWrong=0;const q=quizList[quizIdx];
+ $('quizNext').style.display='none';$('quizReread').style.display='';
  $('quizTitle').textContent='❓ חידון: '+STAGES[stageIdx].name+' · שאלה '+(quizIdx+1)+' מתוך '+quizList.length;
  $('quizQ').textContent=q[0];$('quizExplain').textContent='';
  const order=q[1].map((t,i)=>({t,ok:i===q[2]}));
@@ -421,7 +425,11 @@ function answerQuiz(btn,ok,q){
   $('quizExplain').textContent='✅ נכון! '+q[3];
   document.querySelectorAll('#quizAnswers button').forEach(b=>b.disabled=true);
   burst(cw/2,ch*.4,'#86efac',24,170);
-  schedule(()=>{quizIdx++;if(quizIdx<quizList.length)renderQuiz();else finishStage();},1900);
+  // No timer: the explanation stays until the child taps continue.
+  $('quizReread').style.display='none';
+  const nx=$('quizNext');nx.textContent=quizIdx+1<quizList.length?'לשאלה הבאה ✓':'ממשיכים ✓';
+  nx.style.display='';nx.onclick=()=>{audio();nx.style.display='none';nx.onclick=null;
+   quizIdx++;if(quizIdx<quizList.length)renderQuiz();else finishStage();};
  }else{quizWrong++;btn.classList.add('wrong');btn.disabled=true;sfx.bad();
   $('quizExplain').textContent=quizWrong>=2?'💡 רמז: '+q[3]:'לא בדיוק — נסו שוב, אפשר לקרוא שוב 📖';}}
 function finishStage(){
@@ -435,7 +443,8 @@ function finishStage(){
  $('doneNext').textContent=stageIdx>=STAGES.length-1?'חוזרים לכדור הארץ 🌍':'ממשיכים במסע 🚀';
  show('doneCard');sfx.good();updateHud();
 }
-function finalQuiz(){flowToken++;phase='final';finalStep=0;$('quizReread').style.display='none';show('quiz');
+function finalQuiz(){flowToken++;phase='final';finalStep=0;rereadReturn=false;
+ $('quizReread').style.display='none';$('quizNext').style.display='none';show('quiz');
  $('quizTitle').textContent='🏆 חידון מסכם: סדרו מהקרוב לשמש';
  $('quizQ').textContent='לחצו על כוכבי הלכת לפי הסדר — מהקרוב לשמש אל הרחוק';
  $('quizExplain').textContent='';
@@ -443,7 +452,9 @@ function finalQuiz(){flowToken++;phase='final';finalStep=0;$('quizReread').style
  const box=$('quizAnswers');box.innerHTML='';
  order.forEach(([name,rank])=>{const b=document.createElement('button');b.type='button';b.textContent=name;
   b.onclick=()=>{if(rank===finalStep){b.classList.add('right');b.disabled=true;finalStep++;sfx.collect();addScore(100);
-    if(finalStep===5)schedule(endJourney,800);}
+    if(finalStep===5){$('quizExplain').textContent='✅ נכון! נוגה, מאדים, צדק, שבתאי, נפטון — מהקרוב לשמש אל הרחוק.';
+     const nx=$('quizNext');nx.textContent='ממשיכים ✓';nx.style.display='';
+     nx.onclick=()=>{audio();nx.style.display='none';nx.onclick=null;endJourney();};}}
    else{b.classList.add('wrong');sfx.bad();setTimeout(()=>b.classList.remove('wrong'),400);
     $('quizExplain').textContent='💡 חשבו על המסע: התחלנו בנוגה והתרחקנו…';}};
   box.appendChild(b);});}
@@ -452,7 +463,7 @@ function endJourney(){flowToken++;phase='done';show('doneCard');
  $('doneIcon').textContent='🏆';$('doneTitle').textContent='אלופי מערכת השמש!';
  $('doneText').innerHTML='חזרתם לכדור הארץ 🌍<br>⭐ '+total+' מתוך '+(STAGES.length*3)+' כוכבים · ניקוד '+score.toLocaleString('he-IL');
  $('doneNext').textContent='🗺️ למפת המסע';sfx.good();burst(cw/2,ch*.35,'#fde68a',30,220);}
-function toMenu(){flowToken++;phase='menu';objective('');show('menu');updateHud();}
+function toMenu(){flowToken++;rereadReturn=false;phase='menu';objective('');show('menu');updateHud();}
 function renderMap(){flowToken++;phase='map';objective('');const box=$('mapBox');box.innerHTML='';
  const pos=[[.5,.88],[.7,.78],[.5,.5],[.3,.76],[.14,.58],[.2,.34],[.38,.18],[.64,.14],[.86,.32]];
  let svg='<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">';
@@ -939,13 +950,15 @@ $('mapBtn').onclick=()=>{audio();renderMap();};
 $('mapBack').onclick=()=>{audio();toMenu();};
 $('journalBtn').onclick=()=>{audio();renderJournal();};
 $('journalBack').onclick=()=>{audio();toMenu();};
-$('readDone').onclick=()=>{audio();stopSpeak();startQuiz();};
+$('readDone').onclick=()=>{audio();stopSpeak();
+ if(rereadReturn){rereadReturn=false;phase='quiz';show('quiz');renderQuiz(true);}
+ else startQuiz();};
 $('readAloud').onclick=()=>{audio();const b=$('readAloud');
  if(speaking){stopSpeak();return;}
  if(muted||!window.speechSynthesis){b.textContent=muted?'🔇 הצליל כבוי':'🔇 אין הקראה במכשיר';
   setTimeout(setReadBtn,1700);return;}
  speak(STAGES[stageIdx].name+'. '+STAGES[stageIdx].read[level===0?0:1]);};
-$('quizReread').onclick=()=>{audio();showRead();};
+$('quizReread').onclick=()=>{audio();rereadReturn=true;showRead();};
 $('doneNext').onclick=()=>{audio();
  if($('doneNext').textContent.includes('מפת')){renderMap();return;}
  if(stageIdx>=STAGES.length-1){if(finalStep<5)finalQuiz();else renderMap();return;}
