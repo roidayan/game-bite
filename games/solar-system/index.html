@@ -94,7 +94,7 @@ canvas{position:absolute;left:0;right:0;top:0;width:100%;height:calc(100% - 48px
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0b1026"/><circle cx="18" cy="18" r="2.4" fill="#fff"/><circle cx="84" cy="24" r="2" fill="#fde68a"/><circle cx="50" cy="52" r="24" fill="#f59e0b"/><path d="M28 42 Q50 34 72 44 M26 58 Q50 50 74 60" stroke="#b45309" stroke-width="5" fill="none"/><ellipse cx="50" cy="56" rx="42" ry="12" fill="none" stroke="#fde68a" stroke-width="6" transform="rotate(-14 50 56)"/></svg>
-  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 13:42</div></div>
+  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 13:45</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -863,19 +863,19 @@ function drawStarPickup(p){
 function drawSpeedGauge(){
  if(phase!=='fly')return;
  const sp=Math.hypot(ship.vx,ship.vy),safe=LEVELS[level].safe;
- const x=cw-58,y=126,w=14,h=84;
- ctx.fillStyle='rgba(2,6,23,.66)';ctx.beginPath();ctx.roundRect(x-16,y-30,62,h+52,14);ctx.fill();
+ const panelW=54,panelX=cw-panelW-8,cx=panelX+panelW/2,y=126,w=10,h=84,x=cx-w/2;
+ ctx.fillStyle='rgba(2,6,23,.66)';ctx.beginPath();ctx.roundRect(panelX,y-30,panelW,h+52,14);ctx.fill();
  ctx.font='800 13px Rubik,sans-serif';ctx.textAlign='center';ctx.fillStyle='#e0e7ff';
- ctx.fillText('מהירות',x+w/2,y-14);
+ ctx.fillText('מהירות',cx,y-14);
  const frac=clamp(sp/340,0,1);
- ctx.fillStyle='#1e293b';ctx.beginPath();ctx.roundRect(x,y,w,h,7);ctx.fill();
+ ctx.fillStyle='#1e293b';ctx.beginPath();ctx.roundRect(x,y,w,h,w/2);ctx.fill();
  const col=sp<safe*.7?'#22c55e':sp<safe?'#facc15':'#ef4444';
  ctx.fillStyle=col;const fh=Math.max(6,h*frac);
- ctx.beginPath();ctx.roundRect(x,y+h-fh,w,fh,7);ctx.fill();
+ ctx.beginPath();ctx.roundRect(x,y+h-fh,w,fh,w/2);ctx.fill();
  const safeY=y+h-h*(safe/340);
- ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-5,safeY);ctx.lineTo(x+w+5,safeY);ctx.stroke();
- ctx.fillStyle=col;ctx.font='900 13.5px Rubik,sans-serif';
- ctx.fillText(sp<safe?'בטוח ✓':'לאט!',x+w/2,y+h+18);ctx.textAlign='start';
+ ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-4,safeY);ctx.lineTo(x+w+4,safeY);ctx.stroke();
+ ctx.fillStyle=col;ctx.font='900 13px Rubik,sans-serif';
+ ctx.fillText(sp<safe?'בטוח ✓':'לאט!',cx,y+h+18);ctx.textAlign='start';
  // velocity arrow
  if(sp>26){const a=Math.atan2(ship.vy,ship.vx),len=clamp(sp*.16,14,44);
   ctx.strokeStyle='rgba(125,211,252,.9)';ctx.lineWidth=3;ctx.lineCap='round';
@@ -916,7 +916,7 @@ function draw(){
   ctx.strokeStyle=g;ctx.lineWidth=4;ctx.lineCap='round';
   ctx.beginPath();ctx.moveTo(comet.x,comet.y);ctx.lineTo(comet.x-comet.vx*.45,comet.y-comet.vy*.45);ctx.stroke();
   circle(comet.x,comet.y,4,'#ffffff');}
- for(const c of tapComets){const fade=clamp(1-c.t/c.life,0,1),s=c.size||1,tail=.34*s;
+ for(const c of tapComets){const fade=clamp(1-c.t/c.life,0,1),s=c.size||1,tail=.46*s;
   const g=ctx.createLinearGradient(c.x,c.y,c.x-c.vx*tail,c.y-c.vy*tail);
   g.addColorStop(0,`rgba(255,255,255,${.95*fade})`);
   g.addColorStop(.35,`rgba(125,211,252,${.6*fade})`);
@@ -1014,9 +1014,9 @@ function handleCanvasTap(x,y){
  // Tapping empty sky: a little comet streaks away from the fingertip,
  // in a fully random direction and a random size, tiny up to the usual.
  const now=performance.now();if(now-lastSkyTap<130)return 'sky-throttled';lastSkyTap=now;
- const ang=Math.random()*TAU,spd=210+Math.random()*80,size=.25+Math.random()*.75;
+ const ang=Math.random()*TAU,spd=125+Math.random()*55,size=.25+Math.random()*.75;
  if(tapComets.length>=6)tapComets.shift();
- tapComets.push({x,y,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,size,t:0,life:.85});
+ tapComets.push({x,y,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,size,t:0,life:1.1});
  burst(x,y,'#bae6fd',Math.max(2,Math.round(8*size)),40+35*size);sfx.skyTap();return 'sky';}
 cv.addEventListener('pointerdown',e=>{audio();const r=cv.getBoundingClientRect();
  handleCanvasTap(e.clientX-r.left,e.clientY-r.top);});
