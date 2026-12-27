@@ -104,7 +104,7 @@ canvas{position:absolute;left:0;right:0;top:0;width:100%;height:calc(100% - 48px
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0b1026"/><circle cx="18" cy="18" r="2.4" fill="#fff"/><circle cx="84" cy="24" r="2" fill="#fde68a"/><circle cx="50" cy="52" r="24" fill="#f59e0b"/><path d="M28 42 Q50 34 72 44 M26 58 Q50 50 74 60" stroke="#b45309" stroke-width="5" fill="none"/><ellipse cx="50" cy="56" rx="42" ry="12" fill="none" stroke="#fde68a" stroke-width="6" transform="rotate(-14 50 56)"/></svg>
-  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 16:54</div></div>
+  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 16:57</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -426,7 +426,7 @@ function burst(x,y,color,n,speed){n=Math.min(n,quality===0?14:30);
  particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-30,t:0,life:.5+Math.random()*.7,r:1.5+Math.random()*2.6,color});}}
 function padGeom(){const st=STAGES[stageIdx];const w=LEVELS[level].pad+(failCount>=2?26:0);
  if(st.mode==='ground')return{x:cw/2,y:ch-58,w};
- if(st.mode==='station')return{x:cw/2,y:ch-118,w};
+ if(st.mode==='station')return{x:cw/2,y:ch-72,w}; // deck low in the scene: station body ends ~ch-16, clear of the middle mission item
  return{x:cw/2,y:142,w:68};} // exit / dock ring: below message banner, smaller
 
 // ---------- stage flow ----------
@@ -464,7 +464,7 @@ function landed(qualityStars){
  burst(ship.x,ship.y+18,'#fde68a',26,150);sfx.land();
  msg(qualityStars===3?'נחיתה מושלמת! ⭐⭐⭐':qualityStars===2?'נחיתה טובה! ⭐⭐':'נחתנו! ⭐',2.4);
  // mission targets spread over the scene, away from the ship
- const pos=[[.2,.4],[.8,.36],[.5,.6]];
+ const pos=st.mode==='station'?[[.2,.4],[.8,.36],[.5,.5]]:[[.2,.4],[.8,.36],[.5,.6]]; // station: middle item higher, ship on the low deck must not cover it or its label
  targets=st.targets.map((t,i)=>({icon:t[0],label:t[1],x:pos[i][0]*cw,y:pos[i][1]*ch,r:34,t:Math.random()*TAU,done:false,collecting:false,collectT:0}));
  missionLeft=targets.length;
  schedule(()=>{if(phase==='mission')objective('🎯 '+st.mission+' ('+missionLeft+')');},900);
@@ -930,8 +930,10 @@ function drawStation(st,pad){
  const pulse=.65+Math.sin(tGlobal*4)*.35;
  ctx.fillStyle='#334155';ctx.fillRect(x-pad.w/2,pad.y,pad.w,8);
  ctx.fillStyle=`rgba(250,204,21,${pulse})`;ctx.fillRect(x-pad.w/2,pad.y,pad.w,3);
- ctx.font='900 15px Rubik,sans-serif';ctx.textAlign='center';ctx.fillStyle='#fef08a';
- ctx.fillText('🛰️ תחנת עגינה',x,pad.y-10);ctx.textAlign='start';
+ ctx.font='900 15px Rubik,sans-serif';ctx.textAlign='center';
+ const lw=ctx.measureText('🛰️ תחנת עגינה').width+20; // nameplate under the body: the landed ship sits on the deck and would hide a label above it
+ ctx.fillStyle='rgba(2,6,23,.72)';ctx.beginPath();ctx.roundRect(x-lw/2,pad.y+50,lw,17,8);ctx.fill();
+ ctx.fillStyle='#fef08a';ctx.fillText('🛰️ תחנת עגינה',x,pad.y+63);ctx.textAlign='start';
  ctx.restore();}
 function drawRingTarget(pad,label){
  const pulse=1+Math.sin(tGlobal*3.4)*.07;
