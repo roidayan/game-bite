@@ -113,7 +113,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 21:13</div>
+        <div class="gb-stamp">עודכן 27.12.2026 · 20:29</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -2124,8 +2124,8 @@ function drawStation(st){
   // blinking beacon
   if(Math.floor(G.t*2)%2===0){ctx.fillStyle='#f43f5e';ctx.shadowColor='#f43f5e';ctx.shadowBlur=12;
     ctx.beginPath();ctx.arc(0,-30,4,0,TAU);ctx.fill();ctx.shadowBlur=0;}
-  ctx.font='900 13px Rubik,sans-serif';ctx.lineWidth=3.5;ctx.strokeStyle='rgba(2,6,23,.85)';
-  ctx.strokeText('חנות חלל',0,76);ctx.fillStyle='#7dd3fc';ctx.fillText('חנות חלל',0,76);
+  ctx.font='900 15px Rubik,sans-serif';ctx.lineWidth=4;ctx.strokeStyle='rgba(2,6,23,.85)';
+  ctx.strokeText('חנות חלל',0,78);ctx.fillStyle='#7dd3fc';ctx.fillText('חנות חלל',0,78);
   ctx.restore();
 }
 function drawHangar(){
@@ -2363,9 +2363,9 @@ function drawHole(h){
     ctx.beginPath();ctx.moveTo(9,0);ctx.lineTo(-6,-6);ctx.lineTo(-2.5,0);ctx.lineTo(-6,6);ctx.closePath();ctx.fill();ctx.restore();}
   ctx.restore();ctx.shadowBlur=0;
   ctx.font='17px Rubik';ctx.textAlign='center';ctx.fillText(out?'💨':'🕳️',0,-h.r-22);
-  ctx.font='900 13px Rubik,sans-serif';ctx.lineWidth=3.5;ctx.strokeStyle='rgba(2,6,23,.9)';
+  ctx.font='900 15px Rubik,sans-serif';ctx.lineWidth=4;ctx.strokeStyle='rgba(2,6,23,.9)';
   const lab=out?'חור יציאה':'חור כניסה';
-  ctx.strokeText(lab,0,h.r+24);ctx.fillStyle=out?'#cffafe':'#e9d5ff';ctx.fillText(lab,0,h.r+24);
+  ctx.strokeText(lab,0,h.r+27);ctx.fillStyle=out?'#cffafe':'#e9d5ff';ctx.fillText(lab,0,h.r+27);
   ctx.restore();ctx.globalAlpha=1;
 }
 function drawWormhole(w){
@@ -2482,10 +2482,10 @@ function drawIcon(ic){
   ctx.restore();
   // label
   ctx.globalAlpha=sp<1?Math.min(1,.15+sp*1.8):1;
-  ctx.font='700 10.5px Rubik,sans-serif';ctx.textAlign='center';
-  ctx.lineWidth=3;ctx.strokeStyle='rgba(2,6,23,.8)';
+  ctx.font='900 15px Rubik,sans-serif';ctx.textAlign='center';
+  ctx.lineWidth=4;ctx.strokeStyle='rgba(2,6,23,.85)';
   const lab=ic.infected?(ic.infectT<5?'מתרפאת ✨':'נגועה!'):ic.type.label;
-  ctx.strokeText(lab,ic.x,ic.y+bob+33);ctx.fillStyle=ic.infected?(ic.infectT<5?'#a5f3fc':'#86efac'):'#e2e8f0';ctx.fillText(lab,ic.x,ic.y+bob+33);
+  ctx.strokeText(lab,ic.x,ic.y+bob+36);ctx.fillStyle=ic.infected?(ic.infectT<5?'#a5f3fc':'#86efac'):'#e2e8f0';ctx.fillText(lab,ic.x,ic.y+bob+36);
   ctx.globalAlpha=1;
 }
 function drawInfectedBadge(ic){ // big, clear mini-virus sitting ON the infected icon
