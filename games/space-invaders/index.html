@@ -72,7 +72,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
       <div>
         <h1 class="gb-title">פולשים מהחלל</h1>
         <div class="gb-sub">הגנו על כדור הארץ!</div>
-        <div class="gb-stamp">עודכן 27.12.2026 · 17:24</div>
+        <div class="gb-stamp">עודכן 27.12.2026 · 17:29</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -389,7 +389,7 @@ function killInvader(inv){
 function hurtPlayer(){
   const p=G.player;
   if (p.inv>0) return;
-  if (p.shield>0){ p.shield--; p.inv=1.2; explode(p.x,p.y,'#38bdf8',18); sfx('hit'); banner(p.shield>0?'המגן הציל! נשארו '+p.shield+' 🛡️':'המגן הציל! 🛡️'); updateHUD(); return; }
+  if (p.shield>0){ p.shield--; p.inv=1.2; explode(p.x,p.y,'#38bdf8',18); sfx('hit'); banner(p.shield>0?'המגן הציל! נשארו '+p.shield+' 🛡️':'המגן נשבר! 🛡️'); updateHUD(); return; }
   G.lives--; G.combo=0; p.inv=2; G.shake=.45; G.flash=.3;
   explode(p.x,p.y,'#f59e0b',34,1.3); sfx('hurt'); updateHUD();
   if (G.lives<=0) gameOver('החללית נפלה 💥');
@@ -411,7 +411,7 @@ function waveCleared(){
     {ic:'🧱',t:'תיקון מגנים',d:'המגנים מתחדשים',ok:G.bunkers.flat().some(c=>c.hp<2)||G.bunkers.flat().length<66,fn:makeBunkers},
     {ic:'🔥',t:'ירי חזק',d:'קצב ירי מהיר יותר',ok:true,fn:()=>G.fireRate+=.3/Math.max(1,G.fireRate)},
     {ic:'💣',t:'פצצה',d:'+1 פצצת הלם',ok:true,fn:()=>G.bombs++},
-    {ic:'🛡️',t:'מגן בועה',d:'+1 מגן, סופג פגיעה',ok:true,fn:()=>G.player.shield++},
+    {ic:'🛡️',t:'מגן בועה',d:'מגן ל־3 פגיעות',ok:true,fn:()=>G.player.shield+=3},
     {ic:'⭐',t:'בונוס',d:'+300 נקודות',ok:true,fn:()=>addScore(300)},
   ].filter(u=>u.ok);
   const choices=[]; while(choices.length<3 && pool.length) choices.push(pool.splice(Math.floor(rnd()*pool.length),1)[0]);
@@ -544,7 +544,7 @@ function updateDrops(dt){
       if (d.x<24||d.x>W-24){ d.x=clamp(d.x,24,W-24); d.vx*=-.4; } }
     if (Math.abs(d.x-p.x)<26 && Math.abs(d.y-p.y)<24){
       d.dead=true; sfx('power');
-      if (d.kind==='shield'){ p.shield++; banner('מגן בועה! ×'+p.shield+' 🛡️'); }
+      if (d.kind==='shield'){ p.shield+=3; banner('מגן בועה! +3 פגיעות 🛡️'); }
       else if (d.kind==='bomb'){ G.bombs++; banner('פצצה! ×'+G.bombs+' 💣'); }
       else if (d.kind==='life'){ G.lives++; banner('חיים! ×'+G.lives+' ❤️'); }
       else { const same=G.weapon===d.kind&&G.weaponT>0; G.weapon=d.kind; G.weaponT=same?G.weaponT+12:12; banner(WEAPONS[d.kind].icon+' נשק '+WEAPONS[d.kind].name+(same?' +זמן':'')+'!'); }
@@ -1066,21 +1066,36 @@ function drawShip(){
     ctx.closePath();ctx.fill();
     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,-27,3.4,0,6.29);ctx.fill(); }
   ctx.restore(); ctx.globalAlpha=1;
-  if (p.shield>0){ const sr=31+Math.sin(G.time*5)*2;
-    ctx.fillStyle='rgba(56,189,248,.13)';
+  if (p.shield>0){ /* bubble shield: 3 hits, visibly weakening per hit.
+       stage 3 = full bright cyan, 2 = thinner + cracks, 1 = flickering
+       orange-red, heavily cracked. Extra stacked shields (>3) keep the
+       full look plus an outer ring and the count badge. */
+    const stage=Math.min(p.shield,3);
+    const flick=stage===1?(.55+.45*Math.sin(G.time*16)):1;
+    const sr=(stage===1?29:31)+Math.sin(G.time*(stage===1?9:5))*(stage===1?1.2:2);
+    const col=stage===3?'56,189,248':stage===2?'125,211,252':'251,146,60';
+    ctx.fillStyle='rgba('+col+','+((stage===3?.16:stage===2?.09:.06)*flick)+')';
     ctx.beginPath();ctx.arc(p.x,p.y,sr,0,6.29);ctx.fill();
-    ctx.strokeStyle='rgba(56,189,248,.95)';ctx.lineWidth=2.6;
-    ctx.setLineDash([12,8]);ctx.lineDashOffset=-G.time*34;
+    ctx.strokeStyle='rgba('+col+','+((stage===3?.98:stage===2?.8:.85)*flick)+')';
+    ctx.lineWidth=stage===3?3.2:stage===2?2.2:1.6;
+    ctx.setLineDash(stage===3?[16,6]:stage===2?[9,8]:[4,7]);ctx.lineDashOffset=-G.time*34;
     ctx.beginPath();ctx.arc(p.x,p.y,sr,0,6.29);ctx.stroke();ctx.setLineDash([]);
-    ctx.strokeStyle='rgba(186,230,253,.6)';ctx.lineWidth=1.4;
-    ctx.beginPath();ctx.arc(p.x,p.y,sr-5,Math.PI*1.05,Math.PI*1.55);ctx.stroke();
-    /* stacked shields: extra rings (up to 3 drawn) + count badge */
-    for(let i=1;i<Math.min(p.shield,3);i++){ ctx.strokeStyle='rgba(56,189,248,'+(.55-i*.15)+')';ctx.lineWidth=2;
-      ctx.beginPath();ctx.arc(p.x,p.y,sr+i*5,0,6.29);ctx.stroke(); }
-    if(p.shield>1){ ctx.fillStyle='#082f49';ctx.beginPath();ctx.arc(p.x+sr-2,p.y-sr+2,10,0,6.29);ctx.fill();
-      ctx.strokeStyle='#38bdf8';ctx.lineWidth=1.6;ctx.stroke();
-      ctx.fillStyle='#e0f2fe';ctx.font='900 11px Rubik,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillText('×'+p.shield,p.x+sr-2,p.y-sr+2.5); } }
+    if(stage===3){ ctx.strokeStyle='rgba(224,242,254,.75)';ctx.lineWidth=1.6;
+      ctx.beginPath();ctx.arc(p.x,p.y,sr-5,Math.PI*1.05,Math.PI*1.55);ctx.stroke(); }
+    if(p.shield>3){ ctx.strokeStyle='rgba(56,189,248,.5)';ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(p.x,p.y,sr+5,0,6.29);ctx.stroke(); }
+    if(stage<3){ /* cracks grow as the shield weakens */
+      ctx.strokeStyle='rgba(255,255,255,'+(.92*flick)+')';ctx.lineWidth=2.1;ctx.lineCap='round';
+      const cracks=stage===2?[[-.7,-.7],[.8,-.45],[.15,.95]]
+                             :[[-.75,-.65],[.8,-.5],[.1,.95],[-.9,.35],[.65,.7]];
+      for(const [cx,cy] of cracks){ const bx=p.x+cx*sr,by=p.y+cy*sr;
+        ctx.beginPath();ctx.moveTo(bx,by);
+        ctx.lineTo(bx-cx*9+4,by-cy*9-3);ctx.lineTo(bx-cx*16-3,by-cy*16+4);ctx.stroke(); } }
+    /* remaining-hits badge */
+    ctx.fillStyle='#082f49';ctx.beginPath();ctx.arc(p.x+sr-2,p.y-sr+2,10,0,6.29);ctx.fill();
+    ctx.strokeStyle='rgba('+col+',.95)';ctx.lineWidth=1.6;ctx.stroke();
+    ctx.fillStyle='#e0f2fe';ctx.font='900 11px Rubik,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('×'+p.shield,p.x+sr-2,p.y-sr+2.5); }
   if (G.weaponT>0){ /* weapon timer bar */
     ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(p.x-22,p.y+30,44,4);
     ctx.fillStyle='#fde68a';ctx.fillRect(p.x-22,p.y+30,44*clamp(G.weaponT/12,0,1),4);
