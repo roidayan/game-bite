@@ -29,12 +29,12 @@ body{font-family:'Rubik',system-ui,sans-serif;background:linear-gradient(160deg,
 .gh-btn{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:18px;background:#fff;color:#334155;border:1px solid #e2e8f0;cursor:pointer;text-decoration:none;font-family:inherit}
 .gh-home{background:#475569;color:#fff;border-color:#475569}
 .hud{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;flex:none}
-.hud>*{grid-column:span 4}.hud>.row2{grid-column:span 3;font-size:13.5px}
+.hud>*{grid-column:span 4}.hud>.row2{grid-column:span 3}
 #scorePill{color:#fde047}
-#hearts{letter-spacing:-4px;font-size:13px;padding-left:8px}
-#armorPill{display:flex;align-items:center;gap:4px;padding:7px 8px}
+#hearts{letter-spacing:-5px;padding-left:8px}
+#armorPill{display:flex;align-items:center;gap:4px;padding:6px 8px}
 #docsPill{color:#fde047}
-.pill{min-width:0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:7px 4px;text-align:center;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;line-height:1.5}
+.pill{min-width:0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:6px 4px;text-align:center;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;line-height:1.3}
 .armor-segs{flex:1;display:flex;gap:2px;min-width:0}
 .armor-seg{flex:1;height:7px;border-radius:2px;background:rgba(255,255,255,.16)}
 .armor-seg.on{background:linear-gradient(180deg,#7dd3fc,#2563eb)}
@@ -100,10 +100,11 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
 .grenade:active{transform:scale(.92)}
 .grenade.empty{opacity:.4;filter:grayscale(.8)}
 .grenade .gcount{position:absolute;top:-4px;inset-inline-end:-4px;background:#f59e0b;color:#1c1917;font-size:12px;font-weight:900;min-width:20px;height:20px;line-height:20px;border-radius:999px;padding:0 4px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
-.restart-btn{min-width:0;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.14);color:#f8fafc;border-radius:999px;padding:7px 4px;font:inherit;font-size:14px;font-weight:900;cursor:pointer;white-space:nowrap;line-height:1.5}.restart-btn:active{transform:scale(.95)}
+.restart-btn{min-width:0;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.14);color:#f8fafc;border-radius:999px;padding:6px 2px;font:inherit;font-size:17px;font-weight:900;cursor:pointer;white-space:nowrap;line-height:1.3}.restart-btn:active{transform:scale(.95)}
 .hint{text-align:center;font-size:12px;color:#94a3b8;font-weight:700;flex:none}
 .hidden{display:none!important}
 @media(max-height:640px){.joy{width:84px;height:84px}.knob{left:20px;top:20px;width:40px;height:40px}.fire{width:76px;height:76px}.grenade{width:50px;height:50px;font-size:20px}.hint{display:none}}
+  @media (max-width: 380px) { .pill,.restart-btn{font-size:15px} }
   @media (max-width: 430px) { .gh { gap: 6px; } .gh-icon { width: 40px; height: 40px; } .gh-btn { width: 36px; height: 36px; } .gh-sub { letter-spacing: -.015em; } }
 </style>
 </head>
@@ -114,7 +115,7 @@ canvas{flex:none;border-radius:14px;background:#1e293b;box-shadow:0 10px 30px rg
     <div class="gh-text">
       <h1 class="gh-title">מבצע שטח</h1>
       <p class="gh-sub">מבוך, אויבים ושדרוגי נשק!</p>
-      <div class="gh-upd">עודכן 26.12.2026 · 20:58</div>
+      <div class="gh-upd">עודכן 27.12.2026 · 20:54</div>
     </div>
     <button class="gh-btn" id="mute" aria-label="צליל">🔊</button>
     <a class="gh-btn gh-home" href="../../" aria-label="כל המשחקים">🏠</a>
