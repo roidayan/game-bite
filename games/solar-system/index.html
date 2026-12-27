@@ -90,7 +90,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0b1026"/><circle cx="18" cy="18" r="2.4" fill="#fff"/><circle cx="84" cy="24" r="2" fill="#fde68a"/><circle cx="50" cy="52" r="24" fill="#f59e0b"/><path d="M28 42 Q50 34 72 44 M26 58 Q50 50 74 60" stroke="#b45309" stroke-width="5" fill="none"/><ellipse cx="50" cy="56" rx="42" ry="12" fill="none" stroke="#fde68a" stroke-width="6" transform="rotate(-14 50 56)"/></svg>
-  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 10:28</div></div>
+  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 10:31</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -322,8 +322,17 @@ const sfx={
  launch(){noise(.7,.14,900);tone(98,.8,'sawtooth',.045,392)},
  photo(){tone(1568,.07,'square',.05);noise(.06,.06,4000)}
 };
-function speak(text){try{if(muted||!window.speechSynthesis)return;speechSynthesis.cancel();
- const u=new SpeechSynthesisUtterance(text.replace(/<[^>]+>/g,''));u.lang='he-IL';u.rate=.95;speechSynthesis.speak(u);}catch(e){}}
+let speaking=false,speakTok=0;
+function setReadBtn(){const b=$('readAloud');if(!b)return;
+ b.textContent=speaking?'⏹️ עצור הקראה':(muted?'🔇 הצליל כבוי':'🔊 להקריא לי');}
+function stopSpeak(){speakTok++;speaking=false;try{speechSynthesis.cancel()}catch(e){}setReadBtn();}
+function speak(text){if(muted||!window.speechSynthesis){speaking=false;setReadBtn();return;}
+ try{speechSynthesis.cancel();const tok=++speakTok;
+ const u=new SpeechSynthesisUtterance(text.replace(/<[^>]+>/g,''));u.lang='he-IL';u.rate=.95;
+ const he=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith('he'));
+ if(he)u.voice=he;
+ u.onend=u.onerror=()=>{if(tok===speakTok){speaking=false;setReadBtn();}};
+ speaking=true;setReadBtn();speechSynthesis.speak(u);}catch(e){speaking=false;setReadBtn();}}
 
 // ---------- helpers ----------
 function show(id){document.querySelectorAll('.overlay').forEach(o=>o.classList.toggle('on',o.id===id));
@@ -394,7 +403,8 @@ function missionTap(x,y){
 }
 function showRead(){flowToken++;phase='read';objective('');const st=STAGES[stageIdx];
  $('readTitle').textContent=st.icon+' '+st.name;
- $('readText').innerHTML=st.read[level===0?0:1];show('readCard');}
+ $('readText').innerHTML=st.read[level===0?0:1];show('readCard');
+ speak(st.name+'. '+st.read[level===0?0:1]);}
 function startQuiz(){flowToken++;phase='quiz';objective('');$('quizReread').style.display='';const st=STAGES[stageIdx];
  const idx=level===0?[0,1]:level===1?[1,2]:[2,0];
  quizList=idx.map(i=>st.quiz[i]);quizIdx=0;show('quiz');renderQuiz();}
@@ -929,26 +939,27 @@ $('mapBtn').onclick=()=>{audio();renderMap();};
 $('mapBack').onclick=()=>{audio();toMenu();};
 $('journalBtn').onclick=()=>{audio();renderJournal();};
 $('journalBack').onclick=()=>{audio();toMenu();};
-$('readDone').onclick=()=>{audio();try{speechSynthesis.cancel()}catch(e){}startQuiz();};
+$('readDone').onclick=()=>{audio();stopSpeak();startQuiz();};
 $('readAloud').onclick=()=>{audio();const b=$('readAloud');
+ if(speaking){stopSpeak();return;}
  if(muted||!window.speechSynthesis){b.textContent=muted?'🔇 הצליל כבוי':'🔇 אין הקראה במכשיר';
-  setTimeout(()=>b.textContent='🔊 להקריא לי',1700);return;}
- speak(STAGES[stageIdx].read[level===0?0:1]);};
+  setTimeout(setReadBtn,1700);return;}
+ speak(STAGES[stageIdx].name+'. '+STAGES[stageIdx].read[level===0?0:1]);};
 $('quizReread').onclick=()=>{audio();showRead();};
 $('doneNext').onclick=()=>{audio();
  if($('doneNext').textContent.includes('מפת')){renderMap();return;}
  if(stageIdx>=STAGES.length-1){if(finalStep<5)finalQuiz();else renderMap();return;}
  hull=100;startStage(stageIdx+1);};
-$('resetBtn').onclick=()=>{audio();try{speechSynthesis.cancel()}catch(e){}
+$('resetBtn').onclick=()=>{audio();stopSpeak();
  score=0;hull=100;toMenu();updateHud();};
 $('soundBtn').onclick=()=>{muted=!muted;store.set('mute',muted);
  $('soundBtn').textContent=muted?'🔇':'🔊';
  if(master)master.gain.value=muted?0:.9;
- if(muted)try{speechSynthesis.cancel()}catch(e){}else{audio();sfx.tap();}};
+ if(muted)stopSpeak();else{audio();sfx.tap();setReadBtn();}};
 $('resumeBtn').onclick=()=>{paused=false;show('');lastTs=performance.now();};
 
 // auto-pause: freeze everything, resume from the same point
-document.addEventListener('visibilitychange',()=>{if(document.hidden){try{speechSynthesis.cancel()}catch(e){}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopSpeak();
  if(phase==='fly'||phase==='mission'){paused=true;show('pauseOv');}}});
 addEventListener('blur',()=>{if(phase==='fly'||phase==='mission'){paused=true;show('pauseOv');}});
 
