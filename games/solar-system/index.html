@@ -95,7 +95,7 @@ canvas{position:absolute;left:0;right:0;top:0;width:100%;height:calc(100% - 48px
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0b1026"/><circle cx="18" cy="18" r="2.4" fill="#fff"/><circle cx="84" cy="24" r="2" fill="#fde68a"/><circle cx="50" cy="52" r="24" fill="#f59e0b"/><path d="M28 42 Q50 34 72 44 M26 58 Q50 50 74 60" stroke="#b45309" stroke-width="5" fill="none"/><ellipse cx="50" cy="56" rx="42" ry="12" fill="none" stroke="#fde68a" stroke-width="6" transform="rotate(-14 50 56)"/></svg>
-  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 15:53</div></div>
+  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 15:56</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -347,15 +347,19 @@ const sfx={
  starTap(){tone(1175,.16,'sine',.09,1760);tone(1760,.22,'sine',.06,2349,.06)},
  skyTap(){noise(.28,.045,2600);tone(784,.3,'sine',.045,1568)}
 };
-let speaking=false,speakTok=0,itemSpeechQueue=0;
+let speaking=false,speakTok=0,itemSpeechQueue=0,itemSpeechWaiters=[];
+function notifyItemSpeechDone(){if(itemSpeechQueue===0&&itemSpeechWaiters.length){const w=itemSpeechWaiters;itemSpeechWaiters=[];w.forEach(fn=>fn());}}
+function afterItemSpeech(fn){if(itemSpeechQueue===0){fn();return;}
+ let done=false;const run=()=>{if(done)return;done=true;itemSpeechWaiters=itemSpeechWaiters.filter(f=>f!==run);fn();};
+ itemSpeechWaiters.push(run);setTimeout(run,15000);} // safety: never trap the player if a device never fires onend
 const TARGET_SAY={'מנוע':'דחף חזק','מגן':'הגנה בטוחה','סורק':'מחפש רמזים','אבן ירח':'סלע אפור','טביעת רגל':'עקבות באבק','גביש':'נוצץ באור','להבת שמש':'אש לוהטת','כתם שמש':'אזור כהה','קרן אור':'אור חזק','מד חום':'מודד חום','ענן צהוב':'ענן עבה','מגן חום':'הגנה מחום','רובר':'רכב חוקר','סלע אדום':'עשיר בברזל','קרח':'מים קפואים','דגימת סלע':'חתיכת אסטרואיד','מתכת':'חומר חזק','סערה ענקית':'רוחות מסתחררות','ברק':'חשמל בעננים','אירופה':'ירח קרחי','גביש קרח':'קרח נוצץ','חלקיק נוצץ':'אבק קרחי','טיטאן':'ירח גדול','שבשבת רוח':'אוספת אנרגיה','גביש רוח':'כחול וקר','טריטון':'ירח רחוק'};
 const ITEM_SAY={'earth':'תחילת המסע','moon':'סלע אפור','sun':'שמש לוהטת','venus':'חום קיצוני','mars':'רכב חוקר','belt':'סלע חלל','jupiter':'סערה ענקית','saturn':'קרח נוצץ','neptune':'רוחות חזקות'};
 const DEST_TO=['לכדור הארץ','לירח','לשמש','לנוגה','למאדים','לאסטרואידים','לצדק','לשבתאי','לנפטון'];
 function setReadBtn(){const b=$('readAloud');if(!b)return;
  b.textContent=speaking?'⏹️ עצור הקראה':(muted?'🔇 הצליל כבוי':'🔊 להקריא לי');}
-function stopSpeak(){speakTok++;speaking=false;itemSpeechQueue=0;try{speechSynthesis.cancel()}catch(e){}setReadBtn();}
+function stopSpeak(){speakTok++;speaking=false;itemSpeechQueue=0;try{speechSynthesis.cancel()}catch(e){}setReadBtn();notifyItemSpeechDone();}
 function speak(text){if(muted||!window.speechSynthesis){speaking=false;setReadBtn();return;}
- try{speechSynthesis.cancel();itemSpeechQueue=0;const tok=++speakTok;
+ try{speechSynthesis.cancel();itemSpeechQueue=0;notifyItemSpeechDone();const tok=++speakTok;
  const u=new SpeechSynthesisUtterance(text.replace(/<[^>]+>/g,''));u.lang='he-IL';u.rate=.95;
  const he=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith('he'));
  try{if(he)u.voice=he;}catch(e){}
@@ -368,8 +372,8 @@ function speakItem(name,related){if(muted||!window.speechSynthesis||itemSpeechQu
  const he=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith('he'));
  try{if(he)u.voice=he;}catch(e){}
  itemSpeechQueue++;let done=false;
- u.onend=u.onerror=()=>{if(!done){done=true;itemSpeechQueue=Math.max(0,itemSpeechQueue-1);}};
- speechSynthesis.speak(u);}catch(e){itemSpeechQueue=Math.max(0,itemSpeechQueue-1);}}
+ u.onend=u.onerror=()=>{if(!done){done=true;itemSpeechQueue=Math.max(0,itemSpeechQueue-1);notifyItemSpeechDone();}};
+ speechSynthesis.speak(u);}catch(e){itemSpeechQueue=Math.max(0,itemSpeechQueue-1);notifyItemSpeechDone();}}
 
 // ---------- helpers ----------
 function show(id){document.querySelectorAll('.overlay').forEach(o=>o.classList.toggle('on',o.id===id));
@@ -442,7 +446,7 @@ function missionTap(x,y){
   if(Math.hypot(x-t.x,y-t.y)<t.r+14){t.done=true;missionLeft--;addScore(100,t.x,t.y-40);
    burst(t.x,t.y,'#7dd3fc',22,140);sfx.photo();setTimeout(()=>sfx.collect(),70);speakItem(t.label,TARGET_SAY[t.label]);
    if(missionLeft>0)objective('🎯 '+STAGES[stageIdx].mission+' ('+missionLeft+')');
-   else{objective('');schedule(showRead,Math.max(3000,itemSpeechQueue*1050));} // 3s to enjoy collecting all 3 before the reading card (and let item names finish)
+   else{objective('');afterItemSpeech(()=>schedule(showRead,2000));} // wait for the last item's speech to truly end, then 2s, then the summary/reading card
    return true;}}
  return false;
 }
