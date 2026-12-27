@@ -90,7 +90,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0b1026"/><circle cx="18" cy="18" r="2.4" fill="#fff"/><circle cx="84" cy="24" r="2" fill="#fde68a"/><circle cx="50" cy="52" r="24" fill="#f59e0b"/><path d="M28 42 Q50 34 72 44 M26 58 Q50 50 74 60" stroke="#b45309" stroke-width="5" fill="none"/><ellipse cx="50" cy="56" rx="42" ry="12" fill="none" stroke="#fde68a" stroke-width="6" transform="rotate(-14 50 56)"/></svg>
-  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 10:35</div></div>
+  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 10:38</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -163,6 +163,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
     <h2>📓 יומן החלל</h2>
     <div id="journalGrid"></div>
     <button class="btn quiet" id="journalBack" type="button">↩ חזרה</button>
+  </div>
+
+  <div class="overlay" id="resetOv" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+    <h2 id="resetTitle">↻ מה לאפס?</h2>
+    <p id="resetText">אפשר להתחיל את השלב הזה מחדש, או את כל המסע מהתחלה.</p>
+    <button class="btn alt" id="resetStageBtn" type="button" style="font-size:17px;padding:13px 26px">🔁 את השלב הזה מחדש</button>
+    <button class="btn" id="resetGameBtn" type="button" style="font-size:17px;padding:13px 26px">🌍 כל המשחק מהתחלה</button>
+    <button class="btn quiet" id="resetCancelBtn" type="button">ביטול — ממשיכים לשחק</button>
+    <p style="font-size:13.5px;color:#cbd5e1">איפוס כל המשחק מוחק תחנות, כוכבים ויומן.<br>השיא ורמת הגיל נשמרים.</p>
   </div>
 
   <div class="overlay" id="pauseOv">
@@ -263,7 +272,8 @@ let stageStars=store.get('stars',{}), journal=store.get('journal',[]);
 let score=0, hull=100, stageIdx=0, phase='menu'; // menu|map|fly|mission|read|quiz|done|journal|final
 let paused=false,flowToken=0,landQuality=2, quizIdx=0, quizWrong=0, quizList=[], missionLeft=0, finalStep=0, rereadReturn=false;
 const ship={x:180,y:180,vx:0,vy:0,tilt:0,invuln:0,thrust:0};
-let pickups=[],rocks=[],targets=[],particles=[],floaters=[];
+let pickups=[],rocks=[],targets=[],particles=[],floaters=[],tapComets=[];
+let scoreAtStageStart=0,resetOpen=false,resetReturnPhase='menu',lastSkyTap=0;
 let bgStars=[],nebula=null,skyGrad=null,vigGrad=null,gradKey='',comet=null,cometTimer=4,tGlobal=0,msgTimer=0,failCount=0;
 let cw=360,ch=520,quality=2;const DPR_CAP=[1.25,1.6,2];
 let fpsFrames=0,fpsTime=0,fpsShown=0,slowTime=0,fastTime=0;
@@ -323,7 +333,10 @@ const sfx={
  brake(){noise(.18,.05,1600)},
  dock(){tone(440,.18,'sine',.1,660);tone(880,.3,'sine',.09,null,.14)},
  launch(){noise(.7,.14,900);tone(98,.8,'sawtooth',.045,392)},
- photo(){tone(1568,.07,'square',.05);noise(.06,.06,4000)}
+ photo(){tone(1568,.07,'square',.05);noise(.06,.06,4000)},
+ rockTap(){tone(174,.16,'triangle',.11,98);noise(.09,.06,650)},
+ starTap(){tone(1175,.16,'sine',.09,1760);tone(1760,.22,'sine',.06,2349,.06)},
+ skyTap(){noise(.28,.045,2600);tone(784,.3,'sine',.045,1568)}
 };
 let speaking=false,speakTok=0;
 function setReadBtn(){const b=$('readAloud');if(!b)return;
@@ -357,8 +370,9 @@ function padGeom(){const st=STAGES[stageIdx];const w=LEVELS[level].pad+(failCoun
  return{x:cw/2,y:142,w:68};} // exit / dock ring: below message banner, smaller
 
 // ---------- stage flow ----------
-function startStage(i){
+function startStage(i,keepScoreSnapshot){
  flowToken++;rereadReturn=false;stageIdx=i;phase='fly';failCount=0;hull=Math.max(hull,70);landQuality=2;
+ if(!keepScoreSnapshot)scoreAtStageStart=score;
  const st=STAGES[i];makeBackground();
  ship.x=cw/2;ship.y=(st.mode==='exit'||st.mode==='dock')?ch-150:120;ship.vx=0;ship.vy=0;ship.invuln=1;
  const rnd=mulberry(9000+i*131+level*17);
@@ -373,7 +387,7 @@ function startStage(i){
    Math.hypot(x-ship.x,y-ship.y)<130||(x>cw-96&&y<250)||(y>ch-180&&Math.abs(x-cw/2)<110)||
    ((st.mode==='exit'||st.mode==='dock')&&Math.hypot(x-cw/2,y-142)<82)||pickups.some(p=>Math.hypot(x-p.x,y-p.y)<74)||rocks.some(r=>Math.hypot(x-r.x,y-r.y)<64)));
   rocks.push({x,y,vx:(rnd()-.5)*46,vy:(rnd()-.5)*30,r:13+rnd()*17,rot:rnd()*TAU,vr:(rnd()-.5)*1.4,seed:Math.floor(rnd()*1e6)});}
- particles=[];floaters=[];targets=[];
+ particles=[];floaters=[];targets=[];tapComets=[];
  show('');objective(st.mode==='ground'?'אספו ⭐ ונחתו לאט על המשטח 🛬':
    st.mode==='station'?'אספו ⭐ ועגנו לאט בתחנה 🛰️':
    st.mode==='dock'?'אספו ⭐ והיכנסו לאט לטבעת התצפית 🔭':'אספו ⭐ וטוסו לאט אל טבעת היציאה ✨');
@@ -498,6 +512,10 @@ function update(dt){
  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.t+=dt;
   if(p.t>p.life){particles.splice(i,1);continue;}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=60*dt;p.vx*=.985;}
  for(let i=floaters.length-1;i>=0;i--){const f=floaters[i];f.t+=dt;f.y-=34*dt;if(f.t>1.1)floaters.splice(i,1);}
+ for(let i=tapComets.length-1;i>=0;i--){const c=tapComets[i];c.t+=dt;c.x+=c.vx*dt;c.y+=c.vy*dt;
+  if(c.t>c.life||c.x<-70||c.x>cw+70||c.y<-50||c.y>ch+50)tapComets.splice(i,1);}
+ for(const r of rocks)if(r.tapT>0)r.tapT=Math.max(0,r.tapT-dt);
+ for(const p of pickups)if(p.tapT>0)p.tapT=Math.max(0,p.tapT-dt);
  if(phase!=='fly'&&phase!=='mission')return;
  for(const r of rocks){r.x+=r.vx*dt;r.y+=r.vy*dt;r.rot+=r.vr*dt;
   if(r.x<r.r||r.x>cw-r.r)r.vx*=-1;if(r.y<70+r.r||r.y>ch-90-r.r)r.vy*=-1;
@@ -666,7 +684,11 @@ function drawMoonlet(cx,cy,orbitR,r,color,speed,ph){
  ctx.beginPath();ctx.ellipse(cx,cy,orbitR,orbitR*.42,0,0,TAU);ctx.stroke();ctx.setLineDash([]);
  planetBody(x,y,r,'#ffffff',color,'#1e293b');}
 function drawRock(r){
- ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.rot);
+ const tap=r.tapT>0?r.tapT/.55:0,wob=Math.sin((1-tap)*Math.PI*5)*tap;
+ ctx.save();ctx.translate(r.x+wob*3,r.y-Math.abs(wob)*2);ctx.rotate(r.rot+wob*.16);
+ const sc=1+Math.sin((1-tap)*Math.PI)*.13*tap;ctx.scale(sc,sc);
+ if(tap>0){ctx.strokeStyle=`rgba(253,224,71,${tap*.85})`;ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(0,0,r.r+7+(1-tap)*13,0,TAU);ctx.stroke();}
  const rnd=mulberry(r.seed);ctx.beginPath();
  for(let i=0;i<9;i++){const a=i/9*TAU,rad=r.r*(.72+rnd()*.42);
   const x=Math.cos(a)*rad,y=Math.sin(a)*rad;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
@@ -790,8 +812,12 @@ function drawRingTarget(pad,label){
  ctx.fillStyle='rgba(2,6,23,.72)';ctx.beginPath();ctx.roundRect(pad.x-lw/2,pad.y+38,lw,24,12);ctx.fill();
  ctx.fillStyle='#fef08a';ctx.fillText(label,pad.x,pad.y+55);ctx.textAlign='start';}
 function drawStarPickup(p){
- const bobY=Math.sin(p.t)*4,s=1+Math.sin(p.t*1.6)*.14;
- ctx.save();ctx.translate(p.x,p.y+bobY);ctx.scale(s,s);ctx.rotate(Math.sin(p.t*.7)*.25);
+ const tap=p.tapT>0?p.tapT/.6:0;
+ const bobY=Math.sin(p.t)*4-Math.sin((1-tap)*Math.PI)*9*tap;
+ const s=(1+Math.sin(p.t*1.6)*.14)*(1+Math.sin((1-tap)*Math.PI)*.38*tap);
+ ctx.save();ctx.translate(p.x,p.y+bobY);ctx.scale(s,s);ctx.rotate(Math.sin(p.t*.7)*.25+(1-tap)*tap*1.5);
+ if(tap>0){ctx.strokeStyle=`rgba(254,240,138,${tap*.9})`;ctx.lineWidth=2.6;
+  ctx.beginPath();ctx.arc(0,0,19+(1-tap)*17,0,TAU);ctx.stroke();}
  const glow=ctx.createRadialGradient(0,0,2,0,0,26);
  glow.addColorStop(0,'rgba(253,224,71,.65)');glow.addColorStop(1,'rgba(253,224,71,0)');
  circle(0,0,26,glow);
@@ -856,6 +882,15 @@ function draw(){
   ctx.strokeStyle=g;ctx.lineWidth=4;ctx.lineCap='round';
   ctx.beginPath();ctx.moveTo(comet.x,comet.y);ctx.lineTo(comet.x-comet.vx*.45,comet.y-comet.vy*.45);ctx.stroke();
   circle(comet.x,comet.y,4,'#ffffff');}
+ for(const c of tapComets){const fade=clamp(1-c.t/c.life,0,1),tail=.34;
+  const g=ctx.createLinearGradient(c.x,c.y,c.x-c.vx*tail,c.y-c.vy*tail);
+  g.addColorStop(0,`rgba(255,255,255,${.95*fade})`);
+  g.addColorStop(.35,`rgba(125,211,252,${.6*fade})`);
+  g.addColorStop(1,'rgba(125,211,252,0)');
+  ctx.strokeStyle=g;ctx.lineWidth=3.2;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(c.x-c.vx*tail,c.y-c.vy*tail);ctx.stroke();
+  circle(c.x,c.y,3.4,`rgba(255,255,255,${fade})`);
+  circle(c.x,c.y,7,`rgba(186,230,253,${.35*fade})`);}
  const pad=padGeom();
  // big planet backdrop per stage (menu shows Saturn hero)
  if(phase==='menu'){
@@ -929,12 +964,27 @@ joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',jo
 const brakeBtn=$('brake');
 brakeBtn.addEventListener('pointerdown',e=>{audio();braking=true;brakeBtn.classList.add('on');sfx.brake();e.preventDefault();});
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>brakeBtn.addEventListener(ev,()=>{braking=false;brakeBtn.classList.remove('on');}));
+function handleCanvasTap(x,y){
+ if(resetOpen||paused)return 'blocked';
+ if(phase==='mission'&&missionTap(x,y))return 'mission';
+ if(phase!=='fly'&&phase!=='mission')return 'none';
+ if(comet&&Math.hypot(x-comet.x,y-comet.y)<44){addScore(30,x,y-14);burst(x,y,'#bae6fd',18,140);sfx.collect();comet=null;msg('☄️ תפסתם שביט! +30',1.6);return 'comet';}
+ // Tapping an asteroid: it wobbles, flashes a ring and sheds a few chips.
+ for(const r of rocks){if(Math.hypot(x-r.x,y-r.y)<r.r+16){r.tapT=.55;
+   r.vr=clamp(r.vr+(Math.random()<.5?-1:1)*.9,-2.4,2.4);
+   r.vx=clamp(r.vx+(x<r.x?1:-1)*14,-70,70);r.vy=clamp(r.vy+(y<r.y?1:-1)*8,-50,50);
+   burst(r.x,r.y,'#d6d3d1',12,95);burst(r.x,r.y,'#fde68a',5,70);sfx.rockTap();return 'asteroid';}}
+ // Tapping a bonus star: it hops and twinkles (collecting still needs the ship).
+ for(const p of pickups){if(!p.got&&Math.hypot(x-p.x,y-p.y)<42){p.tapT=.6;
+   burst(p.x,p.y,'#fef08a',14,105);sfx.starTap();return 'star';}}
+ // Tapping empty sky: a little comet streaks away from the fingertip.
+ const now=performance.now();if(now-lastSkyTap<130)return 'sky-throttled';lastSkyTap=now;
+ const dir=x<cw/2?1:-1;
+ if(tapComets.length>=6)tapComets.shift();
+ tapComets.push({x,y,vx:dir*(210+Math.random()*80),vy:-(55+Math.random()*45),t:0,life:.85});
+ burst(x,y,'#bae6fd',8,75);sfx.skyTap();return 'sky';}
 cv.addEventListener('pointerdown',e=>{audio();const r=cv.getBoundingClientRect();
- const x=e.clientX-r.left,y=e.clientY-r.top;
- if(phase==='mission'&&missionTap(x,y))return;
- if(phase==='fly'){ // tap a comet / star for a sparkle bonus of delight
-   if(comet&&Math.hypot(x-comet.x,y-comet.y)<44){addScore(30,x,y-14);burst(x,y,'#bae6fd',18,140);sfx.collect();comet=null;msg('☄️ תפסתם שביט! +30',1.6);return;}
-   burst(x,y,'#e0e7ff',7,70);sfx.tap();}});
+ handleCanvasTap(e.clientX-r.left,e.clientY-r.top);});
 addEventListener('keydown',e=>{keys[e.key]=true;if(e.key.startsWith('Arrow')||e.key===' ')e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.key]=false;});
 
@@ -963,8 +1013,28 @@ $('doneNext').onclick=()=>{audio();
  if($('doneNext').textContent.includes('מפת')){renderMap();return;}
  if(stageIdx>=STAGES.length-1){if(finalStep<5)finalQuiz();else renderMap();return;}
  hull=100;startStage(stageIdx+1);};
-$('resetBtn').onclick=()=>{audio();stopSpeak();
- score=0;hull=100;toMenu();updateHud();};
+function openReset(){audio();stopSpeak();resetReturnPhase=phase;resetOpen=true;
+ $('resetStageBtn').textContent='🔁 את '+STAGES[stageIdx].name+' מחדש';
+ show('resetOv');}
+function closeReset(){resetOpen=false;
+ const back={menu:'menu',map:'map',read:'readCard',quiz:'quiz',final:'quiz',done:'doneCard',journal:'journal'}[resetReturnPhase]||'';
+ show(back);lastTs=performance.now();}
+function resetStage(){resetOpen=false;flowToken++;stopSpeak();
+ score=scoreAtStageStart;hull=100;braking=false;brakeBtn.classList.remove('on');
+ joyVec.x=0;joyVec.y=0;joyVec.active=false;knob.style.transform='';
+ startStage(stageIdx,true);updateHud();
+ msg('🔁 '+STAGES[stageIdx].name+' מהתחלה — ההתקדמות נשמרה',2.2);}
+function resetGame(){resetOpen=false;flowToken++;stopSpeak();
+ unlocked=0;stageStars={};journal=[];score=0;scoreAtStageStart=0;hull=100;stageIdx=0;finalStep=0;
+ store.set('unlocked',0);store.set('stars',{});store.set('journal',[]);
+ pickups=[];rocks=[];targets=[];particles=[];floaters=[];tapComets=[];comet=null;
+ braking=false;brakeBtn.classList.remove('on');joyVec.x=0;joyVec.y=0;joyVec.active=false;knob.style.transform='';
+ makeBackground();toMenu();updateHud();
+ msg('🌍 מסע חדש מתחיל מכדור הארץ',2.4);}
+$('resetBtn').onclick=openReset;
+$('resetCancelBtn').onclick=()=>{audio();sfx.tap();closeReset();};
+$('resetStageBtn').onclick=()=>{audio();sfx.tap();resetStage();};
+$('resetGameBtn').onclick=()=>{audio();sfx.tap();resetGame();};
 $('soundBtn').onclick=()=>{muted=!muted;store.set('mute',muted);
  $('soundBtn').textContent=muted?'🔇':'🔊';
  if(master)master.gain.value=muted?0:.9;
@@ -973,15 +1043,15 @@ $('resumeBtn').onclick=()=>{paused=false;show('');lastTs=performance.now();};
 
 // auto-pause: freeze everything, resume from the same point
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopSpeak();
- if(phase==='fly'||phase==='mission'){paused=true;show('pauseOv');}}});
-addEventListener('blur',()=>{if(phase==='fly'||phase==='mission'){paused=true;show('pauseOv');}});
+ if(!resetOpen&&(phase==='fly'||phase==='mission')){paused=true;show('pauseOv');}}});
+addEventListener('blur',()=>{if(!resetOpen&&(phase==='fly'||phase==='mission')){paused=true;show('pauseOv');}});
 
 // ---------- main loop with FPS + auto quality ----------
 let lastTs=performance.now();
 function frame(ts){
  requestAnimationFrame(frame);
  let dt=(ts-lastTs)/1000;lastTs=ts;
- if(paused||document.hidden)return;
+ if(paused||resetOpen||document.hidden)return;
  dt=Math.min(dt,.05);
  fpsFrames++;fpsTime+=dt;
  if(fpsTime>=.5){fpsShown=Math.round(fpsFrames/fpsTime);fpsFrames=0;fpsTime=0;
@@ -1004,8 +1074,11 @@ if(Q.has('demo')){const i=clamp(parseInt(Q.get('demo')||'0',10)||0,0,STAGES.leng
  if(ph==='read'){ship.y=padGeom().y-19;landed(3);showRead();}
  if(ph==='quiz'){ship.y=padGeom().y-19;landed(3);startQuiz();}
  if(ph==='map')renderMap();}
-window.__solar={startStage,landed,showRead,startQuiz,renderMap,missionTap,ship,get pickups(){return pickups},
- get state(){return{phase,stageIdx,score,hull,missionLeft,quizIdx,unlocked,best,ship:{x:ship.x,y:ship.y,vx:ship.vx,vy:ship.vy},targets:targets.map(t=>({x:t.x,y:t.y,done:t.done}))}}};
+window.__solar={startStage,landed,showRead,startQuiz,renderMap,missionTap,handleCanvasTap,openReset,closeReset,resetStage,resetGame,ship,
+ get pickups(){return pickups},get rocks(){return rocks},get tapComets(){return tapComets},
+ get state(){return{phase,stageIdx,score,scoreAtStageStart,hull,missionLeft,quizIdx,unlocked,best,resetOpen,
+  stars:Object.assign({},stageStars),journal:journal.slice(),
+  ship:{x:ship.x,y:ship.y,vx:ship.vx,vy:ship.vy},targets:targets.map(t=>({x:t.x,y:t.y,done:t.done}))}}};
 requestAnimationFrame(frame);
 </script>
 </body>
