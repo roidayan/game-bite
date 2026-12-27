@@ -95,7 +95,7 @@ canvas{position:absolute;left:0;right:0;top:0;width:100%;height:calc(100% - 48px
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0b1026"/><circle cx="18" cy="18" r="2.4" fill="#fff"/><circle cx="84" cy="24" r="2" fill="#fde68a"/><circle cx="50" cy="52" r="24" fill="#f59e0b"/><path d="M28 42 Q50 34 72 44 M26 58 Q50 50 74 60" stroke="#b45309" stroke-width="5" fill="none"/><ellipse cx="50" cy="56" rx="42" ry="12" fill="none" stroke="#fde68a" stroke-width="6" transform="rotate(-14 50 56)"/></svg>
-  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 13:59</div></div>
+  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 15:53</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -280,7 +280,7 @@ if(best<score)best=score;
 let paused=false,flowToken=0,landQuality=2, quizIdx=0, quizWrong=0, quizList=[], missionLeft=0, finalStep=0, rereadReturn=false;
 const ship={x:180,y:180,vx:0,vy:0,tilt:0,invuln:0,thrust:0};
 let pickups=[],rocks=[],targets=[],particles=[],floaters=[],tapComets=[];
-let resetOpen=false,resetReturnPhase='menu',lastSkyTap=0;
+let resetOpen=false,resetReturnPhase='menu',lastSkyTap=0,playerThrusted=false;
 let mapOpen=false,mapViewOnly=false,mapReturnPhase='menu';
 let bgStars=[],nebula=null,skyGrad=null,vigGrad=null,gradKey='',comet=null,cometTimer=4,tGlobal=0,msgTimer=0,failCount=0;
 let cw=360,ch=520,quality=2;const DPR_CAP=[1.25,1.6,2];
@@ -399,7 +399,7 @@ function padGeom(){const st=STAGES[stageIdx];const w=LEVELS[level].pad+(failCoun
 
 // ---------- stage flow ----------
 function startStage(i,keepScoreSnapshot){
- flowToken++;rereadReturn=false;stageIdx=i;phase='fly';failCount=0;hull=Math.max(hull,70);landQuality=2;
+ stopSpeak();playerThrusted=false;flowToken++;rereadReturn=false;stageIdx=i;phase='fly';failCount=0;hull=Math.max(hull,70);landQuality=2;
  if(!keepScoreSnapshot){scoreAtStageStart=score;store.set('score',score);}
  const st=STAGES[i];makeBackground();
  ship.x=cw/2;ship.y=(st.mode==='exit'||st.mode==='dock')?ch-150:120;ship.vx=0;ship.vy=0;ship.invuln=1;
@@ -423,7 +423,7 @@ function startStage(i,keepScoreSnapshot){
 }
 function retryApproach(){
  failCount++;hull=Math.max(hull,60);const st=STAGES[stageIdx];
- ship.x=cw/2;ship.y=(st.mode==='exit'||st.mode==='dock')?ch-150:120;ship.vx=0;ship.vy=0;ship.invuln=1.5;
+ playerThrusted=false;ship.x=cw/2;ship.y=(st.mode==='exit'||st.mode==='dock')?ch-150:120;ship.vx=0;ship.vy=0;ship.invuln=1.5;
  msg(failCount>=2?'כמעט! המשטח גדל קצת — לאט יותר 🐢':'כמעט! ננסה לאט יותר 🐢',2.6);updateHud();
 }
 function landed(qualityStars){
@@ -506,7 +506,7 @@ function endJourney(){flowToken++;phase='done';show('doneCard');
  $('doneIcon').textContent='🏆';$('doneTitle').textContent='אלופי מערכת השמש!';
  $('doneText').innerHTML='חזרתם לכדור הארץ 🌍<br>⭐ '+total+' מתוך '+(STAGES.length*3)+' כוכבים · ניקוד '+score.toLocaleString('he-IL');
  $('doneNext').textContent='🗺️ למפת המסע';scoreAtStageStart=score;store.set('score',score);sfx.good();burst(cw/2,ch*.35,'#fde68a',30,220);}
-function toMenu(){flowToken++;rereadReturn=false;phase='menu';objective('');show('menu');preloadMenu();}
+function toMenu(){stopSpeak();flowToken++;rereadReturn=false;phase='menu';objective('');show('menu');preloadMenu();}
 function renderMap(viewOnly){mapViewOnly=!!viewOnly;if(!mapViewOnly){flowToken++;phase='map';objective('');}
  $('mapHint').textContent=mapViewOnly?'מצב צפייה — לחצו על יעד לפרטים, והמשחק מחכה לכם':'לחצו על היעד הזוהר כדי לטוס אליו';
  $('mapBack').textContent=mapViewOnly?'↩ חזרה למשחק':'↩ חזרה';
@@ -561,7 +561,7 @@ function update(dt){
  if(keys.ArrowLeft||keys.a)jx-=1;if(keys.ArrowRight||keys.d)jx+=1;
  if(keys.ArrowUp||keys.w)jy-=1;if(keys.ArrowDown||keys.s)jy+=1;
  const jm=Math.hypot(jx,jy);if(jm>1){jx/=jm;jy/=jm;}
- ship.thrust=jm;
+ ship.thrust=jm;if(jm>.15)playerThrusted=true;
  ship.vx+=jx*300*dt;ship.vy+=jy*300*dt;
  ship.vy+=st.grav*L.grav*dt;
  // wind gusts with visible warning handled in draw; force eases in/out
@@ -583,7 +583,7 @@ function update(dt){
   particles.push({x:bx,y:by,vx:-jx*130+(Math.random()-.5)*36,vy:-jy*130+40,t:0,life:.32+Math.random()*.25,r:2.4+Math.random()*2.4,color:Math.random()<.5?'#7dd3fc':'#fbbf24'});}
  // pickups: forgiving radius
  for(const p of pickups){if(p.got)continue;p.t+=dt*2.4;
-  if(Math.hypot(ship.x-p.x,ship.y-p.y)<46){p.got=true;addScore(50,p.x,p.y-16);
+  if(playerThrusted&&Math.hypot(ship.x-p.x,ship.y-p.y)<46){p.got=true;addScore(50,p.x,p.y-16);
    burst(p.x,p.y,'#fde68a',18,130);sfx.collect();
    const left=pickups.filter(q=>!q.got).length;
    msg(left?'⭐ נאסף! נשארו '+left:'⭐ כל הכוכבים נאספו!',1.6);speakItem('כוכב בונוס','נקודות נוספות');}}
@@ -1119,7 +1119,7 @@ function frame(ts){
 }
 
 // ---------- init / demo hooks for screenshots & tests ----------
-setLevel(level);$('soundBtn').textContent=muted?'🔇':'🔊';
+try{speechSynthesis.cancel()}catch(e){} setLevel(level);$('soundBtn').textContent=muted?'🔇':'🔊';
 resize();updateHud();toMenu();
 if(Q.has('demo')){const i=clamp(parseInt(Q.get('demo')||'0',10)||0,0,STAGES.length-1);
  hull=100;startStage(i);
