@@ -104,7 +104,7 @@ canvas{position:absolute;left:0;right:0;top:0;width:100%;height:calc(100% - 48px
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0b1026"/><circle cx="18" cy="18" r="2.4" fill="#fff"/><circle cx="84" cy="24" r="2" fill="#fde68a"/><circle cx="50" cy="52" r="24" fill="#f59e0b"/><path d="M28 42 Q50 34 72 44 M26 58 Q50 50 74 60" stroke="#b45309" stroke-width="5" fill="none"/><ellipse cx="50" cy="56" rx="42" ry="12" fill="none" stroke="#fde68a" stroke-width="6" transform="rotate(-14 50 56)"/></svg>
-  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 16:40</div></div>
+  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 16:46</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -569,7 +569,7 @@ function travelToNext(from,to){
  const shipEl=document.createElement('div');shipEl.id='travelShip';shipEl.textContent='🚀';box.appendChild(shipEl);
  const tok=++travelToken;
  const reduced=matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
- const dur=reduced?650:2700;
+ const dur=reduced?650:2700,hold=1000; // hold the map 1s after arrival so the unlock moment can be seen
  let elapsed=0,last=performance.now(),unlockedShown=!isNew,finished=false;
  sfx.launch();
  const finish=()=>{if(finished||tok!==travelToken)return;finished=true;travelAnim=null;
@@ -602,7 +602,7 @@ function travelToNext(from,to){
   const ang=Math.atan2(vy,vx)*180/Math.PI+45; // 🚀 points north-east by default
   const scale=raw<.14?.3+.7*(raw/.14):raw>.88?1-.45*((raw-.88)/.12):1;
   shipEl.style.left=x+'px';shipEl.style.top=y+'px';
-  shipEl.style.opacity=raw<.05?String(raw/.05):raw>.96?String(Math.max(0,(1-raw)/.04)):'1';
+  shipEl.style.opacity=raw<.05?String(raw/.05):'1'; // ship stays settled on the destination during the hold
   shipEl.style.transform='translate(-50%,-50%) rotate('+ang+'deg) scale('+scale+')';
   if(raw>=.84&&!unlockedShown){unlockedShown=true;
    const node=box.querySelector('.mapnode[data-idx="'+to+'"]');
@@ -610,7 +610,7 @@ function travelToNext(from,to){
    ring.classList.add('go');sfx.good();setTimeout(()=>sfx.dock(),160);
    $('mapHint').textContent='✨ '+STAGES[to].name+' נפתח!';}
   else if(raw>=.84&&isNew===false&&!ring.classList.contains('go')){ring.classList.add('go');sfx.dock();}
-  if(raw>=1){finish();return;}
+  if(elapsed>=dur+hold){finish();return;}
   requestAnimationFrame(step);
  };
  requestAnimationFrame(step);
