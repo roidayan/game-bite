@@ -73,6 +73,15 @@ canvas{position:absolute;left:0;right:0;top:0;width:100%;height:calc(100% - 48px
 .mapnode.locked{opacity:.42;filter:grayscale(.7)}
 .mapnode.current{border-color:#38bdf8;box-shadow:0 0 0 4px #38bdf844,0 0 18px #38bdf899}
 .mapnode.next{border-color:#facc15;box-shadow:0 0 0 4px #facc1544,0 0 22px #facc15aa;animation:pulse 1.2s ease-in-out infinite}
+.mapnode{transition:opacity .45s,filter .45s,border-color .45s,box-shadow .45s}
+#mapBox.traveling .mapnode{pointer-events:none}
+.mapnode.unlockpop{animation:unlockpop .65s ease-out}
+@keyframes unlockpop{0%{transform:translate(-50%,-50%) scale(.82)}55%{transform:translate(-50%,-50%) scale(1.28)}100%{transform:translate(-50%,-50%) scale(1)}}
+#travelShip{position:absolute;z-index:5;font-size:27px;line-height:1;pointer-events:none;filter:drop-shadow(0 0 7px #7dd3fc) drop-shadow(-7px 5px 5px rgba(251,191,36,.75));will-change:left,top,transform,opacity}
+#travelRoute{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:visible}
+#travelRing{position:absolute;z-index:4;width:58px;height:58px;border:3px solid #facc15;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%) scale(.55);opacity:0}
+#travelRing.go{animation:travelring .7s ease-out forwards}
+@keyframes travelring{0%{opacity:.95;transform:translate(-50%,-50%) scale(.55)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.75)}}
 @keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.12)}}
 #journalGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:350px}
 .jitem{background:#ffffff12;border:1px solid #ffffff2c;border-radius:15px;padding:9px 4px;font-size:13.5px;font-weight:800;line-height:1.3}
@@ -95,7 +104,7 @@ canvas{position:absolute;left:0;right:0;top:0;width:100%;height:calc(100% - 48px
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0b1026"/><circle cx="18" cy="18" r="2.4" fill="#fff"/><circle cx="84" cy="24" r="2" fill="#fde68a"/><circle cx="50" cy="52" r="24" fill="#f59e0b"/><path d="M28 42 Q50 34 72 44 M26 58 Q50 50 74 60" stroke="#b45309" stroke-width="5" fill="none"/><ellipse cx="50" cy="56" rx="42" ry="12" fill="none" stroke="#fde68a" stroke-width="6" transform="rotate(-14 50 56)"/></svg>
-  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 15:56</div></div>
+  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 16:18</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -282,6 +291,8 @@ const ship={x:180,y:180,vx:0,vy:0,tilt:0,invuln:0,thrust:0};
 let pickups=[],rocks=[],targets=[],particles=[],floaters=[],tapComets=[];
 let resetOpen=false,resetReturnPhase='menu',lastSkyTap=0,playerThrusted=false;
 let mapOpen=false,mapViewOnly=false,mapReturnPhase='menu';
+let travelAnim=null,travelToken=0,newlyUnlocked=false;
+const MAP_POS=[[.5,.88],[.7,.78],[.5,.5],[.3,.76],[.14,.58],[.2,.34],[.38,.18],[.64,.14],[.86,.32]];
 let bgStars=[],nebula=null,skyGrad=null,vigGrad=null,gradKey='',comet=null,cometTimer=4,tGlobal=0,msgTimer=0,failCount=0;
 let cw=360,ch=520,quality=2;const DPR_CAP=[1.25,1.6,2];
 let fpsFrames=0,fpsTime=0,fpsShown=0,slowTime=0,fastTime=0;
@@ -483,7 +494,8 @@ function finishStage(){
  const prev=stageStars[st.id]||0;stageStars[st.id]=Math.max(prev,landQuality);store.set('stars',stageStars);
  scoreAtStageStart=score;store.set('score',score);
  if(!journal.includes(st.id)){journal.push(st.id);store.set('journal',journal);}
- if(stageIdx>=unlocked&&stageIdx<STAGES.length-1){unlocked=stageIdx+1;store.set('unlocked',unlocked);}
+ newlyUnlocked=stageIdx>=unlocked&&stageIdx<STAGES.length-1;
+ if(newlyUnlocked){unlocked=stageIdx+1;store.set('unlocked',unlocked);}
  $('doneIcon').textContent=st.item;
  $('doneTitle').textContent='⭐'.repeat(landQuality)+' '+st.name+' הושלם!';
  $('doneText').innerHTML='קיבלתם ליומן: <b>'+st.item+' '+st.itemName+'</b><br>ניקוד: '+score.toLocaleString('he-IL');
@@ -510,17 +522,20 @@ function endJourney(){flowToken++;phase='done';show('doneCard');
  $('doneIcon').textContent='🏆';$('doneTitle').textContent='אלופי מערכת השמש!';
  $('doneText').innerHTML='חזרתם לכדור הארץ 🌍<br>⭐ '+total+' מתוך '+(STAGES.length*3)+' כוכבים · ניקוד '+score.toLocaleString('he-IL');
  $('doneNext').textContent='🗺️ למפת המסע';scoreAtStageStart=score;store.set('score',score);sfx.good();burst(cw/2,ch*.35,'#fde68a',30,220);}
-function toMenu(){stopSpeak();flowToken++;rereadReturn=false;phase='menu';objective('');show('menu');preloadMenu();}
-function renderMap(viewOnly){mapViewOnly=!!viewOnly;if(!mapViewOnly){flowToken++;phase='map';objective('');}
- $('mapHint').textContent=mapViewOnly?'מצב צפייה — לחצו על יעד לפרטים, והמשחק מחכה לכם':'לחצו על היעד הזוהר כדי לטוס אליו';
+function toMenu(){travelToken++;travelAnim=null;mapOpen=false;$('resetBtn').style.visibility='';$('mapBack').style.visibility='';stopSpeak();flowToken++;rereadReturn=false;phase='menu';objective('');show('menu');preloadMenu();}
+function renderMap(viewOnly,travel){mapViewOnly=!!viewOnly;if(!mapViewOnly&&!travel){flowToken++;phase='map';objective('');}
+ $('mapHint').textContent=travel?'🚀 טסים מ'+STAGES[travel.from].name+' אל '+STAGES[travel.to].name+'…':mapViewOnly?'מצב צפייה — לחצו על יעד לפרטים, והמשחק מחכה לכם':'לחצו על היעד הזוהר כדי לטוס אליו';
  $('mapBack').textContent=mapViewOnly?'↩ חזרה למשחק':'↩ חזרה';
- const box=$('mapBox');box.innerHTML='';
- const pos=[[.5,.88],[.7,.78],[.5,.5],[.3,.76],[.14,.58],[.2,.34],[.38,.18],[.64,.14],[.86,.32]];
+ $('mapBack').style.visibility=travel?'hidden':'';
+ const box=$('mapBox');box.innerHTML='';box.classList.toggle('traveling',!!travel);
+ const pos=MAP_POS;
  let svg='<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">';
  [14,24,34,44].forEach(r=>{svg+='<ellipse cx="50" cy="50" rx="'+r+'" ry="'+(r*.82)+'" fill="none" stroke="#ffffff2e" stroke-width=".5"/>';});
  svg+='</svg>';box.innerHTML=svg;
  STAGES.forEach((st,i)=>{const b=document.createElement('button');b.type='button';
-  b.className='mapnode'+(i>unlocked?' locked':i===unlocked&&!stageStars[st.id]?' next':'')+(mapViewOnly&&i===stageIdx?' current':'');
+  const forceLocked=travel&&travel.newUnlock&&i===travel.to;
+  b.className='mapnode'+((i>unlocked||forceLocked)?' locked':!travel&&i===unlocked&&!stageStars[st.id]?' next':'')+(((mapViewOnly&&i===stageIdx)||(travel&&i===travel.from))?' current':'');
+  b.dataset.idx=i;
   b.style.left=(pos[i][0]*100)+'%';b.style.top=(pos[i][1]*100)+'%';
   b.innerHTML=st.icon+'<small>'+(st.short||st.name)+'</small>'+(stageStars[st.id]?'<span class="st">'+'⭐'.repeat(stageStars[st.id])+'</span>':'');
   b.setAttribute('aria-label',st.name);
@@ -531,6 +546,69 @@ function renderMap(viewOnly){mapViewOnly=!!viewOnly;if(!mapViewOnly){flowToken++
    hull=100;startStage(i);};
   box.appendChild(b);});
  show('map');}
+function travelToNext(from,to){
+ stopSpeak();flowToken++;phase='travel';objective('');mapOpen=true;mapViewOnly=false;
+ $('resetBtn').style.visibility='hidden';
+ const isNew=newlyUnlocked;newlyUnlocked=false;
+ renderMap(false,{from,to,newUnlock:isNew});
+ const box=$('mapBox');
+ const route=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ route.id='travelRoute';route.setAttribute('aria-hidden','true');
+ const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+ path.setAttribute('fill','none');path.setAttribute('stroke','#facc15');path.setAttribute('stroke-width','3');
+ path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-dasharray','2 9');
+ path.style.filter='drop-shadow(0 0 5px rgba(250,204,21,.9))';
+ route.appendChild(path);box.appendChild(route);
+ const ring=document.createElement('div');ring.id='travelRing';box.appendChild(ring);
+ const shipEl=document.createElement('div');shipEl.id='travelShip';shipEl.textContent='🚀';box.appendChild(shipEl);
+ const tok=++travelToken;
+ const reduced=matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const dur=reduced?650:2700;
+ let elapsed=0,last=performance.now(),unlockedShown=!isNew,finished=false;
+ sfx.launch();
+ const finish=()=>{if(finished||tok!==travelToken)return;finished=true;travelAnim=null;
+  mapOpen=false;$('resetBtn').style.visibility='';$('mapBack').style.visibility='';
+  box.classList.remove('traveling');hull=100;startStage(to);};
+ travelAnim={from,to,finish};
+ box.onclick=()=>{if(elapsed>450)finish();}; // tap the map to skip the flight on replays
+ const step=now=>{
+  if(finished||tok!==travelToken)return;
+  const dt=Math.min(now-last,50);last=now;
+  if(!document.hidden)elapsed+=dt;
+  const W=box.clientWidth,H=box.clientHeight;
+  if(W<40||H<40){requestAnimationFrame(step);return;}
+  const a={x:MAP_POS[from][0]*W,y:MAP_POS[from][1]*H};
+  const b={x:MAP_POS[to][0]*W,y:MAP_POS[to][1]*H};
+  const mx=(a.x+b.x)/2,my=(a.y+b.y)/2,dx=b.x-a.x,dy=b.y-a.y,len=Math.max(1,Math.hypot(dx,dy));
+  const bend=Math.min(64,len*.34);
+  const c={x:mx-dy/len*bend,y:my+dx/len*bend-18};
+  route.setAttribute('viewBox','0 0 '+W+' '+H);
+  path.setAttribute('d','M '+a.x+' '+a.y+' Q '+c.x+' '+c.y+' '+b.x+' '+b.y);
+  ring.style.left=b.x+'px';ring.style.top=b.y+'px';
+  const raw=clamp(elapsed/dur,0,1);
+  // emerge from the planet, cruise, then settle into the destination
+  const t=raw<.14?(.14*(raw/.14)**2):raw>.86?1-.14*((1-raw)/.14)**2:.14+(raw-.14)*.72/.72;
+  const e=t<.5?2*t*t:1-((-2*t+2)**2)/2;
+  const u=1-e;
+  const x=u*u*a.x+2*u*e*c.x+e*e*b.x;
+  const y=u*u*a.y+2*u*e*c.y+e*e*b.y;
+  const vx=2*u*(c.x-a.x)+2*e*(b.x-c.x),vy=2*u*(c.y-a.y)+2*e*(b.y-c.y);
+  const ang=Math.atan2(vy,vx)*180/Math.PI+45; // 🚀 points north-east by default
+  const scale=raw<.14?.3+.7*(raw/.14):raw>.88?1-.45*((raw-.88)/.12):1;
+  shipEl.style.left=x+'px';shipEl.style.top=y+'px';
+  shipEl.style.opacity=raw<.05?String(raw/.05):raw>.96?String(Math.max(0,(1-raw)/.04)):'1';
+  shipEl.style.transform='translate(-50%,-50%) rotate('+ang+'deg) scale('+scale+')';
+  if(raw>=.84&&!unlockedShown){unlockedShown=true;
+   const node=box.querySelector('.mapnode[data-idx="'+to+'"]');
+   if(node){node.classList.remove('locked');node.classList.add('next','unlockpop');}
+   ring.classList.add('go');sfx.good();setTimeout(()=>sfx.dock(),160);
+   $('mapHint').textContent='✨ '+STAGES[to].name+' נפתח!';}
+  else if(raw>=.84&&isNew===false&&!ring.classList.contains('go')){ring.classList.add('go');sfx.dock();}
+  if(raw>=1){finish();return;}
+  requestAnimationFrame(step);
+ };
+ requestAnimationFrame(step);
+}
 function renderJournal(){flowToken++;phase='journal';const g=$('journalGrid');g.innerHTML='';
  STAGES.forEach(st=>{const d=document.createElement('div');
   const has=journal.includes(st.id);d.className='jitem'+(has?'':' locked');
@@ -1043,11 +1121,11 @@ $('startBtn').onclick=()=>{audio();hull=100;
  const next=nextStageIdx();
  if(next<0){score=0;scoreAtStageStart=0;store.set('score',0);updateHud();renderMap();return;}
  startStage(next);};
-function openMapView(){if(mapOpen||resetOpen||paused||phase==='menu'||phase==='map')return;
+function openMapView(){if(travelAnim||mapOpen||resetOpen||paused||phase==='menu'||phase==='map')return;
  audio();stopSpeak();mapReturnPhase=phase;mapOpen=true;
  braking=false;brakeBtn.classList.remove('on');joyVec.x=0;joyVec.y=0;joyVec.active=false;knob.style.transform='';
  renderMap(true);}
-function closeMap(){audio();sfx.tap();
+function closeMap(){if(travelAnim)return;audio();sfx.tap();
  if(!mapViewOnly){toMenu();return;}
  mapOpen=false;mapViewOnly=false;phase=mapReturnPhase;
  const back={menu:'menu',map:'map',read:'readCard',quiz:'quiz',final:'quiz',done:'doneCard',journal:'journal'}[phase]||'';
@@ -1069,8 +1147,8 @@ $('quizReread').onclick=()=>{audio();rereadReturn=true;showRead();};
 $('doneNext').onclick=()=>{audio();
  if($('doneNext').textContent.includes('מפת')){renderMap();return;}
  if(stageIdx>=STAGES.length-1){if(finalStep<5)finalQuiz();else renderMap();return;}
- hull=100;startStage(stageIdx+1);};
-function openReset(){audio();stopSpeak();resetReturnPhase=phase;resetOpen=true;
+ travelToNext(stageIdx,stageIdx+1);};
+function openReset(){if(travelAnim)return;audio();stopSpeak();resetReturnPhase=phase;resetOpen=true;
  $('resetStageBtn').textContent='🔁 את '+STAGES[stageIdx].name+' מחדש';
  show('resetOv');}
 function closeReset(){resetOpen=false;
@@ -1131,11 +1209,12 @@ if(Q.has('demo')){const i=clamp(parseInt(Q.get('demo')||'0',10)||0,0,STAGES.leng
  if(ph==='mission'){ship.y=padGeom().y-19;landed(3);}
  if(ph==='read'){ship.y=padGeom().y-19;landed(3);showRead();}
  if(ph==='quiz'){ship.y=padGeom().y-19;landed(3);startQuiz();}
- if(ph==='map')renderMap();}
-window.__solar={startStage,landed,showRead,startQuiz,renderMap,openMapView,closeMap,missionTap,handleCanvasTap,openReset,closeReset,resetStage,resetGame,toMenu,nextStageIdx,speakItem,ship,
+ if(ph==='map')renderMap();
+ if(ph==='travel'){newlyUnlocked=true;travelToNext(i,Math.min(i+1,STAGES.length-1));}}
+window.__solar={startStage,landed,finishStage,showRead,startQuiz,renderMap,travelToNext,openMapView,closeMap,missionTap,handleCanvasTap,openReset,closeReset,resetStage,resetGame,toMenu,nextStageIdx,speakItem,ship,
  get pickups(){return pickups},get rocks(){return rocks},get tapComets(){return tapComets},
  get state(){return{phase,stageIdx,score,scoreAtStageStart,hull,missionLeft,quizIdx,unlocked,best,resetOpen,itemSpeechQueue,
-  mapOpen,mapViewOnly,stars:Object.assign({},stageStars),journal:journal.slice(),
+  mapOpen,mapViewOnly,travel:!!travelAnim,stars:Object.assign({},stageStars),journal:journal.slice(),
   ship:{x:ship.x,y:ship.y,vx:ship.vx,vy:ship.vy},targets:targets.map(t=>({x:t.x,y:t.y,done:t.done}))}}};
 requestAnimationFrame(frame);
 </script>
