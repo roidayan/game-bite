@@ -104,7 +104,7 @@ canvas{position:absolute;left:0;right:0;top:0;width:100%;height:calc(100% - 48px
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0b1026"/><circle cx="18" cy="18" r="2.4" fill="#fff"/><circle cx="84" cy="24" r="2" fill="#fde68a"/><circle cx="50" cy="52" r="24" fill="#f59e0b"/><path d="M28 42 Q50 34 72 44 M26 58 Q50 50 74 60" stroke="#b45309" stroke-width="5" fill="none"/><ellipse cx="50" cy="56" rx="42" ry="12" fill="none" stroke="#fde68a" stroke-width="6" transform="rotate(-14 50 56)"/></svg>
-  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 16:18</div></div>
+  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 16:40</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -369,16 +369,22 @@ const DEST_TO=['לכדור הארץ','לירח','לשמש','לנוגה','למא�
 function setReadBtn(){const b=$('readAloud');if(!b)return;
  b.textContent=speaking?'⏹️ עצור הקראה':(muted?'🔇 הצליל כבוי':'🔊 להקריא לי');}
 function stopSpeak(){speakTok++;speaking=false;itemSpeechQueue=0;try{speechSynthesis.cancel()}catch(e){}setReadBtn();notifyItemSpeechDone();}
+// Speech-only pronunciation hint: some device voices say נוגה as "no-geh".
+// Nikud goes only into the utterance; every displayed text stays unpointed.
+function speechText(text){return text.replace(/<[^>]+>/g,'')
+ .replace(/לנוגה/g,'לְנוֹגַהּ').replace(/בנוגה/g,'בְּנוֹגַהּ')
+ .replace(/מנוגה/g,'מִנוֹגַהּ').replace(/ונוגה/g,'וְנוֹגַהּ')
+ .replace(/נוגה/g,'נוֹגַהּ');}
 function speak(text){if(muted||!window.speechSynthesis){speaking=false;setReadBtn();return;}
  try{speechSynthesis.cancel();itemSpeechQueue=0;notifyItemSpeechDone();const tok=++speakTok;
- const u=new SpeechSynthesisUtterance(text.replace(/<[^>]+>/g,''));u.lang='he-IL';u.rate=.95;
+ const u=new SpeechSynthesisUtterance(speechText(text));u.lang='he-IL';u.rate=.95;
  const he=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith('he'));
  try{if(he)u.voice=he;}catch(e){}
  u.onend=u.onerror=()=>{if(tok===speakTok){speaking=false;setReadBtn();}};
  speaking=true;setReadBtn();speechSynthesis.speak(u);}catch(e){speaking=false;setReadBtn();}}
 
 function speakItem(name,related){if(muted||!window.speechSynthesis||itemSpeechQueue>=4)return;
- try{const u=new SpeechSynthesisUtterance(name+(related?' — '+related:''));
+ try{const u=new SpeechSynthesisUtterance(speechText(name+(related?' — '+related:'')));
  u.lang='he-IL';u.rate=1.08;u.pitch=1.05;
  const he=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith('he'));
  try{if(he)u.voice=he;}catch(e){}
