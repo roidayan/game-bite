@@ -29,9 +29,9 @@ body{font-family:'Rubik',system-ui,sans-serif;background:radial-gradient(120% 90
 .gb-actions{display:flex;gap:8px;flex:none}
 .gb-btn{width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;font-family:inherit}
 .hud{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;flex:none}
-.stack{position:relative;height:21px;margin-top:1px}
-.stack i{position:absolute;top:2px;width:16px;height:16px;border-radius:5px;border:1.5px solid rgba(255,255,255,.85);box-shadow:0 2px 5px rgba(0,0,0,.5)}
-.stack b{position:absolute;top:0;right:1px;font-size:13px;font-weight:900;line-height:21px}
+.stack{position:relative;height:19px;margin-top:1px}
+.stack i{position:absolute;top:1px;width:16px;height:16px;border-radius:5px;border:1.5px solid rgba(255,255,255,.85);box-shadow:0 2px 5px rgba(0,0,0,.5)}
+.stack b{position:absolute;top:0;right:1px;font-size:15px;font-weight:900;line-height:19px}
 #shopOv{position:absolute;inset:0;z-index:6;pointer-events:none}
 #shopWrap{position:absolute;top:10px;left:6px;width:196px;height:calc(100% - 68px);pointer-events:none}
 #shopPanel{position:relative;width:178px;margin-right:auto;max-height:100%;box-sizing:border-box;scrollbar-width:none;overflow-y:auto;touch-action:pan-y;pointer-events:auto;background:linear-gradient(160deg,rgba(10,25,70,.95),rgba(6,12,40,.95));border:1.5px solid #38bdf8;border-radius:18px;padding:9px;box-shadow:0 10px 30px rgba(0,0,0,.65),0 0 22px rgba(14,165,233,.35)}
@@ -61,10 +61,10 @@ body{font-family:'Rubik',system-ui,sans-serif;background:radial-gradient(120% 90
 #shopExit{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);pointer-events:auto;border:0;border-radius:999px;padding:11px 26px;font-family:inherit;font-size:16px;white-space:nowrap;font-weight:900;color:#fff;background:linear-gradient(#38bdf8,#2563eb);box-shadow:0 5px 0 #1e3a8a,0 0 24px rgba(56,189,248,.45);cursor:pointer;transition:opacity .3s}
 #shopExit:active{transform:translateX(-50%) translateY(3px);box-shadow:0 2px 0 #1e3a8a}
 #shopToast{position:absolute;bottom:64px;right:12px;background:rgba(5,46,22,.92);border:1.5px solid #4ade80;color:#bbf7d0;border-radius:999px;padding:6px 12px;font-weight:900;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none}
-.pill{background:rgba(15,27,61,.85);border:1px solid rgba(147,197,253,.25);border-radius:14px;padding:5px 4px 6px;text-align:center;min-width:0}
-.pill .lab{font-size:10.5px;font-weight:700;color:#93c5fd;line-height:1.15;white-space:nowrap}
-.pill .val{font-size:15px;font-weight:900;line-height:1.15;white-space:nowrap}
-.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.14);margin:3px 6px 1px;overflow:hidden}
+.pill{background:rgba(15,27,61,.85);border:1px solid rgba(147,197,253,.25);border-radius:13px;padding:4px 4px 5px;text-align:center;min-width:0;overflow:hidden}
+.pill .lab{font-size:12.5px;font-weight:700;color:#93c5fd;line-height:1.15;white-space:nowrap}
+.pill .val{font-size:17px;font-weight:900;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.14);margin:2px 6px 0;overflow:hidden}
 .bar>i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#f59e0b,#facc15);transition:width .15s}
 .stage{position:relative;flex:1;min-height:0;border-radius:20px;overflow:hidden;border:1px solid rgba(147,197,253,.3);box-shadow:0 18px 44px rgba(0,0,0,.5),inset 0 0 60px rgba(37,99,235,.15)}
 canvas{display:block;width:100%;height:100%}
@@ -103,6 +103,7 @@ canvas{display:block;width:100%;height:100%}
 @media (max-height:680px){#shopPanel{padding:7px}#shopPanel h2{font-size:16px}#shopPanel .hint{margin-bottom:5px}.shopItem{padding:3px;margin-bottom:3px}.shopItem .ic{width:24px;height:24px;font-size:15px}.shopItem b{font-size:12.5px}.buyBtn{padding:5px 4px}}
 @media (max-height:640px){.joy{width:88px;height:88px}.abtn{width:62px;height:62px}.abtn svg{width:25px;height:25px}#hookBtn{width:50px;height:50px}#hookBtn svg{width:21px;height:21px}#boostBtn{width:54px;height:54px}#boostBtn svg{width:22px;height:22px}}
 @media (max-width:430px){.mid{display:none}}
+@media (max-width:380px){.pill .lab{font-size:11.5px}.pill .val{font-size:15px}.stack b{font-size:13.5px}#hFuelN{font-size:13.5px!important}}
 </style>
 </head>
 <body>
@@ -113,7 +114,7 @@ canvas{display:block;width:100%;height:100%}
       <div>
         <h1 class="gb-title">חלל פנימי</h1>
         <div class="gb-sub">מצילים צלמיות מהווירוסים!</div>
-        <div class="gb-stamp">עודכן 27.12.2026 · 20:29</div>
+        <div class="gb-stamp">עודכן 27.12.2026 · 20:39</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -125,7 +126,7 @@ canvas{display:block;width:100%;height:100%}
     <div class="pill"><div class="lab">⭐ ניקוד</div><div class="val" id="hScore">0</div></div>
     <div class="pill"><div class="lab">📁 צלמיות</div><div class="stack" id="hStack"></div></div>
     <div class="pill"><div class="lab"><span class="coin">★</span> כסף</div><div class="val" id="hCoins">0</div></div>
-    <div class="pill"><div class="lab">⛽ דלק</div><div class="bar"><i id="hFuel" style="width:100%"></i></div><div class="val" id="hFuelN" style="font-size:13px">100</div></div>
+    <div class="pill"><div class="lab">⛽ דלק</div><div class="bar"><i id="hFuel" style="width:100%"></i></div><div class="val" id="hFuelN" style="font-size:15px">100</div></div>
   </div>
   <div class="stage" id="stage">
     <canvas id="cv"></canvas>
