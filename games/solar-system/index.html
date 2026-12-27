@@ -115,7 +115,7 @@ canvas{position:absolute;left:0;right:0;top:0;width:100%;height:calc(100% - 48px
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0b1026"/><circle cx="18" cy="18" r="2.4" fill="#fff"/><circle cx="84" cy="24" r="2" fill="#fde68a"/><circle cx="50" cy="52" r="24" fill="#f59e0b"/><path d="M28 42 Q50 34 72 44 M26 58 Q50 50 74 60" stroke="#b45309" stroke-width="5" fill="none"/><ellipse cx="50" cy="56" rx="42" ry="12" fill="none" stroke="#fde68a" stroke-width="6" transform="rotate(-14 50 56)"/></svg>
-  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 17:00</div></div>
+  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 17:03</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -426,6 +426,7 @@ function updateHud(){$('score').textContent=score.toLocaleString('he-IL');$('bes
  $('hull').textContent=Math.round(hull)+'%';const dn=STAGES[stageIdx].short||STAGES[stageIdx].name;$('dest').textContent=dn;$('dest').style.fontSize=dn.length>9?'13px':'';
  const mb=$('menuBest');mb.hidden=best<=0;mb.textContent='🏆 השיא שלי: '+best.toLocaleString('he-IL');}
 function nextStageIdx(){return STAGES.findIndex((s,i)=>i<=unlocked&&!stageStars[s.id]);}
+function journeyComplete(){return STAGES.every(s=>stageStars[s.id]>0);}
 function preloadMenu(){const next=nextStageIdx();hull=100;
  if(next>=0){stageIdx=next;scoreAtStageStart=score;store.set('score',score);
   $('startBtn').textContent='▶ ממריאים '+DEST_TO[next];}
@@ -554,7 +555,7 @@ function endJourney(){flowToken++;phase='done';show('doneCard');
  $('doneNext').textContent='🗺️ למפת המסע';scoreAtStageStart=score;store.set('score',score);sfx.good();burst(cw/2,ch*.35,'#fde68a',30,220);}
 function toMenu(){travelToken++;travelAnim=null;mapOpen=false;$('resetBtn').style.visibility='';$('mapBack').style.visibility='';stopSpeak();flowToken++;rereadReturn=false;phase='menu';objective('');show('menu');preloadMenu();}
 function renderMap(viewOnly,travel){mapViewOnly=!!viewOnly;if(!mapViewOnly&&!travel){flowToken++;phase='map';objective('');}
- $('mapHint').textContent=travel?'🚀 טסים מ'+STAGES[travel.from].name+' אל '+STAGES[travel.to].name+'…':mapViewOnly?'מצב צפייה — לחצו על יעד לפרטים, והמשחק מחכה לכם':'לחצו על היעד הזוהר כדי לטוס אליו';
+ $('mapHint').textContent=travel?'🚀 טסים מ'+STAGES[travel.from].name+' אל '+STAGES[travel.to].name+'…':journeyComplete()?'🏆 המסע הושלם — לחצו על כל יעד כדי לטוס אליו מהכוכב הנוכחי':mapViewOnly?'מצב צפייה — לחצו על יעד לפרטים, והמשחק מחכה לכם':'לחצו על היעד הזוהר כדי לטוס אליו';
  $('mapBack').textContent=mapViewOnly?'↩ חזרה למשחק':'↩ חזרה';
  $('mapBack').style.visibility=travel?'hidden':'';
  const box=$('mapBox');box.innerHTML='';box.classList.toggle('traveling',!!travel);
@@ -564,15 +565,20 @@ function renderMap(viewOnly,travel){mapViewOnly=!!viewOnly;if(!mapViewOnly&&!tra
  svg+='</svg>';box.innerHTML=svg;
  STAGES.forEach((st,i)=>{const b=document.createElement('button');b.type='button';
   const forceLocked=travel&&travel.newUnlock&&i===travel.to;
-  b.className='mapnode'+((i>unlocked||forceLocked)?' locked':!travel&&i===unlocked&&!stageStars[st.id]?' next':'')+(((mapViewOnly&&i===stageIdx)||(travel&&i===travel.from))?' current':'');
+  b.className='mapnode'+((i>unlocked||forceLocked)?' locked':!travel&&i===unlocked&&!stageStars[st.id]?' next':'')+((((mapViewOnly||journeyComplete())&&i===stageIdx)||(travel&&i===travel.from))?' current':'');
   b.dataset.idx=i;
   b.style.left=(pos[i][0]*100)+'%';b.style.top=(pos[i][1]*100)+'%';
   b.innerHTML=st.icon+'<small>'+(st.short||st.name)+'</small>'+(stageStars[st.id]?'<span class="st">'+'⭐'.repeat(stageStars[st.id])+'</span>':'');
   b.setAttribute('aria-label',st.name);
-  b.onclick=()=>{audio();if(mapViewOnly){sfx.tap();
-     $('mapHint').textContent=st.icon+' '+st.name+(i===stageIdx?' — אתם כאן עכשיו 🚀':i>unlocked?' — עוד לא הגענו לשם 🔒':stageStars[st.id]?' — הושלם '+'⭐'.repeat(stageStars[st.id]):' — היעד הבא ✨');
+  b.onclick=()=>{audio();
+   if(i>unlocked){if(mapViewOnly){sfx.tap();$('mapHint').textContent=st.icon+' '+st.name+' — עוד לא הגענו לשם 🔒';}
+    else{msg('🔒 עוד לא הגענו לשם — סיימו את התחנה הקודמת',2.2);sfx.bad();}return;}
+   // Journey complete: free travel — the same generic map flight animates
+   // from the current planet to any chosen one, even mid-stage.
+   if(journeyComplete()&&i!==stageIdx){travelToNext(stageIdx,i);return;}
+   if(mapViewOnly){sfx.tap();
+     $('mapHint').textContent=st.icon+' '+st.name+(i===stageIdx?' — אתם כאן עכשיו 🚀':stageStars[st.id]?' — הושלם '+'⭐'.repeat(stageStars[st.id]):' — היעד הבא ✨');
      return;}
-   if(i>unlocked){msg('🔒 עוד לא הגענו לשם — סיימו את התחנה הקודמת',2.2);sfx.bad();return;}
    hull=100;startStage(i);};
   box.appendChild(b);});
  show('map');}
@@ -598,7 +604,10 @@ function travelToNext(from,to){
  sfx.launch();
  const finish=()=>{if(finished||tok!==travelToken)return;finished=true;travelAnim=null;
   mapOpen=false;$('resetBtn').style.visibility='';$('mapBack').style.visibility='';
-  box.classList.remove('traveling');hull=100;startStage(to);};
+  // Leaving a stage mid-way rolls score back to its start snapshot (no
+  // bonus-star farming by hopping planets); after a finished stage the
+  // snapshot already equals the score, so sequential travel keeps it.
+  box.classList.remove('traveling');hull=100;score=scoreAtStageStart;startStage(to);};
  travelAnim={from,to,finish};
  box.onclick=()=>{if(elapsed>450)finish();}; // tap the map to skip the flight on replays
  const step=now=>{
@@ -1258,7 +1267,7 @@ if(Q.has('demo')){const i=clamp(parseInt(Q.get('demo')||'0',10)||0,0,STAGES.leng
 window.__solar={startStage,landed,finishStage,showRead,startQuiz,renderMap,travelToNext,openMapView,closeMap,missionTap,handleCanvasTap,openReset,closeReset,resetStage,resetGame,toMenu,nextStageIdx,speakItem,ship,
  get pickups(){return pickups},get rocks(){return rocks},get tapComets(){return tapComets},
  get state(){return{phase,stageIdx,score,scoreAtStageStart,hull,missionLeft,quizIdx,unlocked,best,resetOpen,itemSpeechQueue,
-  mapOpen,mapViewOnly,travel:!!travelAnim,stars:Object.assign({},stageStars),journal:journal.slice(),
+  mapOpen,mapViewOnly,travel:!!travelAnim,complete:journeyComplete(),stars:Object.assign({},stageStars),journal:journal.slice(),
   ship:{x:ship.x,y:ship.y,vx:ship.vx,vy:ship.vy},targets:targets.map(t=>({x:t.x,y:t.y,done:t.done,collecting:!!t.collecting,label:t.label}))}}};
 requestAnimationFrame(frame);
 </script>
