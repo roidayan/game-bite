@@ -26,7 +26,7 @@ h1{font-size:19px;margin:0;font-weight:900;line-height:1.05;white-space:nowrap}
 #hud{width:min(100%,460px);display:flex;gap:6px;padding:5px 10px 7px}
 .pill{flex:1;overflow:hidden;background:#ffffff14;border:1px solid #ffffff2a;border-radius:13px;padding:4px 4px 5px;text-align:center;min-width:0}
 .pill small{display:block;font-size:12.5px;color:#dbeafe;font-weight:700;white-space:nowrap}
-#dest{font-size:15.5px}
+#dest{font-size:14.5px;letter-spacing:-.2px}
 .pill b{font-size:17px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
 #stage{position:relative;flex:1;width:min(100%,460px);min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;border-radius:18px 18px 0 0}
@@ -90,7 +90,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0b1026"/><circle cx="18" cy="18" r="2.4" fill="#fff"/><circle cx="84" cy="24" r="2" fill="#fde68a"/><circle cx="50" cy="52" r="24" fill="#f59e0b"/><path d="M28 42 Q50 34 72 44 M26 58 Q50 50 74 60" stroke="#b45309" stroke-width="5" fill="none"/><ellipse cx="50" cy="56" rx="42" ry="12" fill="none" stroke="#fde68a" stroke-width="6" transform="rotate(-14 50 56)"/></svg>
-  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 10:38</div></div>
+  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 10:43</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -265,15 +265,16 @@ const LEVELS=[{name:'טייס צעיר',pad:118,wind:.55,grav:.85,safe:150},{nam
 
 // ---------- persistent progress ----------
 const store={get(k,d){try{const v=localStorage.getItem('game-bite-solar-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('game-bite-solar-'+k,JSON.stringify(v))}catch(e){}}};
-let level=clamp(store.get('level',1),0,2), best=store.get('best',0), muted=store.get('mute',false);
+let level=clamp(store.get('level',1),0,2), best=+store.get('best',0)||0, muted=store.get('mute',false);
 let unlocked=clamp(store.get('unlocked',0),0,STAGES.length-1);
 if(!store.get('v2',false)){if(unlocked>=3)unlocked=Math.min(unlocked+1,STAGES.length-1);store.set('unlocked',unlocked);store.set('v2',true);}
 let stageStars=store.get('stars',{}), journal=store.get('journal',[]);
-let score=0, hull=100, stageIdx=0, phase='menu'; // menu|map|fly|mission|read|quiz|done|journal|final
+let scoreAtStageStart=clamp(+store.get('score',0)||0,0,999999), score=scoreAtStageStart, hull=100, stageIdx=0, phase='menu'; // menu|map|fly|mission|read|quiz|done|journal|final
+if(best<score)best=score;
 let paused=false,flowToken=0,landQuality=2, quizIdx=0, quizWrong=0, quizList=[], missionLeft=0, finalStep=0, rereadReturn=false;
 const ship={x:180,y:180,vx:0,vy:0,tilt:0,invuln:0,thrust:0};
 let pickups=[],rocks=[],targets=[],particles=[],floaters=[],tapComets=[];
-let scoreAtStageStart=0,resetOpen=false,resetReturnPhase='menu',lastSkyTap=0;
+let resetOpen=false,resetReturnPhase='menu',lastSkyTap=0;
 let bgStars=[],nebula=null,skyGrad=null,vigGrad=null,gradKey='',comet=null,cometTimer=4,tGlobal=0,msgTimer=0,failCount=0;
 let cw=360,ch=520,quality=2;const DPR_CAP=[1.25,1.6,2];
 let fpsFrames=0,fpsTime=0,fpsShown=0,slowTime=0,fastTime=0;
@@ -338,17 +339,29 @@ const sfx={
  starTap(){tone(1175,.16,'sine',.09,1760);tone(1760,.22,'sine',.06,2349,.06)},
  skyTap(){noise(.28,.045,2600);tone(784,.3,'sine',.045,1568)}
 };
-let speaking=false,speakTok=0;
+let speaking=false,speakTok=0,itemSpeechQueue=0;
+const TARGET_SAY={'מנוע':'דחף חזק','מגן':'הגנה בטוחה','סורק':'מחפש רמזים','אבן ירח':'סלע אפור','טביעת רגל':'עקבות באבק','גביש':'נוצץ באור','להבת שמש':'אש לוהטת','כתם שמש':'אזור כהה','קרן אור':'אור חזק','מד חום':'מודד חום','ענן צהוב':'ענן עבה','מגן חום':'הגנה מחום','רובר':'רכב חוקר','סלע אדום':'עשיר בברזל','קרח':'מים קפואים','דגימת סלע':'חתיכת אסטרואיד','מתכת':'חומר חזק','סערה ענקית':'רוחות מסתחררות','ברק':'חשמל בעננים','אירופה':'ירח קרחי','גביש קרח':'קרח נוצץ','חלקיק נוצץ':'אבק קרחי','טיטאן':'ירח גדול','שבשבת רוח':'אוספת אנרגיה','גביש רוח':'כחול וקר','טריטון':'ירח רחוק'};
+const ITEM_SAY={'earth':'תחילת המסע','moon':'סלע אפור','sun':'שמש לוהטת','venus':'חום קיצוני','mars':'רכב חוקר','belt':'סלע חלל','jupiter':'סערה ענקית','saturn':'קרח נוצץ','neptune':'רוחות חזקות'};
+const DEST_TO=['לכדור הארץ','לירח','לשמש','לנוגה','למאדים','לאסטרואידים','לצדק','לשבתאי','לנפטון'];
 function setReadBtn(){const b=$('readAloud');if(!b)return;
  b.textContent=speaking?'⏹️ עצור הקראה':(muted?'🔇 הצליל כבוי':'🔊 להקריא לי');}
-function stopSpeak(){speakTok++;speaking=false;try{speechSynthesis.cancel()}catch(e){}setReadBtn();}
+function stopSpeak(){speakTok++;speaking=false;itemSpeechQueue=0;try{speechSynthesis.cancel()}catch(e){}setReadBtn();}
 function speak(text){if(muted||!window.speechSynthesis){speaking=false;setReadBtn();return;}
- try{speechSynthesis.cancel();const tok=++speakTok;
+ try{speechSynthesis.cancel();itemSpeechQueue=0;const tok=++speakTok;
  const u=new SpeechSynthesisUtterance(text.replace(/<[^>]+>/g,''));u.lang='he-IL';u.rate=.95;
  const he=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith('he'));
- if(he)u.voice=he;
+ try{if(he)u.voice=he;}catch(e){}
  u.onend=u.onerror=()=>{if(tok===speakTok){speaking=false;setReadBtn();}};
  speaking=true;setReadBtn();speechSynthesis.speak(u);}catch(e){speaking=false;setReadBtn();}}
+
+function speakItem(name,related){if(muted||!window.speechSynthesis||itemSpeechQueue>=4)return;
+ try{const u=new SpeechSynthesisUtterance(name+(related?' — '+related:''));
+ u.lang='he-IL';u.rate=1.08;u.pitch=1.05;
+ const he=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith('he'));
+ try{if(he)u.voice=he;}catch(e){}
+ itemSpeechQueue++;let done=false;
+ u.onend=u.onerror=()=>{if(!done){done=true;itemSpeechQueue=Math.max(0,itemSpeechQueue-1);}};
+ speechSynthesis.speak(u);}catch(e){itemSpeechQueue=Math.max(0,itemSpeechQueue-1);}}
 
 // ---------- helpers ----------
 function show(id){document.querySelectorAll('.overlay').forEach(o=>o.classList.toggle('on',o.id===id));
@@ -359,8 +372,15 @@ function objective(t){const o=$('objective');o.hidden=!t;o.textContent=t||'';}
 function addScore(n,x,y){score+=n;if(score>best){best=score;store.set('best',best);}
  if(x!=null)floaters.push({x,y,text:'+'+n,t:0});updateHud();}
 function updateHud(){$('score').textContent=score.toLocaleString('he-IL');$('best').textContent=best.toLocaleString('he-IL');
- $('hull').textContent=Math.round(hull)+'%';$('dest').textContent=STAGES[stageIdx].short||STAGES[stageIdx].name;
+ $('hull').textContent=Math.round(hull)+'%';const dn=STAGES[stageIdx].short||STAGES[stageIdx].name;$('dest').textContent=dn;$('dest').style.fontSize=dn.length>9?'13px':'';
  const mb=$('menuBest');mb.hidden=best<=0;mb.textContent='🏆 השיא שלי: '+best.toLocaleString('he-IL');}
+function nextStageIdx(){return STAGES.findIndex((s,i)=>i<=unlocked&&!stageStars[s.id]);}
+function preloadMenu(){const next=nextStageIdx();hull=100;
+ if(next>=0){stageIdx=next;scoreAtStageStart=score;store.set('score',score);
+  $('startBtn').textContent='▶ ממריאים '+DEST_TO[next];}
+ else{stageIdx=0;score=0;scoreAtStageStart=0;store.set('score',0);
+  $('startBtn').textContent='🗺️ מפת המסע';}
+ makeBackground();updateHud();}
 function burst(x,y,color,n,speed){n=Math.min(n,quality===0?14:30);
  for(let i=0;i<n&&particles.length<240;i++){const a=Math.random()*TAU,s=(.3+Math.random()*.7)*(speed||120);
  particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-30,t:0,life:.5+Math.random()*.7,r:1.5+Math.random()*2.6,color});}}
@@ -372,7 +392,7 @@ function padGeom(){const st=STAGES[stageIdx];const w=LEVELS[level].pad+(failCoun
 // ---------- stage flow ----------
 function startStage(i,keepScoreSnapshot){
  flowToken++;rereadReturn=false;stageIdx=i;phase='fly';failCount=0;hull=Math.max(hull,70);landQuality=2;
- if(!keepScoreSnapshot)scoreAtStageStart=score;
+ if(!keepScoreSnapshot){scoreAtStageStart=score;store.set('score',score);}
  const st=STAGES[i];makeBackground();
  ship.x=cw/2;ship.y=(st.mode==='exit'||st.mode==='dock')?ch-150:120;ship.vx=0;ship.vy=0;ship.invuln=1;
  const rnd=mulberry(9000+i*131+level*17);
@@ -412,9 +432,9 @@ function landed(qualityStars){
 function missionTap(x,y){
  for(const t of targets){if(t.done)continue;
   if(Math.hypot(x-t.x,y-t.y)<t.r+14){t.done=true;missionLeft--;addScore(100,t.x,t.y-40);
-   burst(t.x,t.y,'#7dd3fc',22,140);sfx.photo();setTimeout(()=>sfx.collect(),70);
+   burst(t.x,t.y,'#7dd3fc',22,140);sfx.photo();setTimeout(()=>sfx.collect(),70);speakItem(t.label,TARGET_SAY[t.label]);
    if(missionLeft>0)objective('🎯 '+STAGES[stageIdx].mission+' ('+missionLeft+')');
-   else{objective('');schedule(showRead,650);}
+   else{objective('');schedule(showRead,Math.max(650,itemSpeechQueue*1050));} // let item names finish before auto-read cancels them
    return true;}}
  return false;
 }
@@ -449,13 +469,14 @@ function answerQuiz(btn,ok,q){
 function finishStage(){
  flowToken++;phase='done';objective('');const st=STAGES[stageIdx];
  const prev=stageStars[st.id]||0;stageStars[st.id]=Math.max(prev,landQuality);store.set('stars',stageStars);
+ scoreAtStageStart=score;store.set('score',score);
  if(!journal.includes(st.id)){journal.push(st.id);store.set('journal',journal);}
  if(stageIdx>=unlocked&&stageIdx<STAGES.length-1){unlocked=stageIdx+1;store.set('unlocked',unlocked);}
  $('doneIcon').textContent=st.item;
  $('doneTitle').textContent='⭐'.repeat(landQuality)+' '+st.name+' הושלם!';
  $('doneText').innerHTML='קיבלתם ליומן: <b>'+st.item+' '+st.itemName+'</b><br>ניקוד: '+score.toLocaleString('he-IL');
  $('doneNext').textContent=stageIdx>=STAGES.length-1?'חוזרים לכדור הארץ 🌍':'ממשיכים במסע 🚀';
- show('doneCard');sfx.good();updateHud();
+ show('doneCard');sfx.good();updateHud();speakItem(st.itemName,ITEM_SAY[st.id]);
 }
 function finalQuiz(){flowToken++;phase='final';finalStep=0;rereadReturn=false;
  $('quizReread').style.display='none';$('quizNext').style.display='none';show('quiz');
@@ -476,8 +497,8 @@ function endJourney(){flowToken++;phase='done';show('doneCard');
  const total=Object.values(stageStars).reduce((a,b)=>a+b,0);
  $('doneIcon').textContent='🏆';$('doneTitle').textContent='אלופי מערכת השמש!';
  $('doneText').innerHTML='חזרתם לכדור הארץ 🌍<br>⭐ '+total+' מתוך '+(STAGES.length*3)+' כוכבים · ניקוד '+score.toLocaleString('he-IL');
- $('doneNext').textContent='🗺️ למפת המסע';sfx.good();burst(cw/2,ch*.35,'#fde68a',30,220);}
-function toMenu(){flowToken++;rereadReturn=false;phase='menu';objective('');show('menu');updateHud();}
+ $('doneNext').textContent='🗺️ למפת המסע';scoreAtStageStart=score;store.set('score',score);sfx.good();burst(cw/2,ch*.35,'#fde68a',30,220);}
+function toMenu(){flowToken++;rereadReturn=false;phase='menu';objective('');show('menu');preloadMenu();}
 function renderMap(){flowToken++;phase='map';objective('');const box=$('mapBox');box.innerHTML='';
  const pos=[[.5,.88],[.7,.78],[.5,.5],[.3,.76],[.14,.58],[.2,.34],[.38,.18],[.64,.14],[.86,.32]];
  let svg='<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">';
@@ -551,7 +572,7 @@ function update(dt){
   if(Math.hypot(ship.x-p.x,ship.y-p.y)<46){p.got=true;addScore(50,p.x,p.y-16);
    burst(p.x,p.y,'#fde68a',18,130);sfx.collect();
    const left=pickups.filter(q=>!q.got).length;
-   msg(left?'⭐ נאסף! נשארו '+left:'⭐ כל הכוכבים נאספו!',1.6);}}
+   msg(left?'⭐ נאסף! נשארו '+left:'⭐ כל הכוכבים נאספו!',1.6);speakItem('כוכב בונוס','נקודות נוספות');}}
  // asteroid collision: bounce + knockback, never teleport
  if(ship.invuln<=0)for(const r of rocks){
   const dx=ship.x-r.x,dy=ship.y-r.y,d=Math.hypot(dx,dy);
@@ -968,7 +989,7 @@ function handleCanvasTap(x,y){
  if(resetOpen||paused)return 'blocked';
  if(phase==='mission'&&missionTap(x,y))return 'mission';
  if(phase!=='fly'&&phase!=='mission')return 'none';
- if(comet&&Math.hypot(x-comet.x,y-comet.y)<44){addScore(30,x,y-14);burst(x,y,'#bae6fd',18,140);sfx.collect();comet=null;msg('☄️ תפסתם שביט! +30',1.6);return 'comet';}
+ if(comet&&Math.hypot(x-comet.x,y-comet.y)<44){addScore(30,x,y-14);burst(x,y,'#bae6fd',18,140);sfx.collect();comet=null;msg('☄️ תפסתם שביט! +30',1.6);speakItem('שביט','קרח ואבק');return 'comet';}
  // Tapping an asteroid: it wobbles, flashes a ring and sheds a few chips.
  for(const r of rocks){if(Math.hypot(x-r.x,y-r.y)<r.r+16){r.tapT=.55;
    r.vr=clamp(r.vr+(Math.random()<.5?-1:1)*.9,-2.4,2.4);
@@ -993,8 +1014,8 @@ function setLevel(i){level=i;store.set('level',i);
  document.querySelectorAll('#levels button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.level===i?'true':'false'));}
 document.querySelectorAll('#levels button').forEach(b=>b.onclick=()=>{audio();setLevel(+b.dataset.level);sfx.tap();});
 $('startBtn').onclick=()=>{audio();hull=100;
- const next=STAGES.findIndex((s,i)=>i<=unlocked&&!stageStars[s.id]);
- if(next<0){score=0;updateHud();renderMap();return;}
+ const next=nextStageIdx();
+ if(next<0){score=0;scoreAtStageStart=0;store.set('score',0);updateHud();renderMap();return;}
  startStage(next);};
 $('mapBtn').onclick=()=>{audio();renderMap();};
 $('mapBack').onclick=()=>{audio();toMenu();};
@@ -1026,7 +1047,7 @@ function resetStage(){resetOpen=false;flowToken++;stopSpeak();
  msg('🔁 '+STAGES[stageIdx].name+' מהתחלה — ההתקדמות נשמרה',2.2);}
 function resetGame(){resetOpen=false;flowToken++;stopSpeak();
  unlocked=0;stageStars={};journal=[];score=0;scoreAtStageStart=0;hull=100;stageIdx=0;finalStep=0;
- store.set('unlocked',0);store.set('stars',{});store.set('journal',[]);
+ store.set('unlocked',0);store.set('stars',{});store.set('journal',[]);store.set('score',0);
  pickups=[];rocks=[];targets=[];particles=[];floaters=[];tapComets=[];comet=null;
  braking=false;brakeBtn.classList.remove('on');joyVec.x=0;joyVec.y=0;joyVec.active=false;knob.style.transform='';
  makeBackground();toMenu();updateHud();
@@ -1074,9 +1095,9 @@ if(Q.has('demo')){const i=clamp(parseInt(Q.get('demo')||'0',10)||0,0,STAGES.leng
  if(ph==='read'){ship.y=padGeom().y-19;landed(3);showRead();}
  if(ph==='quiz'){ship.y=padGeom().y-19;landed(3);startQuiz();}
  if(ph==='map')renderMap();}
-window.__solar={startStage,landed,showRead,startQuiz,renderMap,missionTap,handleCanvasTap,openReset,closeReset,resetStage,resetGame,ship,
+window.__solar={startStage,landed,showRead,startQuiz,renderMap,missionTap,handleCanvasTap,openReset,closeReset,resetStage,resetGame,toMenu,nextStageIdx,speakItem,ship,
  get pickups(){return pickups},get rocks(){return rocks},get tapComets(){return tapComets},
- get state(){return{phase,stageIdx,score,scoreAtStageStart,hull,missionLeft,quizIdx,unlocked,best,resetOpen,
+ get state(){return{phase,stageIdx,score,scoreAtStageStart,hull,missionLeft,quizIdx,unlocked,best,resetOpen,itemSpeechQueue,
   stars:Object.assign({},stageStars),journal:journal.slice(),
   ship:{x:ship.x,y:ship.y,vx:ship.vx,vy:ship.vy},targets:targets.map(t=>({x:t.x,y:t.y,done:t.done}))}}};
 requestAnimationFrame(frame);
