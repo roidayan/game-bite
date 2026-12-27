@@ -34,7 +34,18 @@ canvas{position:absolute;left:0;right:0;top:0;width:100%;height:calc(100% - 48px
 #fps{position:absolute;top:10px;left:10px;z-index:5;background:#00000099;border:1px solid #ffffff33;color:#a7f3d0;font-weight:900;font-size:12px;padding:4px 8px;border-radius:999px;min-width:66px;text-align:center;pointer-events:none;direction:ltr}
 .resetbtn{position:absolute;top:10px;right:10px;z-index:5;border:1px solid rgba(255,255,255,.34);background:rgba(5,8,22,.72);color:#fff;font-size:14px;font-weight:800;border-radius:999px;padding:6px 12px}
 .resetbtn:active{transform:scale(.95)}
-#mapTopBtn{right:104px;z-index:7;background:rgba(8,47,73,.78);border-color:rgba(125,211,252,.55)}
+#mapTopBtn{right:104px;z-index:7}
+#mapTopBtn:disabled{opacity:.45;pointer-events:none}
+#quiz.final{justify-content:flex-start;padding-top:48px;gap:6px}
+#quiz.final #quizTitle{font-size:21px!important}
+#quiz.final .card{padding:8px 14px}
+#quiz.final .card .read{font-size:16.5px;line-height:1.45}
+#quiz.final .answers{gap:6px}
+#quiz.final .answers button{padding:8px 14px;font-size:16px}
+#quiz.final #quizExplain{min-height:42px;font-size:14.5px;line-height:1.35}
+#quiz.final .btn{padding:11px 30px}
+@media (max-height:680px){#quiz.final{padding-top:44px;gap:4px}#quiz.final #quizTitle{font-size:19px!important}#quiz.final .card{padding:6px 12px}#quiz.final .card .read{font-size:14.5px;line-height:1.35}#quiz.final .answers{gap:5px}#quiz.final .answers button{padding:5px 12px;font-size:15px}#quiz.final #quizExplain{min-height:34px;font-size:13px}#quiz.final .btn{padding:9px 26px;font-size:16px}}
+#mapTopBtn{background:rgba(8,47,73,.78);border-color:rgba(125,211,252,.55)}
 #msg{position:absolute;top:50px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);background:rgba(2,6,23,.88);border:1.5px solid #facc15;color:#fef08a;font-weight:900;font-size:16.5px;line-height:1.3;padding:8px 16px;border-radius:999px;opacity:0;transition:opacity .18s;pointer-events:none;text-align:center;z-index:5}
 #objective{position:absolute;bottom:5px;left:10px;right:10px;height:38px;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,.78);border:1px solid #ffffff3a;color:#e0e7ff;font-weight:800;font-size:14.5px;line-height:1.25;padding:5px 10px;border-radius:14px;pointer-events:none;text-align:center;z-index:4}
 #objective[hidden]{display:none}
@@ -104,7 +115,7 @@ canvas{position:absolute;left:0;right:0;top:0;width:100%;height:calc(100% - 48px
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0b1026"/><circle cx="18" cy="18" r="2.4" fill="#fff"/><circle cx="84" cy="24" r="2" fill="#fde68a"/><circle cx="50" cy="52" r="24" fill="#f59e0b"/><path d="M28 42 Q50 34 72 44 M26 58 Q50 50 74 60" stroke="#b45309" stroke-width="5" fill="none"/><ellipse cx="50" cy="56" rx="42" ry="12" fill="none" stroke="#fde68a" stroke-width="6" transform="rotate(-14 50 56)"/></svg>
-  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 16:57</div></div>
+  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 17:00</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -484,7 +495,7 @@ function showRead(){flowToken++;phase='read';objective('');const st=STAGES[stage
  $('readTitle').textContent=st.icon+' '+st.name;
  $('readText').innerHTML=st.read[level===0?0:1];show('readCard');
  speak(st.name+'. '+st.read[level===0?0:1]);}
-function startQuiz(){flowToken++;phase='quiz';rereadReturn=false;objective('');const st=STAGES[stageIdx];
+function startQuiz(){flowToken++;phase='quiz';$('quiz').classList.remove('final');rereadReturn=false;objective('');const st=STAGES[stageIdx];
  const idx=level===0?[0,1]:level===1?[1,2]:[2,0];
  quizList=idx.map(i=>st.quiz[i]);quizIdx=0;show('quiz');renderQuiz();}
 function renderQuiz(keepWrong){if(!keepWrong)quizWrong=0;const q=quizList[quizIdx];
@@ -521,9 +532,9 @@ function finishStage(){
  $('doneNext').textContent=stageIdx>=STAGES.length-1?'חוזרים לכדור הארץ 🌍':'ממשיכים במסע 🚀';
  show('doneCard');sfx.good();updateHud();speakItem(st.itemName,ITEM_SAY[st.id]);
 }
-function finalQuiz(){flowToken++;phase='final';finalStep=0;rereadReturn=false;
+function finalQuiz(){flowToken++;phase='final';$('quiz').classList.add('final');finalStep=0;rereadReturn=false;
  $('quizReread').style.display='none';$('quizNext').style.display='none';show('quiz');
- $('quizTitle').textContent='🏆 חידון מסכם: סדרו מהקרוב לשמש';
+ $('quizTitle').textContent='🏆 חידון מסכם';
  $('quizQ').textContent='לחצו על כוכבי הלכת לפי הסדר — מהקרוב לשמש אל הרחוק';
  $('quizExplain').textContent='';
  const order=[['נפטון',4],['מאדים',1],['נוגה',0],['שבתאי',3],['צדק',2]];
@@ -1219,7 +1230,7 @@ let lastTs=performance.now();
 function frame(ts){
  requestAnimationFrame(frame);
  let dt=(ts-lastTs)/1000;lastTs=ts;
- $('mapTopBtn').style.display=(!mapOpen&&!resetOpen&&!paused&&phase!=='menu'&&phase!=='map')?'':'none';
+ $('mapTopBtn').style.display=(!mapOpen&&!resetOpen&&!paused&&phase!=='menu'&&phase!=='map')?'':'none';$('mapTopBtn').disabled=(phase==='final');$('mapTopBtn').style.zIndex=(phase==='final')?'5':'7';
  if(paused||resetOpen||mapOpen||document.hidden)return;
  dt=Math.min(dt,.05);
  fpsFrames++;fpsTime+=dt;
