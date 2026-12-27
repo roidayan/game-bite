@@ -116,7 +116,7 @@ canvas{position:absolute;left:0;right:0;top:0;width:100%;height:calc(100% - 48px
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0b1026"/><circle cx="18" cy="18" r="2.4" fill="#fff"/><circle cx="84" cy="24" r="2" fill="#fde68a"/><circle cx="50" cy="52" r="24" fill="#f59e0b"/><path d="M28 42 Q50 34 72 44 M26 58 Q50 50 74 60" stroke="#b45309" stroke-width="5" fill="none"/><ellipse cx="50" cy="56" rx="42" ry="12" fill="none" stroke="#fde68a" stroke-width="6" transform="rotate(-14 50 56)"/></svg>
-  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 17:06</div></div>
+  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 27.12.2026 · 17:09</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -557,7 +557,7 @@ function endJourney(){flowToken++;phase='done';show('doneCard');
  $('doneNext').textContent='🗺️ למפת המסע';scoreAtStageStart=score;store.set('score',score);sfx.good();burst(cw/2,ch*.35,'#fde68a',30,220);}
 function toMenu(){travelToken++;travelAnim=null;mapOpen=false;$('resetBtn').style.visibility='';$('mapBack').style.visibility='';stopSpeak();flowToken++;rereadReturn=false;phase='menu';objective('');show('menu');preloadMenu();}
 function renderMap(viewOnly,travel){mapViewOnly=!!viewOnly;if(!mapViewOnly&&!travel){flowToken++;phase='map';objective('');}
- $('mapHint').textContent=travel?'🚀 טסים מ'+STAGES[travel.from].name+' אל '+STAGES[travel.to].name+'…':journeyComplete()?'🏆 המסע הושלם — לחצו על כל יעד כדי לטוס אליו, או על החידון המסכם':mapViewOnly?'מצב צפייה — לחצו על יעד לפרטים, והמשחק מחכה לכם':'לחצו על היעד הזוהר כדי לטוס אליו';
+ $('mapHint').textContent=travel?'🚀 טסים מ'+STAGES[travel.from].name+' אל '+STAGES[travel.to].name+'…':journeyComplete()?'לחצו על כל יעד':mapViewOnly?'מצב צפייה — לחצו על יעד לפרטים, והמשחק מחכה לכם':'לחצו על היעד הזוהר כדי לטוס אליו';
  $('mapBack').textContent=mapViewOnly?'↩ חזרה למשחק':'↩ חזרה';
  $('mapFinalBtn').hidden=!(journeyComplete()&&!travel);
  $('mapBack').style.visibility=travel?'hidden':'';
