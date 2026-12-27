@@ -31,6 +31,8 @@ body{font-family:'Rubik',system-ui,sans-serif;background:#0b1026;color:#f8fafc;h
 .hud{display:flex;gap:6px;flex:none}
 .pill{flex:1;background:#151b3d;border:1px solid #2e3565;border-radius:999px;padding:5px 4px;text-align:center;font-size:13px;font-weight:800;white-space:nowrap;min-width:0}
 .pill small{display:block;font-size:10.5px;color:#a5b4fc;font-weight:700}
+#lives{position:relative;display:inline-block;width:66px;height:18px;vertical-align:top}
+#lives i{position:absolute;top:0;font-style:normal;font-size:15px;line-height:18px;transform:translateX(-50%)}
 .stage{position:relative;flex:1;min-height:0;border-radius:20px;overflow:hidden;border:1px solid #2e3565;box-shadow:0 18px 40px rgba(0,0,0,.45)}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(8,10,30,.55);backdrop-filter:blur(2px);text-align:center;padding:18px;z-index:5}
@@ -70,7 +72,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
       <div>
         <h1 class="gb-title">פולשים מהחלל</h1>
         <div class="gb-sub">הגנו על כדור הארץ!</div>
-        <div class="gb-stamp">עודכן 26.12.2026 · 21:15</div>
+        <div class="gb-stamp">עודכן 27.12.2026 · 17:24</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -82,7 +84,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
     <div class="pill"><small>⭐ ניקוד</small><span id="score">0</span></div>
     <div class="pill"><small>🏆 שיא</small><span id="best">0</span></div>
     <div class="pill"><small>🌊 גל</small><span id="wave">1</span></div>
-    <div class="pill"><small>❤️ חיים</small><span id="lives">❤️❤️❤️</span></div>
+    <div class="pill"><small>❤️ חיים</small><span id="lives"></span></div>
   </div>
   <div class="stage" id="stage">
     <canvas id="cv"></canvas>
@@ -257,7 +259,16 @@ function updateHUD(){
   document.getElementById('score').textContent = G.score;
   document.getElementById('best').textContent = Math.max(G.best, G.score);
   document.getElementById('wave').textContent = G.wave;
-  document.getElementById('lives').textContent = '❤️'.repeat(Math.max(0,G.lives)) || '💀';
+  const lv=document.getElementById('lives');
+  lv.parentElement.querySelector('small').textContent=G.lives>7?'❤️ חיים ×'+G.lives:'❤️ חיים';
+  if(G.lives<=0) lv.innerHTML='<i style="left:33px">💀</i>';
+  else{ /* unlimited lives: hearts overlap more as they grow, always
+           ending at the same place so the pill never widens */
+    const n=G.lives, step=n>1?Math.min(16,50/(n-1)):0, x0=33-step*(n-1)/2;
+    const fs=n<=5?15:Math.max(9,15-(n-5));
+    let h=''; for(let i=0;i<n;i++) h+='<i style="left:'+(x0+i*step).toFixed(1)+'px;font-size:'+fs+'px">❤️</i>';
+    lv.innerHTML=h;
+  }
   const bb = document.getElementById('bombBtn');
   bb.textContent = '💣 פצצה ×'+G.bombs; bb.disabled = G.bombs<=0 || G.mode!=='play' || G.clearT>0;
   const mb = document.getElementById('menuBest');
@@ -378,7 +389,7 @@ function killInvader(inv){
 function hurtPlayer(){
   const p=G.player;
   if (p.inv>0) return;
-  if (p.shield>0){ p.shield=0; p.inv=1.2; explode(p.x,p.y,'#38bdf8',18); sfx('hit'); banner('המגן הציל! 🛡️'); return; }
+  if (p.shield>0){ p.shield--; p.inv=1.2; explode(p.x,p.y,'#38bdf8',18); sfx('hit'); banner(p.shield>0?'המגן הציל! נשארו '+p.shield+' 🛡️':'המגן הציל! 🛡️'); updateHUD(); return; }
   G.lives--; G.combo=0; p.inv=2; G.shake=.45; G.flash=.3;
   explode(p.x,p.y,'#f59e0b',34,1.3); sfx('hurt'); updateHUD();
   if (G.lives<=0) gameOver('החללית נפלה 💥');
@@ -396,11 +407,11 @@ function waveCleared(){
   addScore(100+G.wave*25, W/2, 200);
   G.mode='upgrade';
   const pool=[
-    {ic:'❤️',t:'חיים נוספים',d:'+1 לב',ok:G.lives<5,fn:()=>G.lives++},
+    {ic:'❤️',t:'חיים נוספים',d:'+1 לב',ok:true,fn:()=>G.lives++},
     {ic:'🧱',t:'תיקון מגנים',d:'המגנים מתחדשים',ok:G.bunkers.flat().some(c=>c.hp<2)||G.bunkers.flat().length<66,fn:makeBunkers},
-    {ic:'🔥',t:'ירי חזק',d:'קצב ירי מהיר יותר',ok:G.fireRate<1.9,fn:()=>G.fireRate+=.3},
-    {ic:'💣',t:'פצצה',d:'+1 פצצת הלם',ok:G.bombs<3,fn:()=>G.bombs++},
-    {ic:'🛡️',t:'מגן בועה',d:'סופג פגיעה אחת',ok:G.player.shield<=0,fn:()=>G.player.shield=1},
+    {ic:'🔥',t:'ירי חזק',d:'קצב ירי מהיר יותר',ok:true,fn:()=>G.fireRate+=.3/Math.max(1,G.fireRate)},
+    {ic:'💣',t:'פצצה',d:'+1 פצצת הלם',ok:true,fn:()=>G.bombs++},
+    {ic:'🛡️',t:'מגן בועה',d:'+1 מגן, סופג פגיעה',ok:true,fn:()=>G.player.shield++},
     {ic:'⭐',t:'בונוס',d:'+300 נקודות',ok:true,fn:()=>addScore(300)},
   ].filter(u=>u.ok);
   const choices=[]; while(choices.length<3 && pool.length) choices.push(pool.splice(Math.floor(rnd()*pool.length),1)[0]);
@@ -445,9 +456,8 @@ function damageBoss(d,hx,hy){
   }
 }
 /* Boss reward: a rain of 8 random bonuses instead of the single life
-   drop there used to be. Kinds are shuffled (one life guaranteed while
-   lives are not full; shield/bomb only while they can still help, so
-   no drop is wasted on a cap).
+   drop there used to be. Kinds are shuffled (one life guaranteed; lives, bombs and shields stack without a cap,
+   so no drop is ever wasted).
    They used to spawn at 8 evenly spaced offsets on one shallow arc at
    similar fall speeds, so on screen they fell as a neat row. Now each
    bonus gets a random scattered spot around the explosion (kept apart
@@ -458,14 +468,11 @@ function damageBoss(d,hx,hy){
    too fast to chase 8 bonuses; now the grace is 4s and they fall at
    roughly half that speed. */
 function bossBonusRain(b){
-  const pool=['double','triple','rapid','pierce','splash'];
-  if (G.player.shield<=0) pool.push('shield');
-  if (G.bombs<3) pool.push('bomb');
-  if (G.lives<5) pool.push('life');
+  const pool=['double','triple','rapid','pierce','splash','shield','bomb','life'];
   for (let i=pool.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1));
     const tmp=pool[i]; pool[i]=pool[j]; pool[j]=tmp; }
   const kinds=[];
-  if (G.lives<5) kinds.push('life');
+  kinds.push('life');
   for (const k of pool) if (k!=='life' && kinds.length<8) kinds.push(k);
   while (kinds.length<8) kinds.push(pick(['double','triple','rapid','pierce','splash']));
   for (let i=kinds.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1));
@@ -537,10 +544,10 @@ function updateDrops(dt){
       if (d.x<24||d.x>W-24){ d.x=clamp(d.x,24,W-24); d.vx*=-.4; } }
     if (Math.abs(d.x-p.x)<26 && Math.abs(d.y-p.y)<24){
       d.dead=true; sfx('power');
-      if (d.kind==='shield'){ p.shield=1; banner('מגן בועה! 🛡️'); }
-      else if (d.kind==='bomb'){ G.bombs=Math.min(3,G.bombs+1); banner('פצצה! 💣'); }
-      else if (d.kind==='life'){ G.lives=Math.min(5,G.lives+1); banner('חיים! ❤️'); }
-      else { G.weapon=d.kind; G.weaponT=12; banner(WEAPONS[d.kind].icon+' נשק '+WEAPONS[d.kind].name+'!'); }
+      if (d.kind==='shield'){ p.shield++; banner('מגן בועה! ×'+p.shield+' 🛡️'); }
+      else if (d.kind==='bomb'){ G.bombs++; banner('פצצה! ×'+G.bombs+' 💣'); }
+      else if (d.kind==='life'){ G.lives++; banner('חיים! ×'+G.lives+' ❤️'); }
+      else { const same=G.weapon===d.kind&&G.weaponT>0; G.weapon=d.kind; G.weaponT=same?G.weaponT+12:12; banner(WEAPONS[d.kind].icon+' נשק '+WEAPONS[d.kind].name+(same?' +זמן':'')+'!'); }
       explode(d.x,d.y,'#fde68a',16,.8); updateHUD();
     }
     if (d.y>H-14) d.dead=true;
@@ -1066,7 +1073,14 @@ function drawShip(){
     ctx.setLineDash([12,8]);ctx.lineDashOffset=-G.time*34;
     ctx.beginPath();ctx.arc(p.x,p.y,sr,0,6.29);ctx.stroke();ctx.setLineDash([]);
     ctx.strokeStyle='rgba(186,230,253,.6)';ctx.lineWidth=1.4;
-    ctx.beginPath();ctx.arc(p.x,p.y,sr-5,Math.PI*1.05,Math.PI*1.55);ctx.stroke(); }
+    ctx.beginPath();ctx.arc(p.x,p.y,sr-5,Math.PI*1.05,Math.PI*1.55);ctx.stroke();
+    /* stacked shields: extra rings (up to 3 drawn) + count badge */
+    for(let i=1;i<Math.min(p.shield,3);i++){ ctx.strokeStyle='rgba(56,189,248,'+(.55-i*.15)+')';ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(p.x,p.y,sr+i*5,0,6.29);ctx.stroke(); }
+    if(p.shield>1){ ctx.fillStyle='#082f49';ctx.beginPath();ctx.arc(p.x+sr-2,p.y-sr+2,10,0,6.29);ctx.fill();
+      ctx.strokeStyle='#38bdf8';ctx.lineWidth=1.6;ctx.stroke();
+      ctx.fillStyle='#e0f2fe';ctx.font='900 11px Rubik,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText('×'+p.shield,p.x+sr-2,p.y-sr+2.5); } }
   if (G.weaponT>0){ /* weapon timer bar */
     ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(p.x-22,p.y+30,44,4);
     ctx.fillStyle='#fde68a';ctx.fillRect(p.x-22,p.y+30,44*clamp(G.weaponT/12,0,1),4);
