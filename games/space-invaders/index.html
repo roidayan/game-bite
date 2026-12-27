@@ -72,7 +72,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
       <div>
         <h1 class="gb-title">פולשים מהחלל</h1>
         <div class="gb-sub">הגנו על כדור הארץ!</div>
-        <div class="gb-stamp">עודכן 27.12.2026 · 17:29</div>
+        <div class="gb-stamp">עודכן 27.12.2026 · 17:33</div>
       </div>
     </div>
     <div class="gb-actions">
@@ -597,9 +597,15 @@ function update(dt){
     return;
   }
 
-  /* auto fire */
+  /* auto fire. Fairness: enemy speed/fire keep rising with the wave
+     (formation to wave 6, enemy fire rate to wave 11, bullet speed to
+     wave 12, boss HP forever), so the BASE gun speeds up a little too —
+     +2% per wave, capped at +50% from wave 26 — even if the player
+     never picked the fire-rate upgrade or caught a weapon drop.
+     The upgrade and rapid weapon still multiply on top. */
   shootT-=dt;
-  const interval=(G.weapon==='rapid'?.09:.20)/G.fireRate;
+  const waveFire=1+Math.min(G.wave-1,25)*.02;
+  const interval=(G.weapon==='rapid'?.09:.20)/(G.fireRate*waveFire);
   if (shootT<=0){ shootT=interval; playerShoot(); }
 
   /* formation movement: faster as it thins (classic tension), but capped.
