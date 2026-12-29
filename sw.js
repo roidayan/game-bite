@@ -1,5 +1,5 @@
 /* Game Bite service worker — offline games, fresh updates first. */
-const CACHE = 'game-bite-v2';
+const CACHE = 'game-bite-v3';
 
 const PRECACHE = [
   './',
@@ -18,7 +18,10 @@ const PRECACHE = [
   './games/whack-a-mole/',
   './games/2048/',
   './games/sky-roads/',
-  './lib/three-0.188.0/three.module.min.js'
+  './lib/three-0.188.0/three.module.min.js',
+  './games/neon-courier/',
+  './lib/pixi-8.24.0/pixi.min.mjs',
+  './lib/tone-15.1.22/Tone.js'
 ];
 
 self.addEventListener('install', (event) => {
