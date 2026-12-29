@@ -79,7 +79,7 @@ h1{font-size:18px;margin:0;font-weight:900;line-height:1.05;white-space:nowrap}
 <div id="wrap">
 <header>
 <div class="gb-icon" aria-hidden="true"><svg viewBox="0 0 100 100" width="44" height="44"><rect width="100" height="100" fill="#0b1026"/><path d="M28 92 L44 42 H56 L72 92 L60 92 L54 62 H46 L40 92Z" fill="#22d3ee"/><path d="M50 8 L59 35 L50 29 L41 35Z" fill="#f8fafc"/><path d="M42 34 L26 50 L43 46 M58 34 L74 50 L57 46" fill="#fb923c"/><circle cx="50" cy="24" r="4.5" fill="#38bdf8"/><circle cx="17" cy="18" r="2" fill="#fff"/><circle cx="84" cy="22" r="2.4" fill="#fde68a"/></svg></div>
-<div><h1>דרך הכוכבים</h1><div class="sub">טסים · קופצים · שורדים 🚀</div><div class="gb-stamp">עודכן 30.12.2026 · 00:11</div></div>
+<div><h1>דרך הכוכבים</h1><div class="sub">טסים · קופצים · שורדים 🚀</div><div class="gb-stamp">עודכן 30.12.2026 · 00:21</div></div>
 <div class="gb-actions"><button class="gb-btn" id="muteBtn" aria-label="צליל">🔊</button><a class="gb-btn" href="../../" aria-label="כל המשחקים">🏠</a></div>
 </header>
 <div id="hud">
@@ -343,15 +343,15 @@ const rocks=[];
 const rockMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,metalness:.05,flatShading:true});
 const rockColors=[0x8a7f72,0x5b6472,0x6b5b73,0x4b5563];
 function rockInst(geo,mat,count){const m=new THREE.InstancedMesh(geo,mat,count);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.frustumCulled=false;scene.add(m);return m}
-const ROCK_N=24;
+const ROCK_N=15;
 const rockMainMesh=rockInst(new THREE.IcosahedronGeometry(1,0),rockMat,ROCK_N);
 const rockChipMesh=rockInst(new THREE.DodecahedronGeometry(1,0),rockMat,ROCK_N);
 const rockGlintMesh=rockInst(new THREE.OctahedronGeometry(1,0),new THREE.MeshBasicMaterial({color:0xffffff}),ROCK_N);
 let rockZ=6;
 for(let i=0;i<ROCK_N;i++){
- rockZ-=rand(2.5,11); // wide, varied gaps; never a soldier row beside the bridge
+ rockZ-=rand(9,24); // sparse distant clusters only; no paired rows beside tunnel/bridge
  const side=Math.random()<.5?-1:1;
- const r={x:side*rand(8.8,21),y:rand(-2.8,8.5),z:rockZ,scale:rand(.38,1.55),rx:rand(0,3),ry:rand(0,3),rz:rand(0,3),
+ const r={x:side*rand(12,26),y:rand(-2.8,8.5),z:rockZ,scale:rand(.35,1.25),rx:rand(0,3),ry:rand(0,3),rz:rand(0,3),
   mainScale:[rand(.55,1.25),rand(.45,1.35),rand(.55,1.2)],chipOff:[rand(-.7,.7),rand(.1,.85),rand(-.45,.45)],chipScale:rand(.16,.42),
   glintOff:[rand(-.55,.55),rand(.3,.95),.35],glintScale:rand(.06,.16),
   spinX:rand(-.12,.12),spinY:rand(-.16,.16),spinZ:rand(-.09,.09),bobAmp:rand(.05,.4),bobFreq:rand(.4,1.4),phase:rand(0,6.28),
@@ -368,7 +368,7 @@ function updateRocks(dt,t,pace){
  for(let i=0;i<rocks.length;i++){const r=rocks[i];
   r.z+=dt*(G.state==='playing'?G.speed*.92:2.2);r.rx+=dt*r.spinX*pace;r.ry+=dt*r.spinY*pace;r.rz+=dt*r.spinZ*pace;
   r.y=r.baseY+Math.sin(t*r.bobFreq+r.phase)*r.bobAmp;
-  if(r.z>14){r.z-=rand(112,148);const side=Math.random()<.5?-1:1;r.x=side*rand(8.8,21);r.baseY=rand(-2.8,8.5);r.scale=rand(.38,1.55);r.rx=rand(0,3);r.ry=rand(0,3);r.rz=rand(0,3);
+  if(r.z>14){r.z-=rand(155,195);const side=Math.random()<.5?-1:1;r.x=side*rand(12,26);r.baseY=rand(-2.8,8.5);r.scale=rand(.35,1.25);r.rx=rand(0,3);r.ry=rand(0,3);r.rz=rand(0,3);
    r.color=rockColors[Math.floor(rand(0,rockColors.length))];r.chipColor=rockColors[Math.floor(rand(0,rockColors.length))];
    rockMainMesh.setColorAt(i,new THREE.Color(r.color));rockChipMesh.setColorAt(i,new THREE.Color(r.chipColor));colorDirty=true}
   rockDummy.position.set(r.x,r.y,r.z);rockDummy.rotation.set(r.rx,r.ry,r.rz);
@@ -682,6 +682,22 @@ function groundAt(x,y=ship.y){
  const uh=r.upperH||DECK_H;if(r.upper[lane]&&uh<=y+.62)best=Math.max(best,uh);
  return best;
 }
+/* A deck side is a solid lateral barrier, not a hazard: below deck height
+   the ship may press/stick against it but cannot steer through it, and no
+   life is lost. Entering through the front wall remains the fatal case.
+   Once high enough to land on the deck, crossing over the side is allowed. */
+function clampShipX(nextX,prevX=ship.x){
+ let x=clamp(nextX,-SHIP_EDGE,SHIP_EDGE);
+ if(G.state!=='playing'||G.fall>0)return x;
+ const r=rowAtShip();if(!r||!r.deckWidth)return x;
+ const isDeck=r.feature==='deck'||r.feature==='deckWall';
+ const top=isDeck?DECK_H:(r.feature==='deckRamp'?r.rampH:null);
+ if(top===null||top===undefined||ship.y>=top-.62)return x;
+ const leftEdge=r.deckStart-3-.58,rightEdge=r.deckEnd-3+.58,clear=.58;
+ if(prevX<=leftEdge&&x>prevX)x=Math.min(x,Math.max(prevX,leftEdge-clear));
+ else if(prevX>=rightEdge&&x<prevX)x=Math.max(x,Math.min(prevX,rightEdge+clear));
+ return clamp(x,-SHIP_EDGE,SHIP_EDGE);
+}
 
 /* pooled obstacles and pickups, instanced: a busy scene used to spend
    hundreds of draw calls on one group per obstacle/pickup/arch. */
@@ -719,7 +735,6 @@ const tunnelMouthMesh=partInst(new THREE.TorusGeometry(3.95,.46,10,24,Math.PI),t
 const tunnelTrimMesh=partInst(new THREE.TorusGeometry(3.95,.13,6,24,Math.PI),new THREE.MeshBasicMaterial({color:0xf97316}),TUN_MAX,true);
 const tunnelInnerMesh=partInst(new THREE.TorusGeometry(3.55,.09,6,24,Math.PI),tunnelLightMat,TUN_MAX,true);
 const tunnelPillarMesh=partInst(new THREE.BoxGeometry(.62,3.4,.72),tunnelMat,TUN_MAX*2,true);
-const tunnelRockMesh=partInst(new THREE.DodecahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:0x8a7f72,roughness:.9,flatShading:true}),TUN_MAX,true);
 const tunnelLightMesh=partInst(new THREE.BoxGeometry(.1,2.7,.12),tunnelLightMat,TUN_MAX*2,true);
 const tunnelRoofMesh=partInst(new THREE.BoxGeometry(1.7,.3,1.3),tunnelMat,TUN_MAX*2,true);
 const tunnelGlassMesh=partInst(new THREE.BoxGeometry(1.2,.08,1.3),tunnelGlassMat,TUN_MAX,true);
@@ -872,7 +887,7 @@ function showSteer(e,totalDx){const r=stageRect||(stageRect=stageEl.getBoundingC
  steerUI.style.transform='translate3d('+x+'px,'+y+'px,0)';steerUI.style.opacity=.94;
  steerKnob.style.transform='translateX('+clamp(totalDx*.42,-34,34)+'px)'}
 canvas.addEventListener('pointerdown',e=>{audio();stageRect=stageEl.getBoundingClientRect();if(drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,totalDx:0};showSteer(e,0);try{canvas.setPointerCapture(e.pointerId)}catch(err){}});
-canvas.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x;drag.totalDx+=dx;showSteer(e,drag.totalDx);ship.x=clamp(ship.x+dx*(G.slippery>0?.006:.018),-SHIP_EDGE,SHIP_EDGE);ship.vx=clamp(ship.vx+dx*.22,-5,5);drag.x=e.clientX;if(Math.abs(dx)>7&&Math.random()<.25)sfx.whoosh()});
+canvas.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x;drag.totalDx+=dx;showSteer(e,drag.totalDx);ship.x=clampShipX(ship.x+dx*(G.slippery>0?.006:.018));ship.vx=clamp(ship.vx+dx*.22,-5,5);drag.x=e.clientX;if(Math.abs(dx)>7&&Math.random()<.25)sfx.whoosh()});
 function endDrag(e){if(!drag||e.pointerId!==drag.id)return;drag=null;steerUI.style.opacity=0}
 canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);
 $('jumpBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();jump()});
@@ -986,7 +1001,7 @@ function updateTrackVisuals(){
  // buffers every frame. Full rebuild only on recycle/reset/zone change.
  if(!trackVisualDirty&&!colorsDirty){updateDynamicObjects(visualTravel-trackBaseTravel);return}
  trackFullUpdates++;trackBaseTravel=visualTravel;trackVisualDirty=false;
- let tunI=0,tunRockI=0,gatePanelI=0,finI=0,pitVoidI=0,pitEdgeI=0,deckWallI=0,anyColor=false;
+ let tunI=0,gatePanelI=0,finI=0,pitVoidI=0,pitEdgeI=0,deckWallI=0,anyColor=false;
  signAssign=[];deckWallAssign=[];finishAssign=[];
  for(const r of rows){
   const cyc=featureCycle(r.dist),slot=r.slot||0,dirty=colorsDirty||r.colorDirty;
@@ -1077,8 +1092,6 @@ function updateTrackVisuals(){
      setInst(tunnelPillarMesh,k,side*3.95,1.55,r.z);
      setInst(tunnelLightMesh,k,side*3.58,1.55,r.z+.4);
      setInst(tunnelRoofMesh,k,side*3.05,3.82,r.z,0,0,-side*.2);
-     // Occasional farther tunnel rocks, not a wall of rocks at the bridge.
-     if(i%2===0&&tunRockI<TUN_MAX)setInst(tunnelRockMesh,tunRockI++,side*6.7,.55,r.z-.25,.4,side*.7,.2,.85,1.35,1);
     }
   }
   if(r.finish&&r.gate&&!r.upper.some(Boolean)&&r.z<2&&finI<2){
@@ -1130,7 +1143,7 @@ function updateTrackVisuals(){
  }
  colorsDirty=false;
  tunnelMouthMesh.count=tunI;tunnelTrimMesh.count=tunI;tunnelInnerMesh.count=tunI;tunnelGlassMesh.count=G.quality===2?0:tunI;
- tunnelPillarMesh.count=tunI*2;tunnelLightMesh.count=tunI*2;tunnelRoofMesh.count=tunI*2;tunnelRockMesh.count=tunRockI;
+ tunnelPillarMesh.count=tunI*2;tunnelLightMesh.count=tunI*2;tunnelRoofMesh.count=tunI*2;
  gatePanelMesh.count=gatePanelI;gateBarMesh.count=gatePanelI;
  finishRingMesh.count=finI;finishGoldMesh.count=finI;finishDiscMesh.count=finI;finishPillarMesh.count=finI*2;finishLightMesh.count=finI*2;
  pitVoidMesh.count=pitVoidI;pitLineLongMesh.count=pitVoidI*7;pitLineCrossMesh.count=pitVoidI*9;
@@ -1155,16 +1168,16 @@ function updateGame(dt){
    banner('🏁 שלב הושלם! ✨ '+ZONES[G.zone].name+' · '+ZONES[G.zone].gravName,2400);
    burst(ship.x,2,-4,0xfacc15,60,6,4);burst(ship.x,2,-4,0x67e8f9,50,5,3);
    const f=$('flash');f.style.transition='none';f.style.opacity=.82;requestAnimationFrame(()=>{f.style.transition='opacity .7s';f.style.opacity=0})}
- const steer=G.slippery>0?2.4:7.2;if(G.slippery>0)ship.x=clamp(ship.x+ship.vx*dt*.55,-SHIP_EDGE,SHIP_EDGE);
- if(keys.arrowleft||keys.a)ship.x=clamp(ship.x-steer*dt,-SHIP_EDGE,SHIP_EDGE);
- if(keys.arrowright||keys.d)ship.x=clamp(ship.x+steer*dt,-SHIP_EDGE,SHIP_EDGE);
+ const steer=G.slippery>0?2.4:7.2;if(G.slippery>0)ship.x=clampShipX(ship.x+ship.vx*dt*.55);
+ if(keys.arrowleft||keys.a)ship.x=clampShipX(ship.x-steer*dt);
+ if(keys.arrowright||keys.d)ship.x=clampShipX(ship.x+steer*dt);
  const edgeDamp=1-Math.max(0,Math.abs(ship.x)-2.35)/SHIP_EDGE*.55;ship.bank=lerp(ship.bank,clamp(-ship.vx*.075,-.34,.34)*edgeDamp,1-Math.exp(-dt*9));ship.vx*=Math.exp(-dt*7);
  for(const r of rows)r.z+=dz;
  while(rows.length&&rows[0].z>12){const old=rows.shift();const r=makeRow(nextRowDist,old);r.z=rows[rows.length-1].z-ROW_D;rows.push(r);nextRowDist+=ROW_D;trackVisualDirty=true}
  const ground=groundAt(ship.x,ship.y);ship.ground=ground;
  if(G.fall>0){G.fall-=dt;const fp=1-Math.max(0,G.fall)/1.45;ship.y-=dt*(1.15+fp*5.2);ship.z-=dt*2.3;shipG.rotation.x-=dt*3.2;shipG.rotation.z+=dt*2.1;if(Math.random()<.75)burst(ship.x,ship.y+.55,ship.z,0xff3860,3,1.2,1);if(G.fall<=0)respawn('fall')}
  else if(G.crash>0){G.crash-=dt;const cp=1-Math.max(0,G.crash)/1.18;
-  ship.x=clamp(ship.x+ship.vx*dt,-SHIP_EDGE,SHIP_EDGE);ship.vx*=Math.exp(-dt*3.2);
+  ship.x=clampShipX(ship.x+ship.vx*dt);ship.vx*=Math.exp(-dt*3.2);
   ship.z-=dt*(3.4*(1-cp)+.55);ship.vy-=15*dt;ship.y+=ship.vy*dt;
   if(ship.y<.12&&ship.vy<0){ship.y=.12;ship.vy=Math.abs(ship.vy)*.34;ship.squash=.3;burst(ship.x+G.crashDir*.5,.18,ship.z+.35,0xfacc15,10,2,1.1)}
   const recover=clamp((cp-.62)/.38,0,1);
@@ -1304,7 +1317,7 @@ window.__sky={G,ship,rows:()=>rows,start:startGame,jump,reset:()=>resetGame(true
    lastStage=G.stage;applyZone(zoneForStage(G.stage));resetTrack(d);show(null);updateHUD();return d},
  setShip(x,y,vy=0){ship.x=x;ship.y=y;ship.vy=vy;ship.air=vy!==0||y>0},
  debugAdvance(sec){const steps=Math.round(sec*60);for(let i=0;i<steps;i++)updateGame(1/60);updateTrackVisuals();return {dist:G.dist,stage:G.stage,hearts:G.hearts,x:ship.x,y:ship.y,z:ship.z,ground:ship.ground,state:G.state,speed:G.speed,cruise:G.cruise,boost:G.boost,spawn:G.spawn,shield:G.shield,camT:G.camT}},
- groundAt,featureCycle,trackSeed:()=>trackSeed,
+ groundAt,clampShipX,featureCycle,trackSeed:()=>trackSeed,
  setTrackSeed(seed){trackSeed=seed>>>0;planCache.clear();applyZone(zoneForStage(G.stage));resetTrack(G.dist);updateTrackVisuals();return trackSeed},
  trackPlan:(stage,seed)=>stagePlan(stage,seed),zoneForStage,
  debugRows(start,end){const out=[];for(let d=start;d<end;d+=2){const r=makeRow(d);out.push({dist:d,stage:r.stage,segment:r.segment,feature:r.feature,local:r.local,safe:r.safe,tiles:[...r.tiles],kind:[...r.kind],upper:[...r.upper],fullDeck:r.fullDeck,deckStyle:r.deckStyle,deckStart:r.deckStart,deckEnd:r.deckEnd,deckWidth:r.deckWidth,tunnel:r.tunnel,pitLane:r.pitLane,launchTarget:r.launchTarget,obstacles:r.obstacles.map(o=>({lane:o.lane,type:o.type,baseY:o.baseY})),pickups:r.pickups.map(q=>({lane:q.lane,type:q.type}))})}return out},
