@@ -166,7 +166,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 17:15</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 17:24</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -1063,6 +1063,9 @@ function clearJoy(){joyPointer=null;joyX=0;joyY=0;joyKnob.style.transform='trans
 joyEl.addEventListener('pointerdown',e=>{e.preventDefault();ensureAudio();joyPointer=e.pointerId;try{joyEl.setPointerCapture(e.pointerId)}catch(err){};setJoy(e)});
 joyEl.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer)setJoy(e)});
 joyEl.addEventListener('pointerup',clearJoy);joyEl.addEventListener('pointercancel',clearJoy);
+window.addEventListener('pointermove',e=>{if(joyPointer!==null&&e.pointerId===joyPointer)setJoy(e)});
+window.addEventListener('pointerup',e=>{if(e.pointerId===joyPointer)clearJoy()});
+window.addEventListener('pointercancel',e=>{if(e.pointerId===joyPointer)clearJoy()});
 let touchStart=null;
 stageEl.addEventListener('pointerdown',e=>{
   ensureAudio();
@@ -1074,7 +1077,7 @@ stageEl.addEventListener('pointerup',e=>{
   const dx=e.clientX-touchStart.x,dy=e.clientY-touchStart.y;touchStart=null;
   if(mode!=='run'||paused)return;
   if(Math.abs(dx)<24&&Math.abs(dy)<24)return;
-  if(Math.abs(dx)>Math.abs(dy)){facingTarget=dx>0?1:-1;leftIdleT=dx>0?999:0;playerScreenX=clamp(playerScreenX+(dx>0?34:-34),-W*.12,W*.12)}
+  if(Math.abs(dx)>Math.abs(dy)){facingTarget=dx>0?1:-1;leftIdleT=dx>0?999:0;playerScreenX=clamp(playerScreenX+(dx>0?34:-34),-W*.16,W*.16)}
   else if(dy<-42)doJump();else if(dy>42)doSlide();else moveLane(dy>0?1:-1);
 });
 stageEl.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
@@ -1260,12 +1263,12 @@ function drawStreetGround(g){
 const pedestrians=[];
 function makePedestrian(x){
   const dir=Math.random()<0.62?-1:1;
-  return{x:x??rnd(-40,W+40),dir,lane:rnd(-0.92,0.28),
+  const lane0=rnd(-0.92,0.28);return{x:x??rnd(-40,W+40),dir,lane:lane0,homeLane:lane0,
     speed:rnd(13,39),move:1,phase:rnd(0,Math.PI*2),
     stride:rnd(7.5,15),freq:rnd(4.6,8.4),bobAmp:rnd(0.7,2.1),bobFreq:rnd(0.85,1.2),
     armAmp:rnd(4,10),lean:rnd(-2.2,2.2),sway:rnd(0.6,1.6),swayPhase:rnd(0,6),
     walkFor:rnd(3.5,11),pauseFor:0,pauseChance:rnd(0.25,0.9),
-    scale:rnd(0.78,1.04),coat:[0x312e81,0x581c87,0x164e63,0x7f1d1d,0x365314,0x713f12,0x155e75][Math.floor(rnd(0,7))],
+    scale:rnd(0.94,1.06),coat:[0x312e81,0x581c87,0x164e63,0x7f1d1d,0x365314,0x713f12,0x155e75][Math.floor(rnd(0,7))],
     skin:[0xd9a066,0xf2c79b,0x9c6642,0xe8b48c][Math.floor(rnd(0,4))],
     hair:[0x2b2118,0x111827,0x6b4423,0x9ca3af,0x7c2d12][Math.floor(rnd(0,5))],
     prop:Math.random()<0.42?'umbrella':Math.random()<0.72?'bag':'none',
@@ -1281,7 +1284,23 @@ function updatePedestrians(dt,drift){
       if(p.walkFor<=0){p.walkFor=rnd(3.5,11);if(Math.random()<p.pauseChance)p.pauseFor=rnd(0.7,2.8)}
     }
     p.phase+=dt*p.freq*p.move;
-    p.x+=(p.dir*p.speed*p.move-drift)*dt;
+    /* Gentle avoidance: never walk through the courier or conversation
+       characters. Approaching someone in a nearby depth row, step aside
+       in depth (and ease off), then drift back to the home lane. */
+    let avoidSlow=1;
+    const chars=mode==='run'?[{x:W*0.43+playerScreenX,lane:playerDepth}]
+      :mode==='talk'?Object.values(talkPositions||{}).map(c=>({x:c.x,lane:clamp(((c.y-14)-(depthY(0)))/Math.max(1,(depthY(1)-depthY(0))),-1,1)})):[];
+    for(const c of chars){
+      const dx=p.x-c.x, dl=p.lane-c.lane;
+      if(Math.abs(dx)<105&&Math.abs(dl)<0.62){
+        const push=(1-Math.abs(dx)/105)*(1-Math.abs(dl)/0.62);
+        const side=dl!==0?Math.sign(dl):(p.lane<0?-1:1);
+        p.lane=clamp(p.lane+side*push*dt*1.9,-1.08,1.08);
+        avoidSlow=Math.min(avoidSlow,1-push*0.45);
+      }
+    }
+    if(avoidSlow===1&&p.homeLane!==undefined)p.lane+=(p.homeLane-p.lane)*Math.min(1,dt*0.35);
+    p.x+=(p.dir*p.speed*p.move*avoidSlow-drift)*dt;
     if(p.x<-85||p.x>W+85){
       const fresh=makePedestrian(p.dir>0?-70:W+70);
       /* keep a little irregular spacing instead of a parade interval */
@@ -1290,8 +1309,11 @@ function updatePedestrians(dt,drift){
   });
 }
 function drawPedestrian(g,p){
-    const depthScale=0.82+(p.lane+0.92)*0.16;
-    const s=p.scale*depthScale, alpha=Math.min(1,0.52+(p.lane+0.92)*0.30);
+    /* Match main-character height at the same depth: pedestrian art is
+       ~74 units tall vs ~137 for couriers, so scale by 137/74 against the
+       shared human depth scale (0.58 + lane*0.04). p.scale adds only
+       realistic individual variation of about +-6%. */
+    const s=p.scale*(0.58+p.lane*0.04)*(137/74), alpha=Math.min(0.96,0.68+(p.lane+0.92)*0.18);
     const groundY=depthY(p.lane)+16;
     const bob=Math.abs(Math.sin(p.phase*p.bobFreq))*p.bobAmp*p.move;
     const x=p.x, y=groundY-bob, dir=p.dir;
@@ -1358,10 +1380,10 @@ function startStreetEncounter(){
   if(mode==='talk'){
     /* foreground centre-left gap: the small bubble sits between the
        front characters' faces, below the main bubble and above answers */
-    ped.dir=1;ped.lane=0.62;ped.x=-55;ped.move=1;ped.scale=Math.max(ped.scale,0.95);
+    ped.dir=1;ped.lane=0.62;ped.x=-55;ped.move=1;ped.scale=Math.max(ped.scale,1.0);
     streetEncounter={ped,phrase,t:0,phase:'approach',talk:true,side:-1,targetX:W*0.38};
   }else{
-    ped.dir=-1;ped.x=W+60;ped.lane=playerDepth;ped.move=1;ped.scale=Math.max(ped.scale,1.0);
+    ped.dir=-1;ped.x=W+60;ped.lane=playerDepth;ped.move=1;ped.scale=Math.max(ped.scale,1.03);
     streetEncounter={ped,phrase,t:0,phase:'approach',talk:false};
   }
   return true;
@@ -2437,7 +2459,7 @@ function talkSlot(index,total){
   const front=index%2===0;
   const frontY=H-clamp(H*0.30,178,196);
   const backY=frontY-clamp(H*0.085,42,56);
-  const base=clamp(H/820,0.56,0.72)*(total>=4?0.94:1);
+  const base=clamp(H/880,0.52,0.67)*(total>=4?0.94:1);
   return{x:W*xs[Math.min(index,xs.length-1)],y:front?frontY:backY,s:base*(front?1.02:0.90),front};
 }
 function updateSpeechLink(){
@@ -2481,8 +2503,12 @@ function update(dt){
     }
     facing+=clamp(facingTarget-facing,-dt*7,dt*7);
     playerDepth=clamp(playerDepth+my*dt*2.6,-1,1);
-    const xLimit=W*(0.12-0.105*Math.max(0,playerDepth));
-    playerScreenX=clamp(playerScreenX+mx*dt*190,-xLimit,xLimit);
+    /* Horizontal range is the same in every depth row. It used to shrink
+       with depth (down to ~6px in the front row), so a slightly diagonal
+       joystick push dragged the courier back to centre and left/right
+       felt blocked by an invisible wall. */
+    const xLimit=W*0.16;
+    playerScreenX=clamp(playerScreenX+mx*dt*210,-xLimit,xLimit);
     if(Math.abs(my)<0.08)playerDepth+=(Math.round(playerDepth)-playerDepth)*Math.min(1,dt*5);
     playerLane=Math.round(playerDepth);
     const worldSpeed=(138+combo*4)*DIFF[save.diff].speed*(calm?0.85:1)*(mission&&mission.id===5?1.14:1)*encounterSlow;
@@ -2597,7 +2623,7 @@ function update(dt){
   }
   let px,py,ps=1;
   const talkTotal=mode==='talk'?1+presentNPCs().length:0;
-  if(mode==='run'){px=W*0.43+playerScreenX;py=depthY(playerDepth)+14-jumpH;ps=0.60+playerDepth*0.045}
+  if(mode==='run'){px=W*0.43+playerScreenX;py=depthY(playerDepth)+14-jumpH;ps=0.58+playerDepth*0.04}
   else if(mode==='talk'){const slot=talkSlot(0,talkTotal);px=slot.x;py=slot.y;ps=slot.s}
   else if(mode==='menu'){px=W*0.5;py=H*(H<500?0.27:0.385);ps=clamp(H/700,0.62,0.82)}
   else if(mode==='result'){px=W*0.5;py=H*0.42;ps=0.72}
@@ -2699,7 +2725,7 @@ async function init(){
     if(!paused)update(dt);
   });
   refreshMenu();showOverlay('menuOv');updateHUD();
-  window.__neon={startMission,goMap,goCafe,goWords,MISSIONS,get mode(){return mode},get score(){return score},get depth(){return playerDepth},get facing(){return facing},get facingTarget(){return facingTarget},get leftIdleT(){return leftIdleT},get jumpT(){return jumpT},get slideT(){return slideT},get objects(){return objects.length},save};
+  window.__neon={startMission,goMap,goCafe,goWords,MISSIONS,get mode(){return mode},get score(){return score},get depth(){return playerDepth},get facing(){return facing},get facingTarget(){return facingTarget},get leftIdleT(){return leftIdleT},get jumpT(){return jumpT},get slideT(){return slideT},get objects(){return objects.length},get screenX(){return playerScreenX},get pedestrians(){return pedestrians.map(p=>({x:p.x,lane:p.lane}))},save};
   /* screenshot / test hooks: ?shot=menu|map|talk|run|cafe|finale|words */
   const shot=new URLSearchParams(location.search).get('shot');
   const shotChar=new URLSearchParams(location.search).get('char');
