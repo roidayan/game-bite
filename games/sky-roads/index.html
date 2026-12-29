@@ -79,7 +79,7 @@ h1{font-size:18px;margin:0;font-weight:900;line-height:1.05;white-space:nowrap}
 <div id="wrap">
 <header>
 <div class="gb-icon" aria-hidden="true"><svg viewBox="0 0 100 100" width="44" height="44"><rect width="100" height="100" fill="#0b1026"/><path d="M28 92 L44 42 H56 L72 92 L60 92 L54 62 H46 L40 92Z" fill="#22d3ee"/><path d="M50 8 L59 35 L50 29 L41 35Z" fill="#f8fafc"/><path d="M42 34 L26 50 L43 46 M58 34 L74 50 L57 46" fill="#fb923c"/><circle cx="50" cy="24" r="4.5" fill="#38bdf8"/><circle cx="17" cy="18" r="2" fill="#fff"/><circle cx="84" cy="22" r="2.4" fill="#fde68a"/></svg></div>
-<div><h1>דרך הכוכבים</h1><div class="sub">טסים · קופצים · שורדים 🚀</div><div class="gb-stamp">עודכן 29.12.2026 · 23:03</div></div>
+<div><h1>דרך הכוכבים</h1><div class="sub">טסים · קופצים · שורדים 🚀</div><div class="gb-stamp">עודכן 29.12.2026 · 23:08</div></div>
 <div class="gb-actions"><button class="gb-btn" id="muteBtn" aria-label="צליל">🔊</button><a class="gb-btn" href="../../" aria-label="כל המשחקים">🏠</a></div>
 </header>
 <div id="hud">
@@ -347,7 +347,7 @@ const markMesh=instanced(new THREE.BoxGeometry(.07,.025,.92),new THREE.MeshBasic
 const supportMesh=instanced(new THREE.BoxGeometry(.24,DECK_H,.24),new THREE.MeshStandardMaterial({color:0x334155,roughness:.4,metalness:.65}),ROWS*2);
 const warnMesh=instanced(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xffffff}),ROWS*2);
 const dummy=new THREE.Object3D(),tmpColor=new THREE.Color(),tmpColor2=new THREE.Color();
-let rows=[],nextRowDist=0,safeLane=3,rowSerial=0;const obstacleDataPool=[],pickupDataPool=[];
+let rows=[],nextRowDist=0,safeLane=3,rowSerial=0,lastObstacleDist=-999;const obstacleDataPool=[],pickupDataPool=[];
 function addObstacle(row,lane,type,phase,baseY){const o=obstacleDataPool.pop()||{};o.lane=lane;o.type=type;o.phase=phase;o.hit=false;o.near=false;o.baseY=baseY;o.x=undefined;row.obstacles.push(o);return o}
 function addPickup(row,lane,type,y,tile=false){const q=pickupDataPool.pop()||{};q.lane=lane;q.type=type;q.taken=false;q.y=y;q.tile=tile;row.pickups.push(q);return q}
 function featureCycle(dist){return ((dist%420)+420)%420}
@@ -395,7 +395,6 @@ function makeRow(dist,reuse){
    if(c%10===4)addPickup(row,4,'star',4.5);
    if(c===262)addPickup(row,4,'supply',.95);
    const open=c<=254?[2,3]:c<=272?[4,5]:[1,2];row.open=open;
-   if(c===254||c===272)row.gate=open.slice();
    if(c%8===2)addPickup(row,open[0],c===266?'magnet':'star',.95);}
  else if(inF(290,302)){row.feature='tunnelBuffer';kind.fill('land');
    if(c===294)addPickup(row,3,'star',.95);}
@@ -411,9 +410,15 @@ function makeRow(dist,reuse){
    for(let i=0;i<7;i++)if(['supply','boost','sticky','slippery','burning'].includes(kind[i]))
      addPickup(row,i,kind[i],.38,true);
    if(!calm){
-     const blockP=Math.min(.32,.07+stage*.03);
-     if(Math.random()<blockP){let lane;do{lane=irand(0,6)}while(lane===safeLane||!tiles[lane]);addObstacle(row,lane,stage>=3&&Math.random()<.28?'moving':'block',rand(0,6.28),0)}
-     if(stage>=5&&Math.random()<.12){let lane;do{lane=irand(0,6)}while(lane===safeLane||!tiles[lane]||row.obstacles.some(o=>o.lane===lane));addObstacle(row,lane,'block',0,0)}
+     // Pink walls: at most one per row, widely spaced, never near a
+     // tunnel/finish entrance or exit, and always at least two lanes
+     // away from the guaranteed safe lane (so the safe lane and its
+     // neighbour stay completely open).
+     const nearTunnel=(c>=206&&c<314)||stageCyc>=290||stageCyc<22;
+     const blockP=Math.min(.30,.07+stage*.03);
+     if(!nearTunnel&&dist-lastObstacleDist>=12&&Math.random()<blockP){
+       const lanes=[0,1,2,3,4,5,6].filter(l=>tiles[l]&&Math.abs(l-safeLane)>=2);
+       if(lanes.length){addObstacle(row,lanes[irand(0,lanes.length-1)],stage>=3&&Math.random()<.28?'moving':'block',rand(0,6.28),0);lastObstacleDist=dist}}
      const r=Math.random();
      if(r<.34)addPickup(row,safeLane,'star',.95);
      else if(r<.42)addPickup(row,safeLane,'ring',1.05);
@@ -423,11 +428,11 @@ function makeRow(dist,reuse){
  }
  // Absolute tunnel guarantee, including the finish tunnel: solid floor in
  // every lane and no pit/obstacle can be generated inside.
- if(row.tunnel){tiles.fill(1);row.obstacles.length=0;row.cliff=0;row.warn=false;row.warnLane=-1;row.pitLane=-1;
+ if(row.tunnel||row.feature==='tunnelBuffer'){tiles.fill(1);row.obstacles.length=0;row.gate=null;row.cliff=0;row.warn=false;row.warnLane=-1;row.pitLane=-1;
    for(let i=0;i<7;i++)if(kind[i]==='pit')kind[i]='normal';}
  return row;
 }
-function resetTrack(startDist=0){for(const r of rows){for(const o of r.obstacles)obstacleDataPool.push(o);for(const q of r.pickups)pickupDataPool.push(q)}rows=[];nextRowDist=startDist;safeLane=3;rowSerial=0;colorsDirty=true;
+function resetTrack(startDist=0){for(const r of rows){for(const o of r.obstacles)obstacleDataPool.push(o);for(const q of r.pickups)pickupDataPool.push(q)}rows=[];nextRowDist=startDist;safeLane=3;rowSerial=0;lastObstacleDist=-999;colorsDirty=true;
  for(let i=0;i<ROWS;i++){const r=makeRow(nextRowDist);r.slot=i;r.z=8-i*ROW_D;rows.push(r);nextRowDist+=ROW_D}}
 function laneX(l){return l-3}
 function rowAtShip(){let bestRow=null,bd=1e9;for(const r of rows){const d=Math.abs(r.z);if(d<bd){bd=d;bestRow=r}}return bestRow}
@@ -442,13 +447,13 @@ function groundAt(x,y=ship.y){
 
 /* pooled obstacles and pickups */
 function obstacleObj(){const g=new THREE.Group();
- const core=new THREE.Mesh(new THREE.BoxGeometry(.92,1.05,.72),new THREE.MeshStandardMaterial({color:0x7f1d3d,roughness:.38,metalness:.35,emissive:0x9f1239,emissiveIntensity:.28}));
+ const core=new THREE.Mesh(new THREE.BoxGeometry(.62,1.05,.72),new THREE.MeshStandardMaterial({color:0x7f1d3d,roughness:.38,metalness:.35,emissive:0x9f1239,emissiveIntensity:.28}));
  core.position.y=.55;core.castShadow=true;g.add(core);
- const stripe=new THREE.Mesh(new THREE.BoxGeometry(.96,.16,.76),new THREE.MeshBasicMaterial({color:0xfacc15}));stripe.position.y=.82;g.add(stripe);
+ const stripe=new THREE.Mesh(new THREE.BoxGeometry(.66,.16,.76),new THREE.MeshBasicMaterial({color:0xfacc15}));stripe.position.y=.82;g.add(stripe);
  const stripe2=stripe.clone();stripe2.position.y=.3;g.add(stripe2);
- const eye=makeGlow(0xff3860,.95,.42);eye.position.set(0,.58,.45);g.add(eye);
- [-1,1].forEach(side=>{const ch=new THREE.Mesh(new THREE.BoxGeometry(.42,.13,.05),new THREE.MeshBasicMaterial({color:0xffffff}));ch.position.set(side*.2,.58,.4);ch.rotation.z=side*.65;g.add(ch)});
- const base=new THREE.Mesh(new THREE.BoxGeometry(1.04,.12,.86),new THREE.MeshStandardMaterial({color:0x111827,metalness:.6,roughness:.35}));base.position.y=.06;g.add(base);
+ const eye=makeGlow(0xff3860,.68,.42);eye.position.set(0,.58,.45);g.add(eye);
+ [-1,1].forEach(side=>{const ch=new THREE.Mesh(new THREE.BoxGeometry(.30,.13,.05),new THREE.MeshBasicMaterial({color:0xffffff}));ch.position.set(side*.14,.58,.4);ch.rotation.z=side*.65;g.add(ch)});
+ const base=new THREE.Mesh(new THREE.BoxGeometry(.74,.12,.86),new THREE.MeshStandardMaterial({color:0x111827,metalness:.6,roughness:.35}));base.position.y=.06;g.add(base);
  g.visible=false;scene.add(g);return g}
 const obstaclePool=Array.from({length:42},obstacleObj);
 const pickupMats={star:new THREE.MeshStandardMaterial({color:0xfacc15,emissive:0xf59e0b,emissiveIntensity:.9,metalness:.5,roughness:.2}),
@@ -791,7 +796,7 @@ function updateTrackVisuals(){
  let oi=0,ui=0;
  for(const r of rows){
   for(const o of r.obstacles){if(r.z>1.35)continue;if(oi>=obstaclePool.length)break;const g=obstaclePool[oi++];g.visible=true;
-   const x=laneX(o.lane)+(o.type==='moving'?Math.sin(G.time*1.7+o.phase)*.85:0);o.x=x;g.position.set(x,o.baseY||0,r.z);g.rotation.y=o.type==='moving'?Math.sin(G.time*2+o.phase)*.18:0}
+   const x=laneX(o.lane)+(o.type==='moving'?Math.sin(G.time*1.7+o.phase)*.38:0);o.x=x;g.position.set(x,o.baseY||0,r.z);g.rotation.y=o.type==='moving'?Math.sin(G.time*2+o.phase)*.18:0}
   for(const p of r.pickups){if(r.z>1.35||p.taken||ui>=pickupPool.length)continue;const g=pickupPool[ui++];if(g.userData.type!==p.type)buildPickup(g,p.type);g.visible=true;
    let x=laneX(p.lane),y=(p.y??.95)+Math.sin(G.time*3.4+r.dist)*.1;
    if(G.magnet>0&&p.type==='star'&&r.z>-15&&r.z<2){x=lerp(x,ship.x,.48);y=lerp(y,ship.y+.75,.35)}
@@ -854,8 +859,8 @@ function updateGame(dt){
    if(!r.gate.includes(lane)&&ship.y<2.65)hurt('crash',ship.x+(lane<3?-1:1));else if(ship.y<2.65){addScore(40);banner('🚇 עברתם במנהרה! +40',900);sfx.ring()}}
   if(Math.abs(r.z)<1.05){
    for(const o of r.obstacles){const ox=o.x??laneX(o.lane),oy=o.baseY||0;
-    if(!o.hit&&Math.abs(ship.x-ox)<.55&&ship.y<oy+.92&&ship.y>oy-1.2){o.hit=true;hurt('crash',ox)}
-    else if(!o.near&&Math.abs(ship.x-ox)>=.55&&Math.abs(ship.x-ox)<1.2&&Math.abs(ship.y-oy)<1.25){o.near=true;addScore(25);banner('😮 כמעט! +25',750);sfx.near()}}
+    if(!o.hit&&Math.abs(ship.x-ox)<.42&&ship.y<oy+.92&&ship.y>oy-1.2){o.hit=true;hurt('crash',ox)}
+    else if(!o.near&&Math.abs(ship.x-ox)>=.42&&Math.abs(ship.x-ox)<1.05&&Math.abs(ship.y-oy)<1.25){o.near=true;addScore(25);banner('😮 כמעט! +25',750);sfx.near()}}
    for(const p of r.pickups){const range=G.magnet>0&&p.type==='star'?2.2:.7;
     if(!p.taken&&Math.abs(ship.x-laneX(p.lane))<range&&Math.abs((ship.y+.65)-(p.y??.95))<1.08)collect(p,r)}
   }
