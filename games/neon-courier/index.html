@@ -164,7 +164,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 17:03</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 17:07</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -214,7 +214,7 @@ body.running #touchControls{display:flex}
     <div id="bubbleBtns">
       <button class="smallbtn" id="bubbleReplay" type="button">🔊 Again</button>
       <button class="smallbtn" id="bubbleSlow" type="button">🐢 Slow</button>
-      <button class="smallbtn" id="bubbleHintBtn" type="button">💡 רמז חינם</button>
+      <button class="smallbtn" id="bubbleHintBtn" type="button">💡 תרגום</button>
     </div>
     <div id="bubbleHint"></div>
   </div>
@@ -949,7 +949,7 @@ function spawnEvent(ev){
   }
 }
 function addObject(o){
-  o.node=makeObjectNode(o);o.passed=false;objects.push(o);objLayer.addChild(o.node);
+  o.node=makeObjectNode(o);o.passed=false;objects.push(o);depthLayer.addChild(o.node);
 }
 function resolveDecision(ok,word,he,msgGood,msgBad,area='vocabulary'){
   decisions++;recordSkill(area,ok);
@@ -974,7 +974,7 @@ function removeCollected(o,good=true){
   // Remove from the world/collision list immediately; only a short visual
   // effect remains, so a collected mouse/trophy/coin cannot stay on street.
   objects=objects.filter(x=>x!==o);
-  objLayer.addChild(o.node); // bring effect to front
+  depthLayer.addChild(o.node);o.node.zIndex=10000; // collect effect flies in front
   collectFx.push({node:o.node,kind:o.kind,good,x:o.node.x,y:o.node.y,scale:o.node.scale.x||1,t:0,dur:good?0.62:0.48});
   burst(o.node.x,o.node.y-34,good?0xfacc15:0xef4444,good?16:18);
   if(!good)o.node.tint=0xff8a8a;
@@ -1105,7 +1105,8 @@ $('resetBtn').onclick=()=>{
   refreshMenu();showOverlay('menuOv');updateHUD();
 };
 /* ---------- Pixi scene ---------- */
-let app=null,W=393,H=560,worldG,bgG,animG,objLayer,npcLayer,playerG,fxG,camZoom=1;
+let app=null,W=393,H=560,worldG,bgG,signLayer,animG,depthLayer,playerG,petG,fxG,camZoom=1;
+let npcGs=[],pedGs=[];
 let buildingsFar=[],buildingsNear=[],stars=[],particles=[],rain=[],drones=[];
 let scroll=0,timeSec=0,pet=null,petTimer=7,roofCat=null,roofCatTimer=4;
 const playerPos={x:196,y:440};
@@ -1286,10 +1287,9 @@ function updatePedestrians(dt,drift){
     }
   });
 }
-function drawPedestrians(g){
-  [...pedestrians].sort((a,b)=>a.lane-b.lane).forEach(p=>{
+function drawPedestrian(g,p){
     const depthScale=0.82+(p.lane+0.92)*0.16;
-    const s=p.scale*depthScale, alpha=0.52+(p.lane+0.92)*0.30;
+    const s=p.scale*depthScale, alpha=Math.min(1,0.52+(p.lane+0.92)*0.30);
     const groundY=depthY(p.lane)+16;
     const bob=Math.abs(Math.sin(p.phase*p.bobFreq))*p.bobAmp*p.move;
     const x=p.x, y=groundY-bob, dir=p.dir;
@@ -1340,7 +1340,6 @@ function drawPedestrians(g){
       g.beginPath().roundRect(bx-8*s,by-9*s,16*s,20*s,3*s).fill({color:p.propColor,alpha});
       g.beginPath().rect(bx-8*s,by-9*s,16*s,4*s).fill({color:0xffffff,alpha:.22*alpha});
     }
-  });
 }
 /* Occasional mumbling stop-by: a pedestrian briefly stops the courier
    during a run, or pauses at the foreground corner during a conversation,
@@ -1432,7 +1431,6 @@ function drawSignsAndTrain(){
     g.beginPath().circle(x+31,lampTop+4,15).fill({color:0xfde68a,alpha:.2});
     g.beginPath().circle(x+31,lampTop+4,7).fill(0xfef3c7);
   }
-  drawPedestrians(g);
   drones.forEach(d=>{
     const x=((d.x+timeSec*d.s)%(W+60)+W+60)%(W+60)-30;
     const y=d.y+Math.sin(timeSec*2+d.ph)*4;
@@ -1447,9 +1445,9 @@ function refreshSignTexts(){
   signTexts.forEach(t=>t.destroy());signTexts.length=0;
   for(let i=0;i<5;i++){
     const main=new Text({text:'',style:{fontFamily:'Rubik, Arial',fontSize:19,fontWeight:'900',fill:0xffffff,stroke:{color:0x05071a,width:3}}});
-    main.anchor.set(.5);animG.parent.addChild(main);signTexts.push(main);
+    main.anchor.set(.5);signLayer.addChild(main);signTexts.push(main);
     const sub=new Text({text:'',style:{fontFamily:'Rubik, Arial',fontSize:9.5,fontWeight:'800',fill:0xe0e7ff}});
-    sub.anchor.set(.5);animG.parent.addChild(sub);signTexts.push(sub);
+    sub.anchor.set(.5);signLayer.addChild(sub);signTexts.push(sub);
   }
 }
 function updateSignTexts(){
@@ -1461,8 +1459,13 @@ function updateSignTexts(){
     const idx=base+i,shop=SHOPS[((idx%SHOPS.length)+SHOPS.length)%SHOPS.length];
     const main=signTexts[(i+1)*2],sub=signTexts[(i+1)*2+1];if(!main)continue;
     const x=i*seg-off+(seg-7)/2;
+    /* Measure and fit both lines inside the drawn frame (145px wide)
+       with padding, so long names never spill over the neon border
+       at any scroll position, zoom or screen size. */
     main.text=shop.name;main.style.fill=shop.c;main.x=x;main.y=ground-103;main.alpha=.88+.12*Math.sin(timeSec*4+idx);
+    main.scale.set(Math.min(1,(seg-7-28)/Math.max(1,main.width)));
     sub.text=shop.sub;sub.x=x;sub.y=ground-87;sub.alpha=.9;
+    sub.scale.set(Math.min(1,(seg-7-24)/Math.max(1,sub.width)));
   }
 }
 function drawRoad(){/* side street ground is drawn in drawBackground */}
@@ -2522,14 +2525,25 @@ function update(dt){
   animG.clear();
   drawRoad();
   drawSignsAndTrain();
-  updatePet(dt);drawPet(animG);updateRoofCat(dt);drawRoofCat(animG);
+  updatePet(dt);petG.clear();drawPet(petG);petG.zIndex=pet?pet.y:-9999;
+  updateRoofCat(dt);drawRoofCat(animG);
   updateSignTexts();
+  /* One depth-sorted stage for every street entity. zIndex is the
+     feet/hoverboard baseline: lower feet are closer to the camera and
+     draw in front; higher feet are farther away and draw behind.
+     This interleaves pedestrians, player, NPCs, pets and objects
+     instead of giving any whole class a fixed layer. */
+  pedGs.forEach(g=>g.clear());
+  pedestrians.forEach((ped,i)=>{
+    if(!pedGs[i]){pedGs[i]=new Graphics();depthLayer.addChild(pedGs[i])}
+    drawPedestrian(pedGs[i],ped);
+    pedGs[i].zIndex=depthY(ped.lane)+16;
+  });
 
-  /* objects: sorted by depth so nearer rows overlap farther rows */
-  if(objects.length!==update._objCount){update._objCount=objects.length;[...objects].sort((a,b)=>a.lane-b.lane).forEach(o=>objLayer.addChild(o.node))}
   objects.forEach(o=>{
     o.node.x=o.x+(o.kind==='gatePart'?-o.lane*84:0)+shakeX;
     o.node.y=depthY(o.lane)+14+shakeY;
+    o.node.zIndex=o.node.y;
     const s=o.kind==='gatePart'?0.68+o.lane*0.04:(o.kind==='obstacle'&&o.ob==='slide')?0.92+o.lane*0.06:0.74+o.lane*0.06;
     o.node.scale.set(s);
     o.node.alpha=clamp((W+110-o.x)/70,0,1)*(o.x<-70?clamp(1-(-70-o.x)/55,0,1):1);
@@ -2589,7 +2603,7 @@ function update(dt){
   playerPos.x=px;playerPos.y=py;
   talkPositions={you:{x:px,y:py,s:ps,dir:1}};
   const playerSpeaking=mode==='talk'&&speakerWho==='you'&&performance.now()<speechAnimUntil;
-  playerG.clear();
+  playerG.clear();playerG.zIndex=py+jumpH;
   /* Keep a minimum silhouette width at the midpoint of the turn, when the
      face is toward the camera, so the courier does not collapse to a line. */
   const renderFacing=(facing<0?-1:1)*Math.max(0.68,Math.abs(facing));
@@ -2602,13 +2616,11 @@ function update(dt){
   if(shield&&mode==='run'){
     playerG.beginPath().circle(px,py-66*ps,58*ps).stroke({width:3,color:0xfacc15,alpha:.55+.3*Math.sin(timeSec*5)});
   }
-  /* NPCs */
-  npcLayer.clear();
+  /* NPCs: each has its own Graphics in the depth-sorted stage */
+  npcGs.forEach(g=>g.clear());
   const npcs=presentNPCs();
-  /* draw back-row characters first so front-row bodies overlap naturally */
-  const npcOrder=npcs.map((who,i)=>i).sort((a,b)=>mode==='talk'?talkSlot(a+1,talkTotal).y-talkSlot(b+1,talkTotal).y:a-b);
-  npcOrder.forEach(i=>{
-    const who=npcs[i];
+  npcs.forEach((who,i)=>{
+    if(!npcGs[i]){npcGs[i]=new Graphics();depthLayer.addChild(npcGs[i])}
     let nx,ny,ns=clamp(H/760,0.62,0.76);
     if(mode==='talk'){const slot=talkSlot(i+1,talkTotal);nx=slot.x;ny=slot.y;ns=slot.s}
     else if(mode==='cafe'){nx=W*0.72;ny=H*0.34;ns=0.72}
@@ -2619,7 +2631,8 @@ function update(dt){
     faceNpc[i]+=((faceTargetNpc)-faceNpc[i])*Math.min(1,dt*6);
     talkPositions[who]={x:nx,y:ny,s:ns,dir:-1};
     const npcSpeaking=mode==='talk'&&speakerWho===who&&performance.now()<speechAnimUntil;
-    drawCharSide(npcLayer,look,nx,ny,ns,{
+    npcGs[i].zIndex=ny;
+    drawCharSide(npcGs[i],look,nx,ny,ns,{
       bob:npcSpeaking?Math.sin(timeSec*5.4+i)*2.4:Math.sin(timeSec*3.4+i*2)*1.9,
       lean:npcSpeaking?Math.sin(timeSec*2.7+i)*4.5:mode==='talk'?Math.sin(timeSec*1.6+i*2)*1.5:0,
       dir:-1,run:0,wave:mode==='result',
@@ -2667,9 +2680,12 @@ async function init(){
   await app.init({resizeTo:stageEl,backgroundAlpha:0,antialias:true,
     resolution:Math.min(window.devicePixelRatio||1,1.75),autoDensity:true});
   stageEl.prepend(app.canvas);
-  worldG=new Container();bgG=new Graphics();animG=new Graphics();objLayer=new Container();
-  npcLayer=new Graphics();playerG=new Graphics();fxG=new Graphics();
-  worldG.addChild(bgG,animG,objLayer,npcLayer,playerG,fxG);app.stage.addChild(worldG);
+  worldG=new Container();bgG=new Graphics();signLayer=new Container();animG=new Graphics();
+  depthLayer=new Container();depthLayer.sortableChildren=true;
+  playerG=new Graphics();petG=new Graphics();fxG=new Graphics();
+  npcGs=[];pedGs=[];
+  depthLayer.addChild(petG,playerG);
+  worldG.addChild(bgG,animG,signLayer,depthLayer,fxG);app.stage.addChild(worldG);
   const onResize=()=>{
     W=stageEl.clientWidth||393;H=stageEl.clientHeight||560;
     genCity();refreshSignTexts();
@@ -2694,6 +2710,15 @@ async function init(){
     else if(shot==='talk'||shot==='talk2'||shot==='talkyou'){startMission(MISSIONS[0]);const clicks=shot==='talk2'?1:shot==='talkyou'?3:0;for(let i=0;i<clicks;i++)document.querySelector('#talkChoices button')?.click()}
     else if(shot==='talk4'){startMission(MISSIONS[2]);for(let i=0;i<2;i++)document.querySelector('#talkChoices button')?.click()}
     else if(shot==='talkduo'){mission=MISSIONS[0];startTalk([{who:'nova',text:'The boss level unlocks tonight!',he:'שלב הבוס נפתח הערב!'}],MISSIONS[0].choice,()=>{})}
+    else if(shot==='depthtalk'||shot==='depthrun'){
+      if(shot==='depthtalk'){startMission(MISSIONS[2]);for(let i=0;i<2;i++)document.querySelector('#talkChoices button')?.click()}
+      else{mission=MISSIONS[0];score=900;combo=3;startRun([...MISSIONS[0].runA],()=>{});playerDepth=0;playerLane=0;updateHUD()}
+      updatePedestrians(0.016,0);
+      pedestrians.forEach((ped,i)=>{ped.encounter=false;ped.gesture=false;ped.speed=0;ped.move=0;ped.pauseFor=99;ped.phase=1.2;ped.prop='none';
+        if(i===0){ped.x=W*(shot==='depthtalk'?0.16:0.43);ped.lane=0.95;ped.scale=1.0;ped.dir=1}
+        else if(i===1){ped.x=W*(shot==='depthtalk'?0.61:0.58);ped.lane=shot==='depthtalk'?-0.5:-1;ped.scale=0.95;ped.dir=-1}
+        else{ped.x=-220-i*40;ped.lane=-0.8}});
+    }
     else if(shot==='mumble'){mission=MISSIONS[0];score=850;combo=3;startRun([],()=>{});updatePedestrians(0.016,0);startStreetEncounter();if(streetEncounter){streetEncounter.ped.x=W*0.43+124;streetEncounter.t=1.3}updateHUD()}
     else if(shot==='mumbletalk'){startMission(MISSIONS[2]);for(let i=0;i<2;i++)document.querySelector('#talkChoices button')?.click();updatePedestrians(0.016,0);startStreetEncounter();if(streetEncounter){streetEncounter.ped.x=streetEncounter.targetX+(streetEncounter.side<0?-42:42);streetEncounter.t=1.3}}
     else if(shot==='result'){mission=MISSIONS[0];score=1850;combo=4;coinsRun=18;decisions=8;correct=7;skillStats.vocabulary={ok:3,total:3};skillStats.listening={ok:0,total:1};skillStats.grammar={ok:1,total:2};skillStats.conversation={ok:2,total:2};finishMission()}
