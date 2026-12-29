@@ -79,7 +79,7 @@ h1{font-size:18px;margin:0;font-weight:900;line-height:1.05;white-space:nowrap}
 <div id="wrap">
 <header>
 <div class="gb-icon" aria-hidden="true"><svg viewBox="0 0 100 100" width="44" height="44"><rect width="100" height="100" fill="#0b1026"/><path d="M28 92 L44 42 H56 L72 92 L60 92 L54 62 H46 L40 92Z" fill="#22d3ee"/><path d="M50 8 L59 35 L50 29 L41 35Z" fill="#f8fafc"/><path d="M42 34 L26 50 L43 46 M58 34 L74 50 L57 46" fill="#fb923c"/><circle cx="50" cy="24" r="4.5" fill="#38bdf8"/><circle cx="17" cy="18" r="2" fill="#fff"/><circle cx="84" cy="22" r="2.4" fill="#fde68a"/></svg></div>
-<div><h1>דרך הכוכבים</h1><div class="sub">טסים · קופצים · שורדים 🚀</div><div class="gb-stamp">עודכן 29.12.2026 · 23:21</div></div>
+<div><h1>דרך הכוכבים</h1><div class="sub">טסים · קופצים · שורדים 🚀</div><div class="gb-stamp">עודכן 29.12.2026 · 23:35</div></div>
 <div class="gb-actions"><button class="gb-btn" id="muteBtn" aria-label="צליל">🔊</button><a class="gb-btn" href="../../" aria-label="כל המשחקים">🏠</a></div>
 </header>
 <div id="hud">
@@ -353,7 +353,9 @@ let rows=[],nextRowDist=0;const obstacleDataPool=[],pickupDataPool=[];
    a safe lane is planned through every segment, pits are always long and
    warned, the full pit always has its launch ramp, pink walls are narrow,
    spaced and never near the safe lane, and tunnels/buffers contain no
-   pits or obstacles at all. */
+   pits or obstacles at all. Deck and tunnel are mutually exclusive:
+   if they would be adjacent, a 24-unit flat buffer is inserted between
+   them so the elevation and tunnel arches never merge visually. */
 let trackSeed=(Math.random()*0xffffffff)>>>0;const planCache=new Map();
 function hashSeed(a,b=0,c=0){let h=(a>>>0)^Math.imul((b+1)>>>0,0x9e3779b1)^Math.imul((c+1)>>>0,0x85ebca6b);h^=h>>>16;h=Math.imul(h,0x7feb352d);h^=h>>>15;h=Math.imul(h,0x846ca68b);h^=h>>>16;return h>>>0}
 function seededRng(seed){let a=seed>>>0;return()=>{a=(a+0x6d2b79f5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
@@ -381,25 +383,46 @@ function stagePlan(stage,seed=trackSeed){
   const spots=[];for(let i=0;i<=items.length;i++)if(items[i-2]?.type!==extraType&&items[i-1]?.type!==extraType&&items[i]?.type!==extraType&&items[i+1]?.type!==extraType)spots.push(i);
   items.splice(pick(spots),0,{type:extraType,length:segmentLength(extraType,rng,stage)});}
  let remaining=296-items.reduce((n,x)=>n+x.length,0);
+ const bufferBuckets=Array.from({length:items.length+1},()=>[]);
+ const deckTunnelGap=items.findIndex((seg,i)=>i>0&&((seg.type==='deck'&&items[i-1].type==='tunnel')||(seg.type==='tunnel'&&items[i-1].type==='deck')));
+ if(deckTunnelGap>=0){
+  const bufferLength=24;
+  if(remaining-bufferLength<22){
+   let deficit=22-(remaining-bufferLength);
+   for(const [type,minLength] of [['tunnel',52],['deck',42]]){
+    const seg=items.find(x=>x.type===type),cut=Math.min(deficit,seg.length-minLength);
+    seg.length-=cut;remaining+=cut;deficit-=cut;if(!deficit)break;
+   }
+  }
+  remaining-=bufferLength;
+  bufferBuckets[deckTunnelGap].push({type:'buffer',length:bufferLength});
+ }
  const cruises=[];
- if(stage===1){cruises.push({type:'cruise',length:34});remaining-=34}
+ if(stage===1){const firstLength=Math.min(34,remaining-22);cruises.push({type:'cruise',length:firstLength});remaining-=firstLength}
  while(remaining>0){
   let len=remaining<=44?remaining:24+Math.floor(rng()*11)*2;
   if(remaining-len>0&&remaining-len<22)len=remaining;
   cruises.push({type:'cruise',length:len});remaining-=len;
  }
  const buckets=Array.from({length:items.length+1},()=>[]);
- const gapOrder=shuffle(Array.from({length:items.length+1},(_,i)=>i).filter(g=>!(stage===1&&g===0)));
+ const gapOrder=shuffle(Array.from({length:items.length+1},(_,i)=>i).filter(g=>!(stage===1&&g===0)&&g!==deckTunnelGap));
  cruises.forEach((seg,i)=>{
   if(stage===1&&i===0)buckets[0].push(seg);
   else buckets[gapOrder.length?gapOrder.shift():Math.floor(rng()*buckets.length)].push(seg);
  });
- items=items.flatMap((seg,i)=>[...buckets[i],seg]).concat(buckets[items.length]);
+ items=items.flatMap((seg,i)=>[...buckets[i],...bufferBuckets[i],seg]).concat(buckets[items.length]);
  if(stage>1){
   const prevLast=stagePlan(stage-1,seed).segments.at(-1).type;
   if(items[0].type===prevLast){
    const moved=items.shift();
-   let insertAt=items.findIndex((seg,i)=>i>0&&seg.type!==moved.type&&items[i-1].type!==moved.type);
+   const deckTunnelPair=(a,b)=>(a==='deck'&&b==='tunnel')||(a==='tunnel'&&b==='deck');
+   let insertAt=-1;
+   for(let i=1;i<=items.length;i++){
+    const before=items[i-1],after=items[i];
+    if(before.type===moved.type||after?.type===moved.type)continue;
+    if(deckTunnelPair(before.type,moved.type)||(after&&deckTunnelPair(moved.type,after.type)))continue;
+    insertAt=i;break;
+   }
    if(insertAt<0)insertAt=items.length;
    items.splice(insertAt,0,moved);
   }
@@ -420,6 +443,7 @@ function stagePlan(stage,seed=trackSeed){
   else if(seg.type==='deck'){seg.safeTo=seg.side>0?pick([1,2]):pick([4,5]);
    seg.obstacleAt=seg.length>54&&rng()<.75?18+Math.floor(rng()*Math.max(1,(seg.length-38)/2))*2:-1}
   else if(seg.type==='tunnel'){seg.openLanes=[pick([1,2,3]),pick([2,3,4]),pick([3,4,5])];seg.safeTo=seg.openLanes[2]}
+  else if(seg.type==='buffer'){seg.safeTo=safe}
   else{seg.safeTo=clamp(safe+Math.floor(rng()*5)-2,0,6);
    seg.wallAt=[];seg.specialAt=[];
    const wallCount=stage===1&&index===0?0:Math.min(3,1+Math.floor(rng()*(stage>=5?3:2)));
@@ -510,8 +534,9 @@ function makeRow(dist,reuse){
      if(local%8===2)addPickup(row,row.safe,local===seg.length-20?'magnet':'star',.95)}
    else{row.feature='tunnelBuffer';kind.fill('land');if(local===seg.length-6)addPickup(row,3,'star',.95)}
   }else{
-   row.feature='cruise';
-   if(!calm){
+   row.feature=seg.type==='buffer'?'buffer':'cruise';
+   if(seg.type==='buffer')kind.fill('land');
+   if(!calm&&seg.type==='cruise'){
     for(const sp of seg.specialAt||[])if(local===sp.at){
      const lane=sp.type==='burning'?clamp(row.safe+(rng()<.5?-2:2),0,6):row.safe;
      if(tiles[lane]){kind[lane]=sp.type;addPickup(row,lane,sp.type,.38,true)}
