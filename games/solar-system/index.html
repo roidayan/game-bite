@@ -75,8 +75,8 @@ canvas{position:absolute;left:0;right:0;top:0;width:100%;height:calc(100% - 48px
 .answers button.wrong{background:#7f1d1d;border-color:#fca5a5;animation:shake .35s}
 @keyframes shake{25%{transform:translateX(5px)}75%{transform:translateX(-5px)}}
 #quizExplain{min-height:26px;font-size:16px;font-weight:700;color:#fde68a;line-height:1.45;max-width:350px}
-#map{position:fixed;inset:0;z-index:20;justify-content:flex-start;gap:6px;padding:16px 4px 10px;background:radial-gradient(120% 70% at 50% 0%,#1e1b4b 0%,#0b1026 55%,#050816 100%)}
-#mapBox{position:relative;flex:1;width:min(100%,420px);max-height:560px;min-height:0;margin:0}
+#map{justify-content:flex-start;gap:5px;padding:10px 8px 8px;background:radial-gradient(120% 70% at 50% 0%,rgba(30,27,75,.94) 0%,rgba(11,16,38,.96) 55%,rgba(5,8,22,.97) 100%)}
+#mapBox{position:relative;flex:1;width:min(100%,380px);max-height:470px;min-height:0;margin:0}
 #mapHint{min-height:1.4em;line-height:1.35;display:flex;align-items:center;justify-content:center}
 #mapFinalBtn{background:linear-gradient(145deg,#facc15,#f59e0b);color:#451a03;border-color:#fde68a;font-weight:900}
 #mapBox svg{position:absolute;inset:0;width:100%;height:100%}
@@ -84,8 +84,8 @@ canvas{position:absolute;left:0;right:0;top:0;width:100%;height:calc(100% - 48px
 .mapnode small{position:absolute;top:47px;left:50%;transform:translateX(-50%);font-size:11.5px;font-weight:800;white-space:nowrap;color:#e0e7ff;text-shadow:0 1px 4px #000}
 .mapnode .st{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);font-size:10px;white-space:nowrap}
 .mapnode.labeltop small{top:auto;bottom:47px}
-.mapnode.labelin-l small{transform:translateX(-18%)}
-.mapnode.labelin-r small{transform:translateX(-82%)}
+.mapnode.labelin-l small{transform:translateX(-30%)}
+.mapnode.labelin-r small{transform:translateX(-70%)}
 .mapnode.locked{opacity:.42;filter:grayscale(.7)}
 .mapnode.current{border-color:#38bdf8;box-shadow:0 0 0 4px #38bdf844,0 0 18px #38bdf899}
 .mapnode.next{border-color:#facc15;box-shadow:0 0 0 4px #facc1544,0 0 22px #facc15aa;animation:pulse 1.2s ease-in-out infinite}
@@ -120,7 +120,7 @@ canvas{position:absolute;left:0;right:0;top:0;width:100%;height:calc(100% - 48px
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0b1026"/><circle cx="18" cy="18" r="2.4" fill="#fff"/><circle cx="84" cy="24" r="2" fill="#fde68a"/><circle cx="50" cy="52" r="24" fill="#f59e0b"/><path d="M28 42 Q50 34 72 44 M26 58 Q50 50 74 60" stroke="#b45309" stroke-width="5" fill="none"/><ellipse cx="50" cy="56" rx="42" ry="12" fill="none" stroke="#fde68a" stroke-width="6" transform="rotate(-14 50 56)"/></svg>
-  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 29.12.2026 · 22:43</div></div>
+  <div><h1>מסע במערכת השמש</h1><div class="sub">טסים · נוחתים · מגלים 🪐</div><div class="gb-stamp">עודכן 29.12.2026 · 22:47</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" href="../../" aria-label="בית">🏠</a>
@@ -353,7 +353,7 @@ let pickups=[],rocks=[],targets=[],particles=[],floaters=[],tapComets=[];
 let resetOpen=false,resetReturnPhase='menu',lastSkyTap=0,playerThrusted=false;
 let mapOpen=false,mapViewOnly=false,mapReturnPhase='menu';
 let travelAnim=null,travelToken=0,newlyUnlocked=false;
-const MAP_POS=[[.5,.94],[.74,.86],[.93,.73],[.5,.55],[.13,.76],[.07,.58],[.09,.39],[.28,.18],[.54,.09],[.79,.18],[.93,.37],[.88,.55],[.69,.39],[.33,.39]];
+const MAP_POS=[[.5,.898],[.721,.826],[.896,.725],[.5,.547],[.16,.736],[.104,.574],[.115,.39],[.298,.214],[.537,.151],[.755,.205],[.9,.395],[.85,.565],[.675,.403],[.365,.415]];
 let bgStars=[],nebula=null,skyGrad=null,vigGrad=null,gradKey='',comet=null,cometTimer=4,tGlobal=0,msgTimer=0,failCount=0;
 let cw=360,ch=520,quality=2;const DPR_CAP=[1.25,1.6,2];
 let fpsFrames=0,fpsTime=0,fpsShown=0,slowTime=0,fastTime=0;
@@ -623,7 +623,7 @@ function renderMap(viewOnly,travel){mapViewOnly=!!viewOnly;if(!mapViewOnly&&!tra
  svg+='</svg>';box.innerHTML=svg;
  STAGES.forEach((st,i)=>{const b=document.createElement('button');b.type='button';
   const forceLocked=travel&&travel.newUnlock&&i===travel.to;
-  b.className='mapnode'+((pos[i][1]>.82||i===7||i===10)?' labeltop':'')+(pos[i][0]<.15?' labelin-l':pos[i][0]>.85?' labelin-r':'')+((i>unlocked||forceLocked)?' locked':!travel&&i===unlocked&&!stageStars[st.id]?' next':'')+((((mapViewOnly||journeyComplete())&&i===stageIdx)||(travel&&i===travel.from))?' current':'');
+  b.className='mapnode'+((pos[i][1]>.82||i===7||i===10)?' labeltop':'')+(pos[i][0]<.15?' labelin-l':pos[i][0]>=.85?' labelin-r':'')+((i>unlocked||forceLocked)?' locked':!travel&&i===unlocked&&!stageStars[st.id]?' next':'')+((((mapViewOnly||journeyComplete())&&i===stageIdx)||(travel&&i===travel.from))?' current':'');
   b.dataset.idx=i;
   b.style.left=(pos[i][0]*100)+'%';b.style.top=(pos[i][1]*100)+'%';
   b.innerHTML=st.icon+'<small>'+(st.short||st.name)+'</small>'+(stageStars[st.id]?'<span class="st">'+'⭐'.repeat(stageStars[st.id])+'</span>':'');
