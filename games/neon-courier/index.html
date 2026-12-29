@@ -237,7 +237,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 22:27</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 22:29</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -1483,28 +1483,31 @@ function talkHe(text){return TALK_HE[text]||''}
 
 /* ---------- audio: Tone.js music + Web Audio SFX + TTS ---------- */
 let audioOn=false, musicVol=null, arpVol=null, hatVol=null, intensity=0.35, ducked=false, lastIntensitySent=-1,lastIntensityAt=0;
-let actx=null;
+let actx=null, windowBlurred=false;
+function musicBlocked(){return paused||document.hidden||windowBlurred}
+function stopMusic(){try{window.Tone&&window.Tone.getTransport().pause()}catch(e){}if(musicVol)try{musicVol.volume.rampTo(-60,0.05)}catch(e){}}
+function resumeMusic(){if(save.muted||musicBlocked())return;ensureAudio();try{window.Tone&&window.Tone.getTransport().start()}catch(e){}duck(ducked)}
 function ensureAudio(){
-  if(save.muted)return;
+  if(save.muted||musicBlocked())return;
   if(audioOn){
     // Recover a transport/context left paused by Android, TTS or a
     // visibility change instead of assuming the first init still runs.
     try{if(actx&&actx.state==='suspended')actx.resume()}catch(e){}
-    try{const tr=window.Tone&&window.Tone.getTransport();if(tr&&!paused&&tr.state!=='started')tr.start()}catch(e){}
+    try{const tr=window.Tone&&window.Tone.getTransport();if(tr&&!musicBlocked()&&tr.state!=='started')tr.start()}catch(e){}
     return;
   }
   try{
     const T=window.Tone; if(!T)return;
     T.start();
-    musicVol=new T.Volume(-9).toDestination();
+    musicVol=new T.Volume(-5).toDestination();
     const comp=new T.Compressor(-18,3); comp.connect(musicVol);
     const bass=new T.MonoSynth({oscillator:{type:'sawtooth'},filter:{Q:2,type:'lowpass',rolloff:-24},envelope:{attack:.01,decay:.18,sustain:.35,release:.2},filterEnvelope:{attack:.01,decay:.12,sustain:.3,baseFrequency:90,octaves:2.6}}).connect(comp);
-    bass.volume.value=-7;
+    bass.volume.value=-5;
     const kick=new T.MembraneSynth({pitchDecay:.03,octaves:7,envelope:{attack:.001,decay:.32,sustain:0,release:.4}}).connect(comp);
-    kick.volume.value=-9;
-    hatVol=new T.Volume(-26).connect(comp);
+    kick.volume.value=-7;
+    hatVol=new T.Volume(-22).connect(comp);
     const hat=new T.NoiseSynth({noise:{type:'white'},envelope:{attack:.001,decay:.05,sustain:0}}).connect(hatVol);
-    arpVol=new T.Volume(-30).connect(comp);
+    arpVol=new T.Volume(-24).connect(comp);
     const arp=new T.PolySynth(T.Synth,{oscillator:{type:'triangle'},envelope:{attack:.01,decay:.16,sustain:.08,release:.3}}).connect(arpVol);
     const delay=new T.FeedbackDelay('8n.',.32); delay.wet.value=.22; arp.connect(delay); delay.connect(comp);
     const bassNotes=['A1','A1','C2','A1','F1','F1','G1','E2'];
@@ -1515,7 +1518,7 @@ function ensureAudio(){
       if(s%4===0)kick.triggerAttackRelease('C1','8n',time);
       if(s%2===1)hat.triggerAttackRelease('32n',time,0.5);
       if(s%2===0)bass.triggerAttackRelease(bassNotes[(step>>1)%8],'16n',time,0.85);
-      if(intensity>0.45&&s%2===0)arp.triggerAttackRelease(arpNotes[(step>>1)%8],'16n',time,0.5);
+      if(intensity>0.2&&s%2===0)arp.triggerAttackRelease(arpNotes[(step>>1)%8],'16n',time,0.5);
       if(intensity>0.75&&s%4===2)arp.triggerAttackRelease(['A3','C4','E4'],'8n',time,0.35);
       step++;
     },'16n').start(0);
@@ -1535,13 +1538,13 @@ function setIntensity(v){
   lastIntensitySent=intensity;lastIntensityAt=now;
   try{
     window.Tone.getTransport().bpm.rampTo(104+intensity*28,1.2);
-    if(arpVol)arpVol.volume.rampTo(-32+intensity*13,0.8);
-    if(hatVol)hatVol.volume.rampTo(-30+intensity*9,0.8);
+    if(arpVol)arpVol.volume.rampTo(-25+intensity*10,0.8);
+    if(hatVol)hatVol.volume.rampTo(-25+intensity*8,0.8);
   }catch(e){}
 }
 function duck(on){
   ducked=on;
-  if(musicVol)try{musicVol.volume.rampTo(on?-24:-9,0.25)}catch(e){}
+  if(musicVol)try{musicVol.volume.rampTo(on?-20:-5,0.25)}catch(e){}
 }
 function sfx(kind){
   if(save.muted)return;
@@ -2206,17 +2209,16 @@ function gateWatchdog(now){
 }
 function audioWatchdog(now){
   if(now-audioWatchdogAt<1000)return;audioWatchdogAt=now;
-  if(paused){
-    // Never leave a sustained Tone loop audible behind the pause screen.
-    try{window.Tone&&window.Tone.getTransport().pause()}catch(e){}
-    if(musicVol)try{musicVol.volume.rampTo(-60,0.08)}catch(e){}
+  if(musicBlocked()){
+    // Never leave a sustained Tone loop audible behind pause/hidden/blur.
+    stopMusic();
     if(!$('pauseOv').classList.contains('on')&&!$('resetOv').classList.contains('on')&&!document.hidden)setPaused(false);
     return;
   }
   if(save.muted)return;
   if(activeSpeech&&activeSpeech.speaking&&now-(speechAnimUntil||now)>3500)stopSpeech();
   if(ducked&&(!activeSpeech||!activeSpeech.speaking))duck(false);
-  if((mode==='run'||mode==='talk')&&audioOn)ensureAudio();
+  if(audioOn)resumeMusic();
 }
 function updateGateAnim(dt){
   if(!gateAnim)return;
@@ -2519,18 +2521,19 @@ function setPaused(on){
   if(on&&mode!=='run'&&mode!=='talk')return;
   paused=on;
   $('pauseOv').classList.toggle('on',on);
-  if(on){stopSpeech();try{window.Tone&&window.Tone.getTransport().pause()}catch(e){}if(musicVol)try{musicVol.volume.rampTo(-60,0.08)}catch(e){}}
-  else{ensureAudio();try{window.Tone&&window.Tone.getTransport().start()}catch(e){}duck(ducked)}
+  if(on){stopSpeech();stopMusic()}
+  else resumeMusic();
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)setPaused(true)});
-window.addEventListener('blur',()=>setPaused(true));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopSpeech();stopMusic();setPaused(true)}else if(!paused)resumeMusic()});
+window.addEventListener('blur',()=>{windowBlurred=true;stopSpeech();stopMusic();setPaused(true)});
+window.addEventListener('focus',()=>{windowBlurred=false;if(!paused)resumeMusic()});
+window.addEventListener('pagehide',()=>{stopSpeech();stopMusic()});
 $('resumeBtn').onclick=()=>setPaused(false);
 let resetWasPaused=false;
 function openResetConfirm(){
   resetWasPaused=paused;
   if(mode==='run'||mode==='talk'){
-    paused=true;stopSpeech();
-    try{window.Tone&&window.Tone.getTransport().pause()}catch(e){}
+    paused=true;stopSpeech();stopMusic();
   }
   setDetails(false);
   $('resetOv').classList.add('on');
@@ -2539,8 +2542,7 @@ function openResetConfirm(){
 function closeResetConfirm(){
   $('resetOv').classList.remove('on');
   if((mode==='run'||mode==='talk')&&!resetWasPaused){
-    paused=false;ensureAudio();
-    try{window.Tone&&window.Tone.getTransport().start()}catch(e){}
+    paused=false;resumeMusic();
   }
 }
 function doReset(){
@@ -4391,7 +4393,7 @@ async function init(){
   // Independent of the Pixi ticker: if pause/TTS/music state ever gets
   // inconsistent, this still runs and restores the run and audio.
   setInterval(()=>{try{audioWatchdog(performance.now());gateWatchdog(performance.now())}catch(e){}},500);
-  window.__neon={startMission,goMap,goCafe,goWords,MISSIONS,DIALOGUE_VARIANTS,EXTRA_DIALOGUE_VARIANTS,DISTRICTS,pickDialogue,get dialogue(){return missionDialogue},get mode(){return mode},get score(){return score},get coinsRun(){return coinsRun},get combo(){return combo},startSlide,get score(){return score},get depth(){return playerDepth},get facing(){return facing},get facingTarget(){return facingTarget},get leftIdleT(){return leftIdleT},get jumpT(){return jumpT},get grind(){return grind?{t:grind.t,railX:grind.rail.x,railEnd:grind.rail.x+grind.rail.len,lane:grind.rail.lane}:null},get rails(){return objects.filter(o=>o.kind==='rail').map(o=>({x:o.x,end:o.x+o.len,lane:o.lane,used:o.used}))},doJump,get slideT(){return slideT},get slideHeld(){return slideSources.size>0},get slideAmount(){return slideAmount},get objects(){return objects.length},get screenX(){return playerScreenX},get playerX(){return W*0.43+playerScreenX},get playerBounds(){return playerScreenBounds()},get companions(){return companions.map(c=>({who:c.who,x:Math.round(c.x),depth:+c.depth.toFixed(2),state:c.state,vx:Math.round(c.vx)}))},get pedestrians(){return pedestrians.map(p=>({x:p.x,lane:p.lane,dir:p.dir,speed:p.speed,vx:p.vx}))},get worldSpeed(){return worldSpeedNow},get decisionStopped(){return decisionStopped},get gateLock(){return !!(decisionGroup&&!decisionGroup.resolved)},get decisionDoorX(){return decisionDoorX},get decisionParkX(){return decisionParkX},get gateAnim(){return gateAnim?{phase:gateAnim.phase,ok:gateAnim.ok}:null},get paused(){return paused},get lastSpoken(){return lastSpoken},get scroll(){return scroll},get speedFactor(){return speedFactor},get glideClock(){return glideClock},get nextGateStopAt(){return nextGateStopAt},get queueTypes(){return runQueue.map(e=>e.type)},chooseDecision,expandedRun,get pet(){return pet?{x:pet.x,state:pet.state,mouseX:pet.mouse?pet.mouse.x:null}:null},save};
+  window.__neon={startMission,goMap,goCafe,goWords,MISSIONS,DIALOGUE_VARIANTS,EXTRA_DIALOGUE_VARIANTS,DISTRICTS,pickDialogue,get dialogue(){return missionDialogue},get mode(){return mode},get score(){return score},get coinsRun(){return coinsRun},get combo(){return combo},startSlide,get score(){return score},get depth(){return playerDepth},get facing(){return facing},get facingTarget(){return facingTarget},get leftIdleT(){return leftIdleT},get jumpT(){return jumpT},get grind(){return grind?{t:grind.t,railX:grind.rail.x,railEnd:grind.rail.x+grind.rail.len,lane:grind.rail.lane}:null},get rails(){return objects.filter(o=>o.kind==='rail').map(o=>({x:o.x,end:o.x+o.len,lane:o.lane,used:o.used}))},doJump,get slideT(){return slideT},get slideHeld(){return slideSources.size>0},get slideAmount(){return slideAmount},get objects(){return objects.length},get screenX(){return playerScreenX},get playerX(){return W*0.43+playerScreenX},get playerBounds(){return playerScreenBounds()},get companions(){return companions.map(c=>({who:c.who,x:Math.round(c.x),depth:+c.depth.toFixed(2),state:c.state,vx:Math.round(c.vx)}))},get pedestrians(){return pedestrians.map(p=>({x:p.x,lane:p.lane,dir:p.dir,speed:p.speed,vx:p.vx}))},get worldSpeed(){return worldSpeedNow},get decisionStopped(){return decisionStopped},get gateLock(){return !!(decisionGroup&&!decisionGroup.resolved)},get decisionDoorX(){return decisionDoorX},get decisionParkX(){return decisionParkX},get gateAnim(){return gateAnim?{phase:gateAnim.phase,ok:gateAnim.ok}:null},get paused(){return paused},get musicState(){return{blocked:musicBlocked(),transport:window.Tone?window.Tone.getTransport().state:null,volume:musicVol?musicVol.volume.value:null,muted:save.muted}},get lastSpoken(){return lastSpoken},get scroll(){return scroll},get speedFactor(){return speedFactor},get glideClock(){return glideClock},get nextGateStopAt(){return nextGateStopAt},get queueTypes(){return runQueue.map(e=>e.type)},chooseDecision,expandedRun,get pet(){return pet?{x:pet.x,state:pet.state,mouseX:pet.mouse?pet.mouse.x:null}:null},save};
   /* screenshot / test hooks: ?shot=menu|map|talk|run|cafe|finale|words */
   const shot=new URLSearchParams(location.search).get('shot');
   const shotChar=new URLSearchParams(location.search).get('char');
