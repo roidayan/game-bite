@@ -94,8 +94,9 @@ body.running #scoreFloat,body[data-mode="talk"] #scoreFloat{top:118px}
 #bubble .txt{direction:ltr;text-align:left;font-size:20px;font-weight:800;line-height:1.35;margin-top:2px}
 #bubbleBtns{display:flex;gap:7px;margin-top:7px;direction:ltr}
 #bubbleBtns .smallbtn{background:#eef2ff;color:#3730a3;border-color:#c7d2fe}
-#bubbleHint{display:none;margin-top:6px;font-size:14.5px;font-weight:700;color:#92400e;text-align:right}
+#bubbleHint{display:none;margin-top:7px;padding-top:6px;border-top:1px solid rgba(146,64,14,.18);font-size:15px;font-weight:700;color:#92400e;text-align:right;direction:rtl;line-height:1.45}
 #bubbleHint.on{display:block}
+#bubbleHintBtn[aria-expanded="true"]{background:#fef3c7!important;border-color:#f59e0b!important;color:#92400e!important;box-shadow:0 0 0 2px rgba(245,158,11,.22)}
 #mumbleBubble{position:absolute;left:0;top:0;z-index:6;max-width:190px;background:rgba(255,255,255,.96);color:#1e293b;border-radius:14px;padding:7px 11px;font-size:14.5px;font-weight:800;line-height:1.3;direction:ltr;text-align:left;box-shadow:0 8px 22px rgba(0,0,0,.42);opacity:0;transform:translate(-50%,-100%) scale(.85);transition:opacity .18s,transform .18s;pointer-events:none}
 #mumbleBubble.on{opacity:1;transform:translate(-50%,-100%) scale(1)}
 #mumbleBubble.small{max-width:132px;font-size:13px;padding:6px 9px;border-radius:12px}
@@ -106,6 +107,14 @@ body.running #scoreFloat,body[data-mode="talk"] #scoreFloat{top:118px}
 #talkChoices button:active{transform:scale(.98)}
 #talkChoices button.right{background:linear-gradient(145deg,#16a34a,#059669);border-color:#86efac}
 #talkChoices button.wrong{background:#7f1d1d;border-color:#fca5a5;animation:shake .35s}
+#talkChoices .answerRow{display:flex;gap:8px;direction:ltr;align-items:stretch}
+#talkChoices .answerBtn{flex:1;min-width:0;padding:10px 14px}
+#talkChoices .answerText{display:block}
+#talkChoices .answerHe{display:block;direction:rtl;text-align:right;min-height:21px;margin-top:3px;font-size:14.5px;font-weight:700;line-height:1.35;color:#fde68a;visibility:hidden}
+#talkChoices .answerHe.on{visibility:visible}
+#talkChoices .translateBtn{width:46px;flex:none;padding:0;font-size:21px;display:flex;align-items:center;justify-content:center;background:rgba(8,47,73,.94);border-color:rgba(125,211,252,.55)}
+#talkChoices .translateBtn[aria-expanded="true"]{background:#fef3c7;color:#92400e;border-color:#f59e0b;box-shadow:0 0 0 2px rgba(245,158,11,.25)}
+#talkChoices .answerBtn:disabled,#talkChoices .translateBtn:disabled{opacity:.62}
 @keyframes shake{25%{transform:translateX(5px)}75%{transform:translateX(-5px)}}
 #talkChoices button.next-btn{position:relative;overflow:hidden;isolation:isolate;padding-inline-end:118px}
 #talkChoices button.next-btn .next-label{position:relative;z-index:2}
@@ -180,7 +189,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 18:17</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 18:20</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -230,9 +239,9 @@ body.running #touchControls{display:flex}
     <div id="bubbleBtns">
       <button class="smallbtn" id="bubbleReplay" type="button">🔊 Again</button>
       <button class="smallbtn" id="bubbleSlow" type="button">🐢 Slow</button>
-      <button class="smallbtn" id="bubbleHintBtn" type="button">💡 תרגום</button>
+      <button class="smallbtn" id="bubbleHintBtn" type="button" aria-expanded="false" aria-controls="bubbleHint">🌐 תרגום</button>
     </div>
-    <div id="bubbleHint"></div>
+    <div id="bubbleHint" aria-live="polite"></div>
   </div>
   <div id="mumbleBubble" aria-hidden="true"></div>
   <div id="talkChoices"></div>
@@ -631,6 +640,104 @@ function pickDialogue(m){
   return variants[idx];
 }
 
+/* Full Hebrew translations for every conversation question, player answer
+   and character reply, including all dialogue variants. */
+const TALK_HE={
+ 'What do you say?':'מה תגידו?',
+ 'What does “look for” mean?':'מה פירוש הביטוי “look for”?',
+ 'Choose the best answer.':'בחרו את התשובה הטובה ביותר.',
+ 'What is a shortcut?':'מהו קיצור דרך?',
+ 'What does “look for” mean here?':'מה פירוש הביטוי “look for” כאן?',
+ 'Sure, I’ve got you.':'בטח, אני איתך ואעזור לך.',
+ 'I’ll watch you play instead.':'במקום זה אצפה בך משחקת.',
+ 'I helped you yesterday.':'עזרתי לך אתמול.',
+ 'To search for something.':'לחפש משהו.',
+ 'To look at something you found.':'להסתכל על משהו שמצאת.',
+ 'To wait for something.':'לחכות למשהו.',
+ 'I can join your team.':'אני יכול להצטרף לקבוצה שלכם.',
+ 'I joined a team yesterday.':'הצטרפתי לקבוצה אתמול.',
+ 'I’ll cheer for your team.':'אעודד את הקבוצה שלכם.',
+ 'A faster way to get there.':'דרך מהירה יותר להגיע לשם.',
+ 'A short break before the match.':'הפסקה קצרה לפני המשחק.',
+ 'The longest road to the arena.':'הדרך הארוכה ביותר לאולם.',
+ 'Hold on tight. Let’s go!':'החזיקו חזק. יוצאים לדרך!',
+ 'Let’s wait for tomorrow.':'בואו נחכה למחר.',
+ 'We can walk there slowly.':'אנחנו יכולים ללכת לשם לאט.',
+ 'Sure, I’ll grab them now.':'בטח, אביא אותם עכשיו.',
+ 'I’ll watch the stream from home.':'אצפה בשידור מהבית.',
+ 'Maybe cancel the stream tonight.':'אולי כדאי לבטל את השידור הערב.',
+ 'I’ll look for your gear.':'אחפש את הציוד שלך.',
+ 'I’ll look at the stream later.':'אסתכל בשידור מאוחר יותר.',
+ 'I’ll ask the chat to wait tomorrow.':'אבקש מהצ׳אט לחכות מחר.',
+ 'To search for them.':'לחפש אותם.',
+ 'To look at them later.':'להסתכל עליהם מאוחר יותר.',
+ 'To hide them somewhere.':'להחביא אותם איפשהו.',
+ 'Sure, I’ll look for spare parts.':'בטח, אחפש חלקי חילוף.',
+ 'Sure, I’ll sleep on the keyboard.':'בטח, אישן על המקלדת.',
+ 'Sure, I’ll turn off the Wi-Fi.':'בטח, אכבה את ה־Wi-Fi.',
+ 'I can watch your match.':'אני יכול לצפות במשחק שלכם.',
+ 'I can leave the team.':'אני יכול לעזוב את הקבוצה.',
+ 'Count me in. I’ll join.':'אני בפנים. אצטרף.',
+ 'Count me out. I’ll go home.':'אני בחוץ. אלך הביתה.',
+ 'I’ll join after the match.':'אצטרף אחרי המשחק.',
+ 'A longer way around the city.':'דרך ארוכה יותר מסביב לעיר.',
+ 'A sign that says “closed”.':'שלט שכתוב עליו “סגור”.',
+ 'Okay, I’ll follow the signs.':'בסדר, אעקוב אחרי השלטים.',
+ 'Okay, I’ll take the long road.':'בסדר, אקח את הדרך הארוכה.',
+ 'Okay, I’ll close the shop.':'בסדר, אסגור את החנות.',
+ 'Let’s wait here for a while.':'בואו נחכה כאן קצת.',
+ 'Let’s go home and watch online.':'בואו נלך הביתה ונצפה באינטרנט.',
+ 'I’m ready. Let’s hurry!':'אני מוכן. בואו נמהר!',
+ 'I’m tired. Let’s slow down.':'אני עייף. בואו נאט.',
+ 'I’m lost. Let’s start again tomorrow.':'אני אבוד. בואו נתחיל מחדש מחר.',
+ 'Yes! You’re a lifesaver.':'כן! הצלת אותי.',
+ 'I can’t play without my gear.':'אני לא יכולה לשחק בלי הציוד שלי.',
+ 'Thanks, but I need help right now.':'תודה, אבל אני צריכה עזרה עכשיו.',
+ 'Exactly. Please check the shops.':'בדיוק. בבקשה בדקו בחנויות.',
+ 'Close — look for means to search.':'קרוב — look for פירושו לחפש.',
+ 'No, we need to search for parts.':'לא, אנחנו צריכים לחפש חלקים.',
+ 'Really? That would be awesome!':'באמת? זה יהיה מעולה!',
+ 'We need you on this team tonight.':'אנחנו צריכים אותך בקבוצה הערב.',
+ 'Cheering helps, but we need a player.':'עידוד עוזר, אבל אנחנו צריכים שחקן.',
+ 'Exactly! It’ll save us time.':'בדיוק! זה יחסוך לנו זמן.',
+ 'No, a shortcut is a faster way.':'לא, קיצור דרך הוא דרך מהירה יותר.',
+ 'No, that would make us late.':'לא, זה יגרום לנו לאחר.',
+ 'That’s the spirit!':'זאת הרוח!',
+ 'The final match is tonight!':'משחק הגמר הוא הערב!',
+ 'Slowly means missing the match.':'לאט פירושו לפספס את המשחק.',
+ 'Thank you! The stream can still happen.':'תודה! השידור עדיין יכול להתקיים.',
+ 'But without a controller, there is no stream.':'אבל בלי שלט אין שידור.',
+ 'No way — everyone is already waiting!':'אין סיכוי — כולם כבר מחכים!',
+ 'You’re the best. Start with the game shop!':'אתם הכי טובים. התחילו בחנות המשחקים!',
+ 'Later is too late — we start soon.':'מאוחר יותר יהיה מאוחר מדי — אנחנו מתחילים בקרוב.',
+ 'The stream is tonight, not tomorrow.':'השידור הוא הערב, לא מחר.',
+ 'Exactly. Please check the tech shops.':'בדיוק. בבקשה בדקו בחנויות הטכנולוגיה.',
+ 'I need them now, not later.':'אני צריכה אותם עכשיו, לא מאוחר יותר.',
+ 'No, I need to find them!':'לא, אני צריכה למצוא אותם!',
+ 'Thanks! A cable and charger would help.':'תודה! כבל ומטען יעזרו.',
+ 'Please leave that job to my cat.':'בבקשה השאירו את העבודה הזאת לחתול שלי.',
+ 'That would make the problem worse.':'זה יחמיר את הבעיה.',
+ 'Perfect! Now we have a full team.':'מושלם! עכשיו יש לנו קבוצה מלאה.',
+ 'Watching is nice, but we need a player.':'לצפות זה נחמד, אבל אנחנו צריכים שחקן.',
+ 'That would leave us with even fewer players.':'זה ישאיר אותנו עם אפילו פחות שחקנים.',
+ 'Yes! Welcome to the team.':'כן! ברוכים הבאים לקבוצה.',
+ 'But then we still cannot start.':'אבל אז עדיין לא נוכל להתחיל.',
+ 'We need you before the match starts.':'אנחנו צריכים אותך לפני שהמשחק מתחיל.',
+ 'Exactly. It saves time.':'בדיוק. זה חוסך זמן.',
+ 'No, that would take even longer.':'לא, זה ייקח אפילו יותר זמן.',
+ 'That sign is a problem, not a shortcut.':'השלט הזה הוא בעיה, לא קיצור דרך.',
+ 'Perfect. Turn left at the café.':'מושלם. פנו שמאלה ליד בית הקפה.',
+ 'That is the slow way, not the shortcut.':'זו הדרך האיטית, לא קיצור הדרך.',
+ 'We need the shop open for snacks!':'אנחנו צריכים שהחנות תהיה פתוחה לחטיפים!',
+ 'That’s the spirit! Shortcut, here we come.':'זאת הרוח! קיצור דרך, אנחנו באים.',
+ 'We only have ten minutes!':'יש לנו רק עשר דקות!',
+ 'We are playing in the arena, not at home.':'אנחנו משחקים באולם, לא בבית.',
+ 'Great. Stay on the shortcut.':'מעולה. הישארו בקיצור הדרך.',
+ 'Slowing down means missing the final.':'להאט פירושו לפספס את הגמר.',
+ 'The final is tonight, not tomorrow.':'הגמר הוא הערב, לא מחר.'
+};
+function talkHe(text){return TALK_HE[text]||''}
+
 /* ---------- audio: Tone.js music + Web Audio SFX + TTS ---------- */
 let audioOn=false, musicVol=null, arpVol=null, hatVol=null, intensity=0.35, ducked=false, lastIntensitySent=-1,lastIntensityAt=0;
 let actx=null;
@@ -957,6 +1064,15 @@ function setSpeaker(who){
   $('bubble').style.setProperty('--speaker',c);
   $('speechLink').style.setProperty('--speaker',c);
 }
+function resetBubbleTranslation(){
+  const hint=$('bubbleHint');hint.textContent='';hint.classList.remove('on');
+  $('bubbleHintBtn').setAttribute('aria-expanded','false');
+  speechBubbleRect=null;
+}
+function setTalkPrompt(en,he,spoken,who){
+  currentPrompt={en,he,spoken,who};
+  resetBubbleTranslation();
+}
 function hideTalk(){talkToken++;clearTimeout(replyTimer);$('bubble').classList.remove('on');$('speechLink').classList.remove('on');$('talkChoices').classList.remove('on');speakerWho=null;clearStreetEncounter()}
 function hidePrompt(){$('prompt').classList.remove('on');currentPrompt=null}
 function startTalk(lines,choice,done){
@@ -968,14 +1084,14 @@ function startTalk(lines,choice,done){
 }
 function showTalkLine(){
   const box=$('talkChoices');box.innerHTML='';box.classList.remove('on');
-  $('bubbleHint').classList.remove('on');
+  resetBubbleTranslation();
   if(talkIdx<talkQueue.length){
     const line=talkQueue[talkIdx];
     setSpeaker(line.who);expression='talk';expressionT=2.2;
     $('bubbleWho').textContent=PEOPLE[line.who].name;
     $('bubbleTxt').textContent=line.text;
     $('bubble').classList.add('on');
-    currentPrompt={en:line.text,he:line.he,spoken:line.text,who:line.who};
+    setTalkPrompt(line.text,line.he,line.text,line.who);
     const lineSpeech=speak(line.text,false,line.who);
     box.classList.add('on');
     const btn=document.createElement('button');btn.className='next-btn';btn.setAttribute('aria-label','Next');
@@ -991,23 +1107,37 @@ function showTalkLine(){
     $('bubbleWho').textContent='You';
     $('bubbleTxt').textContent=talkChoice.q;
     $('bubble').classList.add('on');
-    currentPrompt={en:talkChoice.q,he:talkChoice.hint,spoken:talkChoice.q,who:'you'};
+    setTalkPrompt(talkChoice.q,talkHe(talkChoice.q),talkChoice.q,'you');
     speak(talkChoice.q,false,'you');
     box.classList.add('on');
-    shuffle(talkChoice.options).forEach(opt=>{
-      const btn=document.createElement('button');btn.textContent=opt.t;
+    shuffle(talkChoice.options).forEach((opt,optIndex)=>{
+      const row=document.createElement('div');row.className='answerRow';
+      const btn=document.createElement('button');btn.className='answerBtn';btn.type='button';
+      const answerText=document.createElement('span');answerText.className='answerText';answerText.textContent=opt.t;
+      const answerHe=document.createElement('span');answerHe.className='answerHe';answerHe.id='answerHe'+optIndex;
+      answerHe.textContent=talkHe(opt.t);answerHe.setAttribute('aria-hidden','true');
+      btn.append(answerText,answerHe);
+      const translateBtn=document.createElement('button');translateBtn.className='translateBtn';translateBtn.type='button';
+      translateBtn.textContent='🌐';translateBtn.setAttribute('aria-label','תרגום התשובה: '+opt.t);
+      translateBtn.setAttribute('aria-expanded','false');translateBtn.setAttribute('aria-controls',answerHe.id);
+      translateBtn.onclick=event=>{
+        event.preventDefault();event.stopPropagation();ensureAudio();
+        const on=answerHe.classList.toggle('on');
+        answerHe.setAttribute('aria-hidden',on?'false':'true');
+        translateBtn.setAttribute('aria-expanded',on?'true':'false');
+        sfx('click');
+      };
       btn.onclick=async()=>{
         ensureAudio();
         const token=talkToken;
         const replyWho=talkChoice.replyWho||(talkQueue.find(l=>l.who!=='you')||{}).who||'maya';
         // Lock the choices while the player says the full chosen answer and
         // the other character reacts, so taps cannot overlap the dialogue.
-        box.querySelectorAll('button').forEach(b=>b.disabled=true);
+        box.querySelectorAll('.answerBtn,.translateBtn').forEach(b=>b.disabled=true);
         btn.classList.add(opt.ok?'right':'wrong');
         expression=opt.ok?'happy':'think';expressionT=2.4;
         setSpeaker('you');$('bubbleWho').textContent='You';$('bubbleTxt').textContent=opt.t;
-        $('bubbleHint').classList.remove('on');
-        currentPrompt={en:opt.t,he:talkChoice.hint,spoken:opt.t,who:'you'};
+        setTalkPrompt(opt.t,talkHe(opt.t),opt.t,'you');
         const answerSpeech=speak(opt.t,false,'you');
         await waitForSpeechSettled(answerSpeech);
         if(token!==talkToken||mode!=='talk')return;
@@ -1023,7 +1153,7 @@ function showTalkLine(){
           combo=Math.min(9,combo+1);addScore(Math.round(60*DIFF[save.diff].score*(comboDouble?2:1)));
           expression='happy';expressionT=1.6;
           setSpeaker(replyWho);$('bubbleWho').textContent=PEOPLE[replyWho].name;$('bubbleTxt').textContent=opt.reply;
-          currentPrompt={en:opt.reply,he:'',spoken:opt.reply,who:replyWho};
+          setTalkPrompt(opt.reply,talkHe(opt.reply),opt.reply,replyWho);
           showMsg('✅ '+praise()+' '+opt.reply,2200);
           const replySpeech=speak(opt.reply,false,replyWho);
           updateHUD();
@@ -1037,7 +1167,7 @@ function showTalkLine(){
           if(shield){shield=false;showMsg('☕ Shield saved you! Almost — try again. '+opt.reply,2400)}
           else showMsg('💪 Almost! Try again. '+SKILLS[talkSkill()].label+' practice. '+(hadCombo?'Combo reset to ×1. ':'')+opt.reply,2400);
           setSpeaker(replyWho);$('bubbleWho').textContent=PEOPLE[replyWho].name;$('bubbleTxt').textContent=opt.reply;
-          currentPrompt={en:opt.reply,he:'',spoken:opt.reply,who:replyWho};
+          setTalkPrompt(opt.reply,talkHe(opt.reply),opt.reply,replyWho);
           const replySpeech=speak(opt.reply,false,replyWho);
           updateHUD();
           await waitForSpeechSettled(replySpeech);
@@ -1045,29 +1175,37 @@ function showTalkLine(){
           await new Promise(resolve=>setTimeout(resolve,420));
           if(token!==talkToken||mode!=='talk'||!talkChoice)return;
           setSpeaker('you');$('bubbleWho').textContent='You';$('bubbleTxt').textContent=talkChoice.q;
-          currentPrompt={en:talkChoice.q,he:talkChoice.hint,spoken:talkChoice.q,who:'you'};
-          box.querySelectorAll('button').forEach(b=>{if(b!==btn)b.disabled=false});
+          setTalkPrompt(talkChoice.q,talkHe(talkChoice.q),talkChoice.q,'you');
+          box.querySelectorAll('.answerRow').forEach(answerRow=>{if(answerRow.querySelector('.answerBtn')!==btn)answerRow.querySelectorAll('button').forEach(b=>b.disabled=false)});
         }
       };
-      box.appendChild(btn);
+      row.append(btn,translateBtn);box.appendChild(row);
     });
   }else{hideTalk();talkDone&&talkDone()}
 }
 $('bubbleReplay').onclick=()=>{ensureAudio();if(currentPrompt)speak(currentPrompt.spoken,false,currentPrompt.who)};
 $('bubbleSlow').onclick=()=>{ensureAudio();if(currentPrompt)speak(currentPrompt.spoken,true,currentPrompt.who)};
-$('bubbleHintBtn').onclick=()=>showHint();
+function toggleBubbleTranslation(){
+  if(mode!=='talk'||!currentPrompt||!currentPrompt.he){showMsg('אין תרגום כרגע 🌐');return}
+  const hint=$('bubbleHint'),on=!hint.classList.contains('on');
+  hint.textContent=on?'🌐 '+currentPrompt.he:'';
+  hint.classList.toggle('on',on);
+  $('bubbleHintBtn').setAttribute('aria-expanded',on?'true':'false');
+  speechBubbleRect=null;sfx('click');
+}
+$('bubbleHintBtn').onclick=()=>{ensureAudio();toggleBubbleTranslation()};
 $('promptReplay').onclick=()=>{ensureAudio();if(currentPrompt)speak(currentPrompt.spoken,false,currentPrompt.who)};
 $('promptSlow').onclick=()=>{ensureAudio();if(currentPrompt)speak(currentPrompt.spoken,true,currentPrompt.who)};
 $('promptHint').onclick=()=>showHint();
 function showHint(){
+  if(mode==='talk'){toggleBubbleTranslation();return}
   if(!currentPrompt||!currentPrompt.he){showMsg('אין רמז כרגע 💡');return}
   if(!currentPrompt.hinted){
     currentPrompt.hinted=true;hintUsed=true;
     if(mode==='run'&&!hintFree){addScore(-15);showMsg('💡 Hint used: −15 points. You’ve got this!',1700)}
     else if(mode==='run'&&hintFree)showMsg('🥤 Free hint from your shake!',1500)
   }
-  if(mode==='talk'){$('bubbleHint').textContent='💡 '+currentPrompt.he;$('bubbleHint').classList.add('on')}
-  else{$('hintText').textContent='💡 '+currentPrompt.he;$('hintText').classList.add('on')}
+  $('hintText').textContent='💡 '+currentPrompt.he;$('hintText').classList.add('on');
   sfx('click');
 }
 
