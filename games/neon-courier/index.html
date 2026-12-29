@@ -220,7 +220,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 21:10</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 21:14</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -1468,7 +1468,14 @@ function talkHe(text){return TALK_HE[text]||''}
 let audioOn=false, musicVol=null, arpVol=null, hatVol=null, intensity=0.35, ducked=false, lastIntensitySent=-1,lastIntensityAt=0;
 let actx=null;
 function ensureAudio(){
-  if(audioOn||save.muted)return;
+  if(save.muted)return;
+  if(audioOn){
+    // Recover a transport/context left paused by Android, TTS or a
+    // visibility change instead of assuming the first init still runs.
+    try{if(actx&&actx.state==='suspended')actx.resume()}catch(e){}
+    try{const tr=window.Tone&&window.Tone.getTransport();if(tr&&!paused&&tr.state!=='started')tr.start()}catch(e){}
+    return;
+  }
   try{
     const T=window.Tone; if(!T)return;
     T.start();
@@ -1692,7 +1699,7 @@ let mode='menu'; // menu map talk run cafe words result
 let paused=false, hudExpanded=false;
 let mission=null, phase=0, talkQueue=[], talkIdx=0, talkChoice=null, talkDone=null, talkWrong=0, nextUrgeTracker=null;
 let runQueue=[], objects=[], collectFx=[], spawnTimer=0, runTotal=1, runDone=0;
-let decisionGroup=null,decisionStopped=false,speedFactor=1,decisionDoorX=null,decisionParkX=null,gateAnim=null;
+let decisionGroup=null,decisionStopped=false,speedFactor=1,decisionDoorX=null,decisionParkX=null,gateAnim=null,gateWatchdogAt=0,runWatchdogAt=0,audioWatchdogAt=0;
 /* Gate pacing: glideClock only counts free riding (not time spent stopped
    answering), so every question gets a real glide before it. */
 let glideClock=0,nextGateStopAt=13,fillerLane=0;
@@ -2135,7 +2142,7 @@ function chooseDecision(lane){
   const correctPart=parts.find(o=>o.lane===decisionGroup.correctLane)||chosen;
   decisionGroup.resolved=true;
   gateAnim={group:decisionGroup,chosen,correctPart,ok:chosen===correctPart,phase:'glide',t:0,dur:.68,
-    fromX:playerScreenX,fromDepth:playerDepth,scored:false};
+    fromX:playerScreenX,fromDepth:playerDepth,scored:false,startedAt:performance.now()};
   facingTarget=1;leftIdleT=999;
   $('promptInstruction').textContent=gateAnim.ok?'✨ בחרתם — גולשים אל התשובה…':'👀 בואו נראה…';
   sfx('lane');
@@ -2149,10 +2156,43 @@ function startGateGlide(part,phase,dur){
   gateAnim.fromX=playerScreenX;gateAnim.fromDepth=playerDepth;gateAnim.target=part;
 }
 function finishGateAnim(){
+  const g=gateAnim?gateAnim.group:decisionGroup;
   nextGateStopAt=glideClock+13;spawnTimer=Math.min(spawnTimer,1.1);
-  const g=gateAnim.group;
-  [...objects.filter(x=>x.group===g)].forEach(x=>{x.passed=true;objects=objects.filter(y=>y!==x);try{x.node.destroy()}catch(e){}});
+  if(g)[...objects.filter(x=>x.group===g)].forEach(x=>{x.passed=true;objects=objects.filter(y=>y!==x);try{x.node.destroy()}catch(e){}});
   hidePrompt();
+  // The run must always restart after an answer, even if TTS, music or a
+  // drawing exception interrupted the normal animation path.
+  decisionStopped=false;speedFactor=Math.max(speedFactor,0.35);gateWatchdogAt=0;
+  duck(false);ensureAudio();
+}
+function gateWatchdog(now){
+  if(mode!=='run'||paused)return;
+  if(gateAnim&&now-(gateAnim.startedAt||now)>6500){finishGateAnim();return}
+  if(decisionGroup&&decisionGroup.resolved&&!gateAnim){
+    if(!gateWatchdogAt)gateWatchdogAt=now;
+    else if(now-gateWatchdogAt>900)finishGateAnim();
+    return;
+  }
+  gateWatchdogAt=0;
+  if(decisionStopped&&!decisionGroup){decisionStopped=false;speedFactor=Math.max(speedFactor,0.35)}
+  if(!decisionGroup&&speedFactor<=0.01){
+    if(!runWatchdogAt)runWatchdogAt=now;
+    else if(now-runWatchdogAt>900){speedFactor=0.35;runWatchdogAt=0;ensureAudio()}
+  }else runWatchdogAt=0;
+}
+function audioWatchdog(now){
+  if(now-audioWatchdogAt<1000)return;audioWatchdogAt=now;
+  if(paused){
+    // Never leave a sustained Tone loop audible behind the pause screen.
+    try{window.Tone&&window.Tone.getTransport().pause()}catch(e){}
+    if(musicVol)try{musicVol.volume.rampTo(-60,0.08)}catch(e){}
+    if(!$('pauseOv').classList.contains('on')&&!$('resetOv').classList.contains('on')&&!document.hidden)setPaused(false);
+    return;
+  }
+  if(save.muted)return;
+  if(activeSpeech&&activeSpeech.speaking&&now-(speechAnimUntil||now)>3500)stopSpeech();
+  if(ducked&&(!activeSpeech||!activeSpeech.speaking))duck(false);
+  if((mode==='run'||mode==='talk')&&audioOn)ensureAudio();
 }
 function updateGateAnim(dt){
   if(!gateAnim)return;
@@ -2179,7 +2219,7 @@ function updateGateAnim(dt){
         else resolveDecision(true,ev.word,ev.he,'🎧 You heard: '+answer+'!',null,'listening');
         sfx('gate');
       }
-      if(!save.muted)speak(ev.type==='gate'?full:ev.spoken,false,'you');
+      if(!save.muted)try{speak(ev.type==='gate'?full:ev.spoken,false,'you')}catch(e){duck(false)}
       doorMark(a.chosen,'✓',0x4ade80);a.chosen.node.tint=0xbbf7d0;
       burst(a.chosen.node.x,a.chosen.node.y-58,0xfacc15,20);
       objects.filter(x=>x.group===g&&x!==a.chosen).forEach(x=>{x.fadeOut=true});
@@ -2189,7 +2229,7 @@ function updateGateAnim(dt){
         if(ev.type==='gate')resolveDecision(false,ev.word,ev.he,null,'Correct: '+full,gateSkill(ev));
         else resolveDecision(false,ev.word,ev.he,null,'Listen again: it was “'+answer+'”.','listening');
       }
-      if(!save.muted)speak(ev.type==='gate'?full:ev.spoken,false,'you');
+      if(!save.muted)try{speak(ev.type==='gate'?full:ev.spoken,false,'you')}catch(e){duck(false)}
       doorMark(a.chosen,'✕',0xef4444);a.chosen.node.tint=0xffb4b4;a.chosen.shakeDoor=true;
       doorMark(a.correctPart,'✓',0x4ade80);a.correctPart.node.tint=0xbbf7d0;a.correctPart.highlight=true;
       $('promptInstruction').textContent='💡 התשובה הנכונה: '+answer+' — גולשים אליה';
@@ -2455,8 +2495,8 @@ function setPaused(on){
   if(on&&mode!=='run'&&mode!=='talk')return;
   paused=on;
   $('pauseOv').classList.toggle('on',on);
-  if(on){stopSpeech();try{window.Tone&&window.Tone.getTransport().pause()}catch(e){}}
-  else{ensureAudio();try{window.Tone&&window.Tone.getTransport().start()}catch(e){}}
+  if(on){stopSpeech();try{window.Tone&&window.Tone.getTransport().pause()}catch(e){}if(musicVol)try{musicVol.volume.rampTo(-60,0.08)}catch(e){}}
+  else{ensureAudio();try{window.Tone&&window.Tone.getTransport().start()}catch(e){}duck(ducked)}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)setPaused(true)});
 window.addEventListener('blur',()=>setPaused(true));
@@ -3994,6 +4034,7 @@ function updateSpeechLink(){
 function update(dt){
   timeSec+=dt;
   const running=mode==='run'&&!paused;
+  audioWatchdog(performance.now());gateWatchdog(performance.now());
   if(running){
     /* Question doors: slow on approach, then a full stop at the decision
        point. The world waits until the player aligns with an answer row
@@ -4026,7 +4067,7 @@ function update(dt){
   if(running){
     const keyX=(keysDown.has('arrowright')||keysDown.has('d')?1:0)-(keysDown.has('arrowleft')||keysDown.has('a')?1:0);
     const keyY=(keysDown.has('s')?1:0)-(keysDown.has('w')?1:0);
-    updateGateAnim(dt);
+    try{updateGateAnim(dt)}catch(e){console.warn('gate animation recovered',e);finishGateAnim()}
     const gateLock=!!(decisionGroup&&!decisionGroup.resolved);
     const mx=(gateLock||grind)?0:clamp(joyX+keyX,-1,1), my=(gateAnim||gateLock||grind)?0:clamp(joyY+keyY,-1,1);
     /* The run always progresses right. Holding left gives a brief left
@@ -4323,7 +4364,10 @@ async function init(){
     }
   });
   refreshMenu();showOverlay('menuOv');updateHUD();
-  window.__neon={startMission,goMap,goCafe,goWords,MISSIONS,DIALOGUE_VARIANTS,EXTRA_DIALOGUE_VARIANTS,DISTRICTS,pickDialogue,get dialogue(){return missionDialogue},get mode(){return mode},get score(){return score},get coinsRun(){return coinsRun},get combo(){return combo},startSlide,get score(){return score},get depth(){return playerDepth},get facing(){return facing},get facingTarget(){return facingTarget},get leftIdleT(){return leftIdleT},get jumpT(){return jumpT},get grind(){return grind?{t:grind.t,railX:grind.rail.x,railEnd:grind.rail.x+grind.rail.len,lane:grind.rail.lane}:null},get rails(){return objects.filter(o=>o.kind==='rail').map(o=>({x:o.x,end:o.x+o.len,lane:o.lane,used:o.used}))},doJump,get slideT(){return slideT},get slideHeld(){return slideSources.size>0},get slideAmount(){return slideAmount},get objects(){return objects.length},get screenX(){return playerScreenX},get playerX(){return W*0.43+playerScreenX},get playerBounds(){return playerScreenBounds()},get companions(){return companions.map(c=>({who:c.who,x:Math.round(c.x),depth:+c.depth.toFixed(2),state:c.state,vx:Math.round(c.vx)}))},get pedestrians(){return pedestrians.map(p=>({x:p.x,lane:p.lane,dir:p.dir,speed:p.speed,vx:p.vx}))},get worldSpeed(){return worldSpeedNow},get decisionStopped(){return decisionStopped},get gateLock(){return !!(decisionGroup&&!decisionGroup.resolved)},get decisionDoorX(){return decisionDoorX},get decisionParkX(){return decisionParkX},get gateAnim(){return gateAnim?{phase:gateAnim.phase,ok:gateAnim.ok}:null},get lastSpoken(){return lastSpoken},get scroll(){return scroll},get speedFactor(){return speedFactor},get glideClock(){return glideClock},get nextGateStopAt(){return nextGateStopAt},get queueTypes(){return runQueue.map(e=>e.type)},chooseDecision,expandedRun,get pet(){return pet?{x:pet.x,state:pet.state,mouseX:pet.mouse?pet.mouse.x:null}:null},save};
+  // Independent of the Pixi ticker: if pause/TTS/music state ever gets
+  // inconsistent, this still runs and restores the run and audio.
+  setInterval(()=>{try{audioWatchdog(performance.now());gateWatchdog(performance.now())}catch(e){}},500);
+  window.__neon={startMission,goMap,goCafe,goWords,MISSIONS,DIALOGUE_VARIANTS,EXTRA_DIALOGUE_VARIANTS,DISTRICTS,pickDialogue,get dialogue(){return missionDialogue},get mode(){return mode},get score(){return score},get coinsRun(){return coinsRun},get combo(){return combo},startSlide,get score(){return score},get depth(){return playerDepth},get facing(){return facing},get facingTarget(){return facingTarget},get leftIdleT(){return leftIdleT},get jumpT(){return jumpT},get grind(){return grind?{t:grind.t,railX:grind.rail.x,railEnd:grind.rail.x+grind.rail.len,lane:grind.rail.lane}:null},get rails(){return objects.filter(o=>o.kind==='rail').map(o=>({x:o.x,end:o.x+o.len,lane:o.lane,used:o.used}))},doJump,get slideT(){return slideT},get slideHeld(){return slideSources.size>0},get slideAmount(){return slideAmount},get objects(){return objects.length},get screenX(){return playerScreenX},get playerX(){return W*0.43+playerScreenX},get playerBounds(){return playerScreenBounds()},get companions(){return companions.map(c=>({who:c.who,x:Math.round(c.x),depth:+c.depth.toFixed(2),state:c.state,vx:Math.round(c.vx)}))},get pedestrians(){return pedestrians.map(p=>({x:p.x,lane:p.lane,dir:p.dir,speed:p.speed,vx:p.vx}))},get worldSpeed(){return worldSpeedNow},get decisionStopped(){return decisionStopped},get gateLock(){return !!(decisionGroup&&!decisionGroup.resolved)},get decisionDoorX(){return decisionDoorX},get decisionParkX(){return decisionParkX},get gateAnim(){return gateAnim?{phase:gateAnim.phase,ok:gateAnim.ok}:null},get paused(){return paused},get lastSpoken(){return lastSpoken},get scroll(){return scroll},get speedFactor(){return speedFactor},get glideClock(){return glideClock},get nextGateStopAt(){return nextGateStopAt},get queueTypes(){return runQueue.map(e=>e.type)},chooseDecision,expandedRun,get pet(){return pet?{x:pet.x,state:pet.state,mouseX:pet.mouse?pet.mouse.x:null}:null},save};
   /* screenshot / test hooks: ?shot=menu|map|talk|run|cafe|finale|words */
   const shot=new URLSearchParams(location.search).get('shot');
   const shotChar=new URLSearchParams(location.search).get('char');
