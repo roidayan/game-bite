@@ -79,7 +79,7 @@ h1{font-size:18px;margin:0;font-weight:900;line-height:1.05;white-space:nowrap}
 <div id="wrap">
 <header>
 <div class="gb-icon" aria-hidden="true"><svg viewBox="0 0 100 100" width="44" height="44"><rect width="100" height="100" fill="#0b1026"/><path d="M28 92 L44 42 H56 L72 92 L60 92 L54 62 H46 L40 92Z" fill="#22d3ee"/><path d="M50 8 L59 35 L50 29 L41 35Z" fill="#f8fafc"/><path d="M42 34 L26 50 L43 46 M58 34 L74 50 L57 46" fill="#fb923c"/><circle cx="50" cy="24" r="4.5" fill="#38bdf8"/><circle cx="17" cy="18" r="2" fill="#fff"/><circle cx="84" cy="22" r="2.4" fill="#fde68a"/></svg></div>
-<div><h1>דרך הכוכבים</h1><div class="sub">טסים · קופצים · שורדים 🚀</div><div class="gb-stamp">עודכן 28.12.2026 · 10:16</div></div>
+<div><h1>דרך הכוכבים</h1><div class="sub">טסים · קופצים · שורדים 🚀</div><div class="gb-stamp">עודכן 29.12.2026 · 22:04</div></div>
 <div class="gb-actions"><button class="gb-btn" id="muteBtn" aria-label="צליל">🔊</button><a class="gb-btn" href="../../" aria-label="כל המשחקים">🏠</a></div>
 </header>
 <div id="hud">
@@ -311,18 +311,20 @@ function makeRow(dist,reuse){
  if(stageCyc>=316){row.feature='finish';row.tunnel=true;row.finish=true;kind.fill('finish');
    if(stageCyc===336)row.gate=[0,1,2,3,4,5,6];
    if(stageCyc%8===0)addPickup(row,3,'star',1.1);}
- else if(inF(100,108)){row.feature='pitWarn';row.warn=true;kind.fill('warn')}
- else if(inF(108,112)){row.feature='pitLaunch';for(let i=2;i<=4;i++)kind[i]='launch';addPickup(row,3,'star',1.25)}
- else if(inF(112,124)){row.feature='pit';tiles.fill(0);kind.fill('pit');if(c===112)row.cliff=1;if(c===122)row.cliff=-1;
-   if(c===114)addPickup(row,3,'star',1.7);
-   if(c===118)addPickup(row,3,'ring',2.25);
-   if(c===122)addPickup(row,3,'star',1.7);}
- else if(inF(124,136)){row.feature='pitLand';row.warn=c<128;kind.fill('land');
-   if(c===128)addPickup(row,3,'shield',1);}
+ else if(stageCyc>=308||stageCyc<12){row.feature='tunnelBuffer';kind.fill('land');
+   if(stageCyc===0)addPickup(row,3,'star',.95);}
+ else if(inF(100,106)){row.feature='pitWarn';row.warn=true;kind.fill('warn')}
+ else if(inF(106,110)){row.feature='pitLaunch';for(let i=2;i<=4;i++)kind[i]='launch';addPickup(row,3,'star',1.25)}
+ else if(inF(110,118)){row.feature='pit';tiles.fill(0);kind.fill('pit');if(c===110)row.cliff=1;if(c===116)row.cliff=-1;
+   if(c===112)addPickup(row,3,'star',1.7);
+   if(c===114)addPickup(row,3,'ring',2.25);
+   if(c===116)addPickup(row,3,'star',1.7);}
+ else if(inF(118,128)){row.feature='pitLand';row.warn=c<122;kind.fill('land');
+   if(c===124)addPickup(row,3,'shield',1);}
  else if(inF(150,164)){row.feature='deckRamp';row.rampH=(c-150)/14*DECK_H;
    tiles[5]=0;tiles[6]=0;kind[4]='deckRamp';kind[5]='deckRamp';kind[6]='deckRamp';
    if(c===156)addPickup(row,5,'star',row.rampH+1);}
- else if(inF(164,198)){row.feature='deck';tiles[5]=0;tiles[6]=0;upper[5]=1;upper[6]=1;
+ else if(inF(164,198)){row.feature='deck';upper[5]=1;upper[6]=1; // solid road underneath too
    if(c%8===4)addPickup(row,c%16===4?6:5,c===180?'ring':'star',DECK_H+.95);
    if(c===184)addObstacle(row,6,'block',0,DECK_H);
    if(c%10===6)addPickup(row,1,'star',.95);}
@@ -331,19 +333,22 @@ function makeRow(dist,reuse){
    if(c===204)addPickup(row,4,'star',1.7);}
  else if(inF(224,238)){row.feature='roofRamp';row.rampH=(c-224)/14*3.55;tiles[5]=0;tiles[6]=0;kind[4]='deckRamp';kind[5]='deckRamp';kind[6]='deckRamp';
    if(c===232)addPickup(row,5,'star',row.rampH+1);}
- else if(inF(238,290)){row.feature='tunnel';row.tunnel=true;row.upperH=3.55;upper[4]=1;upper[5]=1;
+ else if(inF(238,290)){row.feature='tunnel';row.tunnel=true;row.upperH=3.55;upper[4]=1;upper[5]=1;upper[6]=1;
    if(c%10===4)addPickup(row,4,'star',4.5);
    if(c===262)addPickup(row,4,'supply',.95);
    const open=c<=254?[2,3]:c<=272?[4,5]:[1,2];row.open=open;
    if(c===254||c===272)row.gate=open.slice();
    if(c%8===2)addPickup(row,open[0],c===266?'magnet':'star',.95);}
+ else if(inF(290,302)){row.feature='tunnelBuffer';kind.fill('land');
+   if(c===294)addPickup(row,3,'star',.95);}
  else{
    if(!calm&&Math.random()<.72)safeLane=clamp(safeLane+irand(-1,1),0,6);
    row.safe=safeLane;
-   const narrow=stage>=3&&dist%700>520&&dist%700<650;
-   for(let i=0;i<7;i++){
-     if(narrow&&Math.abs(i-safeLane)>1)tiles[i]=0;
-     else if(!calm&&i!==safeLane&&Math.random()<Math.min(.18,.03+stage*.016))tiles[i]=0;
+   // Rare, fair single-tile holes only: at most one, on widely spaced rows,
+   // never on the safe lane and never as a long narrow section.
+   const rowNo=Math.round(dist/ROW_D);
+   if(!calm&&rowNo%6===0&&Math.random()<Math.min(.42,.22+stage*.025)){
+     let lane;do{lane=irand(0,6)}while(lane===safeLane);tiles[lane]=0;
    }
    if(!calm){const sr=Math.random();
      if(sr<.035)kind[safeLane]='supply';else if(sr<.075)kind[safeLane]='boost';
@@ -362,6 +367,10 @@ function makeRow(dist,reuse){
      if(Math.random()<.16){const lane=clamp(safeLane+(Math.random()<.5?-1:1),0,6);if(tiles[lane])addPickup(row,lane,'star',.95)}
    }
  }
+ // Absolute tunnel guarantee, including the finish tunnel: solid floor in
+ // every lane and no pit/obstacle can be generated inside.
+ if(row.tunnel){tiles.fill(1);row.obstacles.length=0;row.cliff=0;row.warn=false;
+   for(let i=0;i<7;i++)if(kind[i]==='pit')kind[i]='normal';}
  return row;
 }
 function resetTrack(startDist=0){for(const r of rows){for(const o of r.obstacles)obstacleDataPool.push(o);for(const q of r.pickups)pickupDataPool.push(q)}rows=[];nextRowDist=startDist;safeLane=3;rowSerial=0;colorsDirty=true;
@@ -471,8 +480,8 @@ const finishPool=Array.from({length:2},finishGate);
 const pitVoidMat=new THREE.MeshBasicMaterial({color:0x05010d});
 const pitGlowMat=new THREE.MeshBasicMaterial({color:0xff3860,transparent:true,opacity:.9,depthWrite:false});
 const pitWarnMat=new THREE.MeshBasicMaterial({color:0xfacc15,transparent:true,opacity:.95,depthWrite:false});
-function pitVoid(){const g=new THREE.Group();const voidBox=new THREE.Mesh(new THREE.BoxGeometry(7.25,.25,12.4),pitVoidMat);voidBox.position.y=-3.35;g.add(voidBox);
- for(let i=0;i<7;i++){const line=new THREE.Mesh(new THREE.BoxGeometry(.07,.05,12.2),pitGlowMat);line.position.set(i-3,-3.18,0);g.add(line)}
+function pitVoid(){const g=new THREE.Group();const voidBox=new THREE.Mesh(new THREE.BoxGeometry(7.25,.25,8.4),pitVoidMat);voidBox.position.y=-3.35;g.add(voidBox);
+ for(let i=0;i<7;i++){const line=new THREE.Mesh(new THREE.BoxGeometry(.07,.05,8.2),pitGlowMat);line.position.set(i-3,-3.18,0);g.add(line)}
  for(let i=0;i<6;i++){const line=new THREE.Mesh(new THREE.BoxGeometry(7.2,.05,.07),pitGlowMat);line.position.set(0,-3.17,-5+i*2);g.add(line)}
  g.visible=false;scene.add(g);return g}
 const pitVoidPool=Array.from({length:3},pitVoid);
@@ -690,7 +699,7 @@ function updateTrackVisuals(){
   if(r.feature==='pitWarn'&&cyc===104&&signI<signPool.length){
     const g=signPool[signI++];g.visible=true;g.position.set(0,0,r.z);const pulse=1+Math.sin(G.time*9)*.13;g.scale.set(pulse,pulse,pulse);
   }
-  if(r.feature==='pit'&&cyc===118&&pitVoidI<pitVoidPool.length){const g=pitVoidPool[pitVoidI++];g.visible=true;g.position.set(0,0,r.z)}
+  if(r.feature==='pit'&&cyc===114&&pitVoidI<pitVoidPool.length){const g=pitVoidPool[pitVoidI++];g.visible=true;g.position.set(0,0,r.z)}
   if(r.cliff!==0&&pitEdgeI<pitEdgePool.length){const g=pitEdgePool[pitEdgeI++];g.visible=true;g.position.set(0,0,r.z+(r.cliff>0?1:-1));g.rotation.y=0}
  }
  tileMesh.instanceMatrix.needsUpdate=true;deckMesh.instanceMatrix.needsUpdate=true;edgeMesh.instanceMatrix.needsUpdate=true;
