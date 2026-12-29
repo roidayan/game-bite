@@ -79,7 +79,7 @@ h1{font-size:18px;margin:0;font-weight:900;line-height:1.05;white-space:nowrap}
 <div id="wrap">
 <header>
 <div class="gb-icon" aria-hidden="true"><svg viewBox="0 0 100 100" width="44" height="44"><rect width="100" height="100" fill="#0b1026"/><path d="M28 92 L44 42 H56 L72 92 L60 92 L54 62 H46 L40 92Z" fill="#22d3ee"/><path d="M50 8 L59 35 L50 29 L41 35Z" fill="#f8fafc"/><path d="M42 34 L26 50 L43 46 M58 34 L74 50 L57 46" fill="#fb923c"/><circle cx="50" cy="24" r="4.5" fill="#38bdf8"/><circle cx="17" cy="18" r="2" fill="#fff"/><circle cx="84" cy="22" r="2.4" fill="#fde68a"/></svg></div>
-<div><h1>דרך הכוכבים</h1><div class="sub">טסים · קופצים · שורדים 🚀</div><div class="gb-stamp">עודכן 29.12.2026 · 23:35</div></div>
+<div><h1>דרך הכוכבים</h1><div class="sub">טסים · קופצים · שורדים 🚀</div><div class="gb-stamp">עודכן 29.12.2026 · 23:36</div></div>
 <div class="gb-actions"><button class="gb-btn" id="muteBtn" aria-label="צליל">🔊</button><a class="gb-btn" href="../../" aria-label="כל המשחקים">🏠</a></div>
 </header>
 <div id="hud">
@@ -305,11 +305,11 @@ if(ringColor){const ring=new THREE.Mesh(new THREE.RingGeometry(r*1.35,r*2.05,48)
 g.position.set(x,y,z);g.userData={x,y,z,phase:planets.length*1.93};scene.add(g);planets.push(g);return g}
 planet(-24,15,-88,4.4,0x8b5cf6,0xf0abfc);planet(21,17,-92,5.8,0x0ea5e9,0xbae6fd);planet(16,8,-70,2.2,0xfb923c,0);planet(-27,25,-112,6.6,0x14b8a6,0x99f6e4);
 const strangeSun=new THREE.Group();
-const sunCore=new THREE.Mesh(new THREE.SphereGeometry(6.4,32,24),new THREE.MeshBasicMaterial({color:0xff7a1a,fog:false}));strangeSun.add(sunCore);
+const sunCore=new THREE.Mesh(new THREE.SphereGeometry(6.4,32,24),new THREE.MeshBasicMaterial({color:0xff7a1a,fog:false,transparent:true}));strangeSun.add(sunCore);
 const sunSpots=[];for(let i=0;i<9;i++){const sp=new THREE.Mesh(new THREE.CircleGeometry(rand(.5,1.4),18),new THREE.MeshBasicMaterial({color:0xc2410c,transparent:true,opacity:.55,fog:false}));sp.position.set(rand(-4.5,4.5),rand(-4,4),6.05);strangeSun.add(sp);sunSpots.push(sp)}
 const sunHalo=makeGlow(0xff7a1a,30,.72);strangeSun.add(sunHalo);
 const sunHalo2=makeGlow(0xff5d8f,42,.22);strangeSun.add(sunHalo2);
-const eclipse=new THREE.Mesh(new THREE.SphereGeometry(3.4,24,16),new THREE.MeshBasicMaterial({color:0x050816,fog:false}));eclipse.position.set(9,.6,2);strangeSun.add(eclipse);
+const eclipse=new THREE.Mesh(new THREE.SphereGeometry(3.4,24,16),new THREE.MeshBasicMaterial({color:0x050816,fog:false,transparent:true}));eclipse.position.set(9,.6,2);strangeSun.add(eclipse);
 strangeSun.position.set(-12,16,-84);scene.add(strangeSun);
 const comets=[];
 for(let i=0;i<4;i++){const g=new THREE.Group(),head=makeGlow(0xe0f2fe,1.5,.95);g.add(head);
@@ -1030,13 +1030,23 @@ function updateBackground(dt){
   p.position.y=p.userData.y+Math.sin(G.dist*.009+ph)*1.35;
   p.position.z=p.userData.z+Math.cos(G.dist*.004+ph)*5;
  });
- const sunCycle=(G.dist*.0016+t*.012)%1;
- strangeSun.position.x=-17+sunCycle*11-ship.x*.5;
+ // Seamless sun loop: it crosses the whole sky, fades out beyond either
+ // edge, and only wraps while fully invisible offscreen.
+ const sunCycle=(G.dist*.0009+t*.006)%1;
+ const sunX=-36+sunCycle*72;
+ strangeSun.position.x=sunX-ship.x*.5;
  strangeSun.position.y=16.5+Math.sin(G.dist*.008+t*.16)*1.7;
  strangeSun.position.z=-80+Math.sin(G.dist*.005)*7;
- const pulse=.68+Math.sin(t*1.8)*.12;sunHalo.material.opacity=pulse;sunHalo.scale.setScalar(29+Math.sin(t*1.2)*3.4);
+ const sunEdge=clamp((Math.abs(sunX)-23)/11,0,1);
+ const sunFade=1-sunEdge*sunEdge*(3-2*sunEdge);
+ sunCore.material.opacity=sunFade;
+ sunSpots.forEach(sp=>sp.material.opacity=.55*sunFade);
+ const pulse=.68+Math.sin(t*1.8)*.12;sunHalo.material.opacity=pulse*sunFade;sunHalo.scale.setScalar(29+Math.sin(t*1.2)*3.4);
+ sunHalo2.material.opacity=.22*sunFade;
  sunHalo2.material.color.setHSL(.88+Math.sin(G.dist*.006)*.09,.85,.62);
- eclipse.position.x=9-((G.dist*.004+t*.035)%1)*18;
+ // Eclipse ping-pongs smoothly across the sun instead of jumping back.
+ eclipse.position.x=Math.sin(G.dist*.004+t*.035)*9.5;
+ eclipse.material.opacity=sunFade;
  rocks.forEach((r,i)=>{r.position.z+=dt*(G.state==='playing'?G.speed*.92:2.2);r.rotation.y+=dt*.08*pace;if(r.position.z>14){r.position.z-=118;r.position.x=(i%2?1:-1)*rand(6.8,13.5);r.position.y=rand(-1.2,5.2)}});
  for(const c of comets){if(c.userData.wait>0){c.userData.wait-=dt*pace;c.visible=false;continue}c.visible=true;
   const v=c.userData.v*(.75+pace*.75);
