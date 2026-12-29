@@ -116,17 +116,18 @@ body.running #scoreFloat,body[data-mode="talk"] #scoreFloat{top:118px}
 #talkChoices .translateBtn[aria-expanded="true"]{background:#fef3c7;color:#92400e;border-color:#f59e0b;box-shadow:0 0 0 2px rgba(245,158,11,.25)}
 #talkChoices .answerBtn:disabled,#talkChoices .translateBtn:disabled{opacity:.62}
 @keyframes shake{25%{transform:translateX(5px)}75%{transform:translateX(-5px)}}
-#talkChoices button.next-btn{position:relative;overflow:hidden;isolation:isolate;padding-inline-end:118px}
+#talkChoices button.next-btn{position:relative;overflow:hidden;isolation:isolate;transition:padding-inline-end .18s ease,border-color .18s ease,box-shadow .18s ease}
 #talkChoices button.next-btn .next-label{position:relative;z-index:2}
-#talkChoices button.next-btn .next-chevrons{position:absolute;z-index:1;top:50%;right:18px;width:86px;height:24px;transform:translateY(-50%);pointer-events:none}
-#talkChoices button.next-btn .next-chevrons i{position:absolute;top:3px;width:18px;height:18px;background:#facc15;clip-path:polygon(0 0,100% 50%,0 100%,22% 50%);opacity:.18;filter:drop-shadow(0 0 5px rgba(250,204,21,.45));animation:nextChevronSnake 1.35s ease-in-out infinite}
+#talkChoices button.next-btn .next-chevrons{position:absolute;z-index:1;top:50%;right:18px;width:86px;height:24px;transform:translateY(-50%);pointer-events:none;opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s ease}
+#talkChoices button.next-btn .next-chevrons i{position:absolute;top:3px;width:18px;height:18px;background:#facc15;clip-path:polygon(0 0,100% 50%,0 100%,22% 50%);opacity:.18;filter:drop-shadow(0 0 5px rgba(250,204,21,.45))}
 #talkChoices button.next-btn .next-chevrons i:nth-child(1){left:0;animation-delay:0s}
 #talkChoices button.next-btn .next-chevrons i:nth-child(2){left:22px;animation-delay:.16s}
 #talkChoices button.next-btn .next-chevrons i:nth-child(3){left:44px;animation-delay:.32s}
 #talkChoices button.next-btn .next-chevrons i:nth-child(4){left:66px;animation-delay:.48s}
 @keyframes nextChevronSnake{0%,100%{opacity:.14;transform:translateX(-3px) scale(.82)}38%{opacity:.95;transform:translateX(4px) scale(1.12)}62%{opacity:.42;transform:translateX(1px) scale(.96)}}
-#talkChoices button.next-btn.next-urgent{border-color:#facc15;box-shadow:0 0 0 2px rgba(250,204,21,.28),0 0 24px rgba(250,204,21,.42);animation:nextButtonPulse 1.15s ease-in-out infinite}
-#talkChoices button.next-btn.next-urgent .next-chevrons i{animation-duration:.82s}
+#talkChoices button.next-btn.next-urgent{padding-inline-end:118px;border-color:#facc15;box-shadow:0 0 0 2px rgba(250,204,21,.28),0 0 24px rgba(250,204,21,.42);animation:nextButtonPulse 1.15s ease-in-out infinite}
+#talkChoices button.next-btn.next-urgent .next-chevrons{opacity:1;visibility:visible}
+#talkChoices button.next-btn.next-urgent .next-chevrons i{animation:nextChevronSnake .82s ease-in-out infinite}
 @keyframes nextButtonPulse{0%,100%{box-shadow:0 0 0 2px rgba(250,204,21,.20),0 0 14px rgba(250,204,21,.28)}50%{box-shadow:0 0 0 4px rgba(250,204,21,.42),0 0 30px rgba(250,204,21,.58)}}
 @media (prefers-reduced-motion:reduce){#talkChoices button.next-btn .next-chevrons i,#talkChoices button.next-btn.next-urgent{animation:none}#talkChoices button.next-btn .next-chevrons i{opacity:.72}#talkChoices button.next-btn .next-chevrons i:nth-child(2){opacity:.55}#talkChoices button.next-btn .next-chevrons i:nth-child(3){opacity:.38}#talkChoices button.next-btn .next-chevrons i:nth-child(4){opacity:.95}}
 
@@ -189,7 +190,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 18:20</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 18:23</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -904,7 +905,7 @@ function stopSpeech(){speechSeq++;if(activeSpeech)activeSpeech.speaking=false;tr
 const DIFF={rookie:{speed:.78,score:1,label:'Rookie'},courier:{speed:1,score:1.25,label:'Courier'},legend:{speed:1.24,score:1.6,label:'Legend'}};
 let mode='menu'; // menu map talk run cafe words result
 let paused=false, hudExpanded=false;
-let mission=null, phase=0, talkQueue=[], talkIdx=0, talkChoice=null, talkDone=null, talkWrong=0;
+let mission=null, phase=0, talkQueue=[], talkIdx=0, talkChoice=null, talkDone=null, talkWrong=0, nextUrgeTracker=null;
 let runQueue=[], objects=[], collectFx=[], spawnTimer=0, runTotal=1, runDone=0;
 let score=0, combo=1, coinsRun=0, decisions=0, correct=0, shield=false, hintFree=false, comboDouble=false, calm=false;
 const SKILLS={vocabulary:{icon:'📚',label:'Vocabulary',tip:'new words in context'},listening:{icon:'🎧',label:'Listening',tip:'listen slowly and match the word'},grammar:{icon:'🧩',label:'Grammar',tip:'verb forms and little words like since / for'},expressions:{icon:'💡',label:'Expressions',tip:'phrasal verbs like look for and give up'},conversation:{icon:'💬',label:'Conversation',tip:'natural replies in everyday chats'}};
@@ -1097,10 +1098,24 @@ function showTalkLine(){
     const btn=document.createElement('button');btn.className='next-btn';btn.setAttribute('aria-label','Next');
     btn.innerHTML='<span class="next-label">Next</span><span class="next-chevrons" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
     const token=talkToken;
-    const urge=()=>{if(token===talkToken&&btn.isConnected)btn.classList.add('next-urgent')};
-    const urgeTimer=setTimeout(urge,3200);
-    waitForSpeechSettled(lineSpeech).then(()=>setTimeout(urge,650));
-    btn.onclick=()=>{clearTimeout(urgeTimer);sfx('click');talkIdx++;showTalkLine()};
+    let urgeTimer=null;
+    const urge=()=>{if(token===talkToken&&btn.isConnected&&mode==='talk')btn.classList.add('next-urgent')};
+    const urgeAfterSpeech=async speechPromise=>{
+      clearTimeout(urgeTimer);btn.classList.remove('next-urgent');
+      await waitForSpeechSettled(speechPromise);
+      if(token!==talkToken||!btn.isConnected||mode!=='talk')return;
+      // Again/Slow can start during the quiet half-second. If so, wait for
+      // that replay too, then give the player another calm half-second.
+      urgeTimer=setTimeout(()=>{
+        if(activeSpeech&&activeSpeech.speaking)urgeAfterSpeech(activeSpeech.promise);
+        else urge();
+      },500);
+    };
+    // Muted/no-TTS speech resolves after its equivalent readable-line delay,
+    // so the same half-second rule applies without sound.
+    nextUrgeTracker=urgeAfterSpeech;
+    urgeAfterSpeech(lineSpeech);
+    btn.onclick=()=>{clearTimeout(urgeTimer);if(nextUrgeTracker===urgeAfterSpeech)nextUrgeTracker=null;sfx('click');talkIdx++;showTalkLine()};
     box.appendChild(btn);
   }else if(talkChoice){
     setSpeaker('you');expression='think';expressionT=3;
@@ -1183,8 +1198,8 @@ function showTalkLine(){
     });
   }else{hideTalk();talkDone&&talkDone()}
 }
-$('bubbleReplay').onclick=()=>{ensureAudio();if(currentPrompt)speak(currentPrompt.spoken,false,currentPrompt.who)};
-$('bubbleSlow').onclick=()=>{ensureAudio();if(currentPrompt)speak(currentPrompt.spoken,true,currentPrompt.who)};
+$('bubbleReplay').onclick=()=>{ensureAudio();if(currentPrompt){const p=speak(currentPrompt.spoken,false,currentPrompt.who);if(nextUrgeTracker)nextUrgeTracker(p)}};
+$('bubbleSlow').onclick=()=>{ensureAudio();if(currentPrompt){const p=speak(currentPrompt.spoken,true,currentPrompt.who);if(nextUrgeTracker)nextUrgeTracker(p)}};
 function toggleBubbleTranslation(){
   if(mode!=='talk'||!currentPrompt||!currentPrompt.he){showMsg('אין תרגום כרגע 🌐');return}
   const hint=$('bubbleHint'),on=!hint.classList.contains('on');
@@ -1442,6 +1457,9 @@ let app=null,W=393,H=560,worldG,bgG,bgStripA,bgStripB,bgStripTex=null,signLayer,
 let npcGs=[],pedGs=[];
 let buildingsFar=[],buildingsNear=[],stars=[],particles=[],particlePool=[],rain=[],drones=[];
 let scroll=0,timeSec=0,pet=null,petTimer=7,roofCat=null,roofCatTimer=4;
+/* One world velocity (px/s) shared by the street, objects, pedestrians
+   and pets while running, so relative motion reads correctly. */
+let worldSpeedNow=142;
 const playerPos={x:196,y:440};
 function streetGroundY(){return H*0.54}
 function roadTopY(){return streetGroundY()+H*0.095}
@@ -1637,7 +1655,7 @@ function updatePedestrians(dt,drift){
     /* Gentle avoidance: never walk through the courier or conversation
        characters. Approaching someone in a nearby depth row, step aside
        in depth (and ease off), then drift back to the home lane. */
-    let avoidSlow=1;
+    let avoidSlow=1,avoidVx=0;
     const chars=pedCharScratch;chars.length=0;
     if(mode==='run'){const c=pedCharPool[0];c.x=W*0.43+playerScreenX;c.lane=playerDepth;chars.push(c)}
     else if(mode==='talk'){let ci=0;for(const k in talkPositions){const v=talkPositions[k],c=pedCharPool[ci++]||(pedCharPool[ci-1]={x:0,lane:0});c.x=v.x;c.lane=clamp(((v.y-14)-depthY(0))/Math.max(1,depthY(1)-depthY(0)),-1,1);chars.push(c)}}
@@ -1649,14 +1667,19 @@ function updatePedestrians(dt,drift){
         p.lane=clamp(p.lane+side*push*dt*1.9,-1,1);
         /* also sidestep sideways around the body/hoverboard, not only in
            depth, so a foreground pedestrian never stands on a character */
-        p.x+=(dx!==0?Math.sign(dx):p.dir)*push*dt*64;
+        avoidVx+=(dx!==0?Math.sign(dx):p.dir)*push*64;
         avoidSlow=Math.min(avoidSlow,1-push*0.45);
       }
     }
     if(avoidSlow===1&&p.homeLane!==undefined)p.lane+=(p.homeLane-p.lane)*Math.min(1,dt*0.35);
-    p.x+=(p.dir*p.speed*p.move*avoidSlow-drift)*dt;
+    /* Own walking adds to / subtracts from the world scroll, but while
+       the courier runs the net screen motion is always clearly left:
+       even someone walking right (or sidestepping) is passed quickly. */
+    let vx=p.dir*p.speed*p.move*avoidSlow+avoidVx-drift;
+    if(drift>20)vx=Math.min(vx,-Math.max(42,drift*0.55));
+    p.vx=vx;p.x+=vx*dt;
     if(p.x<-85||p.x>W+85){
-      const fresh=makePedestrian(p.dir>0?-70:W+70);
+      const fresh=makePedestrian(drift>20||p.x>W+85?W+70:-70);
       /* keep a little irregular spacing instead of a parade interval */
       fresh.x+=rnd(-26,26);pedestrians[i]=fresh;
     }
@@ -1781,7 +1804,7 @@ function updateStreetEncounter(dt){
       p.dir=e.talk?e.side:1}
   }else{
     encounterSlow=e.talk?1:0.85;p.move+=(1-p.move)*Math.min(1,dt*3);
-    p.x+=p.dir*(p.speed+26)*dt;
+    p.x+=(p.dir*(p.speed+26)-(e.talk?0:worldSpeedNow))*dt;
     if(e.t>0.9||p.x<-80||p.x>W+80){p.encounter=false;p.gesture=false;streetEncounter=null;encounterSlow=1;return}
   }
   if(bubble.classList.contains('on')){
@@ -1893,18 +1916,20 @@ function updateRoofCat(dt){
     roofCatTimer-=dt;
     if(roofCatTimer<=0&&(mode==='run'||mode==='talk'||mode==='menu')){
       const dir=Math.random()<0.75?1:-1;
-      roofCat={dir,x:dir>0?-55:W+55,y:H*0.168,s:clamp(H/980,.52,.66),speed:rnd(30,46),phase:rnd(0,6),jump:0,jumpT:0,nextJump:rnd(2.2,4.5)};
+      roofCat={dir,x:mode==='run'?W+55:(dir>0?-55:W+55),y:H*0.168,s:clamp(H/980,.52,.66),speed:rnd(30,46),phase:rnd(0,6),jump:0,jumpT:0,nextJump:rnd(2.2,4.5)};
       roofCatTimer=rnd(13,22);
     }
     return;
   }
   const c=roofCat;
   c.y=H*0.168;
-  c.x+=c.dir*c.speed*dt;
   c.nextJump-=dt;
   if(c.nextJump<=0&&c.jumpT<=0){c.jumpT=0.72;c.nextJump=rnd(2.8,5.2)}
-  if(c.jumpT>0){c.jumpT-=dt;const t=1-Math.max(0,c.jumpT)/0.72;c.jump=Math.sin(t*Math.PI)*22;c.x+=c.dir*dt*55}
+  let roofVx=c.dir*c.speed-(mode==='run'?worldSpeedNow:22.7);
+  if(c.jumpT>0){c.jumpT-=dt;const t=1-Math.max(0,c.jumpT)/0.72;c.jump=Math.sin(t*Math.PI)*22;roofVx+=c.dir*55}
   else c.jump=0;
+  if(mode==='run')roofVx=Math.min(roofVx,-42);
+  c.x+=roofVx*dt;
   if(c.x<-75||c.x>W+75)roofCat=null;
 }
 
@@ -2018,7 +2043,7 @@ function updatePet(dt){
     if(petTimer<=0&&(mode==='run'||mode==='talk'||mode==='menu')){
       const kind=Math.random()<0.58?'cat':'dog',dir=Math.random()<0.5?1:-1;
       const lane=rnd(-0.15,0.6);
-      pet={kind,dir,lane,x:dir>0?-60:W+60,y:depthY(lane)+14,
+      pet={kind,dir,lane,x:mode==='run'?W+60:(dir>0?-60:W+60),y:depthY(lane)+14,
         baseS:kind==='cat'?clamp(H/1320,.42,.52):clamp(H/1080,.52,.64),
         s:0.5,speed:kind==='cat'?rnd(48,66):rnd(56,76),phase:rnd(0,6),stepPhase:0,
         announced:false,state:'enter',t:0,legs:0,mouse:null,idleKind:null,moving:true};
@@ -2029,6 +2054,11 @@ function updatePet(dt){
     return;
   }
   const p=pet;p.t+=dt;
+  /* The whole street scene (pet, its waypoint and the mouse) drifts
+     left at world speed; the pet's own walking is relative to that. */
+  const petDrift=mode==='run'?worldSpeedNow:0;
+  if(petDrift){p.x-=petDrift*dt;if(p.targetX!==undefined)p.targetX-=petDrift*dt;if(p.mouse)p.mouse.x-=petDrift*dt}
+  if(petDrift&&p.x<-95){pet=null;return} // passed by the courier: gone, like everyone else
   p.s=p.baseS*(0.9+p.lane*0.14);
   p.y=depthY(p.lane)+14;
   if(!p.announced&&p.x>W*0.18&&p.x<W*0.82){
@@ -2037,6 +2067,7 @@ function updatePet(dt){
     if(!currentPrompt&&Math.random()<0.5)showMsg(p.kind==='cat'?'🐱 A cat!':'🐶 Watch out, puppy!',1500);
   }
   const moveToward=(tx,tl,speed)=>{
+    if(petDrift)speed=Math.min(speed,Math.max(72,petDrift-34));
     const dx=tx-p.x, dl=tl-p.lane;
     const dist=Math.hypot(dx,dl*130);
     if(dist<7)return true;
@@ -2080,7 +2111,7 @@ function updatePet(dt){
     if(p.t>0.6){p.state='chase';p.t=0}
   }else if(p.state==='chase'&&p.mouse){
     const m=p.mouse;m.t+=dt;
-    m.x+=m.dir*196*dt;
+    m.x+=m.dir*(petDrift?Math.min(196,Math.max(80,petDrift-38)):196)*dt;
     m.lane=clamp(m.lane+Math.sin(m.t*9+m.phase)*0.55*dt,-0.25,0.85);
     moveToward(m.x,m.lane,178);
     if(m.x<-45||m.x>W+45){
@@ -2854,9 +2885,10 @@ function updateSpeechLink(){
 function update(dt){
   timeSec+=dt;
   const running=mode==='run'&&!paused;
-  if(running||mode==='menu'||mode==='map'||mode==='talk')scroll+=dt*(running?encounterSlow:0.16);
+  if(running)worldSpeedNow=(138+combo*4)*DIFF[save.diff].speed*(calm?0.85:1)*(mission&&mission.id===5?1.14:1)*encounterSlow;
+  if(running||mode==='menu'||mode==='map'||mode==='talk')scroll+=dt*(running?worldSpeedNow/142:0.16);
   updateStreetEncounter(dt);
-  updatePedestrians(dt,running?46*encounterSlow:(mode==='talk'||mode==='menu'||mode==='map')?4:0);
+  updatePedestrians(dt,running?worldSpeedNow:(mode==='talk'||mode==='menu'||mode==='map')?4:0);
   if(expressionT>0){expressionT-=dt;if(expressionT<=0)expression='happy'}
   if(cafeDrinkAnim>0)cafeDrinkAnim-=dt;
   if(shakeT>0)shakeT-=dt;
@@ -2885,7 +2917,7 @@ function update(dt){
     playerScreenX=clamp(playerScreenX+mx*dt*210,-xLimit,xLimit);
     if(Math.abs(my)<0.08)playerDepth+=(Math.round(playerDepth)-playerDepth)*Math.min(1,dt*5);
     playerLane=Math.round(playerDepth);
-    const worldSpeed=(138+combo*4)*DIFF[save.diff].speed*(calm?0.85:1)*(mission&&mission.id===5?1.14:1)*encounterSlow;
+    const worldSpeed=worldSpeedNow;
     if(!(streetEncounter&&streetEncounter.phase==='mumble'))spawnTimer-=dt;
     if(runQueue.length&&spawnTimer<=0){
       const ev=runQueue.shift();spawnEvent(ev);runDone++;
@@ -3124,7 +3156,7 @@ async function init(){
     }
   });
   refreshMenu();showOverlay('menuOv');updateHUD();
-  window.__neon={startMission,goMap,goCafe,goWords,MISSIONS,DIALOGUE_VARIANTS,pickDialogue,get dialogue(){return missionDialogue},get mode(){return mode},get score(){return score},get depth(){return playerDepth},get facing(){return facing},get facingTarget(){return facingTarget},get leftIdleT(){return leftIdleT},get jumpT(){return jumpT},get slideT(){return slideT},get slideHeld(){return slideSources.size>0},get slideAmount(){return slideAmount},get objects(){return objects.length},get screenX(){return playerScreenX},get pedestrians(){return pedestrians.map(p=>({x:p.x,lane:p.lane}))},save};
+  window.__neon={startMission,goMap,goCafe,goWords,MISSIONS,DIALOGUE_VARIANTS,pickDialogue,get dialogue(){return missionDialogue},get mode(){return mode},get score(){return score},get depth(){return playerDepth},get facing(){return facing},get facingTarget(){return facingTarget},get leftIdleT(){return leftIdleT},get jumpT(){return jumpT},get slideT(){return slideT},get slideHeld(){return slideSources.size>0},get slideAmount(){return slideAmount},get objects(){return objects.length},get screenX(){return playerScreenX},get pedestrians(){return pedestrians.map(p=>({x:p.x,lane:p.lane,dir:p.dir,speed:p.speed,vx:p.vx}))},get worldSpeed(){return worldSpeedNow},get pet(){return pet?{x:pet.x,state:pet.state,mouseX:pet.mouse?pet.mouse.x:null}:null},save};
   /* screenshot / test hooks: ?shot=menu|map|talk|run|cafe|finale|words */
   const shot=new URLSearchParams(location.search).get('shot');
   const shotChar=new URLSearchParams(location.search).get('char');
