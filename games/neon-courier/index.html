@@ -164,7 +164,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 17:00</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 17:03</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -1178,7 +1178,7 @@ function drawStreetBuildings(g){
     g.beginPath().rect(x-3,top-7,w+6,10).fill(0x171233);
     g.beginPath().rect(x-3,top+3,w+6,3).fill({color:shop.c,alpha:.75});
     // upper windows, balconies, AC units, curtains / silhouettes
-    const shopSignY=ground-126;
+    const shopSignY=ground-116;
     for(let r=0;r<3;r++)for(let c=0;c<3;c++){
       const wx=x+16+c*48, wy=top+18+r*48, lit=hash(idx*31+r*7+c)>.28;
       if(wy+48>shopSignY-4)continue; // windows/balconies/AC never overlap the shop sign
@@ -1200,18 +1200,18 @@ function drawStreetBuildings(g){
     const sy=shopSignY;
     g.beginPath().roundRect(x+8,sy,w-16,36,8).fill(0x080b24);
     g.beginPath().roundRect(x+8,sy,w-16,36,8).stroke({width:3,color:shop.c,alpha:.82+.18*Math.sin(timeSec*4+idx)});
-    g.beginPath().poly([x+5,sy+41,x+w-5,sy+41,x+w-16,sy+60,x+16,sy+60]).fill(shop.awning);
-    for(let a=0;a<6;a++)g.beginPath().poly([x+12+a*25,sy+41,x+24+a*25,sy+41,x+20+a*25,sy+60,x+9+a*25,sy+60]).fill({color:a%2?0xffffff:0x000000,alpha:.14});
-    g.beginPath().rect(x+12,sy+62,w-24,62).fill(0x102a43);
-    g.beginPath().rect(x+16,sy+66,58,54).fill({color:0x67e8f9,alpha:.34});
-    g.beginPath().poly([x+22,sy+118,x+48,sy+66,x+63,sy+66,x+38,sy+118]).fill({color:0xffffff,alpha:.16});
-    g.beginPath().roundRect(x+w-58,sy+64,38,60,4).fill(0x1e293b);
-    g.beginPath().roundRect(x+w-58,sy+64,38,60,4).stroke({width:2.5,color:shop.c,alpha:.8});
-    g.beginPath().circle(x+w-27,sy+95,3).fill(0xfacc15);
+    g.beginPath().poly([x+5,sy+41,x+w-5,sy+41,x+w-16,sy+58,x+16,sy+58]).fill(shop.awning);
+    for(let a=0;a<6;a++)g.beginPath().poly([x+12+a*25,sy+41,x+24+a*25,sy+41,x+20+a*25,sy+58,x+9+a*25,sy+58]).fill({color:a%2?0xffffff:0x000000,alpha:.14});
+    g.beginPath().rect(x+12,sy+60,w-24,54).fill(0x102a43);
+    g.beginPath().rect(x+16,sy+64,58,46).fill({color:0x67e8f9,alpha:.34});
+    g.beginPath().poly([x+22,sy+108,x+48,sy+64,x+63,sy+64,x+38,sy+108]).fill({color:0xffffff,alpha:.16});
+    g.beginPath().roundRect(x+w-58,sy+62,38,50,4).fill(0x1e293b);
+    g.beginPath().roundRect(x+w-58,sy+62,38,50,4).stroke({width:2.5,color:shop.c,alpha:.8});
+    g.beginPath().circle(x+w-27,sy+88,3).fill(0xfacc15);
     // small poster only on the narrow wall pillar between window and door
-    g.beginPath().rect(x+80,sy+68,17,25).fill({color:0xf8fafc,alpha:.9});
-    g.beginPath().circle(x+88.5,sy+76,4.6).fill(shop.c);
-    g.beginPath().rect(x+83,sy+84,11,2.4).fill(0x334155);g.beginPath().rect(x+83,sy+88.5,8,2.2).fill(0x94a3b8);
+    g.beginPath().rect(x+80,sy+66,17,23).fill({color:0xf8fafc,alpha:.9});
+    g.beginPath().circle(x+88.5,sy+73,4.6).fill(shop.c);
+    g.beginPath().rect(x+83,sy+81,11,2.4).fill(0x334155);g.beginPath().rect(x+83,sy+85,8,2.2).fill(0x94a3b8);
     g.beginPath().rect(x+8,ground-17,24,17).fill(0x92400e);g.beginPath().rect(x+12,ground-25,18,9).fill(0xb45309);
   }
 }
@@ -1453,13 +1453,16 @@ function refreshSignTexts(){
   }
 }
 function updateSignTexts(){
-  const seg=168,off=(scroll*142)%seg,base=Math.floor(scroll*142/seg),ground=H*0.655;
+  /* Sign text must share streetGroundY() with the drawn sign box.
+     A stale fixed ground fraction dropped the text onto the shop
+     glass at character-head height. */
+  const seg=168,off=(scroll*142)%seg,base=Math.floor(scroll*142/seg),ground=streetGroundY();
   for(let i=-1;i<4;i++){
     const idx=base+i,shop=SHOPS[((idx%SHOPS.length)+SHOPS.length)%SHOPS.length];
     const main=signTexts[(i+1)*2],sub=signTexts[(i+1)*2+1];if(!main)continue;
     const x=i*seg-off+(seg-7)/2;
-    main.text=shop.name;main.style.fill=shop.c;main.x=x;main.y=ground-113;main.alpha=.88+.12*Math.sin(timeSec*4+idx);
-    sub.text=shop.sub;sub.x=x;sub.y=ground-97;sub.alpha=.9;
+    main.text=shop.name;main.style.fill=shop.c;main.x=x;main.y=ground-103;main.alpha=.88+.12*Math.sin(timeSec*4+idx);
+    sub.text=shop.sub;sub.x=x;sub.y=ground-87;sub.alpha=.9;
   }
 }
 function drawRoad(){/* side street ground is drawn in drawBackground */}
