@@ -79,7 +79,7 @@ h1{font-size:18px;margin:0;font-weight:900;line-height:1.05;white-space:nowrap}
 <div id="wrap">
 <header>
 <div class="gb-icon" aria-hidden="true"><svg viewBox="0 0 100 100" width="44" height="44"><rect width="100" height="100" fill="#0b1026"/><path d="M28 92 L44 42 H56 L72 92 L60 92 L54 62 H46 L40 92Z" fill="#22d3ee"/><path d="M50 8 L59 35 L50 29 L41 35Z" fill="#f8fafc"/><path d="M42 34 L26 50 L43 46 M58 34 L74 50 L57 46" fill="#fb923c"/><circle cx="50" cy="24" r="4.5" fill="#38bdf8"/><circle cx="17" cy="18" r="2" fill="#fff"/><circle cx="84" cy="22" r="2.4" fill="#fde68a"/></svg></div>
-<div><h1>דרך הכוכבים</h1><div class="sub">טסים · קופצים · שורדים 🚀</div><div class="gb-stamp">עודכן 29.12.2026 · 23:36</div></div>
+<div><h1>דרך הכוכבים</h1><div class="sub">טסים · קופצים · שורדים 🚀</div><div class="gb-stamp">עודכן 29.12.2026 · 23:39</div></div>
 <div class="gb-actions"><button class="gb-btn" id="muteBtn" aria-label="צליל">🔊</button><a class="gb-btn" href="../../" aria-label="כל המשחקים">🏠</a></div>
 </header>
 <div id="hud">
@@ -436,15 +436,26 @@ function stagePlan(stage,seed=trackSeed){
   seg.bonusPattern=pick(['line','zigzag','arc','rings','power']);
   seg.safeFrom=safe;
   if(seg.type==='lanePit'){
-   seg.pitLane=pick([0,1,2,4,5,6]);
+   seg.pitLane=pick([0,1,2,3,3,4,5,6]);
    const safeOptions=[0,1,2,3,4,5,6].filter(l=>Math.abs(l-seg.pitLane)>=2);
    seg.safeTo=safeOptions.reduce((best,l)=>Math.abs(l-safe)<Math.abs(best-safe)?l:best,safeOptions[0]);
   }else if(seg.type==='fullPit'){seg.safeTo=3}
-  else if(seg.type==='deck'){seg.safeTo=seg.side>0?pick([1,2]):pick([4,5]);
-   seg.obstacleAt=seg.length>54&&rng()<.75?18+Math.floor(rng()*Math.max(1,(seg.length-38)/2))*2:-1}
+  else if(seg.type==='deck'){
+   seg.fullDeck=rng()<.45;
+   seg.safeTo=seg.fullDeck?pick([1,2,4,5]):(seg.side>0?pick([1,2]):pick([4,5]));
+   seg.obstacleAt=seg.length>54&&rng()<.75?18+Math.floor(rng()*Math.max(1,(seg.length-38)/2))*2:-1;
+   seg.centerObstacleAt=seg.fullDeck?(seg.length>=56?34+Math.floor(rng()*Math.max(1,(seg.length-52)/2))*2:-1):24+Math.floor(rng()*Math.max(1,(seg.length-42)/2))*2;
+  }
   else if(seg.type==='tunnel'){seg.openLanes=[pick([1,2,3]),pick([2,3,4]),pick([3,4,5])];seg.safeTo=seg.openLanes[2]}
   else if(seg.type==='buffer'){seg.safeTo=safe}
-  else{seg.safeTo=clamp(safe+Math.floor(rng()*5)-2,0,6);
+  else{
+   seg.centerWall=!(stage===1&&index===0);
+   if(seg.centerWall){
+    seg.safeTo=safe<3?0:safe>3?6:pick([0,6]);
+   }else{
+    const moveOptions=[0,1,2,3,4,5,6].filter(l=>Math.abs(l-safe)>=2);
+    seg.safeTo=pick(moveOptions);
+   }
    seg.wallAt=[];seg.specialAt=[];
    const wallCount=stage===1&&index===0?0:Math.min(3,1+Math.floor(rng()*(stage>=5?3:2)));
    let at=10+Math.floor(rng()*3)*2;
@@ -477,7 +488,7 @@ function makeRow(dist,reuse){
  if(reuse){for(const o of row.obstacles)obstacleDataPool.push(o);for(const q of row.pickups)pickupDataPool.push(q)}
  const tiles=row.tiles,kind=row.kind,upper=row.upper;
  tiles.fill(1);kind.fill('normal');upper.fill(0);row.obstacles.length=0;row.pickups.length=0;
- Object.assign(row,{dist,z:0,safe:3,zone,stage,checked:false,gateChecked:false,feature:null,segment:null,local:0,side:1,pattern:0,colorShift:0,sign:false,pitVoid:false,launchTarget:null,rampH:null,tunnel:false,gate:null,warn:false,warnLane:-1,pitLane:-1,cliff:0,finish:false,open:null,upperH:0,colorDirty:true});
+ Object.assign(row,{dist,z:0,safe:3,zone,stage,checked:false,gateChecked:false,feature:null,segment:null,local:0,side:1,pattern:0,colorShift:0,sign:false,pitVoid:false,launchTarget:null,rampH:null,tunnel:false,gate:null,warn:false,warnLane:-1,pitLane:-1,cliff:0,finish:false,open:null,upperH:0,fullDeck:false,wallChecked:false,colorDirty:true});
  const stageCyc=featureCycle(dist),calm=stage===1&&dist<48;
  if(stageCyc>=316){row.feature='finish';row.segment='finish';row.local=stageCyc-316;row.tunnel=true;row.finish=true;kind.fill('finish');
    if(stageCyc===336)row.gate=[0,1,2,3,4,5,6];
@@ -510,12 +521,29 @@ function makeRow(dist,reuse){
      if(local===36)addPickup(row,3,'shield',1)}
   }else if(seg.type==='deck'){
    const outer=seg.side>0?[5,6]:[0,1],rampLanes=seg.side>0?[4,5,6]:[0,1,2];
-   if(local<14){row.feature='deckRamp';row.rampH=local/14*DECK_H;
+   row.fullDeck=!!seg.fullDeck;
+   if(seg.fullDeck){
+    if(local<14){row.feature='fullDeckWarn';row.warn=true;kind.fill('warn');row.sign=local===4;
+      if(local===8)addPickup(row,row.safe,'star',.95)}
+    else if(local<seg.length-10){
+      row.feature=local===14?'fullDeckWall':'deck';
+      upper.fill(1);
+      if(local===14)row.cliff=1;
+      if(local%8===4)addPickup(row,row.safe,local===seg.length-18?'ring':'star',DECK_H+.95);
+      if(local===seg.centerObstacleAt)addObstacle(row,3,'block',0,DECK_H);
+      if(local===seg.centerObstacleAt-4){kind[3]='warn';row.warnLane=3}
+    }
+    else{row.feature='deckDrop';kind.fill('land');
+      if(local===seg.length-8)addPickup(row,row.safe,'star',2.7);
+      if(local===seg.length-4)addPickup(row,row.safe,'star',1.7)}
+   }else if(local<14){row.feature='deckRamp';row.rampH=local/14*DECK_H;
      outer.forEach(l=>tiles[l]=0);rampLanes.forEach(l=>kind[l]='deckRamp');
      if(local===8)addPickup(row,outer[0], 'star',row.rampH+1)}
    else if(local<seg.length-10){row.feature='deck';outer.forEach(l=>upper[l]=1);
      if(local%8===4)addPickup(row,local%16===4?outer[1]:outer[0],local===seg.length-18?'ring':'star',DECK_H+.95);
      if(local===seg.obstacleAt)addObstacle(row,outer[1],'block',0,DECK_H);
+     if(local===seg.centerObstacleAt)addObstacle(row,3,'block',0,0);
+     if(local===seg.centerObstacleAt-4){kind[3]='warn';row.warnLane=3}
      if(local%10===6)addPickup(row,row.safe,'star',.95)}
    else{row.feature='deckDrop';kind.fill('land');
      if(local===seg.length-8)addPickup(row,outer[0],'star',2.7);
@@ -541,9 +569,15 @@ function makeRow(dist,reuse){
      const lane=sp.type==='burning'?clamp(row.safe+(rng()<.5?-2:2),0,6):row.safe;
      if(tiles[lane]){kind[lane]=sp.type;addPickup(row,lane,sp.type,.38,true)}
     }
+    if(seg.centerWall&&local===(seg.wallAt[0]||-99)-4){kind[3]='warn';row.warnLane=3}
     if((seg.wallAt||[]).includes(local)){
-     const lanes=[0,1,2,3,4,5,6].filter(l=>tiles[l]&&Math.abs(l-row.safe)>=2);
-     if(lanes.length)addObstacle(row,lanes[Math.floor(rng()*lanes.length)],stage>=3&&rng()<.3?'moving':'block',rng()*6.28,0);
+     const firstWall=local===seg.wallAt[0];
+     if(seg.centerWall&&firstWall&&Math.abs(3-row.safe)>=2){
+      addObstacle(row,3,'block',rng()*6.28,0);
+     }else{
+      const lanes=[0,1,2,3,4,5,6].filter(l=>tiles[l]&&Math.abs(l-row.safe)>=2);
+      if(lanes.length)addObstacle(row,lanes[Math.floor(rng()*lanes.length)],stage>=3&&rng()<.3?'moving':'block',rng()*6.28,0);
+     }
     }
    }
    const step=Math.floor(local/4);
@@ -747,7 +781,7 @@ function respawn(kind){
  else{G.hearts--;if(G.hearts<=0){updateHUD(true);gameOver();return}banner(kind==='fall'?'🕳️ נפלתם לבור! חוזרים ומאיצים מחדש':'💥 התרסקתם! חוזרים ומאיצים מחדש',2100)}
  resetSpeedAfterFailure();G.speed=Math.min(G.speed,SPEED_START);
  ship.x=0;ship.y=2.35;ship.z=0;ship.vy=-.7;ship.vx=0;ship.air=true;G.invuln=2.4;G.fall=0;G.crash=0;G.spawn=1.15;G.launch=0;shipG.visible=true;shipG.rotation.set(0,0,0);
- for(const r of rows)if(r.z>-22&&r.z<10){r.tiles.fill(1);r.upper.fill(0);r.obstacles.length=0;r.kind.fill('normal');r.feature=null;r.segment=null;r.sign=false;r.pitVoid=false;r.launchTarget=null;r.tunnel=false;r.gate=null;r.warn=false;r.warnLane=-1;r.pitLane=-1;r.cliff=0;r.rampH=null;r.finish=false;r.open=null;r.upperH=0;r.colorDirty=true}
+ for(const r of rows)if(r.z>-22&&r.z<10){r.tiles.fill(1);r.upper.fill(0);r.obstacles.length=0;r.kind.fill('normal');r.feature=null;r.segment=null;r.sign=false;r.pitVoid=false;r.launchTarget=null;r.tunnel=false;r.gate=null;r.warn=false;r.warnLane=-1;r.pitLane=-1;r.cliff=0;r.rampH=null;r.finish=false;r.open=null;r.upperH=0;r.fullDeck=false;r.wallChecked=false;r.colorDirty=true}
  burst(0,1.2,0,0x67e8f9,42,3.6,3.2);burst(0,.35,0,0xfacc15,28,3,2);sfx.shield();
  updateHUD(true);
 }
@@ -868,9 +902,9 @@ function updateTrackVisuals(){
     setInst(postMesh,pi,x,edgeOn?.46+Math.sin(G.time*3+r.dist)*.03:-40,r.z);
     if(dirty)postMesh.setColorAt(pi,tmpColor.set(r.zone.post));
   }
-  const deckEdge=r.feature==='deck'&&(r.upper[0]||r.upper[1]||r.upper[5]||r.upper[6]);
+  const deckEdge=(r.feature==='deck'||r.feature==='fullDeckWall')&&(r.upper[0]||r.upper[1]||r.upper[5]||r.upper[6]);
   for(let idx=0;idx<2;idx++){
-    const si=slot*4+2+idx,x=r.side<0?(idx?-1.42:-3.58):(idx?3.58:1.42);
+    const si=slot*4+2+idx,x=r.fullDeck?(idx?3.58:-3.58):(r.side<0?(idx?-1.42:-3.58):(idx?3.58:1.42));
     setInst(sideMesh,si,x,deckEdge?DECK_H-.42:-40,r.z);
     if(dirty)sideMesh.setColorAt(si,tmpColor.set(0x12365e));
   }
@@ -880,8 +914,8 @@ function updateTrackVisuals(){
     setInst(markMesh,slot*6+lane,lane-2.5,on?.018:-40,r.z);
   }
   const supportOn=deckEdge&&Math.round(r.dist/ROW_D)%2===0;
-  setInst(supportMesh,slot*2,r.side<0?-3.32:1.68,supportOn?DECK_H/2-.25:-40,r.z);
-  setInst(supportMesh,slot*2+1,r.side<0?-1.68:3.32,supportOn?DECK_H/2-.25:-40,r.z);
+  setInst(supportMesh,slot*2,r.fullDeck?-3.32:(r.side<0?-3.32:1.68),supportOn?DECK_H/2-.25:-40,r.z);
+  setInst(supportMesh,slot*2+1,r.fullDeck?3.32:(r.side<0?-1.68:3.32),supportOn?DECK_H/2-.25:-40,r.z);
   const wi=slot*2;
   if(r.warn){setInst(warnMesh,wi,0,.045,r.z+.82,0,0,0,7.25,.07,.34);setInst(warnMesh,wi+1,0,-40,r.z)}
   else if(r.cliff!==0){setInst(warnMesh,wi,0,-.72,r.z+(r.cliff>0?1:-1),0,0,0,7.25,1.45,.28);setInst(warnMesh,wi+1,0,-40,r.z)}
@@ -988,6 +1022,9 @@ function updateGame(dt){
     banner('🚀 המקפצה משגרת מעל הבור!',1300);sfx.launch();burst(ship.x,.55,0,0xff9f1c,34,3.4,2.8)}}
  }
  for(const r of rows){
+  if(r.feature==='fullDeckWall'&&!r.wallChecked&&r.z>=-.55){r.wallChecked=true;
+   if(ship.y<1.45)hurt('crash',ship.x+(ship.x<0?-1:1));
+   else{addScore(40);banner('⬆️ קפצתם על ההגבהה! +40',900);sfx.ring()}}
   if(r.gate&&!r.gateChecked&&r.z>=-.55){r.gateChecked=true;const lane=clamp(Math.round(ship.x+3),0,6);
    if(!r.gate.includes(lane)&&ship.y<2.65)hurt('crash',ship.x+(lane<3?-1:1));else if(ship.y<2.65){addScore(40);banner('🚇 עברתם במנהרה! +40',900);sfx.ring()}}
   if(Math.abs(r.z)<1.05){
@@ -1115,16 +1152,16 @@ window.__sky={G,ship,rows:()=>rows,start:startGame,jump,reset:()=>resetGame(true
  groundAt,featureCycle,trackSeed:()=>trackSeed,
  setTrackSeed(seed){trackSeed=seed>>>0;planCache.clear();applyZone(zoneForStage(G.stage));resetTrack(G.dist);updateTrackVisuals();return trackSeed},
  trackPlan:(stage,seed)=>stagePlan(stage,seed),zoneForStage,
- debugRows(start,end){const out=[];for(let d=start;d<end;d+=2){const r=makeRow(d);out.push({dist:d,stage:r.stage,segment:r.segment,feature:r.feature,local:r.local,safe:r.safe,tiles:[...r.tiles],kind:[...r.kind],upper:[...r.upper],tunnel:r.tunnel,pitLane:r.pitLane,launchTarget:r.launchTarget,obstacles:r.obstacles.map(o=>({lane:o.lane,type:o.type,baseY:o.baseY})),pickups:r.pickups.map(q=>({lane:q.lane,type:q.type}))})}return out},
- auditTrack(seed=trackSeed,stages=20){const oldSeed=trackSeed;trackSeed=seed>>>0;planCache.clear();const v={seed:trackSeed,stages,rows:0,segments:0,repeatSegments:0,repeatZones:0,tunnelHazards:0,unsafeRows:0,wallViolations:0,pitRuns:[],launchRows:0,segmentTypes:{},zones:[]};
+ debugRows(start,end){const out=[];for(let d=start;d<end;d+=2){const r=makeRow(d);out.push({dist:d,stage:r.stage,segment:r.segment,feature:r.feature,local:r.local,safe:r.safe,tiles:[...r.tiles],kind:[...r.kind],upper:[...r.upper],fullDeck:r.fullDeck,tunnel:r.tunnel,pitLane:r.pitLane,launchTarget:r.launchTarget,obstacles:r.obstacles.map(o=>({lane:o.lane,type:o.type,baseY:o.baseY})),pickups:r.pickups.map(q=>({lane:q.lane,type:q.type}))})}return out},
+ auditTrack(seed=trackSeed,stages=20){const oldSeed=trackSeed;trackSeed=seed>>>0;planCache.clear();const v={seed:trackSeed,stages,rows:0,segments:0,repeatSegments:0,repeatZones:0,tunnelHazards:0,unsafeRows:0,wallViolations:0,centerHazards:0,fullDecks:0,pitRuns:[],launchRows:0,segmentTypes:{},zones:[]};
   let prevSeg=null,prevZone=-1;
   for(let stage=1;stage<=stages;stage++){const plan=stagePlan(stage,trackSeed);v.zones.push(plan.zone);if(plan.zone===prevZone)v.repeatZones++;prevZone=plan.zone;
-   for(const seg of plan.segments){v.segments++;v.segmentTypes[seg.type]=(v.segmentTypes[seg.type]||0)+1;if(seg.type===prevSeg)v.repeatSegments++;prevSeg=seg.type}
+   for(const seg of plan.segments){v.segments++;if(seg.fullDeck)v.fullDecks++;v.segmentTypes[seg.type]=(v.segmentTypes[seg.type]||0)+1;if(seg.type===prevSeg)v.repeatSegments++;prevSeg=seg.type}
    let pitRun=0,pitKind=null;
    for(let d=(stage-1)*350;d<stage*350;d+=2){const r=makeRow(d);v.rows++;
     if((r.tunnel||r.feature==='tunnelBuffer')&&(r.obstacles.length||r.tiles.some(t=>!t)))v.tunnelHazards++;
     if(r.segment!=='fullPit'&&!r.tiles[r.safe])v.unsafeRows++;
-    for(const o of r.obstacles)if((o.baseY||0)===0&&(Math.abs(o.lane-r.safe)<2||r.segment!=='cruise'))v.wallViolations++;
+    for(const o of r.obstacles){if(o.lane===3)v.centerHazards++;if((o.baseY||0)===0&&(Math.abs(o.lane-r.safe)<2||(r.segment!=='cruise'&&!(r.segment==='deck'&&o.lane===3))))v.wallViolations++} if(r.feature==='fullDeckWall'||r.feature==='lanePit'&&r.pitLane===3)v.centerHazards++;
     if(r.feature==='pitLaunch')v.launchRows++;
     const pk=r.feature==='pit'?'full':r.feature==='lanePit'?'lane':null;
     if(pk&&pk===pitKind)pitRun+=2;else{if(pitKind)v.pitRuns.push(pitRun);pitKind=pk;pitRun=pk?2:0}
