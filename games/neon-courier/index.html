@@ -149,6 +149,7 @@ body.running #touchControls{display:flex}
 @media (max-height:680px){#joy{width:102px;height:102px}#joyKnob{left:28px;top:28px;width:46px;height:46px}.actbtn{width:68px;height:68px;font-size:13.5px}.actbtn span{font-size:27px}}
 #objective{width:min(100%,460px);flex:none;padding:0 10px calc(8px + env(safe-area-inset-bottom))}
 #objectiveIn{min-height:42px;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,.82);border:1px solid rgba(255,255,255,.22);color:#e0e7ff;font-weight:700;font-size:14.5px;line-height:1.3;padding:6px 12px;border-radius:14px;text-align:center}
+@media (max-height:680px){header{height:38px;padding-top:2px}#hudBar{height:36px;padding-top:1px;padding-bottom:1px}#topControls{height:30px;padding-top:0;padding-bottom:1px}#objective{padding-bottom:calc(4px + env(safe-area-inset-bottom))}#objectiveIn{min-height:34px;font-size:13.5px;padding-top:4px;padding-bottom:4px}}
 #pauseOv{justify-content:center;background:rgba(5,7,26,.72);z-index:9}
 .starsbig{font-size:40px;letter-spacing:6px;line-height:1.2}
 @media (max-width:380px){h1{font-size:14.5px}h1 .sub{font-size:12.5px}#hudBar{gap:6px}#hudBar .mini{font-size:14px}#hudToggle{width:72px;min-width:72px;height:30px;font-size:14px;padding:0 6px}#prompt .en{font-size:18px}#bubble .txt{font-size:18.5px}#talkChoices button{font-size:16px}.panel h2{font-size:23px}.panel h2 .en{font-size:26px}}
@@ -159,7 +160,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 16:27</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 16:32</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -907,7 +908,7 @@ function startMission(m){
 function startRun(queue,done){
   mode='run';runQueue=[...queue];runTotal=queue.length;runDone=0;spawnTimer=0.7;
   hideTalk();showOverlay(null);setIntensity(mission&&mission.id===5?.85:.6);
-  setObjective('רוצו ימינה ברחוב · זוזו בעומק ובחרו דלתות ושלטים 🏃');
+  setObjective('זוזו מהמדרכה לכביש · בחרו דלתות ושלטים 🏃');
   window.__runDone=done;
   updateHUD();
 }
@@ -1065,7 +1066,7 @@ stageEl.addEventListener('pointerup',e=>{
   const dx=e.clientX-touchStart.x,dy=e.clientY-touchStart.y;touchStart=null;
   if(mode!=='run'||paused)return;
   if(Math.abs(dx)<24&&Math.abs(dy)<24)return;
-  if(Math.abs(dx)>Math.abs(dy)){facing=dx>0?1:-1;playerScreenX=clamp(playerScreenX+(dx>0?34:-34),-W*.16,W*.2)}
+  if(Math.abs(dx)>Math.abs(dy)){facing=dx>0?1:-1;playerScreenX=clamp(playerScreenX+(dx>0?34:-34),-W*.12,W*.12)}
   else if(dy<-42)doJump();else if(dy>42)doSlide();else moveLane(dy>0?1:-1);
 });
 stageEl.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
@@ -1102,8 +1103,14 @@ let app=null,W=393,H=560,worldG,bgG,animG,objLayer,npcLayer,playerG,fxG,camZoom=
 let buildingsFar=[],buildingsNear=[],stars=[],particles=[],rain=[],drones=[];
 let scroll=0,timeSec=0,pet=null,petTimer=7,roofCat=null,roofCatTimer=4;
 const playerPos={x:196,y:440};
-function depthY(lane){return H*0.695+lane*H*0.062}
-function laneX(lane,z){return W*0.34+playerScreenX}
+function streetGroundY(){return H*0.54}
+function roadTopY(){return streetGroundY()+H*0.095}
+function depthY(lane){
+  const top=streetGroundY()+H*0.075;      // back row: front edge of sidewalk
+  const bottom=H-132;                     // front row: road, above controls
+  return (top+bottom)/2+lane*(bottom-top)/2;
+}
+function laneX(lane,z){return W*0.43+playerScreenX}
 function laneY(z){return depthY(playerDepth)}
 function burst(x,y,color,n=14){
   for(let i=0;i<n;i++){const a=rnd(0,Math.PI*2),s=rnd(40,190);
@@ -1147,7 +1154,7 @@ function drawBackground(){
 }
 function drawStreetBuildings(g){
   const seg=168, off=(scroll*142)%seg, base=Math.floor(scroll*142/seg);
-  const ground=H*0.655;
+  const ground=streetGroundY();
   for(let i=-1;i<Math.ceil(W/seg)+1;i++){
     const idx=base+i, shop=SHOPS[((idx%SHOPS.length)+SHOPS.length)%SHOPS.length];
     const x=i*seg-off, top=H*(0.13+hash(idx*3)*0.07), w=seg-7;
@@ -1167,20 +1174,20 @@ function drawStreetBuildings(g){
     // upper windows, balconies, AC units, curtains / silhouettes
     const shopSignY=ground-126;
     for(let r=0;r<3;r++)for(let c=0;c<3;c++){
-      const wx=x+16+c*48, wy=top+24+r*58, lit=hash(idx*31+r*7+c)>.28;
-      if(wy+62>shopSignY-6)continue; // windows/balconies/AC never overlap the shop sign
-      g.beginPath().roundRect(wx,wy,31,40,3).fill(lit?0xfde68a:0x172554);
-      g.beginPath().roundRect(wx,wy,31,40,3).stroke({width:3,color:0x111827,alpha:.85});
-      g.beginPath().moveTo(wx+15.5,wy).lineTo(wx+15.5,wy+40).stroke({width:2,color:0x111827,alpha:.65});
-      if(hash(idx+r+c*3)>.55){g.beginPath().circle(wx+15,wy+27,5.5).fill({color:0x312e81,alpha:.62});g.beginPath().ellipse(wx+15,wy+40,8,5).fill({color:0x312e81,alpha:.62})}
+      const wx=x+16+c*48, wy=top+18+r*48, lit=hash(idx*31+r*7+c)>.28;
+      if(wy+48>shopSignY-4)continue; // windows/balconies/AC never overlap the shop sign
+      g.beginPath().roundRect(wx,wy,31,34,3).fill(lit?0xfde68a:0x172554);
+      g.beginPath().roundRect(wx,wy,31,34,3).stroke({width:3,color:0x111827,alpha:.85});
+      g.beginPath().moveTo(wx+15.5,wy).lineTo(wx+15.5,wy+34).stroke({width:2,color:0x111827,alpha:.65});
+      if(hash(idx+r+c*3)>.55){g.beginPath().circle(wx+15,wy+23,5.5).fill({color:0x312e81,alpha:.62});g.beginPath().ellipse(wx+15,wy+34,8,5).fill({color:0x312e81,alpha:.62})}
       if((r+c+idx)%3===0){
-        g.beginPath().rect(wx-5,wy+42,42,5).fill(0x111827);
-        for(let b=0;b<6;b++)g.beginPath().moveTo(wx-2+b*7,wy+42).lineTo(wx-2+b*7,wy+55).stroke({width:2,color:0x475569});
-        g.beginPath().circle(wx+5,wy+39,5).fill(0x22c55e);g.beginPath().circle(wx+27,wy+39,4).fill(0xec4899);
+        g.beginPath().rect(wx-5,wy+36,42,5).fill(0x111827);
+        for(let b=0;b<6;b++)g.beginPath().moveTo(wx-2+b*7,wy+36).lineTo(wx-2+b*7,wy+47).stroke({width:2,color:0x475569});
+        g.beginPath().circle(wx+5,wy+33,5).fill(0x22c55e);g.beginPath().circle(wx+27,wy+33,4).fill(0xec4899);
       }
       if((r*3+c+idx)%4===1){
-        g.beginPath().roundRect(wx+20,wy+43,24,17,3).fill(0x94a3b8);
-        g.beginPath().circle(wx+32,wy+51,6).stroke({width:2,color:0x475569});
+        g.beginPath().roundRect(wx+20,wy+37,24,15,3).fill(0x94a3b8);
+        g.beginPath().circle(wx+32,wy+44,5.5).stroke({width:2,color:0x475569});
       }
     }
     // shopfront: sign, awning, glass, door, posters, crates
@@ -1203,21 +1210,21 @@ function drawStreetBuildings(g){
   }
 }
 function drawStreetGround(g){
-  const ground=H*0.655;
+  const ground=streetGroundY();
   // isometric sidewalk plane: pale back edge, darker front, diagonal paving
-  g.beginPath().rect(0,ground,W,H*0.105).fill(0x454b70);
-  g.beginPath().poly([0,ground,W,ground,W,ground+H*0.035,0,ground+H*0.055]).fill({color:0xffffff,alpha:.07});
-  g.beginPath().poly([0,ground+H*0.075,W,ground+H*0.055,W,ground+H*0.105,0,ground+H*0.105]).fill({color:0x000000,alpha:.16});
+  g.beginPath().rect(0,ground,W,H*0.075).fill(0x454b70);
+  g.beginPath().poly([0,ground,W,ground,W,ground+H*0.025,0,ground+H*0.04]).fill({color:0xffffff,alpha:.07});
+  g.beginPath().poly([0,ground+H*0.052,W,ground+H*0.04,W,ground+H*0.075,0,ground+H*0.075]).fill({color:0x000000,alpha:.16});
   g.beginPath().rect(0,ground,W,5).fill(0xaab2d6);
   const off=(scroll*142)%54;
-  for(let x=-off;x<W;x+=54)g.beginPath().moveTo(x,ground+6).lineTo(x-22,ground+H*0.105).stroke({width:2,color:0x252b4d,alpha:.8});
+  for(let x=-off;x<W;x+=54)g.beginPath().moveTo(x,ground+6).lineTo(x-22,ground+H*0.075).stroke({width:2,color:0x252b4d,alpha:.8});
   // isometric curb face + diagonal depth seams
-  g.beginPath().poly([0,ground+H*0.105,W,ground+H*0.105,W,ground+H*0.13,0,ground+H*0.13]).fill(0x2b3157);
-  for(let x=-off;x<W;x+=54)g.beginPath().moveTo(x-22,ground+H*0.105).lineTo(x-30,ground+H*0.13).stroke({width:2,color:0x171c3d,alpha:.8});
-  g.beginPath().rect(0,ground+H*0.105,W,7).fill(0xfacc15);
-  for(let x=-((scroll*142)%36);x<W;x+=36)g.beginPath().rect(x,ground+H*0.105,18,7).fill(0x111827);
-  // asphalt foreground / depth band
-  g.beginPath().rect(0,ground+H*0.112,W,H-(ground+H*0.112)).fill(0x20264a);
+  g.beginPath().poly([0,ground+H*0.075,W,ground+H*0.075,W,ground+H*0.095,0,ground+H*0.095]).fill(0x2b3157);
+  for(let x=-off;x<W;x+=54)g.beginPath().moveTo(x-22,ground+H*0.075).lineTo(x-30,ground+H*0.095).stroke({width:2,color:0x171c3d,alpha:.8});
+  g.beginPath().rect(0,ground+H*0.075,W,7).fill(0xfacc15);
+  for(let x=-((scroll*142)%36);x<W;x+=36)g.beginPath().rect(x,ground+H*0.075,18,7).fill(0x111827);
+  // asphalt road foreground: middle and front depth rows live here
+  g.beginPath().rect(0,ground+H*0.082,W,H-(ground+H*0.082)).fill(0x20264a);
   for(let r=0;r<3;r++){
     const y=depthY(r-1)+12;
     g.beginPath().moveTo(-30,y+10).lineTo(W+30,y-10).stroke({width:2.5,color:0xffffff,alpha:.12});
@@ -1226,13 +1233,13 @@ function drawStreetGround(g){
   // diagonal wet reflections tie shopfronts to the road plane
   for(let i=0;i<7;i++){
     const x=((i*151-(scroll*142)%1057)+1057)%1057-80;
-    g.beginPath().poly([x,H*0.765,x+34,H*0.765,x+12,H*0.94,x-24,H*0.94]).fill({color:SHOPS[i%SHOPS.length].c,alpha:.07});
+    g.beginPath().poly([x,roadTopY()+4,x+34,roadTopY()+4,x+12,H*0.92,x-24,H*0.92]).fill({color:SHOPS[i%SHOPS.length].c,alpha:.07});
   }
   const dashOff=(scroll*150)%92;
-  for(let x=-dashOff;x<W;x+=92)g.beginPath().roundRect(x,H*0.91,48,6,3).fill({color:0xfde68a,alpha:.72});
+  for(let x=-dashOff;x<W;x+=92)g.beginPath().roundRect(x,H*0.88,48,6,3).fill({color:0xfde68a,alpha:.72});
   // wet puddles reflecting shop colours
   for(let i=0;i<6;i++){
-    const x=((i*137-(scroll*142)%822)+822)%822-60, y=H*(0.72+(i%3)*0.085);
+    const x=((i*137-(scroll*142)%822)+822)%822-60, y=depthY([-0.15,0.35,0.85][i%3])+18;
     g.beginPath().ellipse(x,y,42,7).fill({color:SHOPS[i%SHOPS.length].c,alpha:.17});
     g.beginPath().ellipse(x-10,y-1,18,3).fill({color:0xffffff,alpha:.13});
   }
@@ -1251,15 +1258,15 @@ function drawSignsAndTrain(){
   // street lamps in foreground rhythm
   const lampOff=(scroll*142)%210;
   for(let i=-1;i<4;i++){
-    const x=i*210-lampOff+54, base=H*0.76;
-    g.beginPath().moveTo(x,base).lineTo(x,H*0.39).lineTo(x+28,H*0.39).stroke({width:5,color:0x111827,cap:'round',join:'round'});
-    g.beginPath().circle(x+31,H*0.4,15).fill({color:0xfde68a,alpha:.2});
-    g.beginPath().circle(x+31,H*0.4,7).fill(0xfef3c7);
+    const x=i*210-lampOff+54, base=roadTopY()+3, lampTop=streetGroundY()-161;
+    g.beginPath().moveTo(x,base).lineTo(x,lampTop).lineTo(x+28,lampTop).stroke({width:5,color:0x111827,cap:'round',join:'round'});
+    g.beginPath().circle(x+31,lampTop+4,15).fill({color:0xfde68a,alpha:.2});
+    g.beginPath().circle(x+31,lampTop+4,7).fill(0xfef3c7);
   }
   // pedestrians on sidewalk (simple silhouettes with bags/umbrellas)
   for(let i=0;i<5;i++){
     const speed=18+i*5, x=((i*173-timeSec*speed-(scroll*24))%(W+120)+W+120)%(W+120)-60;
-    const y=H*0.69+Math.sin(timeSec*7+i)*1.5, c=[0x312e81,0x581c87,0x164e63,0x7f1d1d,0x365314][i];
+    const y=streetGroundY()+H*0.045+Math.sin(timeSec*7+i)*1.5, c=[0x312e81,0x581c87,0x164e63,0x7f1d1d,0x365314][i];
     // same human scale as the cast: about 88px tall, head below the shop signs
     g.beginPath().ellipse(x,y+17,15,3.5).fill({color:0x000000,alpha:.35});
     g.beginPath().circle(x,y-62,10.5).fill(0xd9a066);
@@ -1407,12 +1414,13 @@ function updatePet(dt){
     petTimer-=dt;
     if(petTimer<=0&&(mode==='run'||mode==='talk'||mode==='menu')){
       const kind=Math.random()<0.5?'cat':'dog',dir=Math.random()<0.72?1:-1;
-      pet={kind,dir,x:dir>0?-60:W+60,y:H*0.725,s:kind==='cat'?clamp(H/1320,.42,.52):clamp(H/1080,.52,.64),speed:rnd(52,78),phase:rnd(0,6),announced:false};
+      const lane=rnd(-0.1,0.68);
+      pet={kind,dir,lane,x:dir>0?-60:W+60,y:depthY(lane)+14,s:(kind==='cat'?clamp(H/1320,.42,.52):clamp(H/1080,.52,.64))*(0.94+lane*0.09),speed:rnd(52,78),phase:rnd(0,6),announced:false};
       petTimer=rnd(11,19);
     }
     return;
   }
-  pet.y=H*0.74;
+  pet.y=depthY(pet.lane??0.35)+14;
   pet.x+=pet.dir*pet.speed*dt*(mode==='run'?1:.72);
   if(!pet.announced&&pet.x>W*0.18&&pet.x<W*0.82){
     pet.announced=true;
@@ -2110,8 +2118,9 @@ function update(dt){
     const keyY=(keysDown.has('s')?1:0)-(keysDown.has('w')?1:0);
     const mx=clamp(joyX+keyX,-1,1), my=clamp(joyY+keyY,-1,1);
     if(Math.abs(mx)>0.08)facing=mx>0?1:-1;
-    playerScreenX=clamp(playerScreenX+mx*dt*190,-W*0.17,W*0.21);
-    playerDepth=clamp(playerDepth+my*dt*2.15,-1,1);
+    playerDepth=clamp(playerDepth+my*dt*2.6,-1,1);
+    const xLimit=W*(0.12-0.105*Math.max(0,playerDepth));
+    playerScreenX=clamp(playerScreenX+mx*dt*190,-xLimit,xLimit);
     if(Math.abs(my)<0.08)playerDepth+=(Math.round(playerDepth)-playerDepth)*Math.min(1,dt*5);
     playerLane=Math.round(playerDepth);
     const worldSpeed=(138+combo*4)*DIFF[save.diff].speed*(calm?0.85:1)*(mission&&mission.id===5?1.14:1);
@@ -2121,7 +2130,7 @@ function update(dt){
       spawnTimer=(ev.type==='gate'||ev.type==='listen')?2.65:1.28/DIFF[save.diff].speed;
       updateHUD();
     }
-    const pxNow=W*0.34+playerScreenX;
+    const pxNow=W*0.43+playerScreenX;
     objects.forEach(o=>{
       o.x-=dt*worldSpeed;
       if(!o.passed&&o.x<=pxNow+8){
@@ -2164,7 +2173,7 @@ function update(dt){
   objects.forEach(o=>{
     o.node.x=o.x+(o.kind==='gatePart'?-o.lane*84:0)+shakeX;
     o.node.y=depthY(o.lane)+14+shakeY;
-    const s=o.kind==='gatePart'?0.72+o.lane*0.04:0.76+o.lane*0.055;
+    const s=o.kind==='gatePart'?0.68+o.lane*0.04:0.74+o.lane*0.06;
     o.node.scale.set(s);
     o.node.alpha=clamp((W+110-o.x)/70,0,1)*(o.x<-70?clamp(1-(-70-o.x)/55,0,1):1);
     o.node.rotation=o.kind==='coin'?Math.sin(timeSec*6+o.x*0.05)*0.16:0;
@@ -2214,8 +2223,8 @@ function update(dt){
     }
   }
   let px,py,ps=1;
-  if(mode==='run'){px=W*0.34+playerScreenX;py=depthY(playerDepth)+14-jumpH;ps=0.60+playerDepth*0.04}
-  else if(mode==='talk'){px=W*0.24;py=H*0.825;ps=clamp(H/760,0.62,0.76)}
+  if(mode==='run'){px=W*0.43+playerScreenX;py=depthY(playerDepth)+14-jumpH;ps=0.60+playerDepth*0.045}
+  else if(mode==='talk'){px=W*0.24;py=depthY(1)+8;ps=clamp(H/760,0.62,0.76)}
   else if(mode==='menu'){px=W*0.5;py=H*(H<500?0.27:0.385);ps=clamp(H/700,0.62,0.82)}
   else if(mode==='result'){px=W*0.5;py=H*0.42;ps=0.72}
   else{px=W*0.5;py=H*0.2;ps=0.7}
@@ -2237,7 +2246,7 @@ function update(dt){
   const npcs=presentNPCs();
   npcs.forEach((who,i)=>{
     let nx,ny,ns=clamp(H/760,0.62,0.76);
-    if(mode==='talk'){nx=W*(npcs.length===1?0.74:npcs.length===2?0.6+i*0.26:0.52+i*0.23);ny=H*0.825}
+    if(mode==='talk'){nx=W*(npcs.length===1?0.74:npcs.length===2?0.6+i*0.26:0.52+i*0.23);ny=depthY(1)+8}
     else if(mode==='cafe'){nx=W*0.72;ny=H*0.34;ns=0.72}
     else if(mode==='result'){nx=W*(0.22+i*0.56);ny=H*0.45;ns=0.7}
     else{nx=W*(0.18+i*0.64);ny=H*0.17;ns=0.55}
@@ -2308,7 +2317,7 @@ async function init(){
     if(!paused)update(dt);
   });
   refreshMenu();showOverlay('menuOv');updateHUD();
-  window.__neon={startMission,goMap,goCafe,goWords,MISSIONS,get mode(){return mode},get score(){return score},save};
+  window.__neon={startMission,goMap,goCafe,goWords,MISSIONS,get mode(){return mode},get score(){return score},get depth(){return playerDepth},get objects(){return objects.length},save};
   /* screenshot / test hooks: ?shot=menu|map|talk|run|cafe|finale|words */
   const shot=new URLSearchParams(location.search).get('shot');
   const shotChar=new URLSearchParams(location.search).get('char');
@@ -2322,7 +2331,7 @@ async function init(){
     else if(shot==='result'){mission=MISSIONS[0];score=1850;combo=4;coinsRun=18;decisions=8;correct=7;skillStats.vocabulary={ok:3,total:3};skillStats.listening={ok:0,total:1};skillStats.grammar={ok:1,total:2};skillStats.conversation={ok:2,total:2};finishMission()}
     else if(shot==='feedback'){mission=MISSIONS[0];score=850;combo=2;coinsRun=5;startRun([...MISSIONS[0].runA],()=>{});resolveDecision(true,'lost','איבד/ה','Maya lost her controller.',null,'grammar');updateHUD()}
     else if(shot==='roofcat'){mission=MISSIONS[0];score=900;combo=3;startRun([...MISSIONS[0].runA],()=>{});roofCat={dir:1,x:W*0.62,y:H*0.168,s:.6,speed:0,phase:1,jump:0,jumpT:0,nextJump:9};updateHUD()}
-    else if(shot==='pet'){mission=MISSIONS[0];score=900;combo=3;coinsRun=6;startRun([...MISSIONS[0].runA],()=>{});pet={kind:new URLSearchParams(location.search).get('pet')==='dog'?'dog':'cat',dir:1,x:W*0.58,y:0,s:new URLSearchParams(location.search).get('pet')==='dog'?.6:.48,speed:0,phase:1,announced:true};pet.y=H*0.725;updateHUD()}
+    else if(shot==='pet'){mission=MISSIONS[0];score=900;combo=3;coinsRun=6;startRun([...MISSIONS[0].runA],()=>{});pet={kind:new URLSearchParams(location.search).get('pet')==='dog'?'dog':'cat',dir:1,lane:.45,x:W*0.58,y:0,s:new URLSearchParams(location.search).get('pet')==='dog'?.6:.52,speed:0,phase:1,announced:true};pet.y=depthY(pet.lane)+14;updateHUD()}
     else if(shot==='gate'){
       mission=MISSIONS[0];score=850;combo=3;coinsRun=5;
       startRun([...MISSIONS[0].runA],()=>{});
@@ -2338,7 +2347,7 @@ async function init(){
       const demo=[item(-1,'🎧','headphones','אוזניות'),item(1,'🍌','banana','בננה',false),coinsRow(0,3),obstacle(1,'jump')];
       demo.forEach((ev,i)=>{spawnEvent(ev)});
       objects.forEach((o,i)=>{o.x=W*(0.58+i*0.17)});
-      runQueue=m.runA.slice(4);runDone=4;runTotal=m.runA.length;updateHUD();if(shot==='details')setDetails(true);
+      runQueue=m.runA.slice(4);runDone=4;runTotal=m.runA.length;playerDepth=clamp(parseFloat(new URLSearchParams(location.search).get('depth'))||0,-1,1);playerLane=Math.round(playerDepth);updateHUD();if(shot==='details')setDetails(true);
     }
   }
 }
