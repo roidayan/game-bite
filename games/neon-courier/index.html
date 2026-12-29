@@ -30,6 +30,7 @@ h1{font-size:15.5px;margin:0;font-weight:800;line-height:1.1;white-space:nowrap}
 .topbtn{min-height:32px;border:1.5px solid rgba(255,255,255,.5);background:rgba(5,8,22,.86);color:#fff;font-size:14.5px;font-weight:800;border-radius:999px;padding:5px 13px}
 .topbtn:active{transform:scale(.95)}
 #mapBtn{background:rgba(8,47,73,.8);border-color:rgba(125,211,252,.55)}
+.ltrNum{direction:ltr;unicode-bidi:isolate;display:inline-block}
 #scoreFloat{position:absolute;top:54px;left:50%;transform:translateX(-50%);z-index:5;font-size:19px;font-weight:900;color:#fde68a;text-shadow:0 2px 0 #92400e,0 4px 14px rgba(0,0,0,.65);opacity:0;pointer-events:none;direction:ltr;white-space:nowrap}
 #scoreFloat.show{animation:scoreFloat .95s ease-out forwards}
 body.running #scoreFloat,body[data-mode="talk"] #scoreFloat{top:118px}
@@ -165,7 +166,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 17:10</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 17:15</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -188,7 +189,7 @@ body.running #touchControls{display:flex}
     <div class="drow"><span>📖 מילים שנלמדו</span><b id="dWords">0</b></div>
     <div class="drow"><span>🥤 בונוס משקה</span><b id="dDrink">אין</b></div>
     <div class="drow"><span>🔥 קומבו</span><b>רצף נכון = יותר נקודות</b></div>
-    <div class="drow"><span>💡 רמז בריצה</span><b>−15 נקודות</b></div>
+    <div class="drow"><span>💡 רמז בריצה</span><b><bdi class="ltrNum" dir="ltr">−15</bdi> נקודות</b></div>
     <div class="dbtns">
       <button class="smallbtn" id="dHint" type="button">💡 רמז</button>
       <button class="smallbtn" id="dSound" type="button">🔊 צליל</button>
@@ -653,12 +654,12 @@ const stageEl=$('stage');
 function setObjective(t){$('objectiveIn').textContent=t}
 let msgTimer=null;
 function showMsg(t,ms=1600){
-  const m=$('msg');m.textContent=t;m.style.direction=/[A-Za-z]{3}/.test(t)?'ltr':'rtl';m.style.opacity=1;
+  const m=$('msg');m.innerHTML=t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/−(\d+)/g,'<bdi class="ltrNum" dir="ltr">−$1</bdi>');m.style.direction=/[A-Za-z]{3}/.test(t)?'ltr':'rtl';m.style.opacity=1;
   clearTimeout(msgTimer);msgTimer=setTimeout(()=>m.style.opacity=0,ms);
 }
 function addScore(delta){
   const before=score;score=Math.max(0,score+delta);const actual=score-before;
-  const f=$('scoreFloat');f.textContent=(actual>0?'+':'')+actual+(combo>1&&actual>0?'  🔥×'+combo:'');
+  const f=$('scoreFloat');f.innerHTML='<bdi class="ltrNum" dir="ltr">'+(actual>0?'+':'−')+Math.abs(actual)+'</bdi>'+(combo>1&&actual>0?'  🔥×'+combo:'');
   f.classList.toggle('neg',actual<0);f.classList.remove('show');void f.offsetWidth;f.classList.add('show');
   updateHUD();return actual;
 }
@@ -944,7 +945,7 @@ function spawnEvent(ev){
       speak(ev.spoken,false,'maya');
     }
     $('hintText').classList.remove('on');
-    $('promptHint').textContent=hintFree?'💡 רמז חינם':'💡 רמז −15';
+    $('promptHint').innerHTML=hintFree?'💡 רמז חינם':'💡 רמז <bdi class="ltrNum" dir="ltr">−15</bdi>';
     $('prompt').classList.add('on');
     group.prompt=currentPrompt;
   }
