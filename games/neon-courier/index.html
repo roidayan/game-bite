@@ -172,8 +172,14 @@ body.running #scoreFloat,body[data-mode="talk"] #scoreFloat{top:118px}
 #detailsPanel .drow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px;font-weight:650;line-height:1.65;padding:2px 0;color:#cbd5e1}
 #detailsPanel .drow b{font-weight:800;color:#fff;white-space:nowrap;text-align:left}
 #detailsPanel .smallbtn{font-weight:800;font-size:14.5px;line-height:1.35}
-#detailsPanel .dbtns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+#detailsPanel .dbtns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:flex-start}
 #detailsPanel .dbtns .smallbtn{flex:1}
+#detailsPanel .dbtns #resetBtn{flex:none;width:auto;padding:7px 18px}
+#resetOv{justify-content:center;background:rgba(5,7,26,.72);z-index:12}
+#resetOv .panel{max-width:330px}
+#resetOv .resetfacts{margin-top:8px;font-size:14px;line-height:1.55;color:#cbd5e1;font-weight:650}
+#resetOv .resetfacts b{color:#fff;font-weight:800}
+#resetConfirmBtn{background:rgba(127,29,29,.35);border:1.5px solid rgba(248,113,113,.65);color:#fecaca;box-shadow:none;font-size:16px;padding:12px 20px}
 #detailsPanel a.smallbtn{text-decoration:none;display:inline-flex;align-items:center}
 body.running #msg{top:158px}
 body[data-mode="talk"] #msg{top:158px}
@@ -203,7 +209,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 18:44</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 18:46</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -345,6 +351,19 @@ body.running #touchControls{display:flex}
       <p>המשחק מחכה לכם</p>
       <div style="height:12px"></div>
       <button class="btn" id="resumeBtn" type="button">▶ ממשיכים</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="resetOv" role="alertdialog" aria-modal="true" aria-labelledby="resetTitle" aria-describedby="resetDesc">
+    <div class="panel">
+      <h2 id="resetTitle">↻ לאפס את המשחק?</h2>
+      <p id="resetDesc">תחזרו למסך הפתיחה<br>והמשימה הנוכחית תתאפס.</p>
+      <div class="resetfacts"><b>מתאפס:</b> הניקוד והקומבו של המשימה הנוכחית.<br><b>נשמר:</b> כוכבים, שיא, מטבעות, מילים שלמדתם ומשימות שנפתחו.</div>
+      <div style="height:14px"></div>
+      <div class="row">
+        <button class="btn alt" id="resetCancelBtn" type="button">ביטול, ממשיכים</button>
+        <button class="btn" id="resetConfirmBtn" type="button">כן, לאפס</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1906,14 +1925,40 @@ function setPaused(on){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)setPaused(true)});
 window.addEventListener('blur',()=>setPaused(true));
 $('resumeBtn').onclick=()=>setPaused(false);
-$('resetBtn').onclick=()=>{
+let resetWasPaused=false;
+function openResetConfirm(){
+  resetWasPaused=paused;
+  if(mode==='run'||mode==='talk'){
+    paused=true;stopSpeech();
+    try{window.Tone&&window.Tone.getTransport().pause()}catch(e){}
+  }
+  setDetails(false);
+  $('resetOv').classList.add('on');
+  $('resetCancelBtn').focus();
+}
+function closeResetConfirm(){
+  $('resetOv').classList.remove('on');
+  if((mode==='run'||mode==='talk')&&!resetWasPaused){
+    paused=false;ensureAudio();
+    try{window.Tone&&window.Tone.getTransport().start()}catch(e){}
+  }
+}
+function doReset(){
+  $('resetOv').classList.remove('on');
   stopSpeech();setDetails(false);paused=false;$('pauseOv').classList.remove('on');
   abandonMission();
   mode='menu';mission=null;score=0;combo=1;coinsRun=0;
   hideTalk();hidePrompt();setIntensity(.35);
   setObjective('ג׳ויסטיק שמאלי לתנועה ועומק · כפתורים לקפיצה והחלקה 🏃');
   refreshMenu();showOverlay('menuOv');updateHUD();
-};
+}
+$('resetBtn').onclick=()=>{ensureAudio();sfx('click');openResetConfirm()};
+$('resetCancelBtn').onclick=()=>{sfx('click');closeResetConfirm()};
+$('resetConfirmBtn').onclick=()=>{sfx('click');doReset()};
+$('resetOv').addEventListener('click',e=>{if(e.target===$('resetOv'))closeResetConfirm()});
+window.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&$('resetOv').classList.contains('on'))closeResetConfirm();
+});
 /* ---------- Pixi scene ---------- */
 let app=null,W=393,H=560,worldG,bgG,bgStripA,bgStripB,bgStripTex=null,signLayer,animG,depthLayer,playerG,petG,fxG,camZoom=1,frameNo=0,quality=0,qualityTimer=0,frameEma=16.7;
 let npcGs=[],pedGs=[];
