@@ -1,5 +1,5 @@
 /* Game Bite service worker — offline games, fresh updates first. */
-const CACHE = 'game-bite-v4';
+const CACHE = 'game-bite-v5';
 
 const PRECACHE = [
   './',
