@@ -140,7 +140,7 @@ body.running #scoreFloat,body[data-mode="talk"] #scoreFloat{top:118px}
 #detailsPanel a.smallbtn{text-decoration:none;display:inline-flex;align-items:center}
 body.running #msg{top:158px}
 body[data-mode="talk"] #msg{top:158px}
-#touchControls{position:absolute;inset:auto 0 8px 0;z-index:6;display:none;justify-content:space-between;align-items:flex-end;padding:0 14px;pointer-events:none;direction:ltr}
+#touchControls{position:absolute;inset:auto 0 8px 0;z-index:20;display:none;justify-content:space-between;align-items:flex-end;padding:0 14px;pointer-events:none;direction:ltr}
 body.running #touchControls{display:flex}
 #joy{width:118px;height:118px;border-radius:50%;border:2px solid rgba(255,255,255,.38);background:rgba(5,8,22,.42);position:relative;pointer-events:auto;touch-action:none;box-shadow:inset 0 0 24px rgba(34,211,238,.18)}
 #joy::before,#joy::after{content:"";position:absolute;background:rgba(255,255,255,.18);left:50%;top:12px;bottom:12px;width:1px}
@@ -153,7 +153,7 @@ body.running #touchControls{display:flex}
 #slideBtn{background:radial-gradient(circle at 35% 28%,#fde68a,#d97706 65%,#78350f)}
 .actbtn:active,.actbtn.held{transform:scale(.90);filter:brightness(1.18) saturate(1.15);box-shadow:0 3px 10px rgba(0,0,0,.55),0 0 0 4px rgba(255,255,255,.38),0 0 24px rgba(250,204,21,.65)}
 @media (max-height:680px){#joy{width:102px;height:102px}#joyKnob{left:28px;top:28px;width:46px;height:46px}.actbtn{width:68px;height:68px;font-size:13.5px}.actbtn span{font-size:27px}}
-#objective{width:min(100%,460px);flex:none;padding:0 10px calc(8px + env(safe-area-inset-bottom))}
+#objective{width:min(100%,460px);flex:none;pointer-events:none;padding:0 10px calc(8px + env(safe-area-inset-bottom))}
 #objectiveIn{min-height:42px;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,.82);border:1px solid rgba(255,255,255,.22);color:#e0e7ff;font-weight:700;font-size:14.5px;line-height:1.3;padding:6px 12px;border-radius:14px;text-align:center}
 @media (max-height:680px){header{height:38px;padding-top:2px}#hudBar{height:36px;padding-top:1px;padding-bottom:1px}#topControls{height:30px;padding-top:0;padding-bottom:1px}#objective{padding-bottom:calc(4px + env(safe-area-inset-bottom))}#objectiveIn{min-height:34px;font-size:13.5px;padding-top:4px;padding-bottom:4px}}
 #pauseOv{justify-content:center;background:rgba(5,7,26,.72);z-index:9}
@@ -166,7 +166,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 17:43</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 17:49</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -1139,8 +1139,8 @@ const playerPos={x:196,y:440};
 function streetGroundY(){return H*0.54}
 function roadTopY(){return streetGroundY()+H*0.095}
 function depthY(lane){
-  const top=streetGroundY()+H*0.075;      // back row: front edge of sidewalk
-  const bottom=H-132;                     // front row: road, above controls
+  const top=streetGroundY()+H*0.012;      // back row: sidewalk by shops, head below signs
+  const bottom=H-70;                      // front row: low on road, behind DOM controls
   return (top+bottom)/2+lane*(bottom-top)/2;
 }
 function laneX(lane,z){return W*0.43+playerScreenX}
@@ -1266,10 +1266,10 @@ function drawStreetGround(g){
   // diagonal wet reflections tie shopfronts to the road plane
   for(let i=0;i<7;i++){
     const x=((i*151-(scroll*142)%1057)+1057)%1057-80;
-    g.beginPath().poly([x,roadTopY()+4,x+34,roadTopY()+4,x+12,H*0.92,x-24,H*0.92]).fill({color:SHOPS[i%SHOPS.length].c,alpha:.07});
+    g.beginPath().poly([x,roadTopY()+4,x+34,roadTopY()+4,x+12,H-18,x-24,H-18]).fill({color:SHOPS[i%SHOPS.length].c,alpha:.07});
   }
   const dashOff=(scroll*150)%92;
-  for(let x=-dashOff;x<W;x+=92)g.beginPath().roundRect(x,H*0.88,48,6,3).fill({color:0xfde68a,alpha:.72});
+  for(let x=-dashOff;x<W;x+=92)g.beginPath().roundRect(x,H-30,48,6,3).fill({color:0xfde68a,alpha:.72});
   // wet puddles reflecting shop colours
   for(let i=0;i<6;i++){
     const x=((i*137-(scroll*142)%822)+822)%822-60, y=depthY([-0.15,0.35,0.85][i%3])+18;
@@ -1284,7 +1284,8 @@ function drawStreetGround(g){
 const pedestrians=[];
 function makePedestrian(x){
   const dir=Math.random()<0.62?-1:1;
-  const lane0=rnd(-0.92,0.28);return{x:x??rnd(-40,W+40),dir,lane:lane0,homeLane:lane0,
+  const band=Math.random(),lane0=band<0.42?rnd(-1,-0.72):band<0.72?rnd(-0.38,0.08):rnd(0.34,0.9); // sidewalk / curb / road
+  return{x:x??rnd(-40,W+40),dir,lane:lane0,homeLane:lane0,
     speed:rnd(13,39),move:1,phase:rnd(0,Math.PI*2),
     stride:rnd(7.5,15),freq:rnd(4.6,8.4),bobAmp:rnd(0.7,2.1),bobFreq:rnd(0.85,1.2),
     armAmp:rnd(4,10),lean:rnd(-2.2,2.2),sway:rnd(0.6,1.6),swayPhase:rnd(0,6),
@@ -1316,7 +1317,7 @@ function updatePedestrians(dt,drift){
       if(Math.abs(dx)<105&&Math.abs(dl)<0.62){
         const push=(1-Math.abs(dx)/105)*(1-Math.abs(dl)/0.62);
         const side=dl!==0?Math.sign(dl):(p.lane<0?-1:1);
-        p.lane=clamp(p.lane+side*push*dt*1.9,-1.08,1.08);
+        p.lane=clamp(p.lane+side*push*dt*1.9,-1,1);
         /* also sidestep sideways around the body/hoverboard, not only in
            depth, so a foreground pedestrian never stands on a character */
         p.x+=(dx!==0?Math.sign(dx):p.dir)*push*dt*64;
@@ -1705,7 +1706,7 @@ function updatePet(dt){
     const dist=Math.hypot(dx,dl*130);
     if(dist<7)return true;
     const vx=dx/dist*speed, vl=dl*130/dist*speed/130;
-    p.x+=vx*dt;p.lane=clamp(p.lane+vl*dt,-0.65,1.08);
+    p.x+=vx*dt;p.lane=clamp(p.lane+vl*dt,-0.9,1);
     if(Math.abs(vx)>6)p.dir=vx>0?1:-1;
     p.stepPhase+=dt*speed*0.24;p.moving=true;
     return dist<16;
@@ -1728,7 +1729,7 @@ function updatePet(dt){
         p.state='exit';p.t=0;
         const side=Math.random();
         p.targetX=side<0.42?-85:side<0.84?W+85:rnd(30,W-30);
-        p.targetLane=side>=0.84?(Math.random()<0.5?-0.72:1.12):rnd(-0.3,0.75);
+        p.targetLane=side>=0.84?(Math.random()<0.5?-0.9:1):rnd(-0.3,0.85);
       }else petWaypoint(p);
     }
   }else if(p.state==='idle'){
