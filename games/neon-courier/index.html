@@ -159,7 +159,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 16:19</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 16:25</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -545,23 +545,82 @@ function sfx(kind){
   }catch(e){}
 }
 let lastSpoken='', lastSpeaker=null, duckTimer=null, speechAnimUntil=0, talkPositions={}, replyTimer=null, talkToken=0;
+let speechSeq=0, activeSpeech=null;
 if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
+function voiceProfile(who){
+  // The player's voice follows the character chosen at the start: girl, boy or robot.
+  if(who==='you'){
+    if(save.char==='girl')return{kind:'female',pitch:1.18,rate:0.94};
+    if(save.char==='boy')return{kind:'male',pitch:0.82,rate:0.92};
+    return{kind:'robot',pitch:0.55,rate:0.86};
+  }
+  if(who==='maya')return{kind:'female',pitch:1.15,rate:0.94};
+  if(who==='nova')return{kind:'female',pitch:1.05,rate:0.95};
+  if(who==='leo')return{kind:'male',pitch:0.85,rate:0.92};
+  return{kind:'neutral',pitch:1,rate:0.92};
+}
+function pickVoice(kind){
+  const vs=speechSynthesis.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang));
+  if(!vs.length)return null;
+  const female=/female|woman|zira|samantha|aria|jenny|ava|emma|joanna|salli|kendra|kimberly|amy|nicole|google us english/i;
+  const male=/male|man|david|daniel|alex|fred|george|ryan|christopher|eric|brian|matthew|justin|joey/i;
+  const robot=/robot|zarvox|trinoids|cellos|bad news|good news|bells|boing|bubbles|deranged|hysterical|pipe organ|whisper/i;
+  const score=v=>{
+    let n=/en[-_]US/i.test(v.lang)?4:0;
+    if(kind==='female'&&female.test(v.name))n+=8;
+    if(kind==='male'&&male.test(v.name))n+=8;
+    if(kind==='robot'&&robot.test(v.name))n+=10;
+    if(kind==='robot'&&male.test(v.name))n+=3;
+    if(v.default)n+=1;
+    return n;
+  };
+  return [...vs].sort((a,b)=>score(b)-score(a))[0];
+}
 function speak(text,slow=false,who=null){
+  const id=++speechSeq;
   lastSpoken=text; lastSpeaker=who;
-  speechAnimUntil=performance.now()+Math.min(8500,Math.max(900,text.length*(slow?118:72)));
-  if(save.muted||!('speechSynthesis' in window))return;
+  const estMs=Math.min(8500,Math.max(900,text.length*(slow?118:72)));
+  speechAnimUntil=performance.now()+estMs;
+  let resolveSpeech;
+  const promise=new Promise(resolve=>{resolveSpeech=resolve});
+  activeSpeech={id,promise,text,who,speaking:true};
+  const finish=()=>{
+    if(activeSpeech&&activeSpeech.id===id)activeSpeech.speaking=false;
+    resolveSpeech({id,interrupted:id!==speechSeq});
+  };
+  if(save.muted||!('speechSynthesis' in window)){
+    // Keep the bubble, mouth and gesture readable even when sound is muted.
+    setTimeout(finish,Math.min(2600,Math.max(850,text.length*46)));
+    return promise;
+  }
   try{
     speechSynthesis.cancel();
     const u=new SpeechSynthesisUtterance(text);
-    u.lang='en-US'; u.rate=slow?0.62:0.92; u.pitch=who==='maya'?1.15:who==='leo'?0.85:who==='nova'?1.05:1;
-    const vs=speechSynthesis.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang));
-    if(vs.length)u.voice=vs.find(v=>/en[-_]US/i.test(v.lang))||vs[0];
-    duck(true);clearTimeout(duckTimer);duckTimer=setTimeout(()=>duck(false),Math.min(9000,1800+text.length*95));
-    u.onend=()=>{clearTimeout(duckTimer);duck(false);speechAnimUntil=Math.min(speechAnimUntil,performance.now()+180)}; u.onerror=()=>{clearTimeout(duckTimer);duck(false)};
+    const profile=voiceProfile(who);
+    u.lang='en-US'; u.rate=slow?0.62:profile.rate; u.pitch=profile.pitch;
+    const voice=pickVoice(profile.kind);
+    if(voice)u.voice=voice;
+    duck(true);clearTimeout(duckTimer);
+    // Safety net only: normal unducking happens on utterance end/error.
+    duckTimer=setTimeout(()=>{if(id===speechSeq)duck(false)},Math.min(9500,2200+text.length*110));
+    let done=false;
+    const complete=()=>{if(done)return;done=true;clearTimeout(duckTimer);if(id===speechSeq){duck(false);speechAnimUntil=Math.min(speechAnimUntil,performance.now()+180)}finish()};
+    u.onend=complete; u.onerror=complete;
+    setTimeout(complete,Math.min(10000,2600+text.length*(slow?150:105)));
     speechSynthesis.speak(u);
-  }catch(e){duck(false)}
+  }catch(e){duck(false);setTimeout(finish,650)}
+  return promise;
 }
-function stopSpeech(){try{speechSynthesis.cancel()}catch(e){} clearTimeout(duckTimer);duck(false);speechAnimUntil=0}
+async function waitForSpeechSettled(firstPromise){
+  let result=await firstPromise;
+  // Again/Slow replaces the active utterance; wait for that replay too so
+  // the reaction never talks over the player's chosen answer.
+  while(activeSpeech&&activeSpeech.id!==result.id){
+    result=await activeSpeech.promise;
+  }
+  return result;
+}
+function stopSpeech(){speechSeq++;if(activeSpeech)activeSpeech.speaking=false;try{speechSynthesis.cancel()}catch(e){} clearTimeout(duckTimer);duck(false);speechAnimUntil=0}
 
 /* ---------- game state ---------- */
 const DIFF={rookie:{speed:.78,score:1,label:'Rookie'},courier:{speed:1,score:1.25,label:'Courier'},legend:{speed:1.24,score:1.6,label:'Legend'}};
@@ -759,26 +818,57 @@ function showTalkLine(){
     box.classList.add('on');
     shuffle(talkChoice.options).forEach(opt=>{
       const btn=document.createElement('button');btn.textContent=opt.t;
-      btn.onclick=()=>{
+      btn.onclick=async()=>{
         ensureAudio();
+        const token=talkToken;
         const replyWho=(talkQueue.find(l=>l.who!=='you')||{}).who||'maya';
+        // Lock the choices while the player says the full chosen answer and
+        // the other character reacts, so taps cannot overlap the dialogue.
+        box.querySelectorAll('button').forEach(b=>b.disabled=true);
+        btn.classList.add(opt.ok?'right':'wrong');
+        expression=opt.ok?'happy':'think';expressionT=2.4;
+        setSpeaker('you');$('bubbleWho').textContent='You';$('bubbleTxt').textContent=opt.t;
+        $('bubbleHint').classList.remove('on');
+        currentPrompt={en:opt.t,he:talkChoice.hint,spoken:opt.t,who:'you'};
+        const answerSpeech=speak(opt.t,false,'you');
+        await waitForSpeechSettled(answerSpeech);
+        if(token!==talkToken||mode!=='talk')return;
+        await new Promise(resolve=>setTimeout(resolve,260));
+        if(token!==talkToken||mode!=='talk')return;
+        // If Again/Slow was pressed during the short grace period, let that
+        // replay finish before the reaction begins.
+        if(activeSpeech&&activeSpeech.speaking)await waitForSpeechSettled(activeSpeech.promise);
+        if(token!==talkToken||mode!=='talk')return;
+
         if(opt.ok){
-          btn.classList.add('right');sfx('good');correct++;decisions++;recordSkill(talkSkill(),true);
+          sfx('good');correct++;decisions++;recordSkill(talkSkill(),true);
           combo=Math.min(9,combo+1);addScore(Math.round(60*DIFF[save.diff].score*(comboDouble?2:1)));
           expression='happy';expressionT=1.6;
           setSpeaker(replyWho);$('bubbleWho').textContent=PEOPLE[replyWho].name;$('bubbleTxt').textContent=opt.reply;
-          showMsg('✅ '+praise()+' '+opt.reply,2200);speak(opt.reply,false,replyWho);
+          currentPrompt={en:opt.reply,he:'',spoken:opt.reply,who:replyWho};
+          showMsg('✅ '+praise()+' '+opt.reply,2200);
+          const replySpeech=speak(opt.reply,false,replyWho);
           updateHUD();
-          setTimeout(()=>{if(!paused){hideTalk();talkDone&&talkDone()}},1250);
+          await waitForSpeechSettled(replySpeech);
+          if(token!==talkToken||mode!=='talk')return;
+          await new Promise(resolve=>setTimeout(resolve,420));
+          if(token===talkToken&&mode==='talk'&&!paused){hideTalk();talkDone&&talkDone()}
         }else{
-          btn.classList.add('wrong');btn.disabled=true;sfx('bad');
+          sfx('bad');
           decisions++;talkWrong++;recordSkill(talkSkill(),false);const hadCombo=combo>1;combo=1;expression='surprised';expressionT=1.4;
           if(shield){shield=false;showMsg('☕ Shield saved you! Almost — try again. '+opt.reply,2400)}
           else showMsg('💪 Almost! Try again. '+SKILLS[talkSkill()].label+' practice. '+(hadCombo?'Combo reset to ×1. ':'')+opt.reply,2400);
           setSpeaker(replyWho);$('bubbleWho').textContent=PEOPLE[replyWho].name;$('bubbleTxt').textContent=opt.reply;
-          speak(opt.reply,false,replyWho);updateHUD();
-          const token=++talkToken;clearTimeout(replyTimer);
-          replyTimer=setTimeout(()=>{if(token===talkToken&&mode==='talk'&&talkChoice){setSpeaker('you');$('bubbleWho').textContent='You';$('bubbleTxt').textContent=talkChoice.q}},1900);
+          currentPrompt={en:opt.reply,he:'',spoken:opt.reply,who:replyWho};
+          const replySpeech=speak(opt.reply,false,replyWho);
+          updateHUD();
+          await waitForSpeechSettled(replySpeech);
+          if(token!==talkToken||mode!=='talk'||!talkChoice)return;
+          await new Promise(resolve=>setTimeout(resolve,420));
+          if(token!==talkToken||mode!=='talk'||!talkChoice)return;
+          setSpeaker('you');$('bubbleWho').textContent='You';$('bubbleTxt').textContent=talkChoice.q;
+          currentPrompt={en:talkChoice.q,he:talkChoice.hint,spoken:talkChoice.q,who:'you'};
+          box.querySelectorAll('button').forEach(b=>{if(b!==btn)b.disabled=false});
         }
       };
       box.appendChild(btn);
@@ -1587,10 +1677,10 @@ function drawChar(g,look,x,y,s,pose){
 function drawCharSide(g,look,x,y,s,pose){
   const dir=pose.dir||1, run=pose.run||0, talk=pose.talk||0, wave=pose.wave||0;
   const face=Math.max(0,Math.min(1,pose.face??0.25)); // 0 profile -> 1 front
-  const slide=pose.slide?1:0, bob=pose.bob||0, phase=pose.phase||0;
+  const slideAmt=Math.max(0,Math.min(1,pose.slideAmount??(pose.slide?1:0))), slide=slideAmt>0.02?1:0, bob=(pose.bob||0)*(1-slideAmt*.72), phase=pose.phase||0;
   const board=look.board||0x22d3ee, accent=look.accent||0xfacc15;
   const lean=pose.lean||0;
-  const X=v=>x+dir*(v+lean*Math.max(0,(-v-42)/85))*s, Y=v=>y+(v+bob*(v<-20?1:.35))*s;
+  const X=v=>x+dir*(v+(lean+slideAmt*19)*Math.max(0,Math.min(1,(-v-38)/82)))*s, Y=v=>y+(v+bob*(v<-20?1:.35))*s;
   const line=(pts,w,c,a=1)=>{g.beginPath().moveTo(X(pts[0][0]),Y(pts[0][1]));for(let i=1;i<pts.length;i++)g.lineTo(X(pts[i][0]),Y(pts[i][1]));g.stroke({width:w*s,color:c,alpha:a,cap:'round',join:'round'})};
   const poly=(pts,c,a=1)=>{g.beginPath().poly(pts.flatMap(([vx,vy])=>[X(vx),Y(vy)]));g.fill({color:c,alpha:a})};
   const circ=(vx,vy,r,c,a=1)=>g.beginPath().circle(X(vx),Y(vy),r*s).fill({color:c,alpha:a});
@@ -1598,15 +1688,15 @@ function drawCharSide(g,look,x,y,s,pose){
   const rr=(vx,vy,w,h,r,c,a=1)=>g.beginPath().roundRect(Math.min(X(vx),X(vx+w)),Y(vy),Math.abs(w)*s,h*s,r*s).fill({color:c,alpha:a});
   // Sleek profile hoverboard: pointed nose, raised tail, layered grip deck,
   // neon side skirt, rear thruster, motion trail and wet-street reflection.
-  const boardBob=Math.sin(timeSec*4.3+phase)*1.15;
-  const boardTilt=Math.sin(timeSec*3.1+phase)*1.25+(run?1.1:0);
+  const boardBob=Math.sin(timeSec*4.3+phase)*1.15-slideAmt*1.7;
+  const boardTilt=Math.sin(timeSec*3.1+phase)*1.25+(run?1.1:0)-slideAmt*5.2;
   const BY=v=>v+boardBob+(v<-20?-boardTilt*.35:boardTilt*.15);
   const bPoly=(pts,c,a=1)=>poly(pts.map(([vx,vy])=>[vx,BY(vy)+(vx/52)*boardTilt]),c,a);
   const bLine=(pts,w,c,a=1)=>line(pts.map(([vx,vy])=>[vx,BY(vy)+(vx/52)*boardTilt]),w,c,a);
   const bCirc=(vx,vy,r,c,a=1)=>circ(vx,BY(vy)+(vx/52)*boardTilt,r,c,a);
   // contact shadow stays on the street while the board gently bobs above it
-  ell(3,7,51,7.5,0x000000,.48);
-  ell(0,2,49,8.5,board,.25);
+  ell(3,7,51+slideAmt*10,7.5+slideAmt*1.5,0x000000,.48+slideAmt*.12);
+  ell(0,2,49+slideAmt*9,8.5,board,.25+slideAmt*.18);
   poly([[-38,7],[40,7],[24,17],[-25,17]],board,.13);
   [-31,-13,9,29].forEach((vx,i)=>{
     const flick=.68+.32*Math.sin(timeSec*10+i*1.6+phase);
@@ -1615,12 +1705,12 @@ function drawCharSide(g,look,x,y,s,pose){
   // speed trail streams from the tail; quieter in conversation/menu
   const trail=run?1:.38;
   [-5,0,5].forEach((vy,i)=>{
-    const len=(run?34:18)+Math.sin(timeSec*11+i*2+phase)*6;
+    const len=(run?34:18)+slideAmt*30+Math.sin(timeSec*11+i*2+phase)*6;
     line([[-47,BY(vy)],[-47-len,BY(vy+2-i*2)]],i===1?3.2:2.1,board,(i===1?.42:.25)*trail);
     line([[-47,BY(vy)],[-47-len*.62,BY(vy+1-i)]],1.15,0xffffff,.34*trail);
   });
   // rear thruster housing and animated jet, opposite the facing direction
-  const jet=13+4*Math.sin(timeSec*14+phase)+(run?7:0);
+  const jet=13+4*Math.sin(timeSec*14+phase)+(run?7:0)+slideAmt*13;
   bPoly([[-43,-5],[-51,-2],[-43,3]],0x111827);
   poly([[-49,BY(-3.4)],[-49,BY(2.4)],[-49-jet,BY(-.5)]],board,.62);
   poly([[-49,BY(-1.9)],[-49,BY(1.1)],[-49-jet*.68,BY(-.5)]],0xffffff,.88);
@@ -1650,39 +1740,47 @@ function drawCharSide(g,look,x,y,s,pose){
     bCirc(vx,.7,1.9,0xffffff,.74+.26*Math.sin(timeSec*9+i*1.35+phase));
     bCirc(vx,.7,.82,accent,.96);
   });
-  const crouch=slide?24:0;
-  const hipY=-58+crouch, waistY=-78+crouch, shY=-102+crouch, headY=-122+crouch;
+  if(slideAmt>0.03){
+    // low slide sparks stream backward from the board tail and underside
+    for(let i=0;i<9;i++){
+      const sp=((timeSec*2.7+i*.37+phase)%1), sx=-42-sp*(38+slideAmt*24), sy=3+sp*9+Math.sin(i*2.4)*2;
+      line([[sx,sy],[sx-7-slideAmt*7,sy+2.5]],1.55,i%3?0xfacc15:0xffffff,slideAmt*(1-sp)*.9);
+      if(i%3===0)circ(sx-3,sy+1,1.25,0xfde68a,slideAmt*(1-sp));
+    }
+  }
+  const crouch=slideAmt*39;
+  const hipY=-58+crouch, waistY=-78+crouch*.94, shY=-102+crouch, headY=-122+crouch;
   const stride=run?Math.sin(timeSec*11+phase)*17:5;
   const lift=run?Math.max(0,Math.sin(timeSec*11+phase))*10:0;
   const lift2=run?Math.max(0,-Math.sin(timeSec*11+phase))*10:0;
   // hair back mass in profile, streaming behind
   if(look.hairStyle==='ponytail'){
-    const sw=Math.sin(timeSec*6+phase)*3;
-    poly([[3,headY-14],[-15,headY-13],[-31,headY+14+sw],[-24,headY+43+sw],[-8,headY+30],[-3,headY+8]],look.hair);
+    const sw=Math.sin(timeSec*6+phase)*3-slideAmt*7;
+    poly([[3,headY-14],[-15-slideAmt*8,headY-13-slideAmt*4],[-31-slideAmt*17,headY+14+sw],[-24-slideAmt*15,headY+43+sw-slideAmt*8],[-8,headY+30],[-3,headY+8]],look.hair);
     poly([[-4,headY-13],[-19,headY+8+sw*.6],[-18,headY+36+sw],[-8,headY+22],[-4,headY+2]],look.hairLight||0xb45309,.55);
     line([[-12,headY-8],[-22,headY+16+sw],[-17,headY+38+sw]],1.1,look.hairLight||0xb45309,.8);
   }
   if(look.hairStyle==='twintails'){
-    const sw=Math.sin(timeSec*6+phase)*2.5;
-    poly([[1,headY-15],[-18,headY-11],[-29,headY+18+sw],[-20,headY+42+sw],[-5,headY+28],[-3,headY+6]],look.hair);
+    const sw=Math.sin(timeSec*6+phase)*2.5-slideAmt*6;
+    poly([[1,headY-15],[-18-slideAmt*7,headY-11-slideAmt*3],[-29-slideAmt*15,headY+18+sw],[-20-slideAmt*13,headY+42+sw-slideAmt*7],[-5,headY+28],[-3,headY+6]],look.hair);
     poly([[-5,headY-12],[-19,headY+10+sw*.6],[-16,headY+36+sw],[-7,headY+20]],look.hairLight||0xc96a32,.55);
     circ(-20,headY+39+sw,5.5,look.hair);circ(17,headY+34-sw,4.8,look.hair);
   }
   // courier backpack behind torso
   rr(-27,shY+5,19,38,7,0xf59e0b);rr(-27,shY+5,19,11,5,0xfbbf24);circ(-17,shY+25,3.4,0xffffff);
   line([[-8,shY+4],[5,waistY+4]],5,0x92400e);
-  // far leg then near leg: long, bent, animated stride
-  if(slide){
-    line([[0,hipY],[24,hipY+22],[42,-7]],9,look.pants);
-    line([[-3,hipY+3],[-24,hipY+24],[-38,-7]],9,look.pants);
-  }else{
-    line([[-2,hipY],[-14-stride*.45,-32-lift2],[-20-stride,-7-lift2]],9,look.pants);
-    line([[3,hipY],[15+stride*.45,-33-lift],[21+stride,-7-lift]],9.5,look.pants);
-    line([[15+stride*.45,-33-lift],[21+stride,-7-lift]],2.2,accent);
-  }
+  // far leg then near leg; slide interpolates into a deep, pretty crouch:
+  // front knee bent forward, back knee folded low, feet planted wide.
+  const mixPt=(a,b)=>[a[0]+(b[0]-a[0])*slideAmt,a[1]+(b[1]-a[1])*slideAmt];
+  const farHip=mixPt([-2,hipY],[-4,hipY+2]), farKnee=mixPt([-14-stride*.45,-32-lift2],[-27,-24]), farFoot=mixPt([-20-stride,-7-lift2],[-39,-7]);
+  const nearHip=mixPt([3,hipY],[5,hipY+1]), nearKnee=mixPt([15+stride*.45,-33-lift],[29,-25]), nearFoot=mixPt([21+stride,-7-lift],[43,-7]);
+  line([farHip,farKnee,farFoot],9,look.pants);
+  line([nearHip,nearKnee,nearFoot],9.5,look.pants);
+  line([nearKnee,nearFoot],2.2,accent);
+  // knee highlights make the bent-leg silhouette read at phone size
+  circ(farKnee[0],farKnee[1],3.4,0xffffff,.16);circ(nearKnee[0],nearKnee[1],3.8,0xffffff,.20);
   // sneakers pointing in facing direction
-  [[-20-stride,-7-lift2],[21+stride,-7-lift]].forEach(([fx,fy])=>{
-    if(slide){fx=fx<0?-38:42;fy=-7}
+  [farFoot,nearFoot].forEach(([fx,fy])=>{
     poly([[fx-8,fy-4],[fx+11,fy-4],[fx+15,fy],[fx+10,fy+3],[fx-8,fy+3]],0xffffff);
     poly([[fx-8,fy-4],[fx+11,fy-4],[fx+13,fy-1],[fx-8,fy-1]],accent);
   });
@@ -1697,12 +1795,16 @@ function drawCharSide(g,look,x,y,s,pose){
     const g1=Math.sin(timeSec*5.4+phase), g2=Math.sin(timeSec*7.1+phase+1.3);
     nearArm=[[8,shY+8],[21,shY+18+g1*3],[29+g2*3,shY+3+g1*7]];
     farArm=[[-8,shY+9],[-19,waistY-1+g2*2],[-15-g1*3,hipY+2+g2*4]];
-  }else if(slide){
-    nearArm=[[8,shY+8],[22,shY+20],[34,shY+13]];
-    farArm=[[-8,shY+9],[-22,shY+18],[-34,shY+10]];
   }else{
     nearArm=[[8,shY+8],[19-armSwing*.5,waistY-3],[24-armSwing,hipY+5]];
     farArm=[[-8,shY+9],[-18+armSwing*.4,waistY-2],[-13+armSwing,hipY+6]];
+    if(slideAmt>0){
+      const bal=Math.sin(timeSec*8+phase)*3*slideAmt;
+      const slideNear=[[8,shY+8],[25,shY+17+bal*.4],[42,shY+5+bal]];
+      const slideFar=[[-8,shY+9],[-25,shY+16-bal*.4],[-43,shY+3-bal]];
+      nearArm=nearArm.map((pt,i)=>mixPt(pt,slideNear[i]));
+      farArm=farArm.map((pt,i)=>mixPt(pt,slideFar[i]));
+    }
   }
   const drawArm=(pts,near)=>{
     const [sh,el,wr]=pts;
@@ -1726,7 +1828,7 @@ function drawCharSide(g,look,x,y,s,pose){
   poly([[2,shY+3],[12,shY+3],[10,waistY],[11,hipY+3],[2,hipY+3]],0xf8fafc);
   circ(7,shY+20,4.6,accent);
   rr(-11,hipY-1,23,6,2,0x111827);rr(2,hipY,7,5,1.5,accent);
-  poly([[-4,shY+2],[-28,shY+13+Math.sin(timeSec*7+phase)*3],[-8,shY+17]],accent);
+  poly([[-4,shY+2],[-28-slideAmt*22,shY+13+Math.sin(timeSec*7+phase)*3-slideAmt*7],[-8,shY+17]],accent);
   drawArm(nearArm,true);
   // shoulder caps sit on top of the torso edge, sealing both arm roots
   ell(-8,shY+9,6.2,5.4,look.shirt,.92);ell(-9,shY+7,3.4,2.4,0xffffff,.16);
@@ -2048,7 +2150,7 @@ function update(dt){
     bob:playerSpeaking?Math.sin(timeSec*5.2)*2.4:Math.sin(timeSec*(mode==='run'?11:3))*(mode==='run'?2.2:2.0),
     lean:playerSpeaking?Math.sin(timeSec*2.6)*4.5:mode==='talk'?Math.sin(timeSec*1.7)*1.6:0,
     dir:mode==='talk'?1:facing,run:mode==='run'?1:0,
-    slide:slideT>0,wave:mode==='result'||cafeDrinkAnim>0,
+    slide:slideT>0,slideAmount:slideT>0?(()=>{const enter=Math.min(1,(0.65-slideT)/0.13),exit=Math.min(1,slideT/0.16),a=Math.min(enter,exit);return a*a*(3-2*a)})():0,wave:mode==='result'||cafeDrinkAnim>0,
     talk:playerSpeaking,expr:expression,phase:0,face:facePlayer});
   if(shield&&mode==='run'){
     playerG.beginPath().circle(px,py-66*ps,58*ps).stroke({width:3,color:0xfacc15,alpha:.55+.3*Math.sin(timeSec*5)});
