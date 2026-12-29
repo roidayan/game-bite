@@ -95,6 +95,10 @@ body.running #scoreFloat,body[data-mode="talk"] #scoreFloat{top:118px}
 #bubbleBtns .smallbtn{background:#eef2ff;color:#3730a3;border-color:#c7d2fe}
 #bubbleHint{display:none;margin-top:6px;font-size:14.5px;font-weight:700;color:#92400e;text-align:right}
 #bubbleHint.on{display:block}
+#mumbleBubble{position:absolute;left:0;top:0;z-index:6;max-width:190px;background:rgba(255,255,255,.96);color:#1e293b;border-radius:14px;padding:7px 11px;font-size:14.5px;font-weight:800;line-height:1.3;direction:ltr;text-align:left;box-shadow:0 8px 22px rgba(0,0,0,.42);opacity:0;transform:translate(-50%,-100%) scale(.85);transition:opacity .18s,transform .18s;pointer-events:none}
+#mumbleBubble.on{opacity:1;transform:translate(-50%,-100%) scale(1)}
+#mumbleBubble.small{max-width:132px;font-size:13px;padding:6px 9px;border-radius:12px}
+#mumbleBubble::after{content:"";position:absolute;left:50%;bottom:-7px;width:14px;height:14px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:2px}
 #talkChoices{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:6;display:none;flex-direction:column;gap:8px}
 #talkChoices.on{display:flex}
 #talkChoices button{direction:ltr;border:1.5px solid rgba(255,255,255,.35);background:rgba(13,17,52,.92);color:#fff;border-radius:16px;padding:12px 15px;font-size:17px;font-weight:800;text-align:left;line-height:1.3}
@@ -160,7 +164,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 16:39</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 16:57</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -214,6 +218,7 @@ body.running #touchControls{display:flex}
     </div>
     <div id="bubbleHint"></div>
   </div>
+  <div id="mumbleBubble" aria-hidden="true"></div>
   <div id="talkChoices"></div>
   <div id="touchControls" aria-label="בקרת משחק">
     <div id="joy" role="application" aria-label="ג׳ויסטיק תנועה ועומק"><div id="joyKnob"></div></div>
@@ -786,7 +791,7 @@ function setSpeaker(who){
   $('bubble').style.setProperty('--speaker',c);
   $('speechLink').style.setProperty('--speaker',c);
 }
-function hideTalk(){talkToken++;clearTimeout(replyTimer);$('bubble').classList.remove('on');$('speechLink').classList.remove('on');$('talkChoices').classList.remove('on');speakerWho=null}
+function hideTalk(){talkToken++;clearTimeout(replyTimer);$('bubble').classList.remove('on');$('speechLink').classList.remove('on');$('talkChoices').classList.remove('on');speakerWho=null;clearStreetEncounter()}
 function hidePrompt(){$('prompt').classList.remove('on');currentPrompt=null}
 function startTalk(lines,choice,done){
   facing=1;facingTarget=1;leftIdleT=999;
@@ -1245,6 +1250,169 @@ function drawStreetGround(g){
     g.beginPath().ellipse(x-10,y-1,18,3).fill({color:0xffffff,alpha:.13});
   }
 }
+/* Background pedestrians are individuals, not a synchronized swarm:
+   each keeps its own phase, stride length/frequency, walking speed,
+   pauses, arm swing, bob, umbrella/bag sway, direction, depth lane,
+   spacing, scale and opacity. */
+const pedestrians=[];
+function makePedestrian(x){
+  const dir=Math.random()<0.62?-1:1;
+  return{x:x??rnd(-40,W+40),dir,lane:rnd(-0.92,0.28),
+    speed:rnd(13,39),move:1,phase:rnd(0,Math.PI*2),
+    stride:rnd(7.5,15),freq:rnd(4.6,8.4),bobAmp:rnd(0.7,2.1),bobFreq:rnd(0.85,1.2),
+    armAmp:rnd(4,10),lean:rnd(-2.2,2.2),sway:rnd(0.6,1.6),swayPhase:rnd(0,6),
+    walkFor:rnd(3.5,11),pauseFor:0,pauseChance:rnd(0.25,0.9),
+    scale:rnd(0.78,1.04),coat:[0x312e81,0x581c87,0x164e63,0x7f1d1d,0x365314,0x713f12,0x155e75][Math.floor(rnd(0,7))],
+    skin:[0xd9a066,0xf2c79b,0x9c6642,0xe8b48c][Math.floor(rnd(0,4))],
+    hair:[0x2b2118,0x111827,0x6b4423,0x9ca3af,0x7c2d12][Math.floor(rnd(0,5))],
+    prop:Math.random()<0.42?'umbrella':Math.random()<0.72?'bag':'none',
+    propColor:[0x0ea5e9,0xec4899,0xf59e0b,0x22c55e,0xa78bfa][Math.floor(rnd(0,5))]};
+}
+function updatePedestrians(dt,drift){
+  while(pedestrians.length<7)pedestrians.push(makePedestrian(pedestrians.length*(W/6)+rnd(-38,38)));
+  pedestrians.forEach((p,i)=>{
+    if(p.encounter){p.phase+=dt*p.freq*p.move;return}
+    if(p.pauseFor>0){p.pauseFor-=dt;p.move+=(0-p.move)*Math.min(1,dt*4)}
+    else{
+      p.move+=(1-p.move)*Math.min(1,dt*2.6);p.walkFor-=dt;
+      if(p.walkFor<=0){p.walkFor=rnd(3.5,11);if(Math.random()<p.pauseChance)p.pauseFor=rnd(0.7,2.8)}
+    }
+    p.phase+=dt*p.freq*p.move;
+    p.x+=(p.dir*p.speed*p.move-drift)*dt;
+    if(p.x<-85||p.x>W+85){
+      const fresh=makePedestrian(p.dir>0?-70:W+70);
+      /* keep a little irregular spacing instead of a parade interval */
+      fresh.x+=rnd(-26,26);pedestrians[i]=fresh;
+    }
+  });
+}
+function drawPedestrians(g){
+  [...pedestrians].sort((a,b)=>a.lane-b.lane).forEach(p=>{
+    const depthScale=0.82+(p.lane+0.92)*0.16;
+    const s=p.scale*depthScale, alpha=0.52+(p.lane+0.92)*0.30;
+    const groundY=depthY(p.lane)+16;
+    const bob=Math.abs(Math.sin(p.phase*p.bobFreq))*p.bobAmp*p.move;
+    const x=p.x, y=groundY-bob, dir=p.dir;
+    const swing=Math.sin(p.phase)*p.move, swing2=Math.sin(p.phase+Math.PI)*p.move;
+    const lean=p.lean+dir*p.move*1.6+Math.sin(p.phase*0.5+p.swayPhase)*0.5;
+    g.beginPath().ellipse(x,groundY+3,16*s,3.6*s).fill({color:0x000000,alpha:.32*alpha});
+    /* legs with knees and foot lift; stride length/frequency are personal */
+    [[-4.5,swing],[4.5,swing2]].forEach(([hip,sw],leg)=>{
+      const footX=x+(hip+dir*sw*p.stride)*s;
+      const footY=groundY-Math.max(0,Math.cos(p.phase+(leg?Math.PI:0)))*4.5*s*p.move;
+      const kneeX=x+(hip+dir*sw*p.stride*0.45+dir*2.5)*s, kneeY=y-18*s;
+      g.beginPath().moveTo(x+hip*s,y-31*s).lineTo(kneeX,kneeY).lineTo(footX,footY)
+        .stroke({width:6*s,color:0x1e293b,alpha,cap:'round',join:'round'});
+      g.beginPath().ellipse(footX+dir*2.5*s,footY,4.6*s,2.1*s).fill({color:0x0f172a,alpha});
+    });
+    /* far arm, swinging opposite its leg */
+    const farHandX=x+(-9+dir*swing*p.armAmp)*s, farHandY=y-(34+Math.abs(swing)*3)*s;
+    g.beginPath().moveTo(x-7*s,y-50*s).lineTo(farHandX,farHandY)
+      .stroke({width:5*s,color:p.coat,alpha:alpha*0.72,cap:'round'});
+    /* coat/body with a slight personal lean */
+    g.beginPath().poly([x+(-10+lean)*s,y-54*s,x+(10+lean)*s,y-54*s,x+13*s,y-27*s,x-13*s,y-27*s])
+      .fill({color:p.coat,alpha});
+    g.beginPath().moveTo(x+lean*s,y-54*s).lineTo(x,y-29*s).stroke({width:2*s,color:0xffffff,alpha:.16*alpha});
+    /* near arm; umbrella/bag hand stays steadier and sways on its own */
+    const sway=Math.sin(timeSec*1.7*p.sway+p.swayPhase);
+    const nearHandX=p.gesture?x+(15+Math.sin(timeSec*9+p.swayPhase)*4)*s
+      :x+(10+(p.prop==='none'?dir*swing2*p.armAmp:dir*3+sway*1.6))*s;
+    const nearHandY=p.gesture?y-(70+Math.abs(Math.sin(timeSec*9+p.swayPhase))*5)*s
+      :y-(p.prop==='umbrella'?47:36+Math.abs(swing2)*2)*s;
+    g.beginPath().moveTo(x+(8+lean)*s,y-50*s).lineTo(nearHandX,nearHandY)
+      .stroke({width:5.4*s,color:p.coat,alpha,cap:'round'});
+    g.beginPath().circle(nearHandX,nearHandY,3.1*s).fill({color:p.skin,alpha});
+    /* head, hair/hat and a small individual tilt */
+    const hx=x+lean*1.35*s, hy=y-64*s+Math.sin(p.phase*2)*0.7*s*p.move;
+    g.beginPath().circle(hx,hy,10.2*s).fill({color:p.skin,alpha});
+    g.beginPath().arc(hx,hy-1.5*s,10.2*s,Math.PI*1.02,Math.PI*1.98).fill({color:p.hair,alpha});
+    if(p.prop==='umbrella'){
+      const tilt=dir*7+sway*4.5*p.sway;
+      const ux=hx+tilt*s, uy=hy-17*s+Math.abs(sway)*1.8*s;
+      g.beginPath().moveTo(nearHandX,nearHandY).lineTo(ux,uy-8*s)
+        .stroke({width:2.4*s,color:0xe2e8f0,alpha,cap:'round'});
+      g.beginPath().poly([ux-27*s,uy+3*s,ux-13*s,uy-5*s,ux,uy-11*s,ux+14*s,uy-5*s,ux+27*s,uy+3*s,ux+13*s,uy+0.5*s,ux,uy+3.5*s,ux-13*s,uy+0.5*s])
+        .fill({color:p.propColor,alpha:Math.min(1,alpha+0.12)});
+    }else if(p.prop==='bag'){
+      const bx=nearHandX+(dir*3+sway*3.2*p.sway)*s, by=nearHandY+13*s+Math.abs(sway)*1.5*s;
+      g.beginPath().moveTo(nearHandX,nearHandY).lineTo(bx,by-9*s)
+        .stroke({width:2*s,color:0x334155,alpha,cap:'round'});
+      g.beginPath().roundRect(bx-8*s,by-9*s,16*s,20*s,3*s).fill({color:p.propColor,alpha});
+      g.beginPath().rect(bx-8*s,by-9*s,16*s,4*s).fill({color:0xffffff,alpha:.22*alpha});
+    }
+  });
+}
+/* Occasional mumbling stop-by: a pedestrian briefly stops the courier
+   during a run, or pauses at the foreground corner during a conversation,
+   mumbles a funny modern-English phrase in a small bubble (no TTS),
+   gestures, then walks on. No score penalty, never during gates or
+   listening, and it never blocks conversation choices. */
+const MUMBLES=['Excuse me... my Wi-Fi...','Sorry, is this the boss level?','My phone died. Again.','Nice hoverboard!','Wait... where is my snack?','The cat took my charger...','Is the bubble tea open?','My notifications... help...'];
+let streetEncounter=null, encounterTimerRun=rnd(20,34), encounterTimerTalk=rnd(9,16), encounterSlow=1, mumbleIdx=0;
+function startStreetEncounter(){
+  if(streetEncounter||!pedestrians.length)return false;
+  const ped=pedestrians[Math.floor(rnd(0,pedestrians.length))];
+  ped.encounter=true;ped.gesture=false;ped.pauseFor=0;
+  const phrase=MUMBLES[mumbleIdx++%MUMBLES.length];
+  if(mode==='talk'){
+    /* foreground centre-left gap: the small bubble sits between the
+       front characters' faces, below the main bubble and above answers */
+    ped.dir=1;ped.lane=0.62;ped.x=-55;ped.move=1;ped.scale=Math.max(ped.scale,0.95);
+    streetEncounter={ped,phrase,t:0,phase:'approach',talk:true,side:-1,targetX:W*0.38};
+  }else{
+    ped.dir=-1;ped.x=W+60;ped.lane=playerDepth;ped.move=1;ped.scale=Math.max(ped.scale,1.0);
+    streetEncounter={ped,phrase,t:0,phase:'approach',talk:false};
+  }
+  return true;
+}
+function clearStreetEncounter(){
+  if(streetEncounter){streetEncounter.ped.encounter=false;streetEncounter.ped.gesture=false;streetEncounter=null}
+  encounterSlow=1;$('mumbleBubble')?.classList.remove('on');
+}
+function updateStreetEncounter(dt){
+  encounterSlow=1;
+  const bubble=$('mumbleBubble');
+  if(!streetEncounter){
+    bubble.classList.remove('on');
+    if(mode==='run'&&!paused){
+      encounterTimerRun-=dt;
+      if(encounterTimerRun<=0){
+        const gateNear=objects.some(o=>o.kind==='gatePart')||(runQueue[0]&&(runQueue[0].type==='gate'||runQueue[0].type==='listen'));
+        const obstacleNear=objects.some(o=>o.kind==='obstacle'&&o.x<W*0.75);
+        if(!gateNear&&!obstacleNear&&jumpT<=0&&slideT<=0&&startStreetEncounter())encounterTimerRun=rnd(38,58);
+        else encounterTimerRun=4;
+      }
+    }else if(mode==='talk'&&!paused){
+      encounterTimerTalk-=dt;
+      if(encounterTimerTalk<=0){
+        if(startStreetEncounter())encounterTimerTalk=rnd(18,30);else encounterTimerTalk=4;
+      }
+    }
+    return;
+  }
+  const e=streetEncounter,p=e.ped;e.t+=dt;
+  const targetX=e.talk?e.targetX:W*0.43+playerScreenX+84;
+  if(e.phase==='approach'){
+    encounterSlow=e.talk?1:0.8;p.move=1;
+    p.x+=(targetX-p.x)*Math.min(1,dt*3.2);
+    if(!e.talk)p.lane+=(playerDepth-p.lane)*Math.min(1,dt*3);
+    if(Math.abs(targetX-p.x)<7||e.t>1.4){e.phase='mumble';e.t=0;p.gesture=true;
+      bubble.textContent='💬 '+e.phrase;bubble.classList.toggle('small',e.talk);bubble.classList.add('on')}
+  }else if(e.phase==='mumble'){
+    encounterSlow=e.talk?1:0.5;p.move+=(0-p.move)*Math.min(1,dt*6);
+    if(e.t>1.7){e.phase='leave';e.t=0;p.gesture=false;bubble.classList.remove('on');
+      p.dir=e.talk?e.side:1}
+  }else{
+    encounterSlow=e.talk?1:0.85;p.move+=(1-p.move)*Math.min(1,dt*3);
+    p.x+=p.dir*(p.speed+26)*dt;
+    if(e.t>0.9||p.x<-80||p.x>W+80){p.encounter=false;p.gesture=false;streetEncounter=null;encounterSlow=1;return}
+  }
+  if(bubble.classList.contains('on')){
+    const headY=depthY(p.lane)+16-82*p.scale;
+    bubble.style.left=clamp(p.x,76,W-76)+'px';
+    bubble.style.top=Math.max(150,headY)+'px';
+  }
+}
 function drawSignsAndTrain(){
   const g=animG;
   // elevated train peeking between rooftops, not a space backdrop
@@ -1264,19 +1432,7 @@ function drawSignsAndTrain(){
     g.beginPath().circle(x+31,lampTop+4,15).fill({color:0xfde68a,alpha:.2});
     g.beginPath().circle(x+31,lampTop+4,7).fill(0xfef3c7);
   }
-  // pedestrians on sidewalk (simple silhouettes with bags/umbrellas)
-  for(let i=0;i<5;i++){
-    const speed=18+i*5, x=((i*173-timeSec*speed-(scroll*24))%(W+120)+W+120)%(W+120)-60;
-    const y=streetGroundY()+H*0.045+Math.sin(timeSec*7+i)*1.5, c=[0x312e81,0x581c87,0x164e63,0x7f1d1d,0x365314][i];
-    // same human scale as the cast: about 88px tall, head below the shop signs
-    g.beginPath().ellipse(x,y+17,15,3.5).fill({color:0x000000,alpha:.35});
-    g.beginPath().circle(x,y-62,10.5).fill(0xd9a066);
-    g.beginPath().poly([x-10,y-52,x+10,y-52,x+13,y-14,x-13,y-14]).fill(c);
-    g.beginPath().moveTo(x-5,y-15).lineTo(x-11+Math.sin(timeSec*8+i)*5,y+16).stroke({width:6.5,color:0x1e293b,cap:'round'});
-    g.beginPath().moveTo(x+5,y-15).lineTo(x+11-Math.sin(timeSec*8+i)*5,y+16).stroke({width:6.5,color:0x1e293b,cap:'round'});
-    if(i%2===0){g.beginPath().poly([x-25,y-70,x+25,y-70,x,y-86]).fill(0x0ea5e9);g.beginPath().moveTo(x,y-86).lineTo(x,y-42).stroke({width:2.5,color:0xe2e8f0})}
-    else g.beginPath().roundRect(x+12,y-38,16,22,3).fill(0xf59e0b);
-  }
+  drawPedestrians(g);
   drones.forEach(d=>{
     const x=((d.x+timeSec*d.s)%(W+60)+W+60)%(W+60)-30;
     const y=d.y+Math.sin(timeSec*2+d.ph)*4;
@@ -2148,6 +2304,20 @@ function presentNPCs(){
   if(mode==='result')return['maya','leo'];
   return[];
 }
+/* Conversation staging: characters alternate front/back in street depth
+   instead of standing in one row. That lets them sit closer horizontally
+   while every face and hoverboard stays inside the phone screen, even
+   under the conversation camera zoom. Three characters get comfortable
+   spacing; four are deliberately tighter. The front row reserves room
+   for the answer buttons below and the speech bubble above. */
+function talkSlot(index,total){
+  const xs=total<=2?[0.30,0.70]:total===3?[0.20,0.50,0.80]:[0.16,0.39,0.61,0.84];
+  const front=index%2===0;
+  const frontY=H-clamp(H*0.30,178,196);
+  const backY=frontY-clamp(H*0.085,42,56);
+  const base=clamp(H/820,0.56,0.72)*(total>=4?0.94:1);
+  return{x:W*xs[Math.min(index,xs.length-1)],y:front?frontY:backY,s:base*(front?1.02:0.90),front};
+}
 function updateSpeechLink(){
   const svg=$('speechLink'),bubble=$('bubble'),pos=speakerWho&&talkPositions[speakerWho];
   if(mode!=='talk'||!pos||!bubble.classList.contains('on')){svg.classList.remove('on');return}
@@ -2166,7 +2336,9 @@ function updateSpeechLink(){
 function update(dt){
   timeSec+=dt;
   const running=mode==='run'&&!paused;
-  if(running||mode==='menu'||mode==='map'||mode==='talk')scroll+=dt*(running?1:0.16);
+  if(running||mode==='menu'||mode==='map'||mode==='talk')scroll+=dt*(running?encounterSlow:0.16);
+  updateStreetEncounter(dt);
+  updatePedestrians(dt,running?46*encounterSlow:(mode==='talk'||mode==='menu'||mode==='map')?4:0);
   if(expressionT>0){expressionT-=dt;if(expressionT<=0)expression='happy'}
   if(cafeDrinkAnim>0)cafeDrinkAnim-=dt;
   if(shakeT>0)shakeT-=dt;
@@ -2191,8 +2363,8 @@ function update(dt){
     playerScreenX=clamp(playerScreenX+mx*dt*190,-xLimit,xLimit);
     if(Math.abs(my)<0.08)playerDepth+=(Math.round(playerDepth)-playerDepth)*Math.min(1,dt*5);
     playerLane=Math.round(playerDepth);
-    const worldSpeed=(138+combo*4)*DIFF[save.diff].speed*(calm?0.85:1)*(mission&&mission.id===5?1.14:1);
-    spawnTimer-=dt;
+    const worldSpeed=(138+combo*4)*DIFF[save.diff].speed*(calm?0.85:1)*(mission&&mission.id===5?1.14:1)*encounterSlow;
+    if(!(streetEncounter&&streetEncounter.phase==='mumble'))spawnTimer-=dt;
     if(runQueue.length&&spawnTimer<=0){
       const ev=runQueue.shift();spawnEvent(ev);runDone++;
       spawnTimer=(ev.type==='gate'||ev.type==='listen')?2.65:1.28/DIFF[save.diff].speed;
@@ -2291,8 +2463,9 @@ function update(dt){
     }
   }
   let px,py,ps=1;
+  const talkTotal=mode==='talk'?1+presentNPCs().length:0;
   if(mode==='run'){px=W*0.43+playerScreenX;py=depthY(playerDepth)+14-jumpH;ps=0.60+playerDepth*0.045}
-  else if(mode==='talk'){px=W*0.24;py=depthY(1)+8;ps=clamp(H/760,0.62,0.76)}
+  else if(mode==='talk'){const slot=talkSlot(0,talkTotal);px=slot.x;py=slot.y;ps=slot.s}
   else if(mode==='menu'){px=W*0.5;py=H*(H<500?0.27:0.385);ps=clamp(H/700,0.62,0.82)}
   else if(mode==='result'){px=W*0.5;py=H*0.42;ps=0.72}
   else{px=W*0.5;py=H*0.2;ps=0.7}
@@ -2315,9 +2488,12 @@ function update(dt){
   /* NPCs */
   npcLayer.clear();
   const npcs=presentNPCs();
-  npcs.forEach((who,i)=>{
+  /* draw back-row characters first so front-row bodies overlap naturally */
+  const npcOrder=npcs.map((who,i)=>i).sort((a,b)=>mode==='talk'?talkSlot(a+1,talkTotal).y-talkSlot(b+1,talkTotal).y:a-b);
+  npcOrder.forEach(i=>{
+    const who=npcs[i];
     let nx,ny,ns=clamp(H/760,0.62,0.76);
-    if(mode==='talk'){nx=W*(npcs.length===1?0.74:npcs.length===2?0.6+i*0.26:0.52+i*0.23);ny=depthY(1)+8}
+    if(mode==='talk'){const slot=talkSlot(i+1,talkTotal);nx=slot.x;ny=slot.y;ns=slot.s}
     else if(mode==='cafe'){nx=W*0.72;ny=H*0.34;ns=0.72}
     else if(mode==='result'){nx=W*(0.22+i*0.56);ny=H*0.45;ns=0.7}
     else{nx=W*(0.18+i*0.64);ny=H*0.17;ns=0.55}
@@ -2399,6 +2575,10 @@ async function init(){
     else if(shot==='cafe')goCafe();
     else if(shot==='words'){MISSIONS[0].words.forEach(([w,he])=>learnWord(w,he,w==='lost'));goWords()}
     else if(shot==='talk'||shot==='talk2'||shot==='talkyou'){startMission(MISSIONS[0]);const clicks=shot==='talk2'?1:shot==='talkyou'?3:0;for(let i=0;i<clicks;i++)document.querySelector('#talkChoices button')?.click()}
+    else if(shot==='talk4'){startMission(MISSIONS[2]);for(let i=0;i<2;i++)document.querySelector('#talkChoices button')?.click()}
+    else if(shot==='talkduo'){mission=MISSIONS[0];startTalk([{who:'nova',text:'The boss level unlocks tonight!',he:'שלב הבוס נפתח הערב!'}],MISSIONS[0].choice,()=>{})}
+    else if(shot==='mumble'){mission=MISSIONS[0];score=850;combo=3;startRun([],()=>{});updatePedestrians(0.016,0);startStreetEncounter();if(streetEncounter){streetEncounter.ped.x=W*0.43+124;streetEncounter.t=1.3}updateHUD()}
+    else if(shot==='mumbletalk'){startMission(MISSIONS[2]);for(let i=0;i<2;i++)document.querySelector('#talkChoices button')?.click();updatePedestrians(0.016,0);startStreetEncounter();if(streetEncounter){streetEncounter.ped.x=streetEncounter.targetX+(streetEncounter.side<0?-42:42);streetEncounter.t=1.3}}
     else if(shot==='result'){mission=MISSIONS[0];score=1850;combo=4;coinsRun=18;decisions=8;correct=7;skillStats.vocabulary={ok:3,total:3};skillStats.listening={ok:0,total:1};skillStats.grammar={ok:1,total:2};skillStats.conversation={ok:2,total:2};finishMission()}
     else if(shot==='feedback'){mission=MISSIONS[0];score=850;combo=2;coinsRun=5;startRun([...MISSIONS[0].runA],()=>{});resolveDecision(true,'lost','איבד/ה','Maya lost her controller.',null,'grammar');updateHUD()}
     else if(shot==='roofcat'){mission=MISSIONS[0];score=900;combo=3;startRun([...MISSIONS[0].runA],()=>{});roofCat={dir:1,x:W*0.62,y:H*0.168,s:.6,speed:0,phase:1,jump:0,jumpT:0,nextJump:9};updateHUD()}
