@@ -159,7 +159,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 16:25</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 16:27</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -627,7 +627,7 @@ const DIFF={rookie:{speed:.78,score:1,label:'Rookie'},courier:{speed:1,score:1.2
 let mode='menu'; // menu map talk run cafe words result
 let paused=false, hudExpanded=false;
 let mission=null, phase=0, talkQueue=[], talkIdx=0, talkChoice=null, talkDone=null, talkWrong=0;
-let runQueue=[], objects=[], spawnTimer=0, runTotal=1, runDone=0;
+let runQueue=[], objects=[], collectFx=[], spawnTimer=0, runTotal=1, runDone=0;
 let score=0, combo=1, coinsRun=0, decisions=0, correct=0, shield=false, hintFree=false, comboDouble=false, calm=false;
 const SKILLS={vocabulary:{icon:'📚',label:'Vocabulary',tip:'new words in context'},listening:{icon:'🎧',label:'Listening',tip:'listen slowly and match the word'},grammar:{icon:'🧩',label:'Grammar',tip:'verb forms and little words like since / for'},expressions:{icon:'💡',label:'Expressions',tip:'phrasal verbs like look for and give up'},conversation:{icon:'💬',label:'Conversation',tip:'natural replies in everyday chats'}};
 let skillStats={};
@@ -714,7 +714,7 @@ document.querySelectorAll('#charChoices button').forEach(b=>b.onclick=()=>{ensur
 document.querySelectorAll('#diffChoices button').forEach(b=>b.onclick=()=>{ensureAudio();save.diff=b.dataset.diff;persist();sfx('click');refreshMenu()});
 $('startBtn').onclick=()=>{ensureAudio();sfx('good');goMap()};
 function abandonMission(){
-  objects.forEach(o=>o.node.destroy());objects=[];runQueue=[];coinsRun=0;score=0;combo=1;
+  objects.forEach(o=>o.node.destroy());objects=[];clearCollectFx();runQueue=[];coinsRun=0;score=0;combo=1;
   if(missionStartWords){save.words=missionStartWords;missionStartWords=null}
   if(typeof clearJoy==='function')clearJoy();
 }
@@ -897,7 +897,7 @@ function showHint(){
 function startMission(m){
   mission=m;resetSkills();missionStartWords=JSON.parse(JSON.stringify(save.words));phase=0;score=0;combo=1;coinsRun=0;decisions=0;correct=0;hintUsed=false;
   shield=save.drink==='cocoa';comboDouble=save.drink==='coffee';hintFree=save.drink==='shake';calm=save.drink==='bubble';
-  playerLane=0;playerX=0;playerDepth=0;playerScreenX=0;joyX=0;joyY=0;facing=1;jumpT=0;slideT=0;objects.forEach(o=>o.node.destroy());objects=[];
+  playerLane=0;playerX=0;playerDepth=0;playerScreenX=0;joyX=0;joyY=0;facing=1;jumpT=0;slideT=0;objects.forEach(o=>o.node.destroy());objects=[];clearCollectFx();
   setObjective(m.goal+' 🎯');
   updateHUD();
   startTalk(m.intro,m.choice,()=>startRun(m.runA,()=>{
@@ -960,17 +960,30 @@ function resolveDecision(ok,word,he,msgGood,msgBad,area='vocabulary'){
   if(word)learnWord(word,he,!ok);
   updateHUD();
 }
+function clearCollectFx(){collectFx.forEach(f=>{try{f.node.destroy()}catch(e){}});collectFx=[]}
+function removeCollected(o,good=true){
+  if(!o||o.collected)return;
+  o.collected=true;o.passed=true;
+  // Remove from the world/collision list immediately; only a short visual
+  // effect remains, so a collected mouse/trophy/coin cannot stay on street.
+  objects=objects.filter(x=>x!==o);
+  objLayer.addChild(o.node); // bring effect to front
+  collectFx.push({node:o.node,kind:o.kind,good,x:o.node.x,y:o.node.y,scale:o.node.scale.x||1,t:0,dur:good?0.62:0.48});
+  burst(o.node.x,o.node.y-34,good?0xfacc15:0xef4444,good?16:18);
+  if(!good)o.node.tint=0xff8a8a;
+}
 function collectObject(o){
   if(o.kind==='coin'){
-    coinsRun++;addScore(10);sfx('coin');burst(o.node.x,o.node.y,0xfacc15,8);updateHUD();return;
+    coinsRun++;removeCollected(o,true);addScore(10);sfx('coin');updateHUD();return;
   }
   if(o.kind==='item'){
+    removeCollected(o,!!o.good);
     if(o.good)resolveDecision(true,o.label,o.he,o.label+' = '+o.he,null,'vocabulary');
     else resolveDecision(false,o.label,o.he,null,'Not this time: '+o.label+' = '+o.he+'. Check the mission words.','vocabulary');
     return;
   }
   if(o.kind==='obstacle'){
-    const avoided=(o.ob==='jump'&&jumpT>0.12&&jumpT<0.78)||(o.ob==='slide'&&slideT>0);
+    const avoided=(o.ob==='jump'&&jumpT>0.24&&jumpT<0.80)||(o.ob==='slide'&&slideT>0);
     if(avoided){addScore(25);sfx('good');showMsg(o.ob==='jump'?'🦘 Great jump! +25':'🛹 Smooth slide! +25',1300)}
     else{decisions++;combo=1;shakeT=.45;expression='hurt';expressionT=1.2;
       if(shield){shield=false;showMsg('☕ Shield saved you! Keep going!',1700)}
@@ -991,7 +1004,7 @@ function resolveGate(o){
     resolveDecision(ok,ev.word,ev.he,'🎧 You heard: '+answer+'!','Listen again: it was “'+answer+'”.','listening');
   }
   hidePrompt();
-  objects.filter(x=>x.group===g).forEach(x=>{x.passed=true;burst(x.node.x,x.node.y,ok?0x22c55e:0xef4444,10)});
+  [...objects.filter(x=>x.group===g)].forEach(x=>removeCollected(x,ok));
 }
 function finishMission(){
   missionStartWords=null;
@@ -1677,10 +1690,10 @@ function drawChar(g,look,x,y,s,pose){
 function drawCharSide(g,look,x,y,s,pose){
   const dir=pose.dir||1, run=pose.run||0, talk=pose.talk||0, wave=pose.wave||0;
   const face=Math.max(0,Math.min(1,pose.face??0.25)); // 0 profile -> 1 front
-  const slideAmt=Math.max(0,Math.min(1,pose.slideAmount??(pose.slide?1:0))), slide=slideAmt>0.02?1:0, bob=(pose.bob||0)*(1-slideAmt*.72), phase=pose.phase||0;
+  const slideAmt=Math.max(0,Math.min(1,pose.slideAmount??(pose.slide?1:0))), slide=slideAmt>0.02?1:0, jumpAir=Math.max(0,Math.min(1,pose.jumpAir||0)), jumpCrouch=Math.max(0,Math.min(1,pose.jumpCrouch||0)), jumpHeight=pose.jumpHeight||0, bob=(pose.bob||0)*(1-slideAmt*.72)*(1-jumpAir), phase=pose.phase||0;
   const board=look.board||0x22d3ee, accent=look.accent||0xfacc15;
   const lean=pose.lean||0;
-  const X=v=>x+dir*(v+(lean+slideAmt*19)*Math.max(0,Math.min(1,(-v-38)/82)))*s, Y=v=>y+(v+bob*(v<-20?1:.35))*s;
+  const X=v=>x+dir*(v+(lean+slideAmt*19+jumpAir*10-jumpCrouch*5)*Math.max(0,Math.min(1,(-v-38)/82)))*s, Y=v=>y+(v+bob*(v<-20?1:.35))*s;
   const line=(pts,w,c,a=1)=>{g.beginPath().moveTo(X(pts[0][0]),Y(pts[0][1]));for(let i=1;i<pts.length;i++)g.lineTo(X(pts[i][0]),Y(pts[i][1]));g.stroke({width:w*s,color:c,alpha:a,cap:'round',join:'round'})};
   const poly=(pts,c,a=1)=>{g.beginPath().poly(pts.flatMap(([vx,vy])=>[X(vx),Y(vy)]));g.fill({color:c,alpha:a})};
   const circ=(vx,vy,r,c,a=1)=>g.beginPath().circle(X(vx),Y(vy),r*s).fill({color:c,alpha:a});
@@ -1689,15 +1702,16 @@ function drawCharSide(g,look,x,y,s,pose){
   // Sleek profile hoverboard: pointed nose, raised tail, layered grip deck,
   // neon side skirt, rear thruster, motion trail and wet-street reflection.
   const boardBob=Math.sin(timeSec*4.3+phase)*1.15-slideAmt*1.7;
-  const boardTilt=Math.sin(timeSec*3.1+phase)*1.25+(run?1.1:0)-slideAmt*5.2;
+  const boardTilt=Math.sin(timeSec*3.1+phase)*1.25+(run?1.1:0)-slideAmt*5.2+(pose.jumpTilt||0)-jumpCrouch*2.5;
   const BY=v=>v+boardBob+(v<-20?-boardTilt*.35:boardTilt*.15);
   const bPoly=(pts,c,a=1)=>poly(pts.map(([vx,vy])=>[vx,BY(vy)+(vx/52)*boardTilt]),c,a);
   const bLine=(pts,w,c,a=1)=>line(pts.map(([vx,vy])=>[vx,BY(vy)+(vx/52)*boardTilt]),w,c,a);
   const bCirc=(vx,vy,r,c,a=1)=>circ(vx,BY(vy)+(vx/52)*boardTilt,r,c,a);
   // contact shadow stays on the street while the board gently bobs above it
-  ell(3,7,51+slideAmt*10,7.5+slideAmt*1.5,0x000000,.48+slideAmt*.12);
-  ell(0,2,49+slideAmt*9,8.5,board,.25+slideAmt*.18);
-  poly([[-38,7],[40,7],[24,17],[-25,17]],board,.13);
+  const groundY=7+jumpHeight, shadowScale=1-jumpAir*.38;
+  ell(3,groundY,(51+slideAmt*10)*shadowScale,(7.5+slideAmt*1.5)*shadowScale,0x000000,(.48+slideAmt*.12)*(1-jumpAir*.45));
+  ell(0,groundY-5,(49+slideAmt*9)*shadowScale,8.5*shadowScale,board,(.25+slideAmt*.18)*(1-jumpAir*.55));
+  poly([[-38*shadowScale,groundY],[40*shadowScale,groundY],[24*shadowScale,groundY+10],[-25*shadowScale,groundY+10]],board,.13*(1-jumpAir*.6));
   [-31,-13,9,29].forEach((vx,i)=>{
     const flick=.68+.32*Math.sin(timeSec*10+i*1.6+phase);
     line([[vx,8],[vx+(i%2?5:-5),15]],1.7,board,.25*flick);
@@ -1705,12 +1719,12 @@ function drawCharSide(g,look,x,y,s,pose){
   // speed trail streams from the tail; quieter in conversation/menu
   const trail=run?1:.38;
   [-5,0,5].forEach((vy,i)=>{
-    const len=(run?34:18)+slideAmt*30+Math.sin(timeSec*11+i*2+phase)*6;
+    const len=(run?34:18)+slideAmt*30+jumpAir*28+Math.sin(timeSec*11+i*2+phase)*6;
     line([[-47,BY(vy)],[-47-len,BY(vy+2-i*2)]],i===1?3.2:2.1,board,(i===1?.42:.25)*trail);
     line([[-47,BY(vy)],[-47-len*.62,BY(vy+1-i)]],1.15,0xffffff,.34*trail);
   });
   // rear thruster housing and animated jet, opposite the facing direction
-  const jet=13+4*Math.sin(timeSec*14+phase)+(run?7:0)+slideAmt*13;
+  const jet=13+4*Math.sin(timeSec*14+phase)+(run?7:0)+slideAmt*13+jumpAir*16;
   bPoly([[-43,-5],[-51,-2],[-43,3]],0x111827);
   poly([[-49,BY(-3.4)],[-49,BY(2.4)],[-49-jet,BY(-.5)]],board,.62);
   poly([[-49,BY(-1.9)],[-49,BY(1.1)],[-49-jet*.68,BY(-.5)]],0xffffff,.88);
@@ -1748,20 +1762,28 @@ function drawCharSide(g,look,x,y,s,pose){
       if(i%3===0)circ(sx-3,sy+1,1.25,0xfde68a,slideAmt*(1-sp));
     }
   }
-  const crouch=slideAmt*39;
+  if(jumpAir>0.03){
+    // airborne spark trail falls behind and below the board
+    for(let i=0;i<8;i++){
+      const sp=((timeSec*2.2+i*.41+phase)%1), sx=-34-sp*42, sy=8+sp*30;
+      line([[sx,sy],[sx-6,sy+7]],1.5,i%3?board:0xfacc15,jumpAir*(1-sp)*.85);
+      if(i%2===0)circ(sx-2,sy+4,1.2,0xffffff,jumpAir*(1-sp)*.8);
+    }
+  }
+  const crouch=slideAmt*39+jumpCrouch*25-jumpAir*8;
   const hipY=-58+crouch, waistY=-78+crouch*.94, shY=-102+crouch, headY=-122+crouch;
   const stride=run?Math.sin(timeSec*11+phase)*17:5;
   const lift=run?Math.max(0,Math.sin(timeSec*11+phase))*10:0;
   const lift2=run?Math.max(0,-Math.sin(timeSec*11+phase))*10:0;
   // hair back mass in profile, streaming behind
   if(look.hairStyle==='ponytail'){
-    const sw=Math.sin(timeSec*6+phase)*3-slideAmt*7;
+    const sw=Math.sin(timeSec*6+phase)*3-slideAmt*7+jumpAir*9;
     poly([[3,headY-14],[-15-slideAmt*8,headY-13-slideAmt*4],[-31-slideAmt*17,headY+14+sw],[-24-slideAmt*15,headY+43+sw-slideAmt*8],[-8,headY+30],[-3,headY+8]],look.hair);
     poly([[-4,headY-13],[-19,headY+8+sw*.6],[-18,headY+36+sw],[-8,headY+22],[-4,headY+2]],look.hairLight||0xb45309,.55);
     line([[-12,headY-8],[-22,headY+16+sw],[-17,headY+38+sw]],1.1,look.hairLight||0xb45309,.8);
   }
   if(look.hairStyle==='twintails'){
-    const sw=Math.sin(timeSec*6+phase)*2.5-slideAmt*6;
+    const sw=Math.sin(timeSec*6+phase)*2.5-slideAmt*6+jumpAir*8;
     poly([[1,headY-15],[-18-slideAmt*7,headY-11-slideAmt*3],[-29-slideAmt*15,headY+18+sw],[-20-slideAmt*13,headY+42+sw-slideAmt*7],[-5,headY+28],[-3,headY+6]],look.hair);
     poly([[-5,headY-12],[-19,headY+10+sw*.6],[-16,headY+36+sw],[-7,headY+20]],look.hairLight||0xc96a32,.55);
     circ(-20,headY+39+sw,5.5,look.hair);circ(17,headY+34-sw,4.8,look.hair);
@@ -1772,8 +1794,17 @@ function drawCharSide(g,look,x,y,s,pose){
   // far leg then near leg; slide interpolates into a deep, pretty crouch:
   // front knee bent forward, back knee folded low, feet planted wide.
   const mixPt=(a,b)=>[a[0]+(b[0]-a[0])*slideAmt,a[1]+(b[1]-a[1])*slideAmt];
-  const farHip=mixPt([-2,hipY],[-4,hipY+2]), farKnee=mixPt([-14-stride*.45,-32-lift2],[-27,-24]), farFoot=mixPt([-20-stride,-7-lift2],[-39,-7]);
-  const nearHip=mixPt([3,hipY],[5,hipY+1]), nearKnee=mixPt([15+stride*.45,-33-lift],[29,-25]), nearFoot=mixPt([21+stride,-7-lift],[43,-7]);
+  let farHip=mixPt([-2,hipY],[-4,hipY+2]), farKnee=mixPt([-14-stride*.45,-32-lift2],[-27,-24]), farFoot=mixPt([-20-stride,-7-lift2],[-39,-7]);
+  let nearHip=mixPt([3,hipY],[5,hipY+1]), nearKnee=mixPt([15+stride*.45,-33-lift],[29,-25]), nearFoot=mixPt([21+stride,-7-lift],[43,-7]);
+  if(jumpAir>0||jumpCrouch>0){
+    const jMix=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];
+    // anticipation/landing: both knees fold; airborne: front knee tucks up,
+    // back leg extends behind for a clear, pretty jump silhouette.
+    farKnee=jMix(farKnee,jumpAir>0?[-25,-31]:[-24,-25],Math.max(jumpAir,jumpCrouch));
+    farFoot=jMix(farFoot,jumpAir>0?[-43,-10]:[-38,-7],Math.max(jumpAir,jumpCrouch));
+    nearKnee=jMix(nearKnee,jumpAir>0?[28,-42]:[27,-26],Math.max(jumpAir,jumpCrouch));
+    nearFoot=jMix(nearFoot,jumpAir>0?[35,-16]:[42,-7],Math.max(jumpAir,jumpCrouch));
+  }
   line([farHip,farKnee,farFoot],9,look.pants);
   line([nearHip,nearKnee,nearFoot],9.5,look.pants);
   line([nearKnee,nearFoot],2.2,accent);
@@ -1805,6 +1836,15 @@ function drawCharSide(g,look,x,y,s,pose){
       nearArm=nearArm.map((pt,i)=>mixPt(pt,slideNear[i]));
       farArm=farArm.map((pt,i)=>mixPt(pt,slideFar[i]));
     }
+    if(jumpAir>0||jumpCrouch>0){
+      const jMix=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];
+      const airNear=[[8,shY+8],[24,shY-8],[39,shY-24]];
+      const airFar=[[-8,shY+9],[-24,shY-4],[-39,shY-17]];
+      const crouchNear=[[8,shY+8],[22,shY+20],[36,shY+18]];
+      const crouchFar=[[-8,shY+9],[-22,shY+19],[-36,shY+15]];
+      nearArm=nearArm.map((pt,i)=>jMix(jMix(pt,crouchNear[i],jumpCrouch),airNear[i],jumpAir));
+      farArm=farArm.map((pt,i)=>jMix(jMix(pt,crouchFar[i],jumpCrouch),airFar[i],jumpAir));
+    }
   }
   const drawArm=(pts,near)=>{
     const [sh,el,wr]=pts;
@@ -1828,7 +1868,7 @@ function drawCharSide(g,look,x,y,s,pose){
   poly([[2,shY+3],[12,shY+3],[10,waistY],[11,hipY+3],[2,hipY+3]],0xf8fafc);
   circ(7,shY+20,4.6,accent);
   rr(-11,hipY-1,23,6,2,0x111827);rr(2,hipY,7,5,1.5,accent);
-  poly([[-4,shY+2],[-28-slideAmt*22,shY+13+Math.sin(timeSec*7+phase)*3-slideAmt*7],[-8,shY+17]],accent);
+  poly([[-4,shY+2],[-28-slideAmt*22-jumpAir*18,shY+13+Math.sin(timeSec*7+phase)*3-slideAmt*7+jumpAir*13],[-8,shY+17]],accent);
   drawArm(nearArm,true);
   // shoulder caps sit on top of the torso edge, sealing both arm roots
   ell(-8,shY+9,6.2,5.4,look.shirt,.92);ell(-9,shY+7,3.4,2.4,0xffffff,.16);
@@ -2098,10 +2138,10 @@ function update(dt){
       if(o.x<-130){o.node.destroy();return false}
       return true;
     });
-    if(!runQueue.length&&!objects.length&&window.__runDone){
+    if(!runQueue.length&&!objects.length&&!collectFx.length&&window.__runDone){
       const done=window.__runDone;window.__runDone=null;done();
     }
-    if(jumpT>0){jumpT+=dt/0.62;if(jumpT>=1)jumpT=0}
+    if(jumpT>0){jumpT+=dt/0.74;if(jumpT>=1)jumpT=0}
     if(slideT>0)slideT-=dt;
     setIntensity(mission&&mission.id===5?0.85:0.55+combo*0.035);
   }
@@ -2130,12 +2170,49 @@ function update(dt){
     o.node.rotation=o.kind==='coin'?Math.sin(timeSec*6+o.x*0.05)*0.16:0;
   });
 
+  /* collected-item effects: good items shrink/spin/fly to the HUD;
+     wrong items shake, redden and poof away. They are already removed
+     from objects/collision above. */
+  if(collectFx.length){
+    collectFx=collectFx.filter(f=>{
+      f.t+=dt;const p=Math.min(1,f.t/f.dur), e=1-Math.pow(1-p,3);
+      if(f.good){
+        const tx=f.kind==='coin'?W*0.69:W*0.88, ty=-58;
+        f.node.x=f.x+(tx-f.x)*e;
+        f.node.y=f.y+(ty-f.y)*e-Math.sin(p*Math.PI)*34;
+        f.node.rotation=p*5.2;
+        f.node.scale.set(f.scale*(1-p*.82));
+        f.node.alpha=1-p*p;
+      }else{
+        f.node.x=f.x+Math.sin(p*34)*7*(1-p);
+        f.node.y=f.y+p*24;
+        f.node.rotation=Math.sin(p*18)*.16*(1-p);
+        f.node.scale.set(f.scale*(1-p*.72));
+        f.node.alpha=1-p;
+      }
+      if(p>=1){f.node.destroy();return false}
+      return true;
+    });
+  }
+
   /* face-turn targets: profile running, front/3-4 talking/idle/reactions */
   const glance=0.72+Math.sin(timeSec*0.9)*0.22;
   const faceTargetPlayer=mode==='talk'?(speakerWho==='you'?1:0.72):mode==='menu'?glance:mode==='result'||mode==='cafe'?0.92:expressionT>0?0.78:0.28;
   facePlayer+=(faceTargetPlayer-facePlayer)*Math.min(1,dt*6);
   /* characters */
-  const jumpH=jumpT>0?Math.sin(jumpT*Math.PI)*92:0;
+  let jumpH=0,jumpAir=0,jumpCrouch=0,jumpTilt=0;
+  if(jumpT>0&&mode==='run'){
+    if(jumpT<0.14){ // quick anticipation crouch, feet still on the board
+      jumpCrouch=Math.sin(jumpT/0.14*Math.PI);
+    }else if(jumpT<0.86){ // airborne arc: extend, board nose up then level/down
+      const p=(jumpT-0.14)/0.72;
+      jumpH=Math.sin(p*Math.PI)*98;
+      jumpAir=Math.sin(p*Math.PI);
+      jumpTilt=-11*(1-p*2);
+    }else{ // landing crouch and recovery
+      jumpCrouch=Math.sin((jumpT-0.86)/0.14*Math.PI);
+    }
+  }
   let px,py,ps=1;
   if(mode==='run'){px=W*0.34+playerScreenX;py=depthY(playerDepth)+14-jumpH;ps=0.60+playerDepth*0.04}
   else if(mode==='talk'){px=W*0.24;py=H*0.825;ps=clamp(H/760,0.62,0.76)}
@@ -2150,7 +2227,7 @@ function update(dt){
     bob:playerSpeaking?Math.sin(timeSec*5.2)*2.4:Math.sin(timeSec*(mode==='run'?11:3))*(mode==='run'?2.2:2.0),
     lean:playerSpeaking?Math.sin(timeSec*2.6)*4.5:mode==='talk'?Math.sin(timeSec*1.7)*1.6:0,
     dir:mode==='talk'?1:facing,run:mode==='run'?1:0,
-    slide:slideT>0,slideAmount:slideT>0?(()=>{const enter=Math.min(1,(0.65-slideT)/0.13),exit=Math.min(1,slideT/0.16),a=Math.min(enter,exit);return a*a*(3-2*a)})():0,wave:mode==='result'||cafeDrinkAnim>0,
+    jumpAir,jumpCrouch,jumpTilt,jumpHeight:ps?jumpH/ps:0,slide:slideT>0,slideAmount:slideT>0?(()=>{const enter=Math.min(1,(0.65-slideT)/0.13),exit=Math.min(1,slideT/0.16),a=Math.min(enter,exit);return a*a*(3-2*a)})():0,wave:mode==='result'||cafeDrinkAnim>0,
     talk:playerSpeaking,expr:expression,phase:0,face:facePlayer});
   if(shield&&mode==='run'){
     playerG.beginPath().circle(px,py-66*ps,58*ps).stroke({width:3,color:0xfacc15,alpha:.55+.3*Math.sin(timeSec*5)});
