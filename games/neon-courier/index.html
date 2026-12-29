@@ -107,6 +107,20 @@ body.running #scoreFloat,body[data-mode="talk"] #scoreFloat{top:118px}
 #talkChoices button.right{background:linear-gradient(145deg,#16a34a,#059669);border-color:#86efac}
 #talkChoices button.wrong{background:#7f1d1d;border-color:#fca5a5;animation:shake .35s}
 @keyframes shake{25%{transform:translateX(5px)}75%{transform:translateX(-5px)}}
+#talkChoices button.next-btn{position:relative;overflow:hidden;isolation:isolate;padding-inline-end:118px}
+#talkChoices button.next-btn .next-label{position:relative;z-index:2}
+#talkChoices button.next-btn .next-chevrons{position:absolute;z-index:1;top:50%;right:18px;width:86px;height:24px;transform:translateY(-50%);pointer-events:none}
+#talkChoices button.next-btn .next-chevrons i{position:absolute;top:3px;width:18px;height:18px;background:#facc15;clip-path:polygon(0 0,100% 50%,0 100%,22% 50%);opacity:.18;filter:drop-shadow(0 0 5px rgba(250,204,21,.45));animation:nextChevronSnake 1.35s ease-in-out infinite}
+#talkChoices button.next-btn .next-chevrons i:nth-child(1){left:0;animation-delay:0s}
+#talkChoices button.next-btn .next-chevrons i:nth-child(2){left:22px;animation-delay:.16s}
+#talkChoices button.next-btn .next-chevrons i:nth-child(3){left:44px;animation-delay:.32s}
+#talkChoices button.next-btn .next-chevrons i:nth-child(4){left:66px;animation-delay:.48s}
+@keyframes nextChevronSnake{0%,100%{opacity:.14;transform:translateX(-3px) scale(.82)}38%{opacity:.95;transform:translateX(4px) scale(1.12)}62%{opacity:.42;transform:translateX(1px) scale(.96)}}
+#talkChoices button.next-btn.next-urgent{border-color:#facc15;box-shadow:0 0 0 2px rgba(250,204,21,.28),0 0 24px rgba(250,204,21,.42);animation:nextButtonPulse 1.15s ease-in-out infinite}
+#talkChoices button.next-btn.next-urgent .next-chevrons i{animation-duration:.82s}
+@keyframes nextButtonPulse{0%,100%{box-shadow:0 0 0 2px rgba(250,204,21,.20),0 0 14px rgba(250,204,21,.28)}50%{box-shadow:0 0 0 4px rgba(250,204,21,.42),0 0 30px rgba(250,204,21,.58)}}
+@media (prefers-reduced-motion:reduce){#talkChoices button.next-btn .next-chevrons i,#talkChoices button.next-btn.next-urgent{animation:none}#talkChoices button.next-btn .next-chevrons i{opacity:.72}#talkChoices button.next-btn .next-chevrons i:nth-child(2){opacity:.55}#talkChoices button.next-btn .next-chevrons i:nth-child(3){opacity:.38}#talkChoices button.next-btn .next-chevrons i:nth-child(4){opacity:.95}}
+
 .drinkgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
 .drink{border:1.5px solid rgba(255,255,255,.25);background:rgba(255,255,255,.09);color:#fff;border-radius:16px;padding:10px 8px;text-align:center}
 .drink .ic{font-size:38px;display:block;line-height:1.2}
@@ -166,7 +180,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 18:16</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 18:17</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -962,10 +976,15 @@ function showTalkLine(){
     $('bubbleTxt').textContent=line.text;
     $('bubble').classList.add('on');
     currentPrompt={en:line.text,he:line.he,spoken:line.text,who:line.who};
-    speak(line.text,false,line.who);
+    const lineSpeech=speak(line.text,false,line.who);
     box.classList.add('on');
-    const btn=document.createElement('button');btn.textContent='Next ▶';
-    btn.onclick=()=>{sfx('click');talkIdx++;showTalkLine()};
+    const btn=document.createElement('button');btn.className='next-btn';btn.setAttribute('aria-label','Next');
+    btn.innerHTML='<span class="next-label">Next</span><span class="next-chevrons" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
+    const token=talkToken;
+    const urge=()=>{if(token===talkToken&&btn.isConnected)btn.classList.add('next-urgent')};
+    const urgeTimer=setTimeout(urge,3200);
+    waitForSpeechSettled(lineSpeech).then(()=>setTimeout(urge,650));
+    btn.onclick=()=>{clearTimeout(urgeTimer);sfx('click');talkIdx++;showTalkLine()};
     box.appendChild(btn);
   }else if(talkChoice){
     setSpeaker('you');expression='think';expressionT=3;
