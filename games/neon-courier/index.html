@@ -164,7 +164,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 16:58</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 17:00</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -1518,18 +1518,57 @@ function updateRoofCat(dt){
   if(c.x<-75||c.x>W+75)roofCat=null;
 }
 
+function drawMouse(g,m){
+  const dir=m.dir,x=m.x,y=depthY(m.lane)+14,s=0.34,step=Math.sin(timeSec*30+m.phase);
+  g.beginPath().ellipse(x,y+2,15*s*2,3*s*2).fill({color:0x000000,alpha:.3});
+  g.beginPath().moveTo(x-dir*13,y-5).lineTo(x-dir*27,y-8+Math.sin(timeSec*16+m.phase)*3)
+    .stroke({width:2.2,color:0xf9a8d4,cap:'round'});
+  [[-7,step],[6,-step]].forEach(([lx,ph])=>{
+    g.beginPath().moveTo(x+lx,y-5).lineTo(x+lx+ph*4,y).stroke({width:2.6,color:0x9ca3af,cap:'round'});
+  });
+  g.beginPath().ellipse(x,y-8,14,7.5).fill(0xb6bdc9);
+  g.beginPath().ellipse(x+dir*5,y-5,8,4).fill({color:0xe5e7eb,alpha:.8});
+  g.beginPath().circle(x+dir*12,y-11,6.5).fill(0xb6bdc9);
+  g.beginPath().circle(x+dir*8,y-17,4.6).fill(0x9ca3af);
+  g.beginPath().circle(x+dir*8,y-17,2.5).fill(0xfda4af);
+  g.beginPath().circle(x+dir*15,y-12,1.7).fill(0x111827);
+  g.beginPath().circle(x+dir*18.5,y-9,1.8).fill(0xf472b6);
+  [-1,1].forEach(i=>g.beginPath().moveTo(x+dir*17,y-8).lineTo(x+dir*26,y-8+i*3)
+    .stroke({width:1,color:0xffffff,alpha:.85,cap:'round'}));
+}
 function drawPet(g){
   if(!pet)return;
-  const dir=pet.dir,x=pet.x,y=pet.y,s=pet.s,step=Math.sin(timeSec*13+pet.phase);
+  if(pet.mouse)drawMouse(g,pet.mouse);
+  const dir=pet.dir,x=pet.x,s=pet.s;
+  const sitting=pet.state==='idle'&&(pet.idleKind==='sit'||pet.idleKind==='think'||pet.idleKind==='scratch');
+  const crouching=pet.state==='crouch';
+  const wiggle=crouching?Math.sin(timeSec*26+pet.phase)*2.2*s:0;
+  const y=pet.y+(sitting?3*s:crouching?5*s:0);
+  const step=pet.moving?Math.sin(pet.stepPhase):0;
   const body=pet.kind==='cat'?0xf59e0b:0xb45309, light=pet.kind==='cat'?0xfde68a:0xfde68a, dark=0x78350f;
   g.beginPath().ellipse(x,y+4,34*s,6*s).fill({color:0x000000,alpha:.38});
-  // legs
-  [[-18,step],[-8,-step],[12,-step],[21,step]].forEach(([lx,ph])=>{
-    g.beginPath().moveTo(x+lx*s,y-13*s).lineTo(x+(lx+ph*5)*s,y).stroke({width:5*s,color:body,cap:'round'});
-    g.beginPath().ellipse(x+(lx+ph*5+dir*3)*s,y,5*s,2.6*s).fill(light);
-  });
+  // legs; sitting cats plant front paws and may scratch with a hind paw
+  if(sitting){
+    [[14],[22]].forEach(([lx])=>{
+      g.beginPath().moveTo(x+dir*lx*s,y-24*s).lineTo(x+dir*(lx+2)*s,pet.y).stroke({width:5*s,color:body,cap:'round'});
+      g.beginPath().ellipse(x+dir*(lx+5)*s,pet.y,5*s,2.6*s).fill(light);
+    });
+    g.beginPath().ellipse(x-dir*17*s,pet.y-5*s,13*s,7*s).fill(body);
+    if(pet.idleKind==='scratch'){
+      const scr=Math.sin(timeSec*17+pet.phase);
+      const pawX=x+dir*(24+scr*4)*s,pawY=y-(43+Math.abs(scr)*5)*s;
+      g.beginPath().moveTo(x-dir*14*s,pet.y-8*s).lineTo(x+dir*8*s,y-28*s).lineTo(pawX,pawY)
+        .stroke({width:6.5*s,color:body,cap:'round',join:'round'});
+      g.beginPath().ellipse(pawX,pawY,5*s,3*s).fill(light);
+    }
+  }else{
+    [[-18,step],[-8,-step],[12,-step],[21,step]].forEach(([lx,ph])=>{
+      g.beginPath().moveTo(x+lx*s+wiggle,y-13*s).lineTo(x+(lx+ph*5)*s,pet.y).stroke({width:5*s,color:body,cap:'round'});
+      g.beginPath().ellipse(x+(lx+ph*5+dir*3)*s,pet.y,5*s,2.6*s).fill(light);
+    });
+  }
   // tail wag
-  const wag=Math.sin(timeSec*(pet.kind==='dog'?16:7)+pet.phase)*(pet.kind==='dog'?10:6);
+  const wag=Math.sin(timeSec*(pet.kind==='dog'?16:sitting?11:7)+pet.phase)*(pet.kind==='dog'?10:sitting?8:6);
   g.beginPath().moveTo(x-dir*25*s,y-24*s).lineTo(x-dir*40*s,y-(pet.kind==='cat'?43:34)*s+wag*s)
     .stroke({width:(pet.kind==='cat'?5:6)*s,color:body,cap:'round'});
   g.beginPath().circle(x-dir*40*s,y-(pet.kind==='cat'?43:34)*s+wag*s,3.4*s).fill(light);
@@ -1539,7 +1578,9 @@ function drawPet(g){
   if(pet.kind==='cat')[-14,-3,8].forEach(off=>g.beginPath().moveTo(x+off*s,y-35*s).lineTo(x+(off-3)*s,y-22*s).stroke({width:3*s,color:dark,alpha:.55,cap:'round'}));
   else{g.beginPath().ellipse(x-8*s,y-27*s,9*s,6*s).fill({color:dark,alpha:.45});g.beginPath().ellipse(x+13*s,y-18*s,7*s,5*s).fill({color:0xffffff,alpha:.5})}
   // head, ears, muzzle, eye, nose, tongue
-  const hx=x+dir*29*s,hy=y-34*s+Math.sin(timeSec*13+pet.phase)*1.2*s;
+  const lookAround=pet.state==='idle'&&pet.idleKind==='think'?Math.sin(timeSec*2.2+pet.phase)*5*s:0;
+  const sniff=pet.state==='idle'&&pet.idleKind==='sniff'?7*s+Math.sin(timeSec*9+pet.phase)*1.6*s:0;
+  const hx=x+dir*29*s+lookAround,hy=y-34*s+(pet.moving?Math.sin(pet.stepPhase)*1.2*s:0)+sniff+(crouching?4*s:0);
   if(pet.kind==='cat'){
     g.beginPath().poly([hx-11*s,hy-8*s,hx-8*s,hy-21*s,hx-1*s,hy-11*s]).fill(body);
     g.beginPath().poly([hx+2*s,hy-11*s,hx+9*s,hy-21*s,hx+12*s,hy-8*s]).fill(body);
@@ -1564,29 +1605,102 @@ function drawPet(g){
     g.beginPath().moveTo(hx-9*s,hy+11*s).lineTo(hx+9*s,hy+11*s).stroke({width:3.5*s,color:0x06b6d4,cap:'round'});
     g.beginPath().circle(hx,hy+14*s,2.7*s).fill(0xfacc15);
   }
+  if(pet.state==='idle'&&pet.idleKind==='think'){
+    const bs=Math.max(s,0.74),bx=hx+dir*30*bs,by=hy-38*bs+Math.sin(timeSec*2.4+pet.phase)*2*bs;
+    g.beginPath().circle(hx+dir*13*bs,hy-20*bs,3.2*bs).fill({color:0xffffff,alpha:.92});
+    g.beginPath().circle(hx+dir*18*bs,hy-26*bs,4.6*bs).fill({color:0xffffff,alpha:.94});
+    g.beginPath().ellipse(bx,by,17*bs,12.5*bs).fill({color:0xffffff,alpha:.96});
+    /* tiny fish daydream */
+    g.beginPath().ellipse(bx-dir*2*bs,by,8*bs,4.6*bs).fill(0x38bdf8);
+    g.beginPath().poly([bx-dir*9*bs,by,bx-dir*15*bs,by-5*bs,bx-dir*15*bs,by+5*bs]).fill(0x0284c7);
+    g.beginPath().circle(bx+dir*3*bs,by-1.4*bs,1.3*bs).fill(0x082f49);
+  }
+}
+function petWaypoint(p){
+  let tx=rnd(46,W-46);
+  if(mode==='run'&&Math.abs(tx-(W*0.43+playerScreenX))<82)tx=clamp(tx+(tx<W/2?-110:110),46,W-46);
+  p.targetX=tx;p.targetLane=rnd(-0.28,0.72);p.state='wander';p.t=0;
 }
 function updatePet(dt){
   if(paused)return;
   if(!pet){
     petTimer-=dt;
     if(petTimer<=0&&(mode==='run'||mode==='talk'||mode==='menu')){
-      const kind=Math.random()<0.5?'cat':'dog',dir=Math.random()<0.72?1:-1;
-      const lane=rnd(-0.1,0.68);
-      pet={kind,dir,lane,x:dir>0?-60:W+60,y:depthY(lane)+14,s:(kind==='cat'?clamp(H/1320,.42,.52):clamp(H/1080,.52,.64))*(0.94+lane*0.09),speed:rnd(52,78),phase:rnd(0,6),announced:false};
-      petTimer=rnd(11,19);
+      const kind=Math.random()<0.58?'cat':'dog',dir=Math.random()<0.5?1:-1;
+      const lane=rnd(-0.15,0.6);
+      pet={kind,dir,lane,x:dir>0?-60:W+60,y:depthY(lane)+14,
+        baseS:kind==='cat'?clamp(H/1320,.42,.52):clamp(H/1080,.52,.64),
+        s:0.5,speed:kind==='cat'?rnd(48,66):rnd(56,76),phase:rnd(0,6),stepPhase:0,
+        announced:false,state:'enter',t:0,legs:0,mouse:null,idleKind:null,moving:true};
+      pet.s=pet.baseS*(0.9+lane*0.14);
+      petWaypoint(pet);pet.state='enter';
+      petTimer=rnd(13,22);
     }
     return;
   }
-  pet.y=depthY(pet.lane??0.35)+14;
-  pet.x+=pet.dir*pet.speed*dt*(mode==='run'?1:.72);
-  if(!pet.announced&&pet.x>W*0.18&&pet.x<W*0.82){
-    pet.announced=true;
-    if(!save.muted&&Math.random()<0.72)sfx(pet.kind==='cat'?'meow':'bark');
-    if(!currentPrompt&&Math.random()<0.55)showMsg(pet.kind==='cat'?'🐱 A cat!':'🐶 Watch out, puppy!',1500);
+  const p=pet;p.t+=dt;
+  p.s=p.baseS*(0.9+p.lane*0.14);
+  p.y=depthY(p.lane)+14;
+  if(!p.announced&&p.x>W*0.18&&p.x<W*0.82){
+    p.announced=true;
+    if(!save.muted&&Math.random()<0.72)sfx(p.kind==='cat'?'meow':'bark');
+    if(!currentPrompt&&Math.random()<0.5)showMsg(p.kind==='cat'?'🐱 A cat!':'🐶 Watch out, puppy!',1500);
   }
-  if(pet.x<-80||pet.x>W+80)pet=null;
+  const moveToward=(tx,tl,speed)=>{
+    const dx=tx-p.x, dl=tl-p.lane;
+    const dist=Math.hypot(dx,dl*130);
+    if(dist<7)return true;
+    const vx=dx/dist*speed, vl=dl*130/dist*speed/130;
+    p.x+=vx*dt;p.lane=clamp(p.lane+vl*dt,-0.65,1.08);
+    if(Math.abs(vx)>6)p.dir=vx>0?1:-1;
+    p.stepPhase+=dt*speed*0.24;p.moving=true;
+    return dist<16;
+  };
+  if(p.state==='enter'||p.state==='wander'){
+    if(moveToward(p.targetX,p.targetLane,p.speed)){
+      p.legs++;
+      const roll=Math.random();
+      if(p.kind==='cat'&&p.legs>=1&&roll<0.30){
+        /* tiny mouse darts out; cat crouches, wiggles, then chases */
+        const mdir=Math.random()<0.5?1:-1;
+        p.mouse={x:clamp(p.x+mdir*rnd(70,130),24,W-24),lane:clamp(p.lane+rnd(-0.25,0.25),-0.2,0.8),dir:mdir,t:0,phase:rnd(0,6)};
+        p.state='crouch';p.t=0;p.moving=false;
+        if(!save.muted)sfx('meow');
+      }else if(roll<0.62){
+        p.state='idle';p.t=0;p.moving=false;
+        p.idleKind=['sit','think','scratch','sniff'][Math.floor(rnd(0,4))];
+        p.idleFor=rnd(1.7,3.0);
+      }else if(p.legs>=3&&roll<0.86){
+        p.state='exit';p.t=0;
+        const side=Math.random();
+        p.targetX=side<0.42?-85:side<0.84?W+85:rnd(30,W-30);
+        p.targetLane=side>=0.84?(Math.random()<0.5?-0.72:1.12):rnd(-0.3,0.75);
+      }else petWaypoint(p);
+    }
+  }else if(p.state==='idle'){
+    p.moving=false;
+    if(p.idleKind==='think')p.dir=Math.sin(timeSec*1.4+p.phase)>0?1:-1;
+    if(p.t>p.idleFor){
+      if(p.legs>=3&&Math.random()<0.45){p.state='exit';p.t=0;p.targetX=Math.random()<0.5?-85:W+85;p.targetLane=rnd(-0.3,0.75)}
+      else petWaypoint(p);
+    }
+  }else if(p.state==='crouch'){
+    p.moving=false;
+    if(p.mouse){p.mouse.t+=dt;p.mouse.x+=p.mouse.dir*36*dt;p.dir=p.mouse.x>p.x?1:-1}
+    if(p.t>0.6){p.state='chase';p.t=0}
+  }else if(p.state==='chase'&&p.mouse){
+    const m=p.mouse;m.t+=dt;
+    m.x+=m.dir*196*dt;
+    m.lane=clamp(m.lane+Math.sin(m.t*9+m.phase)*0.55*dt,-0.25,0.85);
+    moveToward(m.x,m.lane,178);
+    if(m.x<-45||m.x>W+45){
+      p.mouse=null;p.state='idle';p.t=0;p.idleKind='sit';p.idleFor=1.5;p.moving=false;
+    }
+  }else if(p.state==='exit'){
+    moveToward(p.targetX,p.targetLane,p.speed*1.25);
+    if(p.x<-82||p.x>W+82||p.lane<-0.68||p.lane>1.1)pet=null;
+  }
 }
-
 function drawChar(g,look,x,y,s,pose){
   const bob=pose.bob||0, lean=pose.lean||0, wave=pose.wave||0, talk=pose.talk||0;
   const slide=pose.slide?0.68:1;
@@ -2582,7 +2696,7 @@ async function init(){
     else if(shot==='result'){mission=MISSIONS[0];score=1850;combo=4;coinsRun=18;decisions=8;correct=7;skillStats.vocabulary={ok:3,total:3};skillStats.listening={ok:0,total:1};skillStats.grammar={ok:1,total:2};skillStats.conversation={ok:2,total:2};finishMission()}
     else if(shot==='feedback'){mission=MISSIONS[0];score=850;combo=2;coinsRun=5;startRun([...MISSIONS[0].runA],()=>{});resolveDecision(true,'lost','איבד/ה','Maya lost her controller.',null,'grammar');updateHUD()}
     else if(shot==='roofcat'){mission=MISSIONS[0];score=900;combo=3;startRun([...MISSIONS[0].runA],()=>{});roofCat={dir:1,x:W*0.62,y:H*0.168,s:.6,speed:0,phase:1,jump:0,jumpT:0,nextJump:9};updateHUD()}
-    else if(shot==='pet'){mission=MISSIONS[0];score=900;combo=3;coinsRun=6;startRun([...MISSIONS[0].runA],()=>{});pet={kind:new URLSearchParams(location.search).get('pet')==='dog'?'dog':'cat',dir:1,lane:.45,x:W*0.58,y:0,s:new URLSearchParams(location.search).get('pet')==='dog'?.6:.52,speed:0,phase:1,announced:true};pet.y=depthY(pet.lane)+14;updateHUD()}
+    else if(shot==='pet'){mission=MISSIONS[0];score=900;combo=3;coinsRun=6;startRun([...MISSIONS[0].runA],()=>{});const q=new URLSearchParams(location.search),kind=q.get('pet')==='dog'?'dog':'cat',st=q.get('petstate')||'wander';pet={kind,dir:1,lane:.45,x:W*0.52,y:0,baseS:kind==='dog'?.6:.52,s:.52,speed:58,phase:1,stepPhase:2,announced:true,state:st==='chase'?'chase':st==='wander'?'wander':'idle',t:0,legs:1,mouse:st==='chase'?{x:W*0.72,lane:.3,dir:1,t:.4,phase:1}:null,idleKind:st==='wander'||st==='chase'?null:st,idleFor:99,moving:st==='wander'||st==='chase',targetX:W*0.8,targetLane:.15};pet.y=depthY(pet.lane)+14;updateHUD()}
     else if(shot==='slide'){
       mission=MISSIONS[0];score=850;combo=3;coinsRun=5;
       startRun([...MISSIONS[0].runA],()=>{});
