@@ -216,7 +216,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 20:32</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 20:39</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -2256,7 +2256,7 @@ function spawnEvent(ev){
     }
     $('hintText').classList.remove('on');
     $('promptHint').innerHTML=hintFree?'💡 רמז חינם':'💡 רמז <bdi class="ltrNum" dir="ltr">−15</bdi>';
-    $('promptInstruction').textContent=ev.type==='listen'?'🎧 הקשיבו — הדלתות יעצרו, לחצו על התשובה':'👀 שאלה לפניכם — הדלתות יעצרו, לחצו על התשובה';
+    $('promptInstruction').textContent=ev.type==='listen'?'🎧 הקשיבו — נעצור לפני התשובות, ואז לחצו על אחת מהן':'👀 שאלה לפניכם — נעצור לפני התשובות, ואז לחצו על אחת מהן';
     $('prompt').classList.add('on');$('prompt').classList.remove('decision');
     group.prompt=currentPrompt;decisionGroup=group;
   }
@@ -2343,16 +2343,16 @@ function finishMission(){
 $('resultMap').onclick=()=>goMap();
 
 /* ---------- controls ---------- */
-function moveLane(d){ if(mode!=='run'||paused)return; const nl=clamp(Math.round(playerDepth)+d,-1,1); if(nl!==Math.round(playerDepth)){playerLane=nl;sfx('lane')} }
+function moveLane(d){ if(mode!=='run'||paused||(decisionGroup&&!decisionGroup.resolved))return; const nl=clamp(Math.round(playerDepth)+d,-1,1); if(nl!==Math.round(playerDepth)){playerLane=nl;sfx('lane')} }
 function syncSlideButton(){$('slideBtn').classList.toggle('held',slideSources.size>0)}
 function doJump(){
-  if(mode!=='run'||paused||jumpT>0)return;
+  if(mode!=='run'||paused||jumpT>0||(decisionGroup&&!decisionGroup.resolved))return;
   if(slideT>0){slideT=0;slideAge=0;slideSuppressed=slideSources.size>0}
   jumpT=0.0001;sfx('jump');
 }
 function startSlide(source){
   slideSources.add(source);syncSlideButton();
-  if(mode!=='run'||paused||slideSuppressed)return;
+  if(mode!=='run'||paused||slideSuppressed||(decisionGroup&&!decisionGroup.resolved))return;
   if(slideT<=0){slideAge=0;slideT=0.65;jumpT=0;sfx('slide')}
   else slideT=Math.max(slideT,0.22);
 }
@@ -2403,15 +2403,14 @@ stageEl.addEventListener('pointerup',e=>{
     if(best)chooseDecision(best.lane);return;
   }
   if(Math.abs(dx)<24&&Math.abs(dy)<24)return;
-  if(Math.abs(dx)>Math.abs(dy)){if(decisionStopped)return;facingTarget=dx>0?1:-1;leftIdleT=dx>0?999:0;playerScreenX=clampPlayerScreenX(playerScreenX+(dx>0?52:-52))}
+  if(Math.abs(dx)>Math.abs(dy)){if(decisionGroup&&!decisionGroup.resolved)return;facingTarget=dx>0?1:-1;leftIdleT=dx>0?999:0;playerScreenX=clampPlayerScreenX(playerScreenX+(dx>0?52:-52))}
   else if(dy<-42)doJump();else if(dy>42)doSlide();else moveLane(dy>0?1:-1);
 });
 stageEl.addEventListener('touchmove',e=>{if(e.target.closest('#wordsList'))return;e.preventDefault()},{passive:false});
 const keysDown=new Set();
 window.addEventListener('keydown',e=>{
   keysDown.add(e.key.toLowerCase());
-  if((e.key==='Enter'||e.key===' ')&&decisionStopped){e.preventDefault();if(!e.repeat)chooseDecision()}
-  else if(decisionStopped&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();if(!gateAnim)playerDepth=clamp(Math.round(playerDepth)+(e.key==='ArrowDown'?1:-1),-1,1)}
+  if(decisionGroup&&!decisionGroup.resolved&&(e.key==='Enter'||e.key===' '||e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault()}
   else if(e.key==='ArrowUp'||e.key===' '){e.preventDefault();if(!e.repeat)doJump()}
   else if(e.key==='ArrowDown'){e.preventDefault();if(!e.repeat)startSlide('key:arrowdown')}
 });
@@ -3937,7 +3936,7 @@ function update(dt){
       if(part){
         const stopX=W*0.56,dist=part.x-stopX;
         if(dist<=0){targetFactor=0;if(!decisionStopped){decisionStopped=true;decisionDoorX=stopX;decisionParkX=-W*0.17;speedFactor=0;worldSpeedNow=0;$('prompt').classList.add('decision');$('promptInstruction').textContent='🛑 עצרנו — לחצו על דלת התשובה 👆';sfx('lane')}}
-        else if(dist<300)targetFactor=clamp(dist/300,0.18,1);
+        else if(dist<140)targetFactor=clamp(dist/140,0.14,1);
       }
     }
     if(decisionStopped){speedFactor=0;worldSpeedNow=0}else speedFactor+=(targetFactor-speedFactor)*Math.min(1,dt*(targetFactor<speedFactor?9:2.2));
@@ -3959,7 +3958,8 @@ function update(dt){
     const keyX=(keysDown.has('arrowright')||keysDown.has('d')?1:0)-(keysDown.has('arrowleft')||keysDown.has('a')?1:0);
     const keyY=(keysDown.has('s')?1:0)-(keysDown.has('w')?1:0);
     updateGateAnim(dt);
-    const mx=decisionStopped?0:clamp(joyX+keyX,-1,1), my=gateAnim?0:clamp(joyY+keyY,-1,1);
+    const gateLock=!!(decisionGroup&&!decisionGroup.resolved);
+    const mx=gateLock?0:clamp(joyX+keyX,-1,1), my=(gateAnim||gateLock)?0:clamp(joyY+keyY,-1,1);
     /* The run always progresses right. Holding left gives a brief left
        look, but 0.1s after the last leftward input (including releasing
        the joystick) the courier smoothly turns back to face right. */
@@ -3973,7 +3973,8 @@ function update(dt){
     /* Horizontal range is the same in every depth row and reaches almost
        to both screen edges. The old ±16% band kept the courier between
        27% and 59% of the width, so it felt stuck on an invisible wall. */
-    if(!gateAnim)playerScreenX=decisionStopped?playerScreenX+(decisionParkX-playerScreenX)*Math.min(1,dt*7):clampPlayerScreenX(playerScreenX+mx*dt*265);
+    if(!gateAnim)playerScreenX=gateLock?playerScreenX+((-W*0.17)-playerScreenX)*Math.min(1,dt*3.2):clampPlayerScreenX(playerScreenX+mx*dt*265);
+    if(gateLock&&!gateAnim)playerDepth+=(0-playerDepth)*Math.min(1,dt*3.2);
     if(!gateAnim&&Math.abs(my)<0.08)playerDepth+=(Math.round(playerDepth)-playerDepth)*Math.min(1,dt*5);
     playerLane=Math.round(playerDepth);
     const worldSpeed=worldSpeedNow;
@@ -3988,7 +3989,7 @@ function update(dt){
       o.x-=dt*worldSpeed;
       if(o.kind==='gatePart'&&decisionGroup&&o.group===decisionGroup&&!o.group.resolved&&decisionDoorX!==null)o.x=decisionDoorX;
       if(!o.passed&&o.x<=pxNow+8){
-        if(o.kind==='gatePart'){if(!o.group.resolved)resolveGate(o);o.passed=true}
+        if(o.kind==='gatePart'){o.x=Math.max(o.x,W*0.56)}
         else{
           o.passed=true;
           const sameDepth=Math.abs(playerDepth-o.lane)<0.62;
@@ -4223,7 +4224,7 @@ async function init(){
     }
   });
   refreshMenu();showOverlay('menuOv');updateHUD();
-  window.__neon={startMission,goMap,goCafe,goWords,MISSIONS,DIALOGUE_VARIANTS,EXTRA_DIALOGUE_VARIANTS,DISTRICTS,pickDialogue,get dialogue(){return missionDialogue},get mode(){return mode},get score(){return score},get depth(){return playerDepth},get facing(){return facing},get facingTarget(){return facingTarget},get leftIdleT(){return leftIdleT},get jumpT(){return jumpT},get slideT(){return slideT},get slideHeld(){return slideSources.size>0},get slideAmount(){return slideAmount},get objects(){return objects.length},get screenX(){return playerScreenX},get playerX(){return W*0.43+playerScreenX},get playerBounds(){return playerScreenBounds()},get companions(){return companions.map(c=>({who:c.who,x:Math.round(c.x),depth:+c.depth.toFixed(2),state:c.state,vx:Math.round(c.vx)}))},get pedestrians(){return pedestrians.map(p=>({x:p.x,lane:p.lane,dir:p.dir,speed:p.speed,vx:p.vx}))},get worldSpeed(){return worldSpeedNow},get decisionStopped(){return decisionStopped},get decisionDoorX(){return decisionDoorX},get decisionParkX(){return decisionParkX},get gateAnim(){return gateAnim?{phase:gateAnim.phase,ok:gateAnim.ok}:null},get lastSpoken(){return lastSpoken},get scroll(){return scroll},get speedFactor(){return speedFactor},chooseDecision,expandedRun,get pet(){return pet?{x:pet.x,state:pet.state,mouseX:pet.mouse?pet.mouse.x:null}:null},save};
+  window.__neon={startMission,goMap,goCafe,goWords,MISSIONS,DIALOGUE_VARIANTS,EXTRA_DIALOGUE_VARIANTS,DISTRICTS,pickDialogue,get dialogue(){return missionDialogue},get mode(){return mode},get score(){return score},get depth(){return playerDepth},get facing(){return facing},get facingTarget(){return facingTarget},get leftIdleT(){return leftIdleT},get jumpT(){return jumpT},get slideT(){return slideT},get slideHeld(){return slideSources.size>0},get slideAmount(){return slideAmount},get objects(){return objects.length},get screenX(){return playerScreenX},get playerX(){return W*0.43+playerScreenX},get playerBounds(){return playerScreenBounds()},get companions(){return companions.map(c=>({who:c.who,x:Math.round(c.x),depth:+c.depth.toFixed(2),state:c.state,vx:Math.round(c.vx)}))},get pedestrians(){return pedestrians.map(p=>({x:p.x,lane:p.lane,dir:p.dir,speed:p.speed,vx:p.vx}))},get worldSpeed(){return worldSpeedNow},get decisionStopped(){return decisionStopped},get gateLock(){return !!(decisionGroup&&!decisionGroup.resolved)},get decisionDoorX(){return decisionDoorX},get decisionParkX(){return decisionParkX},get gateAnim(){return gateAnim?{phase:gateAnim.phase,ok:gateAnim.ok}:null},get lastSpoken(){return lastSpoken},get scroll(){return scroll},get speedFactor(){return speedFactor},chooseDecision,expandedRun,get pet(){return pet?{x:pet.x,state:pet.state,mouseX:pet.mouse?pet.mouse.x:null}:null},save};
   /* screenshot / test hooks: ?shot=menu|map|talk|run|cafe|finale|words */
   const shot=new URLSearchParams(location.search).get('shot');
   const shotChar=new URLSearchParams(location.search).get('char');
