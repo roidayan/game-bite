@@ -80,7 +80,7 @@ h1{font-size:18px;margin:0;font-weight:900;line-height:1.05;white-space:nowrap}
 <div id="wrap">
 <header>
 <div class="gb-icon" aria-hidden="true"><svg viewBox="0 0 100 100" width="44" height="44"><rect width="100" height="100" fill="#0b1026"/><path d="M28 92 L44 42 H56 L72 92 L60 92 L54 62 H46 L40 92Z" fill="#22d3ee"/><path d="M50 8 L59 35 L50 29 L41 35Z" fill="#f8fafc"/><path d="M42 34 L26 50 L43 46 M58 34 L74 50 L57 46" fill="#fb923c"/><circle cx="50" cy="24" r="4.5" fill="#38bdf8"/><circle cx="17" cy="18" r="2" fill="#fff"/><circle cx="84" cy="22" r="2.4" fill="#fde68a"/></svg></div>
-<div><h1>דרך הכוכבים</h1><div class="sub">טסים · קופצים · שורדים 🚀</div><div class="gb-stamp">עודכן 29.12.2026 · 22:50</div></div>
+<div><h1>דרך הכוכבים</h1><div class="sub">טסים · קופצים · שורדים 🚀</div><div class="gb-stamp">עודכן 29.12.2026 · 22:53</div></div>
 <div class="gb-actions"><button class="gb-btn" id="muteBtn" aria-label="צליל">🔊</button><a class="gb-btn" href="../../" aria-label="כל המשחקים">🏠</a></div>
 </header>
 <div id="hud">
@@ -144,15 +144,13 @@ const ship={x:0,y:0,z:0,vy:0,vx:0,ground:0,air:false,squash:0,bank:0};
 let keys={},drag=null,bannerTimer=0,lastStage=1;
 
 /* ---------- audio: our usual Web Audio, no files, no library ---------- */
-let AC=null,master=null,musicGain=null,engineOsc=null,engineGain=null,engineFilter=null;const noiseBuffers=new Map();
-let toneReady=false,toneVol=null,toneFilter=null,toneVerb=null,arpVol=null,leadVol=null,padVol=null,drumVol=null,musicIntensity=.25,musicTunnel=false,lastMusicAt=0,lastMusicKey='';
+let AC=null,master=null,musicGain=null;const noiseBuffers=new Map();
+let toneReady=false,toneVol=null,toneFilter=null,toneVerb=null,arpVol=null,leadVol=null,padVol=null,drumVol=null,bassVol=null,stabVol=null,musicIntensity=.25,musicTunnel=false,lastMusicAt=0,lastMusicKey='';
 function audio(){if(AC){AC.resume();return}try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
 master=AC.createGain();master.gain.value=muted?0:.9;const comp=AC.createDynamicsCompressor();comp.threshold.value=-18;comp.knee.value=18;comp.ratio.value=6;comp.attack.value=.004;comp.release.value=.18;master.connect(comp);comp.connect(AC.destination);
 musicGain=AC.createGain();musicGain.gain.value=.78;musicGain.connect(master);
-engineOsc=AC.createOscillator();engineOsc.type='sawtooth';engineOsc.frequency.value=55;
-engineFilter=AC.createBiquadFilter();engineFilter.type='lowpass';engineFilter.frequency.value=240;
-engineGain=AC.createGain();engineGain.gain.value=0;
-engineOsc.connect(engineFilter).connect(engineGain).connect(master);engineOsc.start();
+/* No constant engine/travel hum: Roi found it annoying, so the score and
+   short event sounds carry the speed on their own. */
 initToneMusic()}
 function tone(f,d=.15,type='sine',v=.16,slide=0,when=0,dest){if(!AC||muted)return;const t=AC.currentTime+when,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(dest||master);o.start(t);o.stop(t+d+.03)}
 function noise(d=.25,v=.2,fc=900,when=0){if(!AC||muted)return;const t=AC.currentTime+when,key=Math.round(d*100);let buf=noiseBuffers.get(key);if(!buf){const len=Math.max(1,Math.round(AC.sampleRate*d));buf=AC.createBuffer(1,len,AC.sampleRate);const ch=buf.getChannelData(0);for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*(1-i/len);noiseBuffers.set(key,buf)}const s=AC.createBufferSource();s.buffer=buf;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=fc;const g=AC.createGain();g.gain.value=v;s.connect(f).connect(g).connect(master);s.start(t)}
@@ -181,65 +179,93 @@ const PROGRESSIONS=[
 ];
 function musicMode(){return G.state==='playing'?'race':G.state==='menu'?'menu':'stop'}
 function stopToneMusic(){try{window.Tone&&window.Tone.getTransport().pause()}catch(e){}if(toneVol)try{toneVol.volume.rampTo(-60,.06)}catch(e){}}
-function startToneMusic(){if(muted||document.hidden||!toneReady)return;try{window.Tone.getDestination().mute=false;window.Tone.getTransport().start();if(toneVol)toneVol.volume.rampTo(musicMode()==='menu'?-13:-7,.35)}catch(e){}}
-function duckMusic(sec=.5){if(!toneVol)return;try{toneVol.volume.rampTo(-22,.04);toneVol.volume.rampTo(musicMode()==='menu'?-13:-7,sec,.12)}catch(e){}}
+function startToneMusic(){if(muted||document.hidden||!toneReady)return;try{window.Tone.getDestination().mute=false;window.Tone.getTransport().start();if(toneVol)toneVol.volume.rampTo(musicMode()==='menu'?-11:-5.5,.35)}catch(e){}}
+function duckMusic(sec=.5){if(!toneVol)return;try{toneVol.volume.rampTo(-19,.04);toneVol.volume.rampTo(musicMode()==='menu'?-11:-5.5,sec,.12)}catch(e){}}
 function initToneMusic(){
  if(toneReady){startToneMusic();return}
  const T=window.Tone;if(!T)return;
  try{
   T.start();T.getDestination().mute=muted;
-  toneVol=new T.Volume(muted?-60:-10).toDestination();
-  const comp=new T.Compressor(-16,3);comp.connect(toneVol);
-  toneFilter=new T.Filter(7200,'lowpass');toneFilter.connect(comp);
-  toneVerb=new T.Reverb({decay:3.4,wet:.24});toneVerb.connect(toneFilter);
-  const chorus=new T.Chorus(1.7,5.5,.32).start();chorus.connect(toneVerb);
-  const delay=new T.FeedbackDelay('8n.',.34);delay.wet.value=.24;delay.connect(toneFilter);
-  drumVol=new T.Volume(-8).connect(toneFilter);
-  padVol=new T.Volume(-19).connect(chorus);
-  arpVol=new T.Volume(-21).connect(delay);
-  leadVol=new T.Volume(-24).connect(delay);
-  const bass=new T.MonoSynth({oscillator:{type:'sawtooth'},filter:{Q:3,type:'lowpass',rolloff:-24},envelope:{attack:.008,decay:.16,sustain:.42,release:.16},filterEnvelope:{attack:.006,decay:.14,sustain:.32,baseFrequency:82,octaves:3.1}}).connect(toneFilter);bass.volume.value=-7;
-  const sub=new T.MonoSynth({oscillator:{type:'sine'},envelope:{attack:.01,decay:.2,sustain:.55,release:.18}}).connect(toneFilter);sub.volume.value=-13;
-  const kick=new T.MembraneSynth({pitchDecay:.028,octaves:8,envelope:{attack:.001,decay:.34,sustain:0,release:.42}}).connect(drumVol);kick.volume.value=-5;
-  const snareFilter=new T.Filter(1800,'bandpass');snareFilter.connect(drumVol);
-  const snare=new T.NoiseSynth({noise:{type:'white'},envelope:{attack:.001,decay:.16,sustain:0}}).connect(snareFilter);snare.volume.value=-11;
-  const hatFilter=new T.Filter(7600,'highpass');hatFilter.connect(drumVol);
-  const hat=new T.NoiseSynth({noise:{type:'white'},envelope:{attack:.001,decay:.045,sustain:0}}).connect(hatFilter);hat.volume.value=-20;
-  const openHat=new T.NoiseSynth({noise:{type:'white'},envelope:{attack:.001,decay:.24,sustain:0}}).connect(hatFilter);openHat.volume.value=-24;
-  const tom=new T.MembraneSynth({pitchDecay:.05,octaves:4,envelope:{attack:.001,decay:.28,sustain:0}}).connect(drumVol);tom.volume.value=-13;
-  const pad=new T.PolySynth(T.Synth,{oscillator:{type:'fatsawtooth',count:3,spread:24},envelope:{attack:.65,decay:.5,sustain:.62,release:1.7}}).connect(padVol);
-  const arp=new T.PolySynth(T.Synth,{oscillator:{type:'square'},envelope:{attack:.006,decay:.14,sustain:.05,release:.24}}).connect(arpVol);
-  const lead=new T.MonoSynth({oscillator:{type:'sawtooth'},filter:{Q:2,type:'lowpass'},envelope:{attack:.025,decay:.18,sustain:.48,release:.42},filterEnvelope:{attack:.02,decay:.2,sustain:.45,baseFrequency:700,octaves:2.4},portamento:.045}).connect(leadVol);
-  const leadNotes=[0,2,4,3,5,4,2,1,0,2,4,6,5,4,2,3];
+  /* Master chain: gentle glue compression, a little warmth/presence EQ and
+     a limiter, so the phone mix stays clear instead of harsh or muddy. */
+  toneVol=new T.Volume(muted?-60:-9).toDestination();
+  const limiter=new T.Limiter(-1.2);limiter.connect(toneVol);
+  const comp=new T.Compressor(-18,2.4);comp.connect(limiter);
+  const eq=new T.EQ3(2.2,-.6,1.1);eq.connect(comp);
+  toneFilter=new T.Filter(6800,'lowpass');toneFilter.connect(eq);
+  toneVerb=new T.Reverb({decay:2.7,wet:.17});toneVerb.connect(toneFilter);
+  const chorus=new T.Chorus(1.15,4.5,.22).start();chorus.connect(toneVerb);
+  const delay=new T.FeedbackDelay('8n.',.3);delay.wet.value=.18;delay.connect(toneFilter);
+  drumVol=new T.Volume(-7).connect(toneFilter);
+  bassVol=new T.Volume(-6).connect(toneFilter);
+  padVol=new T.Volume(-18).connect(chorus);
+  arpVol=new T.Volume(-20).connect(delay);
+  leadVol=new T.Volume(-17).connect(delay);
+  stabVol=new T.Volume(-19).connect(toneVerb);
+  /* Bass sits an octave above the written root so it is audible on a phone
+     speaker; the sine sub only adds weight on headphones. */
+  const bass=new T.MonoSynth({oscillator:{type:'triangle'},filter:{Q:1.4,type:'lowpass',rolloff:-24},envelope:{attack:.006,decay:.14,sustain:.5,release:.13},filterEnvelope:{attack:.004,decay:.11,sustain:.38,baseFrequency:150,octaves:2.2}}).connect(bassVol);bass.volume.value=-4;
+  const sub=new T.MonoSynth({oscillator:{type:'sine'},envelope:{attack:.008,decay:.18,sustain:.55,release:.16}}).connect(bassVol);sub.volume.value=-12;
+  const kick=new T.MembraneSynth({pitchDecay:.022,octaves:6.5,envelope:{attack:.001,decay:.3,sustain:0,release:.36}}).connect(drumVol);kick.volume.value=-4;
+  const snareFilter=new T.Filter(2100,'bandpass');snareFilter.connect(drumVol);
+  const snare=new T.NoiseSynth({noise:{type:'pink'},envelope:{attack:.001,decay:.13,sustain:0}}).connect(snareFilter);snare.volume.value=-12;
+  const clap=new T.NoiseSynth({noise:{type:'pink'},envelope:{attack:.004,decay:.18,sustain:0}}).connect(snareFilter);clap.volume.value=-17;
+  const hatFilter=new T.Filter(8200,'highpass');hatFilter.connect(drumVol);
+  const hat=new T.NoiseSynth({noise:{type:'pink'},envelope:{attack:.001,decay:.035,sustain:0}}).connect(hatFilter);hat.volume.value=-23;
+  const openHat=new T.NoiseSynth({noise:{type:'pink'},envelope:{attack:.001,decay:.2,sustain:0}}).connect(hatFilter);openHat.volume.value=-27;
+  const tom=new T.MembraneSynth({pitchDecay:.045,octaves:3.6,envelope:{attack:.001,decay:.24,sustain:0}}).connect(drumVol);tom.volume.value=-14;
+  const pad=new T.PolySynth(T.Synth,{oscillator:{type:'fattriangle',count:3,spread:18},envelope:{attack:.55,decay:.45,sustain:.58,release:1.45}}).connect(padVol);
+  const arp=new T.PolySynth(T.Synth,{oscillator:{type:'triangle'},envelope:{attack:.004,decay:.16,sustain:.04,release:.28}}).connect(arpVol);
+  const stab=new T.PolySynth(T.Synth,{oscillator:{type:'triangle'},envelope:{attack:.008,decay:.18,sustain:.08,release:.3}}).connect(stabVol);
+  const lead=new T.MonoSynth({oscillator:{type:'triangle'},filter:{Q:1.1,type:'lowpass'},envelope:{attack:.018,decay:.16,sustain:.55,release:.4},filterEnvelope:{attack:.015,decay:.18,sustain:.5,baseFrequency:850,octaves:1.7},portamento:.035}).connect(leadVol);
+  const leadEcho=new T.MonoSynth({oscillator:{type:'sine'},envelope:{attack:.01,decay:.2,sustain:.3,release:.35},portamento:.03}).connect(leadVol);leadEcho.volume.value=-10;
+  /* A real two-bar melody with rests and a call-and-answer shape, played
+     over each chord's scale. Numbers index the chord arpeggio; -1 rests. */
+  const melody=[
+    [4,-1,5,-1,4,-1,2,-1,3,-1,2,-1,1,-1,-1,-1],
+    [2,-1,3,-1,4,-1,5,-1,6,-1,5,-1,4,-1,2,-1],
+    [5,-1,4,-1,3,-1,4,-1,2,-1,3,-1,1,-1,-1,-1],
+    [3,-1,4,-1,5,-1,6,-1,5,-1,4,-1,2,-1,0,-1]
+  ];
+  const bassLine=[0,-1,12,-1,0,-1,7,-1,0,-1,12,-1,10,-1,7,-1];
   let step=0;
   new T.Loop(time=>{
    const mode=musicMode();if(mode==='stop'||muted)return;
    const bar=Math.floor(step/16),s=step%16,prog=PROGRESSIONS[(G.stage-1)%PROGRESSIONS.length],ch=prog[bar%4];
    const race=mode==='race',inten=musicIntensity;
-   if(s===0)pad.triggerAttackRelease(ch.pad,'1m',time,race?.42:.34);
+   if(s===0)pad.triggerAttackRelease(ch.pad,'1m',time,race?.36:.3);
+   if(race&&inten>.42&&(s===6||s===14))stab.triggerAttackRelease(ch.pad.slice(1),'16n',time,.2);
    if(race){
-    if(s%4===0)kick.triggerAttackRelease('C1','8n',time,.95);
-    if(s===4||s===12)snare.triggerAttackRelease('16n',time,.72);
-    if(s%2===0)hat.triggerAttackRelease('32n',time,s%4===2?.5:.28);
-    if(inten>.58&&s%2===1)hat.triggerAttackRelease('32n',time,.22);
-    if(inten>.72&&s===14)openHat.triggerAttackRelease('16n',time,.36);
-    if(bar%4===3&&s>=12&&inten>.45)tom.triggerAttackRelease(['G2','F2','D2','C2'][s-12],'16n',time,.55);
-   }else if(s===0||s===8)kick.triggerAttackRelease('C1','8n',time,.32);
-   const bassPattern=[0,-1,0,0,-1,0,12,-1,0,-1,0,0,7,-1,12,10];
-   const bp=bassPattern[s];
-   if(bp>=0&&(race||s%4===0)){
-    const note=T.Frequency(ch.root).transpose(bp).toNote();
-    bass.triggerAttackRelease(note,'16n',time,race?.82:.48);
-    if(s%8===0)sub.triggerAttackRelease(ch.root,'8n',time,.7);
+    if(s%4===0)kick.triggerAttackRelease('C1','8n',time,.92);
+    if(s===4||s===12){snare.triggerAttackRelease('16n',time,.62);if(inten>.55)clap.triggerAttackRelease('16n',time,.5)}
+    if(s%2===0)hat.triggerAttackRelease('32n',time,s%4===2?.42:.22);
+    if(inten>.62&&s%2===1)hat.triggerAttackRelease('32n',time,.16);
+    if(inten>.74&&s===14)openHat.triggerAttackRelease('16n',time,.3);
+    if(bar%4===3&&s>=12&&inten>.48)tom.triggerAttackRelease(['G2','F2','D2','C2'][s-12],'16n',time,.5);
+   }else{
+    if(s===0||s===8)kick.triggerAttackRelease('C1','8n',time,.26);
+    if(s===8)hat.triggerAttackRelease('32n',time,.18);
    }
-   if(s%2===0||inten>.66)arp.triggerAttackRelease(ch.arp[(s+(bar%2)*3)%8],'16n',time,race?.34+inten*.2:.24);
-   if(race&&inten>.48&&bar%2===1&&s%2===0){
-    const idx=leadNotes[(bar*3+s/2)%16]%ch.arp.length;
-    lead.triggerAttackRelease(ch.arp[idx],'8n',time,.3+inten*.22);
+   const bp=bassLine[s];
+   if(bp>=0&&(race||s%4===0)){
+    bass.triggerAttackRelease(T.Frequency(ch.root).transpose(12+bp).toNote(),'16n',time,race?.78:.42);
+    if(s%8===0)sub.triggerAttackRelease(ch.root,'8n',time,.62);
+   }
+   /* Arpeggio is a soft pluck now, not a harsh square wave. */
+   if(s%2===0||inten>.7)arp.triggerAttackRelease(ch.arp[(s+(bar%2)*3)%8],'16n',time,race?.25+inten*.14:.2);
+   /* Melody enters early enough to be the hook, answers itself in bar 2,
+      and gains a quiet octave echo at high intensity. */
+   if(race&&inten>.36){
+    const m=melody[bar%4][s];
+    if(m>=0){
+     const note=ch.arp[m%ch.arp.length];
+     lead.triggerAttackRelease(note,'8n',time,.42+inten*.2);
+     if(inten>.68)leadEcho.triggerAttackRelease(T.Frequency(note).transpose(12).toNote(),'8n',time,.34);
+    }
    }
    step++;
   },'16n').start(0);
-  T.getTransport().bpm.value=116;T.getTransport().swing=.04;T.getTransport().swingSubdivision='16n';
+  T.getTransport().bpm.value=112;T.getTransport().swing=.025;T.getTransport().swingSubdivision='16n';
   toneReady=true;startToneMusic();
  }catch(e){console.warn('Tone music init failed',e)}
 }
@@ -256,13 +282,15 @@ function updateMusicAdaptive(){
  if(key===lastMusicKey)return;lastMusicKey=key;
  try{
   const T=window.Tone;T.getTransport().bpm.rampTo(mode==='menu'?104:118+musicIntensity*22,1.1);
-  if(toneVol)toneVol.volume.rampTo(mode==='menu'?-13:-7,.5);
-  if(arpVol)arpVol.volume.rampTo(-24+musicIntensity*8,.7);
-  if(leadVol)leadVol.volume.rampTo(-29+musicIntensity*11,.7);
-  if(padVol)padVol.volume.rampTo(mode==='menu'?-16:-20+musicIntensity*3,.8);
-  if(drumVol)drumVol.volume.rampTo(mode==='menu'?-24:-9+musicIntensity*3,.6);
-  if(toneFilter)toneFilter.frequency.rampTo(musicTunnel?1350:5200+musicIntensity*3600,.55);
-  if(toneVerb)toneVerb.wet.rampTo(musicTunnel?.46:.22,.7);
+  if(toneVol)toneVol.volume.rampTo(mode==='menu'?-11:-5.5,.5);
+  if(arpVol)arpVol.volume.rampTo(-23+musicIntensity*5,.7);
+  if(leadVol)leadVol.volume.rampTo(-20+musicIntensity*5,.7);
+  if(padVol)padVol.volume.rampTo(mode==='menu'?-16:-19+musicIntensity*2,.8);
+  if(drumVol)drumVol.volume.rampTo(mode==='menu'?-23:-8+musicIntensity*2,.6);
+  if(bassVol)bassVol.volume.rampTo(mode==='menu'?-11:-6+musicIntensity*1.5,.6);
+  if(stabVol)stabVol.volume.rampTo(-22+musicIntensity*4,.7);
+  if(toneFilter)toneFilter.frequency.rampTo(musicTunnel?1500:5600+musicIntensity*2200,.55);
+  if(toneVerb)toneVerb.wet.rampTo(musicTunnel?.38:.17,.7);
   startToneMusic();
  }catch(e){}
 }
@@ -641,7 +669,7 @@ function resetGame(toMenu=true){
 let hintTimer=0,steerHintShown=false;
 function startGame(){audio();startToneMusic();const fromMenu=G.state==='menu';resetGame(false);G.camT=fromMenu?0:1;if(fromMenu){const menu=$('menuOv');menu.classList.add('leaving');setTimeout(()=>menu.classList.remove('leaving'),520)}G.cruise=SPEED_START;G.boost=0;G.speed=SPEED_START;banner('🚀 שחר בחלל · '+ZONES[0].gravName,1600);sfx.start();updateHUD(true);const h=$('hint');h.style.opacity=1;clearTimeout(hintTimer);hintTimer=setTimeout(()=>h.style.opacity=0,5200);
  if(!steerHintShown){steerHintShown=true;const sh=$('steerHint');sh.style.opacity=1;setTimeout(()=>sh.style.opacity=0,2900)}}
-function gameOver(){G.state='over';stopToneMusic();sfx.over();if(engineGain)engineGain.gain.value=0;
+function gameOver(){G.state='over';stopToneMusic();sfx.over();
  $('overText').innerHTML='ניקוד: <b>'+fmt(G.score)+'</b><br>הגעתם לשלב '+G.stage+' · '+ZONES[G.zone].name;
  $('overBest').textContent='🏆 השיא שלי: '+fmt(best);show('overOv');updateHUD(true)}
 function resetSpeedAfterFailure(){G.cruise=SPEED_START;G.boost=0;G.sticky=0}
@@ -703,7 +731,7 @@ $('startBtn').onclick=startGame;$('againBtn').onclick=startGame;
 $('resetBtn').onclick=()=>{audio();resetGame(true);startToneMusic()};
 $('resumeBtn').onclick=()=>{if(G.state==='paused'){G.state='playing';show(null);audio();startToneMusic()}};
 $('muteBtn').onclick=()=>{muted=!muted;localStorage.setItem('game-bite-sky-roads-muted',muted?'1':'0');audio();if(master)master.gain.value=muted?0:.9;try{window.Tone&&(window.Tone.getDestination().mute=muted)}catch(e){}if(muted)stopToneMusic();else startToneMusic();updateHUD(true)};
-function autoPause(){stopToneMusic();if(engineGain)engineGain.gain.value=0;if(G.state==='playing'){G.state='paused';show('pauseOv')}}
+function autoPause(){stopToneMusic();if(G.state==='playing'){G.state='paused';show('pauseOv')}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)autoPause()});
 addEventListener('blur',autoPause);addEventListener('pagehide',autoPause);addEventListener('focus',()=>{if(G.state==='menu')startToneMusic()});
 
@@ -896,7 +924,6 @@ function updateGame(dt){
   }
  }
  updateMusicAdaptive();
- if(engineGain&&AC){engineGain.gain.value=muted?0:.016+G.speed*.001;engineOsc.frequency.value=48+G.speed*2.4;engineFilter.frequency.value=220+G.speed*24}
  updateHUD();
 }
 function updateBackground(dt){
