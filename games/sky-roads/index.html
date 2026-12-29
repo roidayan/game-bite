@@ -79,7 +79,7 @@ h1{font-size:18px;margin:0;font-weight:900;line-height:1.05;white-space:nowrap}
 <div id="wrap">
 <header>
 <div class="gb-icon" aria-hidden="true"><svg viewBox="0 0 100 100" width="44" height="44"><rect width="100" height="100" fill="#0b1026"/><path d="M28 92 L44 42 H56 L72 92 L60 92 L54 62 H46 L40 92Z" fill="#22d3ee"/><path d="M50 8 L59 35 L50 29 L41 35Z" fill="#f8fafc"/><path d="M42 34 L26 50 L43 46 M58 34 L74 50 L57 46" fill="#fb923c"/><circle cx="50" cy="24" r="4.5" fill="#38bdf8"/><circle cx="17" cy="18" r="2" fill="#fff"/><circle cx="84" cy="22" r="2.4" fill="#fde68a"/></svg></div>
-<div><h1>דרך הכוכבים</h1><div class="sub">טסים · קופצים · שורדים 🚀</div><div class="gb-stamp">עודכן 29.12.2026 · 22:26</div></div>
+<div><h1>דרך הכוכבים</h1><div class="sub">טסים · קופצים · שורדים 🚀</div><div class="gb-stamp">עודכן 29.12.2026 · 22:36</div></div>
 <div class="gb-actions"><button class="gb-btn" id="muteBtn" aria-label="צליל">🔊</button><a class="gb-btn" href="../../" aria-label="כל המשחקים">🏠</a></div>
 </header>
 <div id="hud">
@@ -136,7 +136,7 @@ const ZONES=[
 {name:'כוכב קרח',sky:0x06283d,fog:0x155e75,tile:0x67e8f9,tile2:0x0e7490,tile3:0xa5f3fc,tile4:0x155e75,edge:0xffffff,post:0xecfeff,sun:0xbde0fe,amb:0xa5f3fc,grav:18,gravName:'כבידה חלקה'},
 {name:'לבה',sky:0x1b0b2e,fog:0x4c1d4d,tile:0xf97316,tile2:0x991b1b,tile3:0xfbbf24,tile4:0x7c2d12,edge:0xffedd5,post:0xfdba74,sun:0xff6b35,amb:0xfca5a5,grav:22,gravName:'כבידה כבדה'},
 {name:'חלל עמוק',sky:0x0d1038,fog:0x312e81,tile:0x6366f1,tile2:0x312e81,tile3:0x818cf8,tile4:0x1e1b4b,edge:0xe0e7ff,post:0xc4b5fd,sun:0xe0e7ff,amb:0xa5b4fc,grav:16.5,gravName:'כבידה חללית'}];
-const SPEED_START=16,SPEED_ACCEL=.65,SPEED_CAP=36,SHIP_SCALE=.62;
+const SPEED_START=16,SPEED_ACCEL=.65,SPEED_CAP=36,SHIP_SCALE=.62,SHIP_EDGE=2.88,SHIP_HOVER=.24;
 const CAM_TRANSITION=.95;
 const G={state:'menu',score:0,dist:0,stage:1,zone:0,speed:0,cruise:SPEED_START,boost:0,sticky:0,spawn:0,camT:0,hearts:3,shield:0,magnet:0,slow:0,double:0,invuln:0,fall:0,crash:0,time:0,slippery:0,seenSpecial:{},quality:0,slowFrames:0,goodTime:0};
 const ship={x:0,y:0,z:0,vy:0,vx:0,ground:0,air:false,squash:0,bank:0};
@@ -233,7 +233,7 @@ const shieldShell=new THREE.Mesh(new THREE.IcosahedronGeometry(1.02,1),new THREE
 shieldMesh.add(shieldShell);shieldMesh.position.y=.58;shieldMesh.visible=false;shipG.add(shieldMesh);
 const blob=new THREE.Mesh(new THREE.CircleGeometry(.78,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.42,depthWrite:false}));
 blob.rotation.x=-Math.PI/2;blob.position.y=.03;scene.add(blob);
-const blobRing=new THREE.Mesh(new THREE.RingGeometry(.66,.78,32),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide}));
+const blobRing=new THREE.Mesh(new THREE.RingGeometry(.66,.78,32),new THREE.MeshBasicMaterial({color:0x67e8f9,transparent:true,opacity:.5,depthWrite:false,side:THREE.DoubleSide}));
 blobRing.rotation.x=-Math.PI/2;blobRing.position.y=.04;scene.add(blobRing);
 const spawnBeam=new THREE.Group();
 const spawnBeamMesh=new THREE.Mesh(new THREE.CylinderGeometry(.55,.82,5.2,28,1,true),new THREE.MeshBasicMaterial({color:0x67e8f9,transparent:true,opacity:.14,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));spawnBeamMesh.position.y=2.2;spawnBeam.add(spawnBeamMesh);
@@ -586,7 +586,7 @@ function collect(p,row){
  else if(p.type==='burning'){banner('🔥 אריח בוער!',1100);burst(x,py,row.z,0xef4444,34,3.6,3);hurt('crash')}
  updateHUD(true);
 }
-function jump(){if(G.state!=='playing'||ship.air||G.fall>0||G.crash>0||G.spawn>0)return;audio();ship.vy=9.7*Math.sqrt(ZONES[G.zone].grav/19);ship.air=true;ship.squash=-.18;sfx.jump();burst(ship.x,ship.y+.15,.4,0xbae6fd,12,1.8,.7)}
+function jump(){if(G.state!=='playing'||ship.air||G.fall>0||G.crash>0||G.spawn>0)return;audio();ship.vy=11*Math.sqrt(ZONES[G.zone].grav/19);ship.air=true;ship.squash=-.18;sfx.jump();burst(ship.x,ship.y+.15,.4,0xbae6fd,12,1.8,.7)}
 
 /* input: relative drag, tap jump, keyboard */
 const steerUI=$('steerUI'),steerKnob=$('steerKnob');let stageRect=null;
@@ -598,7 +598,7 @@ function showSteer(e,totalDx){const r=stageRect||(stageRect=stageEl.getBoundingC
  steerUI.style.transform='translate3d('+x+'px,'+y+'px,0)';steerUI.style.opacity=.94;
  steerKnob.style.transform='translateX('+clamp(totalDx*.42,-34,34)+'px)'}
 canvas.addEventListener('pointerdown',e=>{audio();stageRect=stageEl.getBoundingClientRect();if(drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,totalDx:0};showSteer(e,0);try{canvas.setPointerCapture(e.pointerId)}catch(err){}});
-canvas.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x;drag.totalDx+=dx;showSteer(e,drag.totalDx);ship.x=clamp(ship.x+dx*(G.slippery>0?.006:.018),-3.25,3.25);ship.vx=clamp(ship.vx+dx*.22,-5,5);drag.x=e.clientX;if(Math.abs(dx)>7&&Math.random()<.25)sfx.whoosh()});
+canvas.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x;drag.totalDx+=dx;showSteer(e,drag.totalDx);ship.x=clamp(ship.x+dx*(G.slippery>0?.006:.018),-SHIP_EDGE,SHIP_EDGE);ship.vx=clamp(ship.vx+dx*.22,-5,5);drag.x=e.clientX;if(Math.abs(dx)>7&&Math.random()<.25)sfx.whoosh()});
 function endDrag(e){if(!drag||e.pointerId!==drag.id)return;drag=null;steerUI.style.opacity=0}
 canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);
 $('jumpBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();jump()});
@@ -667,9 +667,9 @@ function updateTrackVisuals(){
     const x=idx?3.58:-3.58,edgeOn=idx?r.tiles[6]:r.tiles[0],si=slot*4+idx,ri=slot*2+idx,pi=ri;
     setInst(sideMesh,si,x,edgeOn?-.42:-40,r.z);
     if(dirty)sideMesh.setColorAt(si,tmpColor.set(r.zone.tile2).multiplyScalar(.72));
-    setInst(railMesh,ri,x*.97,edgeOn&&!r.tunnel?.38:-40,r.z);
+    setInst(railMesh,ri,x*.97,edgeOn&&!r.tunnel?.22:-40,r.z);
     if(dirty)railMesh.setColorAt(ri,tmpColor.set(r.zone.edge));
-    setInst(postMesh,pi,x,edgeOn?.62+Math.sin(G.time*3+r.dist)*.04:-40,r.z);
+    setInst(postMesh,pi,x,edgeOn?.46+Math.sin(G.time*3+r.dist)*.03:-40,r.z);
     if(dirty)postMesh.setColorAt(pi,tmpColor.set(r.zone.post));
   }
   const deckEdge=r.feature==='deck'&&(r.upper[5]||r.upper[6]);
@@ -731,9 +731,9 @@ function updateTrackVisuals(){
  const flash=.62+Math.abs(Math.sin(G.time*7))*.38;pitWarnMat.opacity=flash;pitGlowMat.opacity=.55+Math.abs(Math.sin(G.time*7+1))*.45;
  let oi=0,ui=0;
  for(const r of rows){
-  for(const o of r.obstacles){if(oi>=obstaclePool.length)break;const g=obstaclePool[oi++];g.visible=true;
+  for(const o of r.obstacles){if(r.z>1.35)continue;if(oi>=obstaclePool.length)break;const g=obstaclePool[oi++];g.visible=true;
    const x=laneX(o.lane)+(o.type==='moving'?Math.sin(G.time*1.7+o.phase)*.85:0);o.x=x;g.position.set(x,o.baseY||0,r.z);g.rotation.y=o.type==='moving'?Math.sin(G.time*2+o.phase)*.18:0}
-  for(const p of r.pickups){if(p.taken||ui>=pickupPool.length)continue;const g=pickupPool[ui++];if(g.userData.type!==p.type)buildPickup(g,p.type);g.visible=true;
+  for(const p of r.pickups){if(r.z>1.35||p.taken||ui>=pickupPool.length)continue;const g=pickupPool[ui++];if(g.userData.type!==p.type)buildPickup(g,p.type);g.visible=true;
    let x=laneX(p.lane),y=(p.y??.95)+Math.sin(G.time*3.4+r.dist)*.1;
    if(G.magnet>0&&p.type==='star'&&r.z>-15&&r.z<2){x=lerp(x,ship.x,.48);y=lerp(y,ship.y+.75,.35)}
    g.position.set(x,y,r.z);g.rotation.y+=.035;g.rotation.z=p.type==='magnet'?.7:Math.sin(G.time*2+r.dist)*.12}
@@ -755,10 +755,10 @@ function updateGame(dt){
    banner('🏁 שלב הושלם! ✨ '+ZONES[G.zone].name+' · '+ZONES[G.zone].gravName,2400);
    burst(ship.x,2,-4,0xfacc15,60,6,4);burst(ship.x,2,-4,0x67e8f9,50,5,3);
    const f=$('flash');f.style.transition='none';f.style.opacity=.82;requestAnimationFrame(()=>{f.style.transition='opacity .7s';f.style.opacity=0})}
- const steer=G.slippery>0?2.4:7.2;if(G.slippery>0)ship.x=clamp(ship.x+ship.vx*dt*.55,-3.25,3.25);
- if(keys.arrowleft||keys.a)ship.x=clamp(ship.x-steer*dt,-3.25,3.25);
- if(keys.arrowright||keys.d)ship.x=clamp(ship.x+steer*dt,-3.25,3.25);
- ship.bank=lerp(ship.bank,clamp(-ship.vx*.09,-.55,.55),1-Math.exp(-dt*8));ship.vx*=Math.exp(-dt*7);
+ const steer=G.slippery>0?2.4:7.2;if(G.slippery>0)ship.x=clamp(ship.x+ship.vx*dt*.55,-SHIP_EDGE,SHIP_EDGE);
+ if(keys.arrowleft||keys.a)ship.x=clamp(ship.x-steer*dt,-SHIP_EDGE,SHIP_EDGE);
+ if(keys.arrowright||keys.d)ship.x=clamp(ship.x+steer*dt,-SHIP_EDGE,SHIP_EDGE);
+ const edgeDamp=1-Math.max(0,Math.abs(ship.x)-2.35)/SHIP_EDGE*.55;ship.bank=lerp(ship.bank,clamp(-ship.vx*.075,-.34,.34)*edgeDamp,1-Math.exp(-dt*9));ship.vx*=Math.exp(-dt*7);
  for(const r of rows)r.z+=dz;
  while(rows.length&&rows[0].z>12){const old=rows.shift();const r=makeRow(nextRowDist,old);r.z=rows[rows.length-1].z-ROW_D;rows.push(r);nextRowDist+=ROW_D}
  const ground=groundAt(ship.x,ship.y);ship.ground=ground;
@@ -766,12 +766,12 @@ function updateGame(dt){
  else if(G.crash>0){G.crash-=dt;shipG.rotation.z+=dt*7;shipG.rotation.x-=dt*2.2;ship.z-=dt*1.4;ship.y=Math.max(-.35,ship.y-dt*1.7);if(Math.random()<.65)burst(ship.x,ship.y+.65,ship.z,0xf97316,3,1.4,1.4);if(G.crash<=0)respawn('crash')}
  else{
   if(ship.air||ship.y>Math.max(0,ground)){
-   ship.vy-=ZONES[G.zone].grav*dt;ship.y+=ship.vy*dt;
+   ship.vy-=ZONES[G.zone].grav*(ship.vy>0?1.3:1.7)*dt;ship.y+=ship.vy*dt;
    if(ground>-50&&ship.y<=ground&&ship.vy<=0){ship.y=ground;ship.air=false;ship.vy=0;ship.squash=.22;sfx.land();burst(ship.x,.12,.35,0xbae6fd,14,2,.8)}
   }else if(ground<=-50){hurt('fall')}
   else{ship.y=ground;const r=rowAtShip(),lane=clamp(Math.round(ship.x+3),0,6);
    if(r&&r.kind[lane]==='speed'&&!r.checked){r.checked=true;G.boost=Math.min(7,G.boost+5);addScore(30);banner('⚡ פס מהירות!',900);sfx.bonus();burst(ship.x,.3,0,0xfacc15,24,3,2)}
-   if(r&&r.kind[lane]==='launch'&&!r.checked){r.checked=true;ship.vy=10.8*Math.sqrt(ZONES[G.zone].grav/19);ship.air=true;G.boost=Math.min(7,G.boost+2.2);banner('🕳️ קופצים מעל הבור!',1200);sfx.jump();burst(ship.x,.5,0,0xfacc15,26,3,2.5)}}
+   if(r&&r.kind[lane]==='launch'&&!r.checked){r.checked=true;ship.vy=12.4*Math.sqrt(ZONES[G.zone].grav/19);ship.air=true;G.boost=Math.min(7,G.boost+2.2);banner('🕳️ קופצים מעל הבור!',1200);sfx.jump();burst(ship.x,.5,0,0xfacc15,26,3,2.5)}}
  }
  for(const r of rows){
   if(r.gate&&!r.gateChecked&&r.z>=-.55){r.gateChecked=true;const lane=clamp(Math.round(ship.x+3),0,6);
@@ -818,7 +818,7 @@ function frame(now){
  ship.squash*=Math.exp(-dt*9);
  const blink=G.invuln>0&&G.spawn<=0&&Math.floor(now/110)%2===0;
  shipG.visible=!blink&&G.state!=='over';
- shipG.position.set(ship.x,ship.y+introLift,(ship.z||0)+introZ);
+ const hover=(G.fall>0||G.crash>0)?0:SHIP_HOVER+Math.sin(G.time*5.2)*.018;shipG.position.set(ship.x,ship.y+hover+introLift,(ship.z||0)+.38+introZ);
  if(G.fall<=0&&G.crash<=0){shipG.rotation.z=ship.bank;shipG.rotation.x=ship.air?clamp(-ship.vy*.018,-.28,.34):0;ship.z=lerp(ship.z||0,0,1-Math.exp(-dt*5))}
  const fallScale=G.fall>0?clamp(.45+G.fall/1.45*.55,.45,1):G.crash>0?clamp(.55+G.crash/1.05*.45,.55,1):G.spawn>0?clamp(1.12-G.spawn/1.15*.57,.55,1.12):1;
  shipG.scale.set(SHIP_SCALE*fallScale*(1+ship.squash*.35),SHIP_SCALE*fallScale*(1-ship.squash*.45),SHIP_SCALE*fallScale*(1+ship.squash*.2));
@@ -827,12 +827,12 @@ function frame(now){
  flames.forEach((f,i)=>{f.scale.set(1,1,.75+G.speed*.035+Math.sin(now*.045+i*2)*.16);f.material.opacity=.68+Math.min(.28,G.speed*.008)});
  engineGlows.forEach((g,i)=>g.scale.setScalar(.78+G.speed*.02+Math.sin(now*.04+i*2)*.1));
  const floorY=ship.ground>-50?ship.ground:0,heightAbove=Math.max(0,ship.y-floorY);
- blob.position.set(ship.x,floorY+.03,.15+introZ);blobRing.position.set(ship.x,floorY+.045,.15+introZ);
- const bs=clamp(.68-heightAbove*.09,.3,.68);blob.scale.set(bs,bs,1);blobRing.scale.set(bs,bs,1);
- blob.material.opacity=ship.ground>-50?.46*bs:0;blobRing.material.opacity=ship.ground>-50?.34*bs:0;
+ blob.position.set(ship.x,floorY+.035,.53+introZ);blobRing.position.set(ship.x,floorY+.055,.53+introZ);
+ const bs=clamp(.72-heightAbove*.09,.32,.72);blob.scale.set(bs,bs,1);blobRing.scale.set(bs,bs,1);
+ blob.material.opacity=ship.ground>-50?.52*bs:0;blobRing.material.opacity=ship.ground>-50?.48*bs:0;
  const shake=(G.fall>0||G.crash>0)?Math.sin(now*.09)*.09:0;
- const gameCamX=ship.x*.42+shake,gameCamY=6.45+clamp(ship.y,-2,3)*.24,gameCamZ=8.8;
- const gameLookX=ship.x*.66,gameLookY=1.25+clamp(ship.y*.35,-.7,.8);
+ const gameCamX=ship.x*.52+shake,gameCamY=6.45+clamp(ship.y,-2,3)*.24,gameCamZ=8.8;
+ const gameLookX=ship.x*.74,gameLookY=1.25+clamp(ship.y*.35,-.7,.8);
  camera.position.set(lerp(0,gameCamX,camEase),lerp(4.75,gameCamY,camEase),lerp(9.4,gameCamZ,camEase));
  camera.lookAt(lerp(0,gameLookX,camEase),lerp(1.15,gameLookY,camEase),-13);
  rim.position.set(ship.x,2.6,3.6);
