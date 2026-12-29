@@ -203,7 +203,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 18:43</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 18:44</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -639,12 +639,206 @@ const DIALOGUE_VARIANTS={
    {who:'leo',text:'One more street and we made it!',he:'עוד רחוב אחד והגענו!'}],
   outro:'Right on time — and the clip is going viral!'}]
 };
+
+/* Extra dialogue scenes: three more complete scripts per mission (six total
+   with the base script), each tied to the same run items, listening target
+   and grammar/expression goals, with new vocabulary in context. */
+const EXTRA_DIALOGUE_VARIANTS={
+1:[
+ {intro:[
+   {who:'nova',text:'Maya, your controller light is blinking red.',he:'מאיה, נורת השלט שלך מהבהבת באדום.'},
+   {who:'maya',text:'Oh no, it is about to run out of battery before the stream!',he:'אוי לא, הסוללה עומדת להיגמר לפני הסטרים!'},
+   {who:'leo',text:'Courier, can you bring spare batteries and a backup controller?',he:'שליח, תוכל להביא סוללות חלופיות ושלט גיבוי?'}],
+  choice:{q:'What should you bring first?',hint:'run out of battery = להיגמר הסוללה',replyWho:'leo',options:[
+   {t:'A backup controller and spare batteries.',ok:true,reply:'Perfect. That keeps the stream alive.'},
+   {t:'A squishy and some fries.',ok:false,reply:'Snacks are great, but they cannot power a controller.'},
+   {t:'Only a trophy for the winner.',ok:false,reply:'We need gear before anyone can win.'}]},
+  mid:[
+   {who:'maya',text:'The controller works again. Now I need my headset for the chat.',he:'השלט עובד שוב. עכשיו אני צריכה את האוזניות לצ׳אט.'},
+   {who:'nova',text:'Listen carefully — headset, not headphones for music only.',he:'הקשיבו היטב — אוזניות עם מיקרופון, לא רק אוזניות למוזיקה.'}],
+  outro:'Battery saved, headset on — we are live!'},
+ {intro:[
+   {who:'leo',text:'The chat is counting down, but Maya has no controller.',he:'הצ׳אט סופר לאחור, אבל למאיה אין שלט.'},
+   {who:'maya',text:'I lost it on the way here yesterday.',he:'איבדתי אותו בדרך לכאן אתמול.'},
+   {who:'nova',text:'Then check the game shop before the countdown ends.',he:'אז בדקו בחנות המשחקים לפני שהספירה לאחור מסתיימת.'}],
+  choice:{q:'Which sentence is correct?',hint:'lost הוא עבר של lose',replyWho:'maya',options:[
+   {t:'Maya lost her controller yesterday.',ok:true,reply:'Exactly. Please help me replace it.'},
+   {t:'Maya loses her controller yesterday.',ok:false,reply:'Yesterday needs the past form: lost.'},
+   {t:'Maya lose her controller yesterday.',ok:false,reply:'With Maya, the past form is lost.'}]},
+  mid:[
+   {who:'leo',text:'Good, we have a controller. Maya still needs her headset.',he:'טוב, יש לנו שלט. מאיה עדיין צריכה את האוזניות שלה.'},
+   {who:'maya',text:'Bring the headset and we are ready to go live.',he:'תביאו את האוזניות ואנחנו מוכנים לעלות ללייב.'}],
+  outro:'Countdown complete — the stream is live!'},
+ {intro:[
+   {who:'maya',text:'My controller button is sticky, and my headset echoes.',he:'הכפתור בשלט שלי דביק, והאוזניות שלי מהדהדות.'},
+   {who:'nova',text:'A backup set from the game shop will fix both problems.',he:'ערכת גיבוי מחנות המשחקים תפתור את שתי הבעיות.'},
+   {who:'leo',text:'Courier, could you pick it up for us, please?',he:'שליח, תוכל להביא אותה בשבילנו, בבקשה?'}],
+  choice:{q:'What is the polite answer?',hint:'could you... please? היא בקשה מנומסת',replyWho:'leo',options:[
+   {t:'Of course. I’ll pick it up now.',ok:true,reply:'Thanks! Start with the controller.'},
+   {t:'No. Pick it up yourself.',ok:false,reply:'We are stuck here preparing the stream.'},
+   {t:'Maybe next week, if I remember.',ok:false,reply:'The stream is tonight, not next week.'}]},
+  mid:[
+   {who:'nova',text:'The new controller feels smooth. Now bring Maya’s headset.',he:'השלט החדש חלק. עכשיו תביאו את האוזניות של מאיה.'},
+   {who:'maya',text:'No echo this time, please!',he:'בלי הד הפעם, בבקשה!'}],
+  outro:'Smooth controller, clear voice — great stream!'}],
+2:[
+ {intro:[
+   {who:'leo',text:'My screen keeps flickering every few seconds.',he:'המסך שלי ממשיך להבהב כל כמה שניות.'},
+   {who:'nova',text:'That sounds like a loose cable, not a broken PC.',he:'זה נשמע כמו כבל רופף, לא מחשב שבור.'},
+   {who:'maya',text:'Turn it off first, then check the cable and charger.',he:'כבה אותו קודם, ואז בדוק את הכבל והמטען.'}],
+  choice:{q:'What does “turn off” mean?',hint:'turn off = לכבות; turn on = להדליק',replyWho:'maya',options:[
+   {t:'To switch something off.',ok:true,reply:'Exactly. Safety first, then check the cable.'},
+   {t:'To turn left at a shop.',ok:false,reply:'That is a direction, not a power switch.'},
+   {t:'To make something louder.',ok:false,reply:'That is turn up, not turn off.'}]},
+  mid:[
+   {who:'leo',text:'The cable is tight now, but the charger is still missing.',he:'הכבל מחובר היטב עכשיו, אבל המטען עדיין חסר.'},
+   {who:'nova',text:'Bring the charger and we can turn the PC on again.',he:'תביאו את המטען ונוכל להדליק את המחשב שוב.'}],
+  outro:'No more flickering — the PC is working!'},
+ {intro:[
+   {who:'maya',text:'Leo, your game update stopped at ninety percent.',he:'ליאו, עדכון המשחק שלך נעצר בתשעים אחוז.'},
+   {who:'leo',text:'The charger is missing, so the PC went to sleep.',he:'המטען חסר, אז המחשב נכנס למצב שינה.'},
+   {who:'nova',text:'Courier, please look for a charger and a spare cable.',he:'שליח, בבקשה חפשו מטען וכבל חלופי.'}],
+  choice:{q:'What does “plug in” mean?',hint:'plug in = לחבר לחשמל',replyWho:'nova',options:[
+   {t:'To connect something to power.',ok:true,reply:'Exactly. Then the update can finish.'},
+   {t:'To close a game window.',ok:false,reply:'Closing a window will not charge the PC.'},
+   {t:'To download a new game.',ok:false,reply:'Downloading needs power first.'}]},
+  mid:[
+   {who:'leo',text:'The cable is here. Now I just need the charger.',he:'הכבל כאן. עכשיו אני רק צריך את המטען.'},
+   {who:'maya',text:'Plug it in, but check the AI answer before you change settings.',he:'חבר אותו לחשמל, אבל בדוק את תשובת ה־AI לפני שאתה משנה הגדרות.'}],
+  outro:'Update complete — the game is working!'},
+ {intro:[
+   {who:'nova',text:'Leo, three keyboard keys are stuck with cat hair.',he:'ליאו, שלושה מקשים במקלדת תקועים עם שיער חתול.'},
+   {who:'leo',text:'And the PC will not turn on without a charger.',he:'והמחשב לא יידלק בלי מטען.'},
+   {who:'maya',text:'Courier, what should we check first?',he:'שליח, מה כדאי לבדוק קודם?'}],
+  choice:{q:'What should you check first?',hint:'קודם בודקים חשמל וכבלים',replyWho:'maya',options:[
+   {t:'The power cable and charger.',ok:true,reply:'Right. No power means no PC.'},
+   {t:'The colour of the keyboard.',ok:false,reply:'Colour will not turn the PC on.'},
+   {t:'A spoon from the kitchen.',ok:false,reply:'A spoon cannot fix a computer.'}]},
+  mid:[
+   {who:'leo',text:'The keyboard is clean. Bring the charger, please.',he:'המקלדת נקייה. תביאו את המטען, בבקשה.'},
+   {who:'nova',text:'Then Leo can finally press the power button.',he:'ואז ליאו סוף סוף יוכל ללחוץ על כפתור ההפעלה.'}],
+  outro:'Clean keyboard, working PC, happy cat!'}],
+3:[
+ {intro:[
+   {who:'maya',text:'Our fourth player is stuck in traffic.',he:'השחקן הרביעי שלנו תקוע בפקק.'},
+   {who:'leo',text:'We have played together since 2020, so we know the plan.',he:'אנחנו משחקים יחד מאז 2020, אז אנחנו מכירים את התוכנית.'},
+   {who:'nova',text:'Courier, can you take his place tonight?',he:'שליח, תוכל להחליף אותו הערב?'}],
+  choice:{q:'Which sentence is correct?',hint:'since לפני נקודת זמן; for לפני משך זמן',replyWho:'leo',options:[
+   {t:'We have played together since 2020.',ok:true,reply:'Exactly. Now join us and learn the plan.'},
+   {t:'We have played together for 2020.',ok:false,reply:'2020 is a starting point, so use since.'},
+   {t:'We have played together at 2020.',ok:false,reply:'Use since with a year like 2020.'}]},
+  mid:[
+   {who:'nova',text:'We practiced for two hours, so stay close to the team.',he:'התאמנו במשך שעתיים, אז הישארו קרוב לקבוצה.'},
+   {who:'maya',text:'Grab the ticket and meet us in the lobby.',he:'קחו את הכרטיס ופגשו אותנו בלובי.'}],
+  outro:'Traffic could not stop this team!'},
+ {intro:[
+   {who:'leo',text:'The team jerseys are ready, but we still need a player.',he:'חולצות הקבוצה מוכנות, אבל עדיין צריך שחקן.'},
+   {who:'maya',text:'I am in charge of the microphone check.',he:'אני אחראית על בדיקת המיקרופון.'},
+   {who:'nova',text:'Courier, will you join before the lobby closes?',he:'שליח, תצטרפו לפני שהלובי נסגר?'}],
+  choice:{q:'What does “in charge of” mean?',hint:'in charge of = אחראי על',replyWho:'maya',options:[
+   {t:'Responsible for something.',ok:true,reply:'Exactly. I check the microphones, you play.'},
+   {t:'Charging a phone battery.',ok:false,reply:'That is charging, not being in charge.'},
+   {t:'Running away from the team.',ok:false,reply:'No, the person in charge helps the team.'}]},
+  mid:[
+   {who:'leo',text:'Microphone check done. We practiced for two hours yesterday.',he:'בדיקת המיקרופון הסתיימה. התאמנו במשך שעתיים אתמול.'},
+   {who:'maya',text:'Bring the ticket and your jersey.',he:'תביאו את הכרטיס ואת החולצה שלכם.'}],
+  outro:'Full team, clear microphones — boss level time!'},
+ {intro:[
+   {who:'nova',text:'The boss level is harder than we expected.',he:'שלב הבוס קשה יותר ממה שציפינו.'},
+   {who:'maya',text:'That is why we practiced for two hours.',he:'בגלל זה התאמנו במשך שעתיים.'},
+   {who:'leo',text:'We still need one player. Courier, are you in?',he:'עדיין צריך שחקן אחד. שליח, אתם בפנים?'}],
+  choice:{q:'How long did they practice?',hint:'for two hours = במשך שעתיים',replyWho:'maya',options:[
+   {t:'For two hours.',ok:true,reply:'Right. Now join us before the lobby closes.'},
+   {t:'Since two hours.',ok:false,reply:'Use for with a length of time.'},
+   {t:'At two hours.',ok:false,reply:'At is for a clock time, not a length.'}]},
+  mid:[
+   {who:'leo',text:'I have known this team since 2020. Trust the plan.',he:'אני מכיר את הקבוצה הזאת מאז 2020. סמכו על התוכנית.'},
+   {who:'nova',text:'Ticket first, then straight to the lobby.',he:'קודם הכרטיס, ואז ישר ללובי.'}],
+  outro:'Practice paid off — the boss is beaten!'}],
+4:[
+ {intro:[
+   {who:'nova',text:'Roadworks are blocking the main street.',he:'עבודות בכביש חוסמות את הרחוב הראשי.'},
+   {who:'leo',text:'We need a detour behind the bubble tea shop.',he:'אנחנו צריכים מעקף מאחורי חנות התה בועות.'},
+   {who:'maya',text:'Follow the map and turn left at the café.',he:'עקבו אחרי המפה ופנו שמאלה ליד בית הקפה.'}],
+  choice:{q:'What is a detour?',hint:'detour = מעקף / דרך חלופית',replyWho:'leo',options:[
+   {t:'A different way around a blocked road.',ok:true,reply:'Exactly. It is our shortcut tonight.'},
+   {t:'A closed sign on a shop.',ok:false,reply:'A closed sign does not show another way.'},
+   {t:'A break for bubble tea.',ok:false,reply:'Tasty, but it will not move us forward.'}]},
+  mid:[
+   {who:'maya',text:'This gate is closed, so the detour continues left.',he:'השער הזה סגור, אז המעקף ממשיך שמאלה.'},
+   {who:'nova',text:'Don’t give up — bring the map and follow the signs.',he:'אל תוותרו — הביאו את המפה ועקבו אחרי השלטים.'}],
+  outro:'Detour complete — shortcut found!'},
+ {intro:[
+   {who:'leo',text:'The sign points right, but the café is on the left.',he:'השלט מצביע ימינה, אבל בית הקפה נמצא משמאל.'},
+   {who:'maya',text:'Trust the map. The shortcut turns left at the café.',he:'סמכו על המפה. קיצור הדרך פונה שמאלה ליד בית הקפה.'},
+   {who:'nova',text:'Courier, which way should we go?',he:'שליח, לאיזה כיוון כדאי ללכת?'}],
+  choice:{q:'Which way should you go?',hint:'left = שמאלה; right = ימינה',replyWho:'maya',options:[
+   {t:'Turn left at the café.',ok:true,reply:'Correct. That is the shortcut.'},
+   {t:'Turn right at the closed gate.',ok:false,reply:'The closed gate blocks that way.'},
+   {t:'Go back to the main road.',ok:false,reply:'The main road is the long way.'}]},
+  mid:[
+   {who:'nova',text:'Wait, that shop sign says “closed”.',he:'רגע, שלט החנות אומר “סגור”.'},
+   {who:'leo',text:'We’ll go around with the map. Don’t give up.',he:'נעקוף עם המפה. אל תוותרו.'}],
+  outro:'Left turn taken — shortcut found!'},
+ {intro:[
+   {who:'maya',text:'The side gate is locked, but I have a key somewhere.',he:'שער הצד נעול, אבל יש לי מפתח איפשהו.'},
+   {who:'leo',text:'My phone map is offline, so use the compass.',he:'המפה בטלפון שלי לא מחוברת, אז השתמשו במצפן.'},
+   {who:'nova',text:'We ran into a problem, but the shortcut is close.',he:'נתקלנו בבעיה, אבל קיצור הדרך קרוב.'}],
+  choice:{q:'What does “ran into a problem” mean?',hint:'run into = להיתקל ב',replyWho:'nova',options:[
+   {t:'We met a problem by chance.',ok:true,reply:'Exactly. Now help us get past it.'},
+   {t:'We ran inside a shop.',ok:false,reply:'No, run into here means meet unexpectedly.'},
+   {t:'We solved every problem already.',ok:false,reply:'Not yet — the gate is still locked.'}]},
+  mid:[
+   {who:'leo',text:'The key opened the gate, but this sign says “closed”.',he:'המפתח פתח את השער, אבל השלט אומר “סגור”.'},
+   {who:'maya',text:'Bring the map and don’t give up now.',he:'הביאו את המפה ואל תוותרו עכשיו.'}],
+  outro:'Locked gate, closed sign, still found it!'}],
+5:[
+ {intro:[
+   {who:'maya',text:'The arena doors close in ten minutes.',he:'דלתות האולם נסגרות בעוד עשר דקות.'},
+   {who:'leo',text:'We must hurry, and we must not drop the ticket.',he:'אנחנו חייבים למהר, ואסור לנו להפיל את הכרטיס.'},
+   {who:'nova',text:'Courier, take the shortcut and bring the controller.',he:'שליח, קחו את קיצור הדרך והביאו את השלט.'}],
+  choice:{q:'What does “must not” mean?',hint:'must not = אסור; must = חייבים',replyWho:'leo',options:[
+   {t:'It is not allowed.',ok:true,reply:'Exactly. Hold the ticket tight and hurry.'},
+   {t:'It is not necessary.',ok:false,reply:'That is “do not have to”, not “must not”.'},
+   {t:'It is already finished.',ok:false,reply:'The final has not started yet.'}]},
+  mid:[
+   {who:'nova',text:'Arena lights ahead — we are almost there.',he:'אורות האולם לפנינו — אנחנו כמעט שם.'},
+   {who:'maya',text:'Bring the trophy and keep going!',he:'הביאו את הגביע והמשיכו!'}],
+  outro:'Doors open, team inside — champions!'},
+ {intro:[
+   {who:'leo',text:'I am uploading the clip after the final.',he:'אני מעלה את הקליפ אחרי הגמר.'},
+   {who:'maya',text:'First we must reach the arena on time.',he:'קודם אנחנו חייבים להגיע לאולם בזמן.'},
+   {who:'nova',text:'We are almost there, but the last street is crowded.',he:'אנחנו כמעט שם, אבל הרחוב האחרון עמוס.'}],
+  choice:{q:'What does “almost there” mean?',hint:'almost = כמעט',replyWho:'nova',options:[
+   {t:'Very close, but not there yet.',ok:true,reply:'Exactly. One more street to go.'},
+   {t:'Already inside the arena.',ok:false,reply:'Not yet — keep riding.'},
+   {t:'Far away from the arena.',ok:false,reply:'No, we can already see the lights.'}]},
+  mid:[
+   {who:'maya',text:'I can see the arena. Bring the trophy!',he:'אני רואה את האולם. הביאו את הגביע!'},
+   {who:'leo',text:'Almost there — save the clip!',he:'כמעט שם — שמרו את הקליפ!'}],
+  outro:'Clip saved, final won — champions!'},
+ {intro:[
+   {who:'nova',text:'The team is waiting inside the arena.',he:'הקבוצה מחכה בתוך האולם.'},
+   {who:'maya',text:'Your ticket needs scanning at the door.',he:'צריך לסרוק את הכרטיס שלכם בדלת.'},
+   {who:'leo',text:'Courier, could you hurry with the controller, please?',he:'שליח, תוכל למהר עם השלט, בבקשה?'}],
+  choice:{q:'What is the best answer?',hint:'בחרו תשובה מנומסת ומהירה',replyWho:'leo',options:[
+   {t:'Of course. I’m on my way now.',ok:true,reply:'Great. We are almost there.'},
+   {t:'Maybe after I finish my bubble tea.',ok:false,reply:'The final starts in ten minutes!'},
+   {t:'I’ll come tomorrow with the ticket.',ok:false,reply:'Tomorrow is too late for tonight’s final.'}]},
+  mid:[
+   {who:'nova',text:'Ticket scanned. Now bring the trophy to the team.',he:'הכרטיס נסרק. עכשיו הביאו את הגביע לקבוצה.'},
+   {who:'maya',text:'Almost there — one last ride!',he:'כמעט שם — נסיעה אחרונה אחת!'}],
+  outro:'Scanned, inside, and champions!'}]
+};
 let missionDialogue=null;
 function pickDialogue(m){
-  const variants=[{intro:m.intro,choice:m.choice,mid:m.mid,outro:m.outro},...(DIALOGUE_VARIANTS[m.id]||[])];
-  const last=save.dialogueVariant&&save.dialogueVariant[m.id];
-  const pool=variants.map((v,i)=>i).filter(i=>i!==last);
+  const variants=[{intro:m.intro,choice:m.choice,mid:m.mid,outro:m.outro},...(DIALOGUE_VARIANTS[m.id]||[]),...(EXTRA_DIALOGUE_VARIANTS[m.id]||[])];
+  const history=(save.dialogueHistory&&Array.isArray(save.dialogueHistory[m.id]))?save.dialogueHistory[m.id].filter(i=>i>=0&&i<variants.length):((save.dialogueVariant&&save.dialogueVariant[m.id]!=null)?[save.dialogueVariant[m.id]]:[]);
+  const recent=history.slice(-3);
+  let pool=variants.map((v,i)=>i).filter(i=>!recent.includes(i));
+  if(!pool.length)pool=variants.map((v,i)=>i).filter(i=>i!==history[history.length-1]);
   const idx=pool[Math.floor(Math.random()*pool.length)];
+  save.dialogueHistory={...(save.dialogueHistory||{}),[m.id]:[...history,idx].slice(-3)};
   save.dialogueVariant={...(save.dialogueVariant||{}),[m.id]:idx};persist();
   return variants[idx];
 }
@@ -745,6 +939,113 @@ const TALK_HE={
  'Slowing down means missing the final.':'להאט פירושו לפספס את הגמר.',
  'The final is tonight, not tomorrow.':'הגמר הוא הערב, לא מחר.'
 };
+
+Object.assign(TALK_HE,{
+ 'What should you bring first?':'מה כדאי להביא קודם?',
+ 'Which sentence is correct?':'איזה משפט נכון?',
+ 'What is the polite answer?':'מהי התשובה המנומסת?',
+ 'What does “turn off” mean?':'מה פירוש הביטוי “turn off”?',
+ 'What does “plug in” mean?':'מה פירוש הביטוי “plug in”?',
+ 'What should you check first?':'מה כדאי לבדוק קודם?',
+ 'What does “in charge of” mean?':'מה פירוש הביטוי “in charge of”?',
+ 'How long did they practice?':'כמה זמן הם התאמנו?',
+ 'What is a detour?':'מהו מעקף?',
+ 'Which way should you go?':'לאיזה כיוון כדאי ללכת?',
+ 'What does “ran into a problem” mean?':'מה פירוש הביטוי “ran into a problem”?',
+ 'What does “must not” mean?':'מה פירוש הביטוי “must not”?',
+ 'What does “almost there” mean?':'מה פירוש הביטוי “almost there”?',
+ 'What is the best answer?':'מהי התשובה הטובה ביותר?',
+ 'A backup controller and spare batteries.':'שלט גיבוי וסוללות חלופיות.',
+ 'A squishy and some fries.':'סקווישי וקצת צ׳יפס.',
+ 'Only a trophy for the winner.':'רק גביע למנצח.',
+ 'Maya lost her controller yesterday.':'מאיה איבדה את השלט שלה אתמול.',
+ 'Maya loses her controller yesterday.':'מאיה מאבדת את השלט שלה אתמול.',
+ 'Maya lose her controller yesterday.':'מאיה לאבד את השלט שלה אתמול.',
+ 'Of course. I’ll pick it up now.':'כמובן. אביא אותו עכשיו.',
+ 'No. Pick it up yourself.':'לא. תביא אותו בעצמך.',
+ 'Maybe next week, if I remember.':'אולי בשבוע הבא, אם אזכור.',
+ 'To switch something off.':'לכבות משהו.',
+ 'To turn left at a shop.':'לפנות שמאלה ליד חנות.',
+ 'To make something louder.':'להגביר את העוצמה של משהו.',
+ 'To connect something to power.':'לחבר משהו לחשמל.',
+ 'To close a game window.':'לסגור חלון משחק.',
+ 'To download a new game.':'להוריד משחק חדש.',
+ 'The power cable and charger.':'כבל החשמל והמטען.',
+ 'The colour of the keyboard.':'הצבע של המקלדת.',
+ 'A spoon from the kitchen.':'כף מהמטבח.',
+ 'We have played together since 2020.':'אנחנו משחקים יחד מאז 2020.',
+ 'We have played together for 2020.':'אנחנו משחקים יחד במשך 2020.',
+ 'We have played together at 2020.':'אנחנו משחקים יחד ב־2020.',
+ 'Responsible for something.':'אחראי על משהו.',
+ 'Charging a phone battery.':'לטעון סוללת טלפון.',
+ 'Running away from the team.':'לברוח מהקבוצה.',
+ 'For two hours.':'במשך שעתיים.',
+ 'Since two hours.':'מאז שעתיים.',
+ 'At two hours.':'בשעתיים.',
+ 'A different way around a blocked road.':'דרך אחרת לעקוף כביש חסום.',
+ 'A closed sign on a shop.':'שלט “סגור” על חנות.',
+ 'A break for bubble tea.':'הפסקה לתה בועות.',
+ 'Turn left at the café.':'פנו שמאלה ליד בית הקפה.',
+ 'Turn right at the closed gate.':'פנו ימינה ליד השער הסגור.',
+ 'Go back to the main road.':'חזרו לכביש הראשי.',
+ 'We met a problem by chance.':'נתקלנו בבעיה במקרה.',
+ 'We ran inside a shop.':'רצנו לתוך חנות.',
+ 'We solved every problem already.':'כבר פתרנו כל בעיה.',
+ 'It is not allowed.':'זה אסור.',
+ 'It is not necessary.':'זה לא הכרחי.',
+ 'It is already finished.':'זה כבר הסתיים.',
+ 'Very close, but not there yet.':'קרוב מאוד, אבל עדיין לא שם.',
+ 'Already inside the arena.':'כבר בתוך האולם.',
+ 'Far away from the arena.':'רחוק מהאולם.',
+ 'Of course. I’m on my way now.':'כמובן. אני בדרך עכשיו.',
+ 'Maybe after I finish my bubble tea.':'אולי אחרי שאסיים את התה בועות.',
+ 'I’ll come tomorrow with the ticket.':'אבוא מחר עם הכרטיס.',
+ 'Perfect. That keeps the stream alive.':'מושלם. זה שומר על השידור.',
+ 'Snacks are great, but they cannot power a controller.':'חטיפים זה מעולה, אבל הם לא יכולים להפעיל שלט.',
+ 'We need gear before anyone can win.':'אנחנו צריכים ציוד לפני שמישהו יכול לנצח.',
+ 'Exactly. Please help me replace it.':'בדיוק. בבקשה עזרו לי להחליף אותו.',
+ 'Yesterday needs the past form: lost.':'עם yesterday צריך צורת עבר: lost.',
+ 'With Maya, the past form is lost.':'עם Maya צורת העבר היא lost.',
+ 'Thanks! Start with the controller.':'תודה! התחילו מהשלט.',
+ 'We are stuck here preparing the stream.':'אנחנו תקועים כאן ומכינים את השידור.',
+ 'The stream is tonight, not next week.':'השידור הוא הערב, לא בשבוע הבא.',
+ 'Exactly. Safety first, then check the cable.':'בדיוק. קודם בטיחות, ואז בודקים את הכבל.',
+ 'That is a direction, not a power switch.':'זה כיוון, לא מתג חשמל.',
+ 'That is turn up, not turn off.':'זה turn up, לא turn off.',
+ 'Exactly. Then the update can finish.':'בדיוק. ואז העדכון יוכל להסתיים.',
+ 'Closing a window will not charge the PC.':'סגירת חלון לא תטען את המחשב.',
+ 'Downloading needs power first.':'הורדה צריכה חשמל קודם.',
+ 'Right. No power means no PC.':'נכון. בלי חשמל אין מחשב.',
+ 'Colour will not turn the PC on.':'צבע לא ידליק את המחשב.',
+ 'A spoon cannot fix a computer.':'כף לא יכולה לתקן מחשב.',
+ 'Exactly. Now join us and learn the plan.':'בדיוק. עכשיו הצטרפו ולמדו את התוכנית.',
+ '2020 is a starting point, so use since.':'2020 היא נקודת התחלה, אז משתמשים ב־since.',
+ 'Use since with a year like 2020.':'משתמשים ב־since עם שנה כמו 2020.',
+ 'Exactly. I check the microphones, you play.':'בדיוק. אני בודקת מיקרופונים, אתם משחקים.',
+ 'That is charging, not being in charge.':'זה טעינה, לא להיות אחראי.',
+ 'No, the person in charge helps the team.':'לא, האחראי עוזר לקבוצה.',
+ 'Right. Now join us before the lobby closes.':'נכון. עכשיו הצטרפו לפני שהלובי נסגר.',
+ 'Use for with a length of time.':'משתמשים ב־for עם משך זמן.',
+ 'At is for a clock time, not a length.':'at הוא לשעה בשעון, לא למשך זמן.',
+ 'Exactly. It is our shortcut tonight.':'בדיוק. זה קיצור הדרך שלנו הערב.',
+ 'A closed sign does not show another way.':'שלט סגור לא מראה דרך אחרת.',
+ 'Tasty, but it will not move us forward.':'טעים, אבל זה לא יקדם אותנו.',
+ 'Correct. That is the shortcut.':'נכון. זה קיצור הדרך.',
+ 'The closed gate blocks that way.':'השער הסגור חוסם את הדרך הזאת.',
+ 'The main road is the long way.':'הכביש הראשי הוא הדרך הארוכה.',
+ 'Exactly. Now help us get past it.':'בדיוק. עכשיו עזרו לנו לעבור אותה.',
+ 'No, run into here means meet unexpectedly.':'לא, run into כאן פירושו לפגוש במפתיע.',
+ 'Not yet — the gate is still locked.':'עדיין לא — השער עדיין נעול.',
+ 'Exactly. Hold the ticket tight and hurry.':'בדיוק. החזיקו את הכרטיס חזק ומהרו.',
+ 'That is “do not have to”, not “must not”.':'זה “do not have to”, לא “must not”.',
+ 'The final has not started yet.':'הגמר עדיין לא התחיל.',
+ 'Exactly. One more street to go.':'בדיוק. נשאר עוד רחוב אחד.',
+ 'Not yet — keep riding.':'עדיין לא — המשיכו לרכוב.',
+ 'No, we can already see the lights.':'לא, אנחנו כבר רואים את האורות.',
+ 'Great. We are almost there.':'מעולה. אנחנו כמעט שם.',
+ 'The final starts in ten minutes!':'הגמר מתחיל בעוד עשר דקות!',
+ 'Tomorrow is too late for tonight’s final.':'מחר יהיה מאוחר מדי לגמר של הערב.'
+});
 function talkHe(text){return TALK_HE[text]||''}
 
 /* ---------- audio: Tone.js music + Web Audio SFX + TTS ---------- */
