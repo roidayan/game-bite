@@ -160,7 +160,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 16:32</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 16:39</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -637,7 +637,7 @@ resetSkills();
 function recordSkill(area,ok){if(!SKILLS[area])return;skillStats[area].total++;if(ok)skillStats[area].ok++}
 function gateSkill(ev){return ['look for','give up','almost'].includes(ev.word)?'expressions':'grammar'}
 function talkSkill(){return mission&&mission.id===2?'expressions':mission&&mission.id===4?'vocabulary':'conversation'}
-let playerLane=0, playerX=0, playerDepth=0, playerScreenX=0, joyX=0, joyY=0, facing=1, jumpT=0, slideT=0, invulnT=0, shakeT=0, hintUsed=false;
+let playerLane=0, playerX=0, playerDepth=0, playerScreenX=0, joyX=0, joyY=0, facing=1, facingTarget=1, leftIdleT=999, jumpT=0, slideT=0, invulnT=0, shakeT=0, hintUsed=false;
 let currentPrompt=null; // {en,he,spoken}
 let expression='happy', expressionT=0, speakerWho=null;
 let facePlayer=0.85; const faceNpc=[0.7,0.7,0.7]; // 0=profile, 1=front toward camera
@@ -789,6 +789,7 @@ function setSpeaker(who){
 function hideTalk(){talkToken++;clearTimeout(replyTimer);$('bubble').classList.remove('on');$('speechLink').classList.remove('on');$('talkChoices').classList.remove('on');speakerWho=null}
 function hidePrompt(){$('prompt').classList.remove('on');currentPrompt=null}
 function startTalk(lines,choice,done){
+  facing=1;facingTarget=1;leftIdleT=999;
   mode='talk';talkQueue=lines;talkIdx=0;talkChoice=choice;talkDone=done;talkWrong=0;
   hidePrompt();showOverlay(null);setIntensity(.22);
   setObjective('הקשיבו לשיחה ובחרו תשובה 💬');
@@ -898,7 +899,7 @@ function showHint(){
 function startMission(m){
   mission=m;resetSkills();missionStartWords=JSON.parse(JSON.stringify(save.words));phase=0;score=0;combo=1;coinsRun=0;decisions=0;correct=0;hintUsed=false;
   shield=save.drink==='cocoa';comboDouble=save.drink==='coffee';hintFree=save.drink==='shake';calm=save.drink==='bubble';
-  playerLane=0;playerX=0;playerDepth=0;playerScreenX=0;joyX=0;joyY=0;facing=1;jumpT=0;slideT=0;objects.forEach(o=>o.node.destroy());objects=[];clearCollectFx();
+  playerLane=0;playerX=0;playerDepth=0;playerScreenX=0;joyX=0;joyY=0;facing=1;facingTarget=1;leftIdleT=999;jumpT=0;slideT=0;objects.forEach(o=>o.node.destroy());objects=[];clearCollectFx();
   setObjective(m.goal+' 🎯');
   updateHUD();
   startTalk(m.intro,m.choice,()=>startRun(m.runA,()=>{
@@ -1066,7 +1067,7 @@ stageEl.addEventListener('pointerup',e=>{
   const dx=e.clientX-touchStart.x,dy=e.clientY-touchStart.y;touchStart=null;
   if(mode!=='run'||paused)return;
   if(Math.abs(dx)<24&&Math.abs(dy)<24)return;
-  if(Math.abs(dx)>Math.abs(dy)){facing=dx>0?1:-1;playerScreenX=clamp(playerScreenX+(dx>0?34:-34),-W*.12,W*.12)}
+  if(Math.abs(dx)>Math.abs(dy)){facingTarget=dx>0?1:-1;leftIdleT=dx>0?999:0;playerScreenX=clamp(playerScreenX+(dx>0?34:-34),-W*.12,W*.12)}
   else if(dy<-42)doJump();else if(dy>42)doSlide();else moveLane(dy>0?1:-1);
 });
 stageEl.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
@@ -2043,13 +2044,72 @@ function makeObjectNode(o){
       g.beginPath().moveTo(0,-46).lineTo(0,0).stroke({width:3,color:0x92400e});
       g.beginPath().poly([-10,-62,0,-76,10,-62,4,-62,4,-52,-4,-52,-4,-62]).fill(0xfacc15);
     }else{
-      g.beginPath().roundRect(-42,-92,84,30,9).fill(0xdc2626);
-      g.beginPath().roundRect(-42,-92,84,10,5).fill(0xffffff);
-      g.beginPath().rect(-38,-62,7,62).fill(0x64748b);g.beginPath().rect(31,-62,7,62).fill(0x64748b);
-      g.beginPath().poly([12,-48,0,-34,-12,-48,-5,-48,-5,-58,5,-58,5,-48]).fill(0xfacc15);
+      /* Slide-under neon sign with real depth: offset back board, top and
+         side faces, paired posts, brackets, chains, bases and wet-road
+         reflection. The centre under the board stays visibly clear. */
+      g.beginPath().ellipse(8,5,64,9).fill({color:0x000000,alpha:.42});
+      g.beginPath().ellipse(4,11,54,7).fill({color:0xec4899,alpha:.16});
+      [-36,-12,14,38].forEach((x,i)=>g.beginPath().moveTo(x,8).lineTo(x+5,25).stroke({width:3,color:[0x22d3ee,0xfacc15,0xec4899,0x22d3ee][i],alpha:.28,cap:'round'}));
+      // rear posts and bases, shifted up/right for the isometric depth
+      [-26,44].forEach(x=>{
+        g.beginPath().ellipse(x+3,-5,13,4).fill({color:0x000000,alpha:.35});
+        g.beginPath().poly([x-8,-4,x+10,-4,x+6,-13,x-4,-13]).fill(0x1e293b);
+        g.beginPath().rect(x,-90,6,80).fill(0x334155);
+        g.beginPath().rect(x+4,-90,2,80).fill(0x64748b);
+      });
+      // board depth: back, top face and right side face
+      g.beginPath().roundRect(-34,-121,90,40,9).fill(0x3b1230);
+      g.beginPath().poly([-48,-112,-34,-121,56,-121,42,-112]).fill(0xf472b6);
+      g.beginPath().poly([42,-112,56,-121,56,-81,42,-72]).fill(0x831843);
+      g.beginPath().poly([-48,-72,42,-72,56,-81,-34,-81]).fill(0x500f2d);
+      // neon halo and front board
+      g.beginPath().roundRect(-53,-117,100,50,12).stroke({width:8,color:0xec4899,alpha:.20});
+      g.beginPath().roundRect(-50,-114,94,44,10).stroke({width:3,color:0x22d3ee,alpha:.75});
+      g.beginPath().roundRect(-48,-112,90,40,9).fill(0x7f1d3d);
+      g.beginPath().roundRect(-48,-112,90,40,9).stroke({width:3.5,color:0xff5da2});
+      g.beginPath().roundRect(-42,-106,78,28,7).fill(0x0b1026);
+      g.beginPath().roundRect(-42,-106,78,28,7).stroke({width:2,color:0x67e8f9,alpha:.9});
+      // hazard chevrons along the lower front edge
+      [-38,-20,-2,16].forEach(x=>{
+        g.beginPath().poly([x,-78,x+9,-78,x+14,-84,x+5,-84]).fill(0xfacc15);
+        g.beginPath().poly([x+9,-78,x+16,-78,x+21,-84,x+14,-84]).fill(0x111827);
+      });
+      // clear downward SLIDE cue in the middle of the board
+      g.beginPath().poly([-13,-99,13,-99,0,-84]).fill(0x111827);
+      g.beginPath().poly([-9,-98,9,-98,0,-87]).fill(0xfacc15);
+      g.beginPath().rect(-4,-105,8,8).fill(0xfacc15);
+      // bulbs along the top front edge
+      [-38,-24,-10,4,18,32].forEach((x,i)=>{
+        const col=[0x22d3ee,0xfacc15,0xec4899][i%3];
+        g.beginPath().circle(x,-109,5).fill({color:col,alpha:.28});
+        g.beginPath().circle(x,-109,2.4).fill(0xffffff);
+      });
+      // front posts with side strips, reflective bands and heavy bases
+      [-40,30].forEach((x,i)=>{
+        g.beginPath().poly([x-9,1,x+13,1,x+8,-11,x-4,-11]).fill(0x1e293b);
+        g.beginPath().ellipse(x+2,-10,11,3.6).fill(0x475569);
+        g.beginPath().circle(x-3,-4,1.7).fill(0xcbd5e1);g.beginPath().circle(x+8,-4,1.7).fill(0xcbd5e1);
+        g.beginPath().rect(x,-80,8,72).fill(0x475569);
+        g.beginPath().rect(x+6,-80,3,72).fill(0x94a3b8);
+        g.beginPath().rect(x,-50,11,6).fill(i?0x22d3ee:0xfacc15);
+        g.beginPath().rect(x,-28,11,5).fill(0xe2e8f0);
+      });
+      // diagonal brackets from posts to the underside of the board
+      g.beginPath().moveTo(-35,-62).lineTo(-16,-78).stroke({width:4,color:0x94a3b8,cap:'round'});
+      g.beginPath().moveTo(35,-62).lineTo(16,-78).stroke({width:4,color:0x94a3b8,cap:'round'});
+      g.beginPath().circle(-16,-78,3).fill(0xe2e8f0);g.beginPath().circle(16,-78,3).fill(0xe2e8f0);
+      // short chains and hanging neon tags at the outer edges only
+      [-52,48].forEach((x,i)=>{
+        for(let j=0;j<3;j++)g.beginPath().circle(x,-70+j*6,2.2).stroke({width:1.4,color:0xcbd5e1,alpha:.9});
+        g.beginPath().poly([x,-51,x+7,-44,x,-37,x-7,-44]).fill(i?0x22d3ee:0xec4899);
+        g.beginPath().poly([x,-51,x+7,-44,x,-37,x-7,-44]).stroke({width:1.6,color:0xffffff,alpha:.85});
+        g.beginPath().circle(x,-44,2).fill(0xffffff);
+      });
+      // dashed clearance line: the open gap to slide through
+      [-30,-16,-2,12].forEach(x=>g.beginPath().moveTo(x,-67).lineTo(x+9,-67).stroke({width:2.4,color:0xfde68a,alpha:.85,cap:'round'}));
     }
     const t=new Text({text:o.label,style:{fontFamily:'Rubik, Arial',fontSize:15,fontWeight:'900',fill:0xffffff,stroke:{color:0x111827,width:4}}});
-    t.anchor.set(.5);t.y=o.ob==='jump'?-88:-108;c.addChild(t);
+    t.anchor.set(.5);t.y=o.ob==='jump'?-88:-137;c.addChild(t);
   }else if(o.kind==='gatePart'){
     // A shop door / crossing sign standing in one depth row of the street.
     const shopC=[0xec4899,0xfacc15,0x22d3ee][o.lane+1];
@@ -2117,7 +2177,15 @@ function update(dt){
     const keyX=(keysDown.has('arrowright')||keysDown.has('d')?1:0)-(keysDown.has('arrowleft')||keysDown.has('a')?1:0);
     const keyY=(keysDown.has('s')?1:0)-(keysDown.has('w')?1:0);
     const mx=clamp(joyX+keyX,-1,1), my=clamp(joyY+keyY,-1,1);
-    if(Math.abs(mx)>0.08)facing=mx>0?1:-1;
+    /* The run always progresses right. Holding left gives a brief left
+       look, but 0.5s after the last leftward input (including releasing
+       the joystick) the courier smoothly turns back to face right. */
+    if(mx<-0.08){facingTarget=-1;leftIdleT=0}
+    else{
+      leftIdleT+=dt;
+      if(mx>0.08||leftIdleT>=0.5)facingTarget=1;
+    }
+    facing+=clamp(facingTarget-facing,-dt*7,dt*7);
     playerDepth=clamp(playerDepth+my*dt*2.6,-1,1);
     const xLimit=W*(0.12-0.105*Math.max(0,playerDepth));
     playerScreenX=clamp(playerScreenX+mx*dt*190,-xLimit,xLimit);
@@ -2173,7 +2241,7 @@ function update(dt){
   objects.forEach(o=>{
     o.node.x=o.x+(o.kind==='gatePart'?-o.lane*84:0)+shakeX;
     o.node.y=depthY(o.lane)+14+shakeY;
-    const s=o.kind==='gatePart'?0.68+o.lane*0.04:0.74+o.lane*0.06;
+    const s=o.kind==='gatePart'?0.68+o.lane*0.04:(o.kind==='obstacle'&&o.ob==='slide')?0.92+o.lane*0.06:0.74+o.lane*0.06;
     o.node.scale.set(s);
     o.node.alpha=clamp((W+110-o.x)/70,0,1)*(o.x<-70?clamp(1-(-70-o.x)/55,0,1):1);
     o.node.rotation=o.kind==='coin'?Math.sin(timeSec*6+o.x*0.05)*0.16:0;
@@ -2232,12 +2300,15 @@ function update(dt){
   talkPositions={you:{x:px,y:py,s:ps,dir:1}};
   const playerSpeaking=mode==='talk'&&speakerWho==='you'&&performance.now()<speechAnimUntil;
   playerG.clear();
+  /* Keep a minimum silhouette width at the midpoint of the turn, when the
+     face is toward the camera, so the courier does not collapse to a line. */
+  const renderFacing=(facing<0?-1:1)*Math.max(0.68,Math.abs(facing));
   if(['run','talk','result'].includes(mode)||(mode==='menu'&&H>=420))drawCharSide(playerG,CHAR_LOOK[save.char],px+shakeX,py+shakeY,ps,{
     bob:playerSpeaking?Math.sin(timeSec*5.2)*2.4:Math.sin(timeSec*(mode==='run'?11:3))*(mode==='run'?2.2:2.0),
     lean:playerSpeaking?Math.sin(timeSec*2.6)*4.5:mode==='talk'?Math.sin(timeSec*1.7)*1.6:0,
-    dir:mode==='talk'?1:facing,run:mode==='run'?1:0,
+    dir:mode==='talk'?1:renderFacing,run:mode==='run'?1:0,
     jumpAir,jumpCrouch,jumpTilt,jumpHeight:ps?jumpH/ps:0,slide:slideT>0,slideAmount:slideT>0?(()=>{const enter=Math.min(1,(0.65-slideT)/0.13),exit=Math.min(1,slideT/0.16),a=Math.min(enter,exit);return a*a*(3-2*a)})():0,wave:mode==='result'||cafeDrinkAnim>0,
-    talk:playerSpeaking,expr:expression,phase:0,face:facePlayer});
+    talk:playerSpeaking,expr:expression,phase:0,face:mode==='run'?Math.max(facePlayer,0.28+0.66*(1-Math.abs(facing))):facePlayer});
   if(shield&&mode==='run'){
     playerG.beginPath().circle(px,py-66*ps,58*ps).stroke({width:3,color:0xfacc15,alpha:.55+.3*Math.sin(timeSec*5)});
   }
@@ -2278,7 +2349,7 @@ function update(dt){
     }
   }
   if(mode==='run'&&!paused&&particles.length<180){
-    particles.push({x:px-facing*rnd(24,44),y:py-3,vx:-facing*rnd(55,110),vy:rnd(-8,24),life:.45,max:.45,color:CHAR_LOOK[save.char].board,size:rnd(2.5,5)});
+    particles.push({x:px-(facing<0?-1:1)*rnd(24,44),y:py-3,vx:-(facing<0?-1:1)*rnd(55,110),vy:rnd(-8,24),life:.45,max:.45,color:CHAR_LOOK[save.char].board,size:rnd(2.5,5)});
   }
   particles=particles.filter(p=>{
     p.life-=dt;if(p.life<=0)return false;
@@ -2317,7 +2388,7 @@ async function init(){
     if(!paused)update(dt);
   });
   refreshMenu();showOverlay('menuOv');updateHUD();
-  window.__neon={startMission,goMap,goCafe,goWords,MISSIONS,get mode(){return mode},get score(){return score},get depth(){return playerDepth},get objects(){return objects.length},save};
+  window.__neon={startMission,goMap,goCafe,goWords,MISSIONS,get mode(){return mode},get score(){return score},get depth(){return playerDepth},get facing(){return facing},get facingTarget(){return facingTarget},get leftIdleT(){return leftIdleT},get jumpT(){return jumpT},get slideT(){return slideT},get objects(){return objects.length},save};
   /* screenshot / test hooks: ?shot=menu|map|talk|run|cafe|finale|words */
   const shot=new URLSearchParams(location.search).get('shot');
   const shotChar=new URLSearchParams(location.search).get('char');
@@ -2332,6 +2403,13 @@ async function init(){
     else if(shot==='feedback'){mission=MISSIONS[0];score=850;combo=2;coinsRun=5;startRun([...MISSIONS[0].runA],()=>{});resolveDecision(true,'lost','איבד/ה','Maya lost her controller.',null,'grammar');updateHUD()}
     else if(shot==='roofcat'){mission=MISSIONS[0];score=900;combo=3;startRun([...MISSIONS[0].runA],()=>{});roofCat={dir:1,x:W*0.62,y:H*0.168,s:.6,speed:0,phase:1,jump:0,jumpT:0,nextJump:9};updateHUD()}
     else if(shot==='pet'){mission=MISSIONS[0];score=900;combo=3;coinsRun=6;startRun([...MISSIONS[0].runA],()=>{});pet={kind:new URLSearchParams(location.search).get('pet')==='dog'?'dog':'cat',dir:1,lane:.45,x:W*0.58,y:0,s:new URLSearchParams(location.search).get('pet')==='dog'?.6:.52,speed:0,phase:1,announced:true};pet.y=depthY(pet.lane)+14;updateHUD()}
+    else if(shot==='slide'){
+      mission=MISSIONS[0];score=850;combo=3;coinsRun=5;
+      startRun([...MISSIONS[0].runA],()=>{});
+      spawnEvent(obstacle(0,'slide'));
+      objects.forEach(o=>{o.x=W*0.84});
+      runDone=3;runTotal=9;playerDepth=0;playerLane=0;updateHUD();
+    }
     else if(shot==='gate'){
       mission=MISSIONS[0];score=850;combo=3;coinsRun=5;
       startRun([...MISSIONS[0].runA],()=>{});
