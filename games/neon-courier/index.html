@@ -41,9 +41,9 @@ body.running #scoreFloat,body[data-mode="talk"] #scoreFloat{top:118px}
 #prompt{position:absolute;top:8px;left:10px;right:10px;z-index:6;background:rgba(8,10,36,.88);border:1.5px solid rgba(34,211,238,.6);border-radius:16px;padding:8px 12px;text-align:center;display:none}
 #prompt.on{display:block;animation:promptPulse 1s ease-in-out infinite}
 @keyframes promptPulse{0%,100%{border-color:rgba(34,211,238,.65);box-shadow:0 0 0 0 rgba(250,204,21,0)}50%{border-color:#facc15;box-shadow:0 0 0 4px rgba(250,204,21,.35),0 0 24px rgba(250,204,21,.35)}}
-#promptInstruction{margin-top:5px;font-size:14.5px;font-weight:800;color:#fde68a;line-height:1.35}
+#promptInstruction{margin-top:5px;font-size:15.5px;font-weight:800;color:#fde68a;line-height:1.35}
 @media (prefers-reduced-motion:reduce){#prompt.on{animation:none}}
-#prompt .en{direction:ltr;font-size:20px;font-weight:800;line-height:1.3;color:#fff}
+#prompt .en{direction:ltr;font-size:22px;font-weight:800;line-height:1.3;color:#fff}
 #prompt .en b{color:#fde68a}
 #promptBtns{display:flex;gap:8px;justify-content:center;margin-top:6px}
 .smallbtn{border:1.5px solid rgba(255,255,255,.45);background:rgba(255,255,255,.16);color:#fff;font-size:15px;font-weight:800;border-radius:999px;padding:7px 15px;min-height:38px}
@@ -190,7 +190,11 @@ body.running #scoreFloat,body[data-mode="talk"] #scoreFloat{top:118px}
 #detailsPanel a.smallbtn{text-decoration:none;display:inline-flex;align-items:center}
 body.running #msg{top:158px}
 body[data-mode="talk"] #msg{top:158px}
-#touchControls{position:absolute;inset:auto 0 8px 0;z-index:20;display:none;justify-content:space-between;align-items:flex-end;padding:0 14px;pointer-events:none;direction:ltr}
+#touchControls{position:absolute;inset:auto 0 8px 0;z-index:20;display:none;justify-content:space-between;align-items:flex-end;padding:0 14px;pointer-events:none;direction:ltr;transition:transform .25s ease,opacity .25s ease}
+/* While choosing an answer the controls are locked anyway; tuck them
+   down and fade them so the wide front answer box is never covered. */
+#stage:has(#prompt.decision) #touchControls{transform:translateY(58px);opacity:.16}
+#stage:has(#prompt.decision) #joy,#stage:has(#prompt.decision) .actbtns{pointer-events:none}
 body.running #touchControls{display:flex}
 #joy{width:118px;height:118px;border-radius:50%;border:2px solid rgba(255,255,255,.38);background:rgba(5,8,22,.42);position:relative;pointer-events:auto;touch-action:none;box-shadow:inset 0 0 24px rgba(34,211,238,.18)}
 #joy::before,#joy::after{content:"";position:absolute;background:rgba(255,255,255,.18);left:50%;top:12px;bottom:12px;width:1px}
@@ -208,7 +212,7 @@ body.running #touchControls{display:flex}
 @media (max-height:680px){header{height:38px;padding-top:2px}#hudBar{height:36px;padding-top:1px;padding-bottom:1px}#topControls{height:30px;padding-top:0;padding-bottom:1px}#objective{padding-bottom:calc(4px + env(safe-area-inset-bottom))}#objectiveIn{min-height:34px;font-size:13.5px;padding-top:4px;padding-bottom:4px}}
 #pauseOv{justify-content:center;background:rgba(5,7,26,.72);z-index:9}
 .starsbig{font-size:40px;letter-spacing:6px;line-height:1.2}
-@media (max-width:380px){h1{font-size:14.5px}h1 .sub{font-size:12.5px}#hudBar{gap:6px}#hudBar .mini{font-size:14px}#hudToggle{width:72px;min-width:72px;height:30px;font-size:14px;padding:0 6px}#prompt .en{font-size:18px}#bubble .txt{font-size:18.5px}#talkChoices button{font-size:16px}.panel h2{font-size:23px}.panel h2 .en{font-size:26px}}
+@media (max-width:380px){h1{font-size:14.5px}h1 .sub{font-size:12.5px}#hudBar{gap:6px}#hudBar .mini{font-size:14px}#hudToggle{width:72px;min-width:72px;height:30px;font-size:14px;padding:0 6px}#prompt .en{font-size:20px}#bubble .txt{font-size:18.5px}#talkChoices button{font-size:16px}.panel h2{font-size:23px}.panel h2 .en{font-size:26px}}
 @media (max-height:680px){.drink .ic{font-size:28px}.drink{padding:6px}.drink b{font-size:16px}.drink .price{margin-top:3px;padding:3px 12px}.panel{padding:9px 12px}.panel p{font-size:13.5px}.choices button .ic{font-size:23px}.btn{padding:11px 28px;font-size:17px}.mapitem{padding:5px 11px}.maplist{gap:5px}.mapitem .tt b{font-size:14.5px}.mapitem .tt small{font-size:11px}.mapitem .ic{font-size:19px}.panel h2{font-size:20px}.row{flex-wrap:nowrap}.btn.alt,.btn.quiet{padding:8px 14px;font-size:14.5px}.starsbig{font-size:33px}}
 </style>
 </head>
@@ -216,7 +220,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 21:02</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 21:10</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -2121,7 +2125,7 @@ $('promptHint').onclick=()=>showHint();
 function doorMark(part,symbol,color){
   if(!part||part._mark)return;
   const t=new Text({text:symbol,style:{fontFamily:'Rubik, Arial',fontSize:34,fontWeight:'900',fill:color,stroke:{color:0x05071a,width:6}}});
-  t.anchor.set(.5);t.x=30;t.y=-91;part.node.addChild(t);part._mark=t;
+  t.anchor.set(.5);t.x=48;t.y=-68;part.node.addChild(t);part._mark=t;
 }
 function chooseDecision(lane){
   if(!decisionGroup||decisionGroup.resolved||!decisionStopped||gateAnim)return;
@@ -2138,7 +2142,7 @@ function chooseDecision(lane){
 }
 function gateAnimTarget(part){
   // Park just left of the door so the courier visibly reaches/collects it.
-  return {x:clampPlayerScreenX((part.x-part.lane*34-58)-W*0.43),depth:part.lane};
+  return {x:clampPlayerScreenX((part.x-part.lane*34-82)-W*0.43),depth:part.lane};
 }
 function startGateGlide(part,phase,dur){
   gateAnim.phase=phase;gateAnim.t=0;gateAnim.dur=dur;
@@ -2264,7 +2268,7 @@ function spawnEvent(ev){
     const correctLane=order.indexOf(ev.correct)-1;
     const group={kind:ev.type,ev,correctLane,resolved:false};
     const baseSpeed=(138+combo*4)*DIFF[save.diff].speed*(calm?0.85:1)*(mission&&(mission.id===5||mission.id===10)?1.14:1);
-    const gateSpawnX=W*0.56+baseSpeed*2.55; // question appears ~2.5s before the stop
+    const gateSpawnX=W*0.60+baseSpeed*2.55; // question appears ~2.5s before the stop
     order.forEach((oi,idx)=>{
       const o=opts[oi];
       addObject({kind:'gatePart',lane:idx-1,x:gateSpawnX,icon:o.icon||'',label:o.label,he:o.he||'',group,shop:(missionDistrict(mission)==='food'?['PIZZA','RAMEN','SWEETS']:['ARCADE','CAFÉ','QUEST'])[idx]});
@@ -3915,20 +3919,22 @@ function makeObjectNode(o){
   }else if(o.kind==='gatePart'){
     // A shop door / crossing sign standing in one depth row of the street.
     const shopC=[0xec4899,0xfacc15,0x22d3ee][o.lane+1];
-    g.beginPath().ellipse(0,4,48,8).fill({color:0x000000,alpha:.4});
-    g.beginPath().roundRect(-43,-112,86,112,12).fill({color:0x10163d,alpha:.96});
-    g.beginPath().roundRect(-43,-112,86,112,12).stroke({width:4,color:shopC});
-    g.beginPath().roundRect(-39,-108,78,24,9).fill(0x080b24);
-    g.beginPath().roundRect(-39,-108,78,24,9).stroke({width:3,color:shopC});
-    g.beginPath().roundRect(-29,-79,58,79,7).fill(0x16264d);
-    g.beginPath().roundRect(-29,-79,58,79,7).stroke({width:2.5,color:0x93c5fd,alpha:.8});
-    g.beginPath().poly([-23,-4,1,-72,16,-72,-8,-4]).fill({color:0xffffff,alpha:.13});
-    g.beginPath().circle(20,-46,4).fill(0xfacc15);
-    const st=new Text({text:o.shop||'SHOP',style:{fontFamily:'Rubik, Arial',fontSize:13,fontWeight:'900',fill:shopC}});
-    st.anchor.set(.5);st.y=-96;c.addChild(st);
-    if(o.icon){const t=new Text({text:o.icon,style:{fontSize:34}});t.anchor.set(.5);t.y=-61;c.addChild(t)}
-    const lt=new Text({text:o.label,style:{fontFamily:'Rubik, Arial',fontSize:o.label.length>10?14.5:17,fontWeight:'900',fill:0xffffff,align:'center',wordWrap:true,wordWrapWidth:82,stroke:{color:0x05071a,width:3}}});
-    lt.anchor.set(.5);lt.y=o.icon?-29:-47;c.addChild(lt);
+    /* Lower, wider answer boxes: long English words get a full line,
+       and the shop/context header is large enough to read at a glance. */
+    g.beginPath().ellipse(0,4,68,8).fill({color:0x000000,alpha:.4});
+    g.beginPath().roundRect(-66,-92,132,92,14).fill({color:0x10163d,alpha:.97});
+    g.beginPath().roundRect(-66,-92,132,92,14).stroke({width:4.5,color:shopC});
+    g.beginPath().roundRect(-62,-88,124,32,10).fill(0x080b24);
+    g.beginPath().roundRect(-62,-88,124,32,10).stroke({width:3,color:shopC});
+    g.beginPath().roundRect(-58,-51,116,47,9).fill(0x16264d);
+    g.beginPath().roundRect(-58,-51,116,47,9).stroke({width:2.5,color:0x93c5fd,alpha:.85});
+    g.beginPath().poly([-48,-6,-18,-47,2,-47,-28,-6]).fill({color:0xffffff,alpha:.12});
+    g.beginPath().circle(50,-27,4).fill(0xfacc15);
+    const st=new Text({text:o.shop||'SHOP',style:{fontFamily:'Rubik, Arial',fontSize:19,fontWeight:'900',fill:shopC,letterSpacing:1}});
+    st.anchor.set(.5);st.y=-72;c.addChild(st);
+    if(o.icon){const t=new Text({text:o.icon,style:{fontSize:31}});t.anchor.set(.5);t.x=-40;t.y=-28;c.addChild(t)}
+    const lt=new Text({text:o.label,style:{fontFamily:'Rubik, Arial',fontSize:o.label.length>9?17.5:o.label.length>7?19.5:23,fontWeight:'900',fill:0xffffff,align:'center',wordWrap:true,wordWrapWidth:o.icon?88:118,stroke:{color:0x05071a,width:3}}});
+    lt.anchor.set(.5);lt.x=o.icon?14:0;lt.y=-28;c.addChild(lt);
   }else{
     const w=82,h=86;
     g.beginPath().ellipse(0,4,34,7).fill({color:0x000000,alpha:.38});
@@ -3997,8 +4003,8 @@ function update(dt){
     if(decisionGroup&&!decisionGroup.resolved){
       const part=objects.find(o=>o.group===decisionGroup);
       if(part){
-        const stopX=W*0.56,dist=part.x-stopX;
-        if(dist<=3){targetFactor=0;if(!decisionStopped){decisionStopped=true;decisionDoorX=stopX;decisionParkX=-W*0.17;speedFactor=0;worldSpeedNow=0;$('prompt').classList.add('on','decision');if(decisionGroup.ev.type==='listen')speak(decisionGroup.ev.spoken,false,'maya');$('promptInstruction').textContent='🛑 עצרנו — לחצו על דלת התשובה 👆';sfx('lane')}}
+        const stopX=W*0.60,dist=part.x-stopX;
+        if(dist<=3){targetFactor=0;if(!decisionStopped){decisionStopped=true;decisionDoorX=stopX;decisionParkX=-W*0.20;speedFactor=0;worldSpeedNow=0;$('prompt').classList.add('on','decision');if(decisionGroup.ev.type==='listen')speak(decisionGroup.ev.spoken,false,'maya');$('promptInstruction').textContent='🛑 עצרנו — לחצו על דלת התשובה 👆';sfx('lane')}}
         else if(dist<78)targetFactor=clamp(dist/78,0.22,1); // brake only in the final ~0.7s
       }
     }
@@ -4036,7 +4042,7 @@ function update(dt){
     /* Horizontal range is the same in every depth row and reaches almost
        to both screen edges. The old ±16% band kept the courier between
        27% and 59% of the width, so it felt stuck on an invisible wall. */
-    if(!gateAnim)playerScreenX=gateLock?playerScreenX+((-W*0.17)-playerScreenX)*Math.min(1,dt*3.2):clampPlayerScreenX(playerScreenX+mx*dt*265);
+    if(!gateAnim)playerScreenX=gateLock?playerScreenX+((-W*0.20)-playerScreenX)*Math.min(1,dt*3.2):clampPlayerScreenX(playerScreenX+mx*dt*265);
     if(gateLock&&!gateAnim)playerDepth+=(0-playerDepth)*Math.min(1,dt*3.2);
     if(!gateAnim&&Math.abs(my)<0.08)playerDepth+=(Math.round(playerDepth)-playerDepth)*Math.min(1,dt*5);
     playerLane=Math.round(playerDepth);
@@ -4063,7 +4069,7 @@ function update(dt){
       o.x-=dt*worldSpeed;
       if(o.kind==='gatePart'&&decisionGroup&&o.group===decisionGroup&&!o.group.resolved&&decisionDoorX!==null)o.x=decisionDoorX;
       if(!o.passed&&o.x<=pxNow+8){
-        if(o.kind==='gatePart'){o.x=Math.max(o.x,W*0.56)}
+        if(o.kind==='gatePart'){o.x=Math.max(o.x,W*0.60)}
         else if(o.kind==='rail'||o.kind==='sceneryCrate'){o.passed=true}
         else{
           o.passed=true;
@@ -4134,7 +4140,7 @@ function update(dt){
     o.node.x=o.x+(o.kind==='gatePart'?-o.lane*34:0)+shakeX+doorShake;
     o.node.y=depthY(o.lane)+14+(o.yOff||0)+shakeY;
     const oz=Math.round(o.node.y)+(o.kind==='gatePart'?400:0);if(o.node.zIndex!==oz)o.node.zIndex=oz; // answer doors stay readable above pedestrians
-    const baseScale=o.kind==='gatePart'?0.68+o.lane*0.04:o.kind==='rail'?0.86+o.lane*0.05:(o.kind==='obstacle'&&o.ob==='slide')?0.92+o.lane*0.06:0.74+o.lane*0.06;
+    const baseScale=o.kind==='gatePart'?0.78+o.lane*0.04:o.kind==='rail'?0.86+o.lane*0.05:(o.kind==='obstacle'&&o.ob==='slide')?0.92+o.lane*0.06:0.74+o.lane*0.06;
     const pulse=o.kind==='gatePart'&&decisionStopped&&!gateAnim?1+Math.sin(timeSec*5+o.lane)*0.035:o.highlight?1+Math.sin(timeSec*7)*0.06:1;
     o.node.scale.set(baseScale*pulse*(o.fadeOut?0.72+0.28*(o.alphaMul??1):1));
     o.node.alpha=(o.kind==='rail'?1:((o.x>W+40||o.x<-70)?clamp((W+110-o.x)/70,0,1)*(o.x<-70?clamp(1-(-70-o.x)/55,0,1):1):1))*(o.alphaMul??1);
