@@ -42,8 +42,9 @@ body.running #scoreFloat,body[data-mode="talk"] #scoreFloat{top:118px}
 #prompt.on{display:block;animation:promptPulse 1s ease-in-out infinite}
 @keyframes promptPulse{0%,100%{border-color:rgba(34,211,238,.65);box-shadow:0 0 0 0 rgba(250,204,21,0)}50%{border-color:#facc15;box-shadow:0 0 0 4px rgba(250,204,21,.35),0 0 24px rgba(250,204,21,.35)}}
 #promptInstruction{margin-top:5px;font-size:14.5px;font-weight:800;color:#fde68a;line-height:1.35}
-#promptChoose{display:none;background:linear-gradient(145deg,#facc15,#f59e0b);color:#451a03;border-color:#fde68a}
-#prompt.decision #promptChoose{display:inline-block;animation:choosePulse .8s ease-in-out infinite}
+#promptChoose{display:inline-block;background:linear-gradient(145deg,#facc15,#f59e0b);color:#451a03;border-color:#fde68a}
+#promptChoose:disabled{opacity:.45;filter:grayscale(.35)}
+#prompt.decision #promptChoose{animation:choosePulse .8s ease-in-out infinite}
 @keyframes choosePulse{50%{box-shadow:0 0 0 5px rgba(250,204,21,.45)}}
 @media (prefers-reduced-motion:reduce){#prompt.on,#prompt.decision #promptChoose{animation:none}}
 #prompt .en{direction:ltr;font-size:20px;font-weight:800;line-height:1.3;color:#fff}
@@ -219,7 +220,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 18:56</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 20:28</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -253,7 +254,7 @@ body.running #touchControls{display:flex}
     <div id="promptBtns">
       <button class="smallbtn" id="promptReplay" type="button">🔊 שוב</button>
       <button class="smallbtn" id="promptSlow" type="button">🐢 לאט</button>
-      <button class="smallbtn" id="promptHint" type="button">💡 רמז</button><button class="smallbtn" id="promptChoose" type="button">✓ בחרתי</button>
+      <button class="smallbtn" id="promptHint" type="button">💡 רמז</button><button class="smallbtn" id="promptChoose" type="button" disabled>✓ זו התשובה</button>
     </div>
     <div id="hintText"></div>
   </div>
@@ -1690,7 +1691,7 @@ let mode='menu'; // menu map talk run cafe words result
 let paused=false, hudExpanded=false;
 let mission=null, phase=0, talkQueue=[], talkIdx=0, talkChoice=null, talkDone=null, talkWrong=0, nextUrgeTracker=null;
 let runQueue=[], objects=[], collectFx=[], spawnTimer=0, runTotal=1, runDone=0;
-let decisionGroup=null,decisionStopped=false,speedFactor=1;
+let decisionGroup=null,decisionStopped=false,speedFactor=1,decisionDoorX=null,decisionParkX=null;
 let score=0, combo=1, coinsRun=0, decisions=0, correct=0, shield=false, hintFree=false, comboDouble=false, calm=false;
 const SKILLS={vocabulary:{icon:'📚',label:'Vocabulary',tip:'new words in context'},listening:{icon:'🎧',label:'Listening',tip:'listen slowly and match the word'},grammar:{icon:'🧩',label:'Grammar',tip:'verb forms and little words like since / for'},expressions:{icon:'💡',label:'Expressions',tip:'phrasal verbs like look for and give up'},conversation:{icon:'💬',label:'Conversation',tip:'natural replies in everyday chats'}};
 let skillStats={};
@@ -1932,7 +1933,7 @@ function setTalkPrompt(en,he,spoken,who){
   resetBubbleTranslation();
 }
 function hideTalk(){talkToken++;clearTimeout(replyTimer);$('bubble').classList.remove('on');$('speechLink').classList.remove('on');$('talkChoices').classList.remove('on');speakerWho=null;clearStreetEncounter()}
-function hidePrompt(){$('prompt').classList.remove('on','decision');currentPrompt=null;decisionGroup=null;decisionStopped=false}
+function hidePrompt(){$('prompt').classList.remove('on','decision');currentPrompt=null;decisionGroup=null;decisionStopped=false;decisionDoorX=null;decisionParkX=null}
 function finishTalk(token=talkToken){
   if(token!==talkToken||mode!=='talk')return false;
   const done=talkDone;talkDone=null;talkChoice=null;
@@ -2182,8 +2183,8 @@ function spawnEvent(ev){
     }
     $('hintText').classList.remove('on');
     $('promptHint').innerHTML=hintFree?'💡 רמז חינם':'💡 רמז <bdi class="ltrNum" dir="ltr">−15</bdi>';
-    $('promptInstruction').textContent=ev.type==='listen'?'🎧 הקשיבו — הדלתות יעצרו, בחרו שורה ולחצו בחרתי':'👀 שאלה לפניכם — הדלתות יעצרו, בחרו שורה ולחצו בחרתי';
-    $('prompt').classList.add('on');$('prompt').classList.remove('decision');
+    $('promptInstruction').textContent=ev.type==='listen'?'🎧 הקשיבו — הדלתות יעצרו, בחרו שורה ולחצו ״זו התשובה״':'👀 שאלה לפניכם — הדלתות יעצרו, בחרו שורה ולחצו ״זו התשובה״';
+    $('prompt').classList.add('on');$('prompt').classList.remove('decision');$('promptChoose').disabled=true;
     group.prompt=currentPrompt;decisionGroup=group;
   }
 }
@@ -2338,7 +2339,7 @@ stageEl.addEventListener('pointerup',e=>{
     chooseDecision(bestLane);return;
   }
   if(Math.abs(dx)<24&&Math.abs(dy)<24)return;
-  if(Math.abs(dx)>Math.abs(dy)){facingTarget=dx>0?1:-1;leftIdleT=dx>0?999:0;playerScreenX=clampPlayerScreenX(playerScreenX+(dx>0?52:-52))}
+  if(Math.abs(dx)>Math.abs(dy)){if(decisionStopped)return;facingTarget=dx>0?1:-1;leftIdleT=dx>0?999:0;playerScreenX=clampPlayerScreenX(playerScreenX+(dx>0?52:-52))}
   else if(dy<-42)doJump();else if(dy>42)doSlide();else moveLane(dy>0?1:-1);
 });
 stageEl.addEventListener('touchmove',e=>{if(e.target.closest('#wordsList'))return;e.preventDefault()},{passive:false});
@@ -3869,19 +3870,20 @@ function update(dt){
     if(decisionGroup&&!decisionGroup.resolved){
       const part=objects.find(o=>o.group===decisionGroup);
       if(part){
-        const stopX=W*0.43+playerScreenX+120,dist=part.x-stopX;
-        if(dist<=0){targetFactor=0;if(!decisionStopped){decisionStopped=true;$('prompt').classList.add('decision');$('promptInstruction').textContent='🛑 עצרנו — זוזו לשורת התשובה ולחצו בחרתי ✓';sfx('lane')}}
+        const stopX=W*0.56,dist=part.x-stopX;
+        if(dist<=0){targetFactor=0;if(!decisionStopped){decisionStopped=true;decisionDoorX=stopX;decisionParkX=-W*0.17;speedFactor=0;worldSpeedNow=0;$('prompt').classList.add('decision');$('promptChoose').disabled=false;$('promptInstruction').textContent='🛑 עצרנו — זוזו למעלה/למטה לשורת התשובה ולחצו ״זו התשובה״ ✓';sfx('lane')}}
         else if(dist<300)targetFactor=clamp(dist/300,0.18,1);
       }
     }
-    speedFactor+=(targetFactor-speedFactor)*Math.min(1,dt*(targetFactor<speedFactor?9:2.2));
+    if(decisionStopped){speedFactor=0;worldSpeedNow=0}else speedFactor+=(targetFactor-speedFactor)*Math.min(1,dt*(targetFactor<speedFactor?9:2.2));
     if(targetFactor===0&&speedFactor<0.06)speedFactor=0;
     worldSpeedNow=(138+combo*4)*DIFF[save.diff].speed*(calm?0.85:1)*(mission&&(mission.id===5||mission.id===10)?1.14:1)*encounterSlow*speedFactor;
   }
   if(running||mode==='menu'||mode==='map'||mode==='talk')scroll+=dt*(running?worldSpeedNow/142:0.16);
-  updateStreetEncounter(dt);
-  updatePedestrians(dt,running?worldSpeedNow:(mode==='talk'||mode==='menu'||mode==='map')?4:0);
-  updateCompanions(dt);
+  const worldDt=decisionStopped?0:dt;
+  updateStreetEncounter(worldDt);
+  updatePedestrians(worldDt,running?worldSpeedNow:(mode==='talk'||mode==='menu'||mode==='map')?4:0);
+  updateCompanions(worldDt);
   if(expressionT>0){expressionT-=dt;if(expressionT<=0)expression='happy'}
   if(cafeDrinkAnim>0)cafeDrinkAnim-=dt;
   if(shakeT>0)shakeT-=dt;
@@ -3891,7 +3893,7 @@ function update(dt){
   if(running){
     const keyX=(keysDown.has('arrowright')||keysDown.has('d')?1:0)-(keysDown.has('arrowleft')||keysDown.has('a')?1:0);
     const keyY=(keysDown.has('s')?1:0)-(keysDown.has('w')?1:0);
-    const mx=clamp(joyX+keyX,-1,1), my=clamp(joyY+keyY,-1,1);
+    const mx=decisionStopped?0:clamp(joyX+keyX,-1,1), my=clamp(joyY+keyY,-1,1);
     /* The run always progresses right. Holding left gives a brief left
        look, but 0.1s after the last leftward input (including releasing
        the joystick) the courier smoothly turns back to face right. */
@@ -3905,7 +3907,7 @@ function update(dt){
     /* Horizontal range is the same in every depth row and reaches almost
        to both screen edges. The old ±16% band kept the courier between
        27% and 59% of the width, so it felt stuck on an invisible wall. */
-    playerScreenX=clampPlayerScreenX(playerScreenX+mx*dt*265);
+    playerScreenX=decisionStopped?playerScreenX+(decisionParkX-playerScreenX)*Math.min(1,dt*7):clampPlayerScreenX(playerScreenX+mx*dt*265);
     if(Math.abs(my)<0.08)playerDepth+=(Math.round(playerDepth)-playerDepth)*Math.min(1,dt*5);
     playerLane=Math.round(playerDepth);
     const worldSpeed=worldSpeedNow;
@@ -3918,9 +3920,7 @@ function update(dt){
     const pxNow=W*0.43+playerScreenX;
     objects.forEach(o=>{
       o.x-=dt*worldSpeed;
-      if(o.kind==='gatePart'&&decisionGroup&&o.group===decisionGroup&&!o.group.resolved){
-        const stopX=pxNow+120;if(o.x<stopX)o.x=stopX;
-      }
+      if(o.kind==='gatePart'&&decisionGroup&&o.group===decisionGroup&&!o.group.resolved&&decisionDoorX!==null)o.x=decisionDoorX;
       if(!o.passed&&o.x<=pxNow+8){
         if(o.kind==='gatePart'){if(!o.group.resolved)resolveGate(o);o.passed=true}
         else{
@@ -3955,8 +3955,8 @@ function update(dt){
   animG.clear();
   drawRoad();
   drawSignsAndTrain();
-  updatePet(dt);petG.clear();drawPet(petG);petG.zIndex=pet?pet.y:-9999;
-  updateRoofCat(dt);drawRoofCat(animG);
+  updatePet(decisionStopped?0:dt);petG.clear();drawPet(petG);petG.zIndex=pet?pet.y:-9999;
+  updateRoofCat(decisionStopped?0:dt);drawRoofCat(animG);
   updateSignTexts();
   /* One depth-sorted stage for every street entity. zIndex is the
      feet/hoverboard baseline: lower feet are closer to the camera and
@@ -4153,7 +4153,7 @@ async function init(){
     }
   });
   refreshMenu();showOverlay('menuOv');updateHUD();
-  window.__neon={startMission,goMap,goCafe,goWords,MISSIONS,DIALOGUE_VARIANTS,EXTRA_DIALOGUE_VARIANTS,DISTRICTS,pickDialogue,get dialogue(){return missionDialogue},get mode(){return mode},get score(){return score},get depth(){return playerDepth},get facing(){return facing},get facingTarget(){return facingTarget},get leftIdleT(){return leftIdleT},get jumpT(){return jumpT},get slideT(){return slideT},get slideHeld(){return slideSources.size>0},get slideAmount(){return slideAmount},get objects(){return objects.length},get screenX(){return playerScreenX},get playerX(){return W*0.43+playerScreenX},get playerBounds(){return playerScreenBounds()},get companions(){return companions.map(c=>({who:c.who,x:Math.round(c.x),depth:+c.depth.toFixed(2),state:c.state,vx:Math.round(c.vx)}))},get pedestrians(){return pedestrians.map(p=>({x:p.x,lane:p.lane,dir:p.dir,speed:p.speed,vx:p.vx}))},get worldSpeed(){return worldSpeedNow},get decisionStopped(){return decisionStopped},get speedFactor(){return speedFactor},chooseDecision,expandedRun,get pet(){return pet?{x:pet.x,state:pet.state,mouseX:pet.mouse?pet.mouse.x:null}:null},save};
+  window.__neon={startMission,goMap,goCafe,goWords,MISSIONS,DIALOGUE_VARIANTS,EXTRA_DIALOGUE_VARIANTS,DISTRICTS,pickDialogue,get dialogue(){return missionDialogue},get mode(){return mode},get score(){return score},get depth(){return playerDepth},get facing(){return facing},get facingTarget(){return facingTarget},get leftIdleT(){return leftIdleT},get jumpT(){return jumpT},get slideT(){return slideT},get slideHeld(){return slideSources.size>0},get slideAmount(){return slideAmount},get objects(){return objects.length},get screenX(){return playerScreenX},get playerX(){return W*0.43+playerScreenX},get playerBounds(){return playerScreenBounds()},get companions(){return companions.map(c=>({who:c.who,x:Math.round(c.x),depth:+c.depth.toFixed(2),state:c.state,vx:Math.round(c.vx)}))},get pedestrians(){return pedestrians.map(p=>({x:p.x,lane:p.lane,dir:p.dir,speed:p.speed,vx:p.vx}))},get worldSpeed(){return worldSpeedNow},get decisionStopped(){return decisionStopped},get decisionDoorX(){return decisionDoorX},get decisionParkX(){return decisionParkX},get scroll(){return scroll},get speedFactor(){return speedFactor},chooseDecision,expandedRun,get pet(){return pet?{x:pet.x,state:pet.state,mouseX:pet.mouse?pet.mouse.x:null}:null},save};
   /* screenshot / test hooks: ?shot=menu|map|talk|run|cafe|finale|words */
   const shot=new URLSearchParams(location.search).get('shot');
   const shotChar=new URLSearchParams(location.search).get('char');
