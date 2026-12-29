@@ -79,7 +79,7 @@ h1{font-size:18px;margin:0;font-weight:900;line-height:1.05;white-space:nowrap}
 <div id="wrap">
 <header>
 <div class="gb-icon" aria-hidden="true"><svg viewBox="0 0 100 100" width="44" height="44"><rect width="100" height="100" fill="#0b1026"/><path d="M28 92 L44 42 H56 L72 92 L60 92 L54 62 H46 L40 92Z" fill="#22d3ee"/><path d="M50 8 L59 35 L50 29 L41 35Z" fill="#f8fafc"/><path d="M42 34 L26 50 L43 46 M58 34 L74 50 L57 46" fill="#fb923c"/><circle cx="50" cy="24" r="4.5" fill="#38bdf8"/><circle cx="17" cy="18" r="2" fill="#fff"/><circle cx="84" cy="22" r="2.4" fill="#fde68a"/></svg></div>
-<div><h1>דרך הכוכבים</h1><div class="sub">טסים · קופצים · שורדים 🚀</div><div class="gb-stamp">עודכן 29.12.2026 · 22:04</div></div>
+<div><h1>דרך הכוכבים</h1><div class="sub">טסים · קופצים · שורדים 🚀</div><div class="gb-stamp">עודכן 29.12.2026 · 22:26</div></div>
 <div class="gb-actions"><button class="gb-btn" id="muteBtn" aria-label="צליל">🔊</button><a class="gb-btn" href="../../" aria-label="כל המשחקים">🏠</a></div>
 </header>
 <div id="hud">
@@ -294,7 +294,7 @@ const beamMesh=instanced(new THREE.BoxGeometry(7.25,.24,.2),new THREE.MeshStanda
 const railMesh=instanced(new THREE.BoxGeometry(.1,.1,ROW_D-.03),new THREE.MeshBasicMaterial({color:0xffffff}),ROWS*2);
 const markMesh=instanced(new THREE.BoxGeometry(.07,.025,.92),new THREE.MeshBasicMaterial({color:0xe0f2fe,transparent:true,opacity:.72}),ROWS*6);
 const supportMesh=instanced(new THREE.BoxGeometry(.24,DECK_H,.24),new THREE.MeshStandardMaterial({color:0x334155,roughness:.4,metalness:.65}),ROWS*2);
-const warnMesh=instanced(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xffffff}),ROWS);
+const warnMesh=instanced(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xffffff}),ROWS*2);
 const dummy=new THREE.Object3D(),tmpColor=new THREE.Color(),tmpColor2=new THREE.Color();
 let rows=[],nextRowDist=0,safeLane=3,rowSerial=0;const obstacleDataPool=[],pickupDataPool=[];
 function addObstacle(row,lane,type,phase,baseY){const o=obstacleDataPool.pop()||{};o.lane=lane;o.type=type;o.phase=phase;o.hit=false;o.near=false;o.baseY=baseY;o.x=undefined;row.obstacles.push(o);return o}
@@ -306,21 +306,28 @@ function makeRow(dist,reuse){
  if(reuse){for(const o of row.obstacles)obstacleDataPool.push(o);for(const q of row.pickups)pickupDataPool.push(q)}
  const tiles=row.tiles,kind=row.kind,upper=row.upper;
  tiles.fill(1);kind.fill('normal');upper.fill(0);row.obstacles.length=0;row.pickups.length=0;
- Object.assign(row,{dist,z:0,safe:safeLane,zone,stage,checked:false,gateChecked:false,feature:null,rampH:null,tunnel:false,gate:null,warn:false,cliff:0,finish:false,open:null,upperH:0,colorDirty:true});
+ Object.assign(row,{dist,z:0,safe:safeLane,zone,stage,checked:false,gateChecked:false,feature:null,rampH:null,tunnel:false,gate:null,warn:false,warnLane:-1,pitLane:-1,cliff:0,finish:false,open:null,upperH:0,colorDirty:true});
  const inF=(a,b)=>c>=a&&c<b,stageCyc=((dist%350)+350)%350;
  if(stageCyc>=316){row.feature='finish';row.tunnel=true;row.finish=true;kind.fill('finish');
    if(stageCyc===336)row.gate=[0,1,2,3,4,5,6];
    if(stageCyc%8===0)addPickup(row,3,'star',1.1);}
  else if(stageCyc>=308||stageCyc<12){row.feature='tunnelBuffer';kind.fill('land');
    if(stageCyc===0)addPickup(row,3,'star',.95);}
- else if(inF(100,106)){row.feature='pitWarn';row.warn=true;kind.fill('warn')}
- else if(inF(106,110)){row.feature='pitLaunch';for(let i=2;i<=4;i++)kind[i]='launch';addPickup(row,3,'star',1.25)}
- else if(inF(110,118)){row.feature='pit';tiles.fill(0);kind.fill('pit');if(c===110)row.cliff=1;if(c===116)row.cliff=-1;
+ else if(inF(34,40)){row.feature='lanePitWarn';row.warnLane=[1,5,2,4][stage%4];kind[row.warnLane]='warn';
+   if(c===36)addPickup(row,3,'star',.95);}
+ else if(inF(40,54)){row.feature='lanePit';row.pitLane=[1,5,2,4][stage%4];tiles[row.pitLane]=0;kind[row.pitLane]='pit';
+   if(c===44||c===50)addPickup(row,row.pitLane,'star',1.35);
+   if(c===46)addPickup(row,3,'star',.95);}
+ else if(inF(54,62)){row.feature='lanePitLand';kind.fill('land');
+   if(c===58)addPickup(row,3,'star',.95);}
+ else if(inF(94,102)){row.feature='pitWarn';row.warn=true;kind.fill('warn')}
+ else if(inF(102,108)){row.feature='pitLaunch';for(let i=2;i<=4;i++)kind[i]='launch';addPickup(row,3,'star',1.25)}
+ else if(inF(108,124)){row.feature='pit';tiles.fill(0);kind.fill('pit');if(c===108)row.cliff=1;if(c===122)row.cliff=-1;
    if(c===112)addPickup(row,3,'star',1.7);
-   if(c===114)addPickup(row,3,'ring',2.25);
-   if(c===116)addPickup(row,3,'star',1.7);}
- else if(inF(118,128)){row.feature='pitLand';row.warn=c<122;kind.fill('land');
-   if(c===124)addPickup(row,3,'shield',1);}
+   if(c===116)addPickup(row,3,'ring',2.25);
+   if(c===120)addPickup(row,3,'star',1.7);}
+ else if(inF(124,136)){row.feature='pitLand';row.warn=c<128;kind.fill('land');
+   if(c===130)addPickup(row,3,'shield',1);}
  else if(inF(150,164)){row.feature='deckRamp';row.rampH=(c-150)/14*DECK_H;
    tiles[5]=0;tiles[6]=0;kind[4]='deckRamp';kind[5]='deckRamp';kind[6]='deckRamp';
    if(c===156)addPickup(row,5,'star',row.rampH+1);}
@@ -344,12 +351,8 @@ function makeRow(dist,reuse){
  else{
    if(!calm&&Math.random()<.72)safeLane=clamp(safeLane+irand(-1,1),0,6);
    row.safe=safeLane;
-   // Rare, fair single-tile holes only: at most one, on widely spaced rows,
-   // never on the safe lane and never as a long narrow section.
-   const rowNo=Math.round(dist/ROW_D);
-   if(!calm&&rowNo%6===0&&Math.random()<Math.min(.42,.22+stage*.025)){
-     let lane;do{lane=irand(0,6)}while(lane===safeLane);tiles[lane]=0;
-   }
+   // No small random holes: every pit is a scheduled, long and clearly
+   // marked feature above, so the player can always notice it in time.
    if(!calm){const sr=Math.random();
      if(sr<.035)kind[safeLane]='supply';else if(sr<.075)kind[safeLane]='boost';
      else if(sr<.105)kind[safeLane]='sticky';else if(sr<.135)kind[safeLane]='slippery';
@@ -369,7 +372,7 @@ function makeRow(dist,reuse){
  }
  // Absolute tunnel guarantee, including the finish tunnel: solid floor in
  // every lane and no pit/obstacle can be generated inside.
- if(row.tunnel){tiles.fill(1);row.obstacles.length=0;row.cliff=0;row.warn=false;
+ if(row.tunnel){tiles.fill(1);row.obstacles.length=0;row.cliff=0;row.warn=false;row.warnLane=-1;row.pitLane=-1;
    for(let i=0;i<7;i++)if(kind[i]==='pit')kind[i]='normal';}
  return row;
 }
@@ -480,9 +483,9 @@ const finishPool=Array.from({length:2},finishGate);
 const pitVoidMat=new THREE.MeshBasicMaterial({color:0x05010d});
 const pitGlowMat=new THREE.MeshBasicMaterial({color:0xff3860,transparent:true,opacity:.9,depthWrite:false});
 const pitWarnMat=new THREE.MeshBasicMaterial({color:0xfacc15,transparent:true,opacity:.95,depthWrite:false});
-function pitVoid(){const g=new THREE.Group();const voidBox=new THREE.Mesh(new THREE.BoxGeometry(7.25,.25,8.4),pitVoidMat);voidBox.position.y=-3.35;g.add(voidBox);
- for(let i=0;i<7;i++){const line=new THREE.Mesh(new THREE.BoxGeometry(.07,.05,8.2),pitGlowMat);line.position.set(i-3,-3.18,0);g.add(line)}
- for(let i=0;i<6;i++){const line=new THREE.Mesh(new THREE.BoxGeometry(7.2,.05,.07),pitGlowMat);line.position.set(0,-3.17,-5+i*2);g.add(line)}
+function pitVoid(){const g=new THREE.Group();const voidBox=new THREE.Mesh(new THREE.BoxGeometry(7.25,.25,16.4),pitVoidMat);voidBox.position.y=-3.35;g.add(voidBox);
+ for(let i=0;i<7;i++){const line=new THREE.Mesh(new THREE.BoxGeometry(.07,.05,16.2),pitGlowMat);line.position.set(i-3,-3.18,0);g.add(line)}
+ for(let i=0;i<9;i++){const line=new THREE.Mesh(new THREE.BoxGeometry(7.2,.05,.07),pitGlowMat);line.position.set(0,-3.17,-8+i*2);g.add(line)}
  g.visible=false;scene.add(g);return g}
 const pitVoidPool=Array.from({length:3},pitVoid);
 function pitEdge(){const g=new THREE.Group();
@@ -557,7 +560,7 @@ function respawn(kind){
  else{G.hearts--;if(G.hearts<=0){updateHUD(true);gameOver();return}banner(kind==='fall'?'🕳️ נפלתם לבור! חוזרים ומאיצים מחדש':'💥 התרסקתם! חוזרים ומאיצים מחדש',2100)}
  resetSpeedAfterFailure();G.speed=Math.min(G.speed,SPEED_START);
  ship.x=0;ship.y=2.35;ship.z=0;ship.vy=-.7;ship.vx=0;ship.air=true;G.invuln=2.4;G.fall=0;G.crash=0;G.spawn=1.15;shipG.visible=true;shipG.rotation.set(0,0,0);
- for(const r of rows)if(r.z>-22&&r.z<10){r.tiles.fill(1);r.upper.fill(0);r.obstacles.length=0;r.kind.fill('normal');r.feature=null;r.tunnel=false;r.gate=null;r.warn=false;r.cliff=0;r.rampH=null;r.finish=false;r.open=null;r.upperH=0;r.colorDirty=true}
+ for(const r of rows)if(r.z>-22&&r.z<10){r.tiles.fill(1);r.upper.fill(0);r.obstacles.length=0;r.kind.fill('normal');r.feature=null;r.tunnel=false;r.gate=null;r.warn=false;r.warnLane=-1;r.pitLane=-1;r.cliff=0;r.rampH=null;r.finish=false;r.open=null;r.upperH=0;r.colorDirty=true}
  burst(0,1.2,0,0x67e8f9,42,3.6,3.2);burst(0,.35,0,0xfacc15,28,3,2);sfx.shield();
  updateHUD(true);
 }
@@ -683,10 +686,14 @@ function updateTrackVisuals(){
   const supportOn=deckEdge&&Math.round(r.dist/ROW_D)%2===0;
   setInst(supportMesh,slot*2,1.68,supportOn?DECK_H/2-.25:-40,r.z);
   setInst(supportMesh,slot*2+1,3.32,supportOn?DECK_H/2-.25:-40,r.z);
-  if(r.warn)setInst(warnMesh,slot,0,.045,r.z+.82,0,0,0,7.25,.07,.34);
-  else if(r.cliff!==0)setInst(warnMesh,slot,0,-.72,r.z+(r.cliff>0?1:-1),0,0,0,7.25,1.45,.28);
-  else setInst(warnMesh,slot,0,-40,r.z);
-  if(dirty)warnMesh.setColorAt(slot,tmpColor.set(r.cliff!==0?0x7c2d12:0xfacc15));
+  const wi=slot*2;
+  if(r.warn){setInst(warnMesh,wi,0,.045,r.z+.82,0,0,0,7.25,.07,.34);setInst(warnMesh,wi+1,0,-40,r.z)}
+  else if(r.cliff!==0){setInst(warnMesh,wi,0,-.72,r.z+(r.cliff>0?1:-1),0,0,0,7.25,1.45,.28);setInst(warnMesh,wi+1,0,-40,r.z)}
+  else if(r.warnLane>=0){setInst(warnMesh,wi,r.warnLane-3,.055,r.z+.82,0,0,0,1.04,.09,.36);setInst(warnMesh,wi+1,0,-40,r.z)}
+  else if(r.pitLane>=0){const px=r.pitLane-3;setInst(warnMesh,wi,px-.54,.07,r.z,0,0,0,.13,.11,2.02);setInst(warnMesh,wi+1,px+.54,.07,r.z,0,0,0,.13,.11,2.02)}
+  else{setInst(warnMesh,wi,0,-40,r.z);setInst(warnMesh,wi+1,0,-40,r.z)}
+  if(dirty){warnMesh.setColorAt(wi,tmpColor.set(r.cliff!==0?0x7c2d12:r.pitLane>=0?0xff3860:0xfacc15));
+    warnMesh.setColorAt(wi+1,tmpColor.set(r.pitLane>=0?0xfacc15:0xfacc15))}
   r.colorDirty=false;
   if(r.tunnel&&r.z<2&&Math.round(r.dist/ROW_D)%4===0&&tunI<tunnelPool.length){
     const g=tunnelPool[tunI++];g.visible=true;g.position.set(0,0,r.z);
@@ -696,10 +703,10 @@ function updateTrackVisuals(){
     const g=gatePool[gateI++];g.visible=true;g.position.set(0,0,r.z);
     for(let idx=0;idx<g.userData.panels.length;idx++){const lane=Math.floor(idx/2);g.userData.panels[idx].visible=!r.gate.includes(lane)}
   }
-  if(r.feature==='pitWarn'&&cyc===104&&signI<signPool.length){
-    const g=signPool[signI++];g.visible=true;g.position.set(0,0,r.z);const pulse=1+Math.sin(G.time*9)*.13;g.scale.set(pulse,pulse,pulse);
+  if(((r.feature==='pitWarn'&&cyc===100)||(r.feature==='lanePitWarn'&&cyc===36))&&signI<signPool.length){
+    const g=signPool[signI++];g.visible=true;g.position.set(r.warnLane>=0?r.warnLane-3:0,0,r.z);const pulse=1+Math.sin(G.time*9)*.13;g.scale.set(pulse,pulse,pulse);
   }
-  if(r.feature==='pit'&&cyc===114&&pitVoidI<pitVoidPool.length){const g=pitVoidPool[pitVoidI++];g.visible=true;g.position.set(0,0,r.z)}
+  if(r.feature==='pit'&&cyc===116&&pitVoidI<pitVoidPool.length){const g=pitVoidPool[pitVoidI++];g.visible=true;g.position.set(0,0,r.z)}
   if(r.cliff!==0&&pitEdgeI<pitEdgePool.length){const g=pitEdgePool[pitEdgeI++];g.visible=true;g.position.set(0,0,r.z+(r.cliff>0?1:-1));g.rotation.y=0}
  }
  tileMesh.instanceMatrix.needsUpdate=true;deckMesh.instanceMatrix.needsUpdate=true;edgeMesh.instanceMatrix.needsUpdate=true;
@@ -850,7 +857,7 @@ window.__sky={G,ship,rows:()=>rows,start:startGame,jump,reset:()=>resetGame(true
  debugZone(z){G.camT=1;G.stage=z+1;lastStage=G.stage;G.dist=z*350+170;applyZone(z);resetTrack(G.dist);updateHUD()},
  debugBonus(type){G.state='playing';G.camT=1;show(null);collect({lane:3,type,taken:false},{z:0})},
  debugStage(){G.dist=349;G.state='playing';G.camT=1;show(null)},
- debugFeature(name){const starts={pit:92,deck:142,tunnel:230,deckTop:172,pitJump:100,finish:322,roof:244};const d=starts[name]??92;
+ debugFeature(name){const starts={pit:92,deck:142,tunnel:230,deckTop:172,pitJump:96,finish:322,roof:244};const d=starts[name]??92;
    Object.assign(G,{state:'playing',dist:d,stage:1+Math.floor(d/350),speed:SPEED_START,cruise:SPEED_START,boost:0,sticky:0,spawn:0,camT:1,hearts:3,shield:0,invuln:0,fall:0,crash:0});
    Object.assign(ship,{x:name==='deck'||name==='deckTop'||name==='roof'?2:0,y:name==='deckTop'?DECK_H:name==='roof'?3.55:0,z:0,vy:0,vx:0,air:false,ground:name==='deckTop'?DECK_H:name==='roof'?3.55:0});
    lastStage=G.stage;applyZone((G.stage-1)%6);resetTrack(d);show(null);updateHUD();return d},
