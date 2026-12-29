@@ -85,7 +85,7 @@ body.running #scoreFloat,body[data-mode="talk"] #scoreFloat{top:118px}
 #speechLink{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;display:none;overflow:visible}
 #speechLink.on{display:block}
 #speechLinkHalo{fill:none;stroke:rgba(2,6,23,.9);stroke-width:8;stroke-linecap:round}
-#speechLinkLine{fill:none;stroke:#ffd400;stroke-width:4;stroke-linecap:round;stroke-dasharray:2 10;animation:speechDash .55s linear infinite;filter:drop-shadow(0 0 3px rgba(255,212,0,.75))}
+#speechLinkLine{fill:none;stroke:#ffd400;stroke-width:4;stroke-linecap:round;stroke-dasharray:2 10;animation:speechDash .55s linear infinite}
 #speechLinkDot{fill:#ffd400;stroke:#111827;stroke-width:3}
 @keyframes speechDash{to{stroke-dashoffset:-12}}
 #bubble .who{font-size:14px;font-weight:800;color:var(--speaker);direction:ltr;text-align:left;display:flex;align-items:center;gap:6px}
@@ -166,7 +166,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 17:49</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 18:06</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -321,7 +321,7 @@ body.running #touchControls{display:flex}
 <script src="../../lib/tone-15.1.22/Tone.js"></script>
 <script type="importmap">{"imports":{"pixi.js":"../../lib/pixi-8.24.0/pixi.min.mjs"}}</script>
 <script type="module">
-import { Application, Container, Graphics, Text } from 'pixi.js';
+import { Application, Container, Graphics, Text, Sprite, RenderTexture } from 'pixi.js';
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -475,7 +475,7 @@ const MISSIONS=[
  words:[['hurry','למהר'],['must','חייבים'],['almost','כמעט'],['arena','אולם'],['champion','אלוף']]}
 ];
 /* ---------- audio: Tone.js music + Web Audio SFX + TTS ---------- */
-let audioOn=false, musicVol=null, arpVol=null, hatVol=null, intensity=0.35, ducked=false;
+let audioOn=false, musicVol=null, arpVol=null, hatVol=null, intensity=0.35, ducked=false, lastIntensitySent=-1,lastIntensityAt=0;
 let actx=null;
 function ensureAudio(){
   if(audioOn||save.muted)return;
@@ -513,6 +513,12 @@ function ensureAudio(){
 function setIntensity(v){
   intensity=clamp(v,0,1);
   if(!audioOn)return;
+  /* Called every frame while running. Tone rampTo schedules Web Audio
+     automation, so only send meaningful changes, at most twice a second. */
+  const now=performance.now();
+  if(Math.abs(intensity-lastIntensitySent)<0.025&&now-lastIntensityAt<2000)return;
+  if(now-lastIntensityAt<450)return;
+  lastIntensitySent=intensity;lastIntensityAt=now;
   try{
     window.Tone.getTransport().bpm.rampTo(104+intensity*28,1.2);
     if(arpVol)arpVol.volume.rampTo(-32+intensity*13,0.8);
@@ -1131,9 +1137,9 @@ $('resetBtn').onclick=()=>{
   refreshMenu();showOverlay('menuOv');updateHUD();
 };
 /* ---------- Pixi scene ---------- */
-let app=null,W=393,H=560,worldG,bgG,signLayer,animG,depthLayer,playerG,petG,fxG,camZoom=1;
+let app=null,W=393,H=560,worldG,bgG,bgStripA,bgStripB,bgStripTex=null,signLayer,animG,depthLayer,playerG,petG,fxG,camZoom=1,frameNo=0,quality=0,qualityTimer=0,frameEma=16.7;
 let npcGs=[],pedGs=[];
-let buildingsFar=[],buildingsNear=[],stars=[],particles=[],rain=[],drones=[];
+let buildingsFar=[],buildingsNear=[],stars=[],particles=[],particlePool=[],rain=[],drones=[];
 let scroll=0,timeSec=0,pet=null,petTimer=7,roofCat=null,roofCatTimer=4;
 const playerPos={x:196,y:440};
 function streetGroundY(){return H*0.54}
@@ -1146,8 +1152,8 @@ function depthY(lane){
 function laneX(lane,z){return W*0.43+playerScreenX}
 function laneY(z){return depthY(playerDepth)}
 function burst(x,y,color,n=14){
-  for(let i=0;i<n;i++){const a=rnd(0,Math.PI*2),s=rnd(40,190);
-    particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-70,life:rnd(.45,.95),max:.95,color,size:rnd(2,5)})}
+  for(let i=0;i<n;i++){const a=rnd(0,Math.PI*2),s=rnd(40,190),p=particlePool.pop()||{};
+    p.x=x;p.y=y;p.vx=Math.cos(a)*s;p.vy=Math.sin(a)*s-70;p.life=rnd(.45,.95);p.max=.95;p.color=color;p.size=rnd(2,5);particles.push(p)}
 }
 function buildPlayerRig(){/* player drawn every frame from save.char */}
 const SHOPS=[
@@ -1168,6 +1174,7 @@ function genCity(){
   rain=Array.from({length:55},()=>({x:rnd(0,W),y:rnd(0,H),s:rnd(300,520),l:rnd(8,15)}));
 }
 function drawBackground(){
+  if(frameNo%3!==0){positionCityStrip();return}
   const g=bgG;g.clear();
   // dusk sky only as a thin backdrop; buildings own most of the frame
   g.beginPath().rect(0,0,W,H*0.2).fill(0x1b1748);
@@ -1182,8 +1189,28 @@ function drawBackground(){
     g.beginPath().moveTo(x+35,H*0.34-h-18).lineTo(x+35,H*0.34-h-42).stroke({width:3,color:0x453a7a});
     g.beginPath().circle(x+35,H*0.34-h-44,3).fill(0xfb7185);
   }
-  drawStreetBuildings(g);
-  drawStreetGround(g);
+  positionCityStrip();
+}
+const CITY_STRIP_W=168*8;
+function rebuildCityStrip(){
+  if(!app||!bgStripA)return;
+  try{
+    const g=new Graphics(), oldW=W, oldScroll=scroll, oldTime=timeSec;
+    W=CITY_STRIP_W;scroll=0;timeSec=1.25;
+    drawStreetBuildings(g);drawStreetGround(g);
+    W=oldW;scroll=oldScroll;timeSec=oldTime;
+    const tex=RenderTexture.create({width:CITY_STRIP_W,height:H,resolution:Math.min(1.5,window.devicePixelRatio||1)});
+    app.renderer.render({container:g,target:tex});
+    g.destroy();
+    if(bgStripTex)bgStripTex.destroy(true);
+    bgStripTex=tex;bgStripA.texture=tex;bgStripB.texture=tex;
+    positionCityStrip();
+  }catch(e){console.warn('city strip cache failed',e)}
+}
+function positionCityStrip(){
+  if(!bgStripA||!bgStripTex)return;
+  const x=-((scroll*142)%CITY_STRIP_W);
+  bgStripA.x=x;bgStripB.x=x+CITY_STRIP_W;
 }
 function drawStreetBuildings(g){
   const seg=168, off=(scroll*142)%seg, base=Math.floor(scroll*142/seg);
@@ -1281,7 +1308,7 @@ function drawStreetGround(g){
    each keeps its own phase, stride length/frequency, walking speed,
    pauses, arm swing, bob, umbrella/bag sway, direction, depth lane,
    spacing, scale and opacity. */
-const pedestrians=[];
+const pedestrians=[],pedCharScratch=[],pedCharPool=[{x:0,lane:0},{x:0,lane:0},{x:0,lane:0},{x:0,lane:0}];
 function makePedestrian(x){
   const dir=Math.random()<0.62?-1:1;
   const band=Math.random(),lane0=band<0.42?rnd(-1,-0.72):band<0.72?rnd(-0.38,0.08):rnd(0.34,0.9); // sidewalk / curb / road
@@ -1310,8 +1337,9 @@ function updatePedestrians(dt,drift){
        characters. Approaching someone in a nearby depth row, step aside
        in depth (and ease off), then drift back to the home lane. */
     let avoidSlow=1;
-    const chars=mode==='run'?[{x:W*0.43+playerScreenX,lane:playerDepth}]
-      :mode==='talk'?Object.values(talkPositions||{}).map(c=>({x:c.x,lane:clamp(((c.y-14)-(depthY(0)))/Math.max(1,(depthY(1)-depthY(0))),-1,1)})):[];
+    const chars=pedCharScratch;chars.length=0;
+    if(mode==='run'){const c=pedCharPool[0];c.x=W*0.43+playerScreenX;c.lane=playerDepth;chars.push(c)}
+    else if(mode==='talk'){let ci=0;for(const k in talkPositions){const v=talkPositions[k],c=pedCharPool[ci++]||(pedCharPool[ci-1]={x:0,lane:0});c.x=v.x;c.lane=clamp(((v.y-14)-depthY(0))/Math.max(1,depthY(1)-depthY(0)),-1,1);chars.push(c)}}
     for(const c of chars){
       const dx=p.x-c.x, dl=p.lane-c.lane;
       if(Math.abs(dx)<105&&Math.abs(dl)<0.62){
@@ -1511,10 +1539,16 @@ function updateSignTexts(){
     /* Measure and fit both lines inside the drawn frame (145px wide)
        with padding, so long names never spill over the neon border
        at any scroll position, zoom or screen size. */
-    main.text=shop.name;main.style.fill=shop.c;main.x=x;main.y=ground-103;main.alpha=.88+.12*Math.sin(timeSec*4+idx);
-    main.scale.set(Math.min(1,(seg-7-28)/Math.max(1,main.width)));
-    sub.text=shop.sub;sub.x=x;sub.y=ground-87;sub.alpha=.9;
-    sub.scale.set(Math.min(1,(seg-7-24)/Math.max(1,sub.width)));
+    /* Pixi Text re-rasterizes when text/style changes. Only touch it when
+       the shop in this slot actually changes; position/alpha are cheap. */
+    if(main._shopIdx!==idx){
+      main._shopIdx=idx;main.text=shop.name;main.style.fill=shop.c;
+      main.scale.set(Math.min(1,(seg-7-28)/Math.max(1,main.width)));
+      sub.text=shop.sub;
+      sub.scale.set(Math.min(1,(seg-7-24)/Math.max(1,sub.width)));
+    }
+    main.x=x;main.y=ground-103;main.alpha=.88+.12*Math.sin(timeSec*4+idx);
+    sub.x=x;sub.y=ground-87;sub.alpha=.9;
   }
 }
 function drawRoad(){/* side street ground is drawn in drawBackground */}
@@ -2473,14 +2507,18 @@ function makeObjectNode(o){
   return c;
 }
 let fpsCount=0,fpsTime=0;
+let npcCacheKey='',npcCache=[];
 function presentNPCs(){
+  const key=mode==='talk'?'talk:'+talkQueue.map(l=>l.who).join(','):mode;
+  if(key===npcCacheKey)return npcCache;
+  npcCacheKey=key;
   if(mode==='talk'){
     const who=[...new Set(talkQueue.map(l=>l.who).filter(w=>w!=='you'))];
-    return who.length?who:['maya'];
-  }
-  if(mode==='result')return['maya','leo'];
-  return[];
+    npcCache=who.length?who:['maya'];
+  }else npcCache=mode==='result'?['maya','leo']:[];
+  return npcCache;
 }
+const NPC_LOOKS={maya:{...PEOPLE.maya,board:0xec4899},leo:{...PEOPLE.leo,board:0x4ade80},nova:{...PEOPLE.nova,board:0xf59e0b}};
 /* Conversation staging: characters alternate front/back in street depth
    instead of standing in one row. That lets them sit closer horizontally
    while every face and hoverboard stays inside the phone screen, even
@@ -2495,13 +2533,15 @@ function talkSlot(index,total){
   const base=clamp(H/880,0.52,0.67)*(total>=4?0.94:1);
   return{x:W*xs[Math.min(index,xs.length-1)],y:front?frontY:backY,s:base*(front?1.02:0.90),front};
 }
+let speechBubbleRect=null;
 function updateSpeechLink(){
   const svg=$('speechLink'),bubble=$('bubble'),pos=speakerWho&&talkPositions[speakerWho];
   if(mode!=='talk'||!pos||!bubble.classList.contains('on')){svg.classList.remove('on');return}
   const fx=W*0.5,fy=H*0.80;
   const sx=fx+(pos.x-fx)*camZoom, sy=fy+((pos.y-132*pos.s)-fy)*camZoom;
   const endX=sx+(pos.dir||1)*17*pos.s*camZoom, endY=sy+8*pos.s*camZoom;
-  const bx=bubble.offsetLeft,by=bubble.offsetTop,bw=bubble.offsetWidth,bh=bubble.offsetHeight;
+  if(!speechBubbleRect)speechBubbleRect={x:bubble.offsetLeft,y:bubble.offsetTop,w:bubble.offsetWidth,h:bubble.offsetHeight};
+  const bx=speechBubbleRect.x,by=speechBubbleRect.y,bw=speechBubbleRect.w,bh=speechBubbleRect.h;
   const startX=clamp(endX,bx+26,bx+bw-26),startY=by+bh+3;
   const midY=startY+Math.max(34,(endY-startY)*0.48),bend=clamp((endX-startX)*0.18,-34,34);
   const d=`M ${startX.toFixed(1)} ${startY.toFixed(1)} C ${(startX+bend).toFixed(1)} ${midY.toFixed(1)}, ${(endX-bend).toFixed(1)} ${(midY+18).toFixed(1)}, ${endX.toFixed(1)} ${endY.toFixed(1)}`;
@@ -2564,10 +2604,7 @@ function update(dt){
         }
       }
     });
-    objects=objects.filter(o=>{
-      if(o.x<-130){o.node.destroy();return false}
-      return true;
-    });
+    for(let i=objects.length-1;i>=0;i--)if(objects[i].x<-130){objects[i].node.destroy();objects.splice(i,1)}
     if(!runQueue.length&&!objects.length&&!collectFx.length&&window.__runDone){
       const done=window.__runDone;window.__runDone=null;done();
     }
@@ -2599,20 +2636,20 @@ function update(dt){
      draw in front; higher feet are farther away and draw behind.
      This interleaves pedestrians, player, NPCs, pets and objects
      instead of giving any whole class a fixed layer. */
-  pedGs.forEach(g=>g.clear());
+  /* Background pedestrians animate at half rate, alternating halves.
+     Their walk cycle is slow; the courier and speaker stay at full rate. */
   pedestrians.forEach((ped,i)=>{
-    if(!pedGs[i]){pedGs[i]=new Graphics();depthLayer.addChild(pedGs[i])}
-    drawPedestrian(pedGs[i],ped);
-    pedGs[i].zIndex=depthY(ped.lane)+16;
+    if(!pedGs[i]){pedGs[i]=new Graphics();depthLayer.addChild(pedGs[i]);pedGs[i]._drawn=false}
+    if(!pedGs[i]._drawn||((i+frameNo)&1)===0){pedGs[i].clear();drawPedestrian(pedGs[i],ped);pedGs[i]._drawn=true}
+    const z=Math.round(depthY(ped.lane)+16);if(pedGs[i].zIndex!==z)pedGs[i].zIndex=z;
   });
 
   objects.forEach(o=>{
     o.node.x=o.x+(o.kind==='gatePart'?-o.lane*84:0)+shakeX;
     o.node.y=depthY(o.lane)+14+shakeY;
-    o.node.zIndex=o.node.y;
-    const s=o.kind==='gatePart'?0.68+o.lane*0.04:(o.kind==='obstacle'&&o.ob==='slide')?0.92+o.lane*0.06:0.74+o.lane*0.06;
-    o.node.scale.set(s);
-    o.node.alpha=clamp((W+110-o.x)/70,0,1)*(o.x<-70?clamp(1-(-70-o.x)/55,0,1):1);
+    const oz=Math.round(o.node.y);if(o.node.zIndex!==oz)o.node.zIndex=oz;
+    if(o._scaleLane!==o.lane){o._scaleLane=o.lane;o.node.scale.set(o.kind==='gatePart'?0.68+o.lane*0.04:(o.kind==='obstacle'&&o.ob==='slide')?0.92+o.lane*0.06:0.74+o.lane*0.06)}
+    o.node.alpha=(o.x>W+40||o.x<-70)?clamp((W+110-o.x)/70,0,1)*(o.x<-70?clamp(1-(-70-o.x)/55,0,1):1):1;
     o.node.rotation=o.kind==='coin'?Math.sin(timeSec*6+o.x*0.05)*0.16:0;
   });
 
@@ -2620,7 +2657,7 @@ function update(dt){
      wrong items shake, redden and poof away. They are already removed
      from objects/collision above. */
   if(collectFx.length){
-    collectFx=collectFx.filter(f=>{
+    for(let fi=collectFx.length-1;fi>=0;fi--){const f=collectFx[fi];
       f.t+=dt;const p=Math.min(1,f.t/f.dur), e=1-Math.pow(1-p,3);
       if(f.good){
         const tx=f.kind==='coin'?W*0.69:W*0.88, ty=-58;
@@ -2636,9 +2673,8 @@ function update(dt){
         f.node.scale.set(f.scale*(1-p*.72));
         f.node.alpha=1-p;
       }
-      if(p>=1){f.node.destroy();return false}
-      return true;
-    });
+      if(p>=1){f.node.destroy();collectFx.splice(fi,1)}
+    }
   }
 
   /* face-turn targets: profile running, front/3-4 talking/idle/reactions */
@@ -2683,7 +2719,6 @@ function update(dt){
     playerG.beginPath().circle(px,py-66*ps,58*ps).stroke({width:3,color:0xfacc15,alpha:.55+.3*Math.sin(timeSec*5)});
   }
   /* NPCs: each has its own Graphics in the depth-sorted stage */
-  npcGs.forEach(g=>g.clear());
   const npcs=presentNPCs();
   npcs.forEach((who,i)=>{
     if(!npcGs[i]){npcGs[i]=new Graphics();depthLayer.addChild(npcGs[i])}
@@ -2692,17 +2727,18 @@ function update(dt){
     else if(mode==='cafe'){nx=W*0.72;ny=H*0.34;ns=0.72}
     else if(mode==='result'){nx=W*(0.22+i*0.56);ny=H*0.45;ns=0.7}
     else{nx=W*(0.18+i*0.64);ny=H*0.17;ns=0.55}
-    const look={...PEOPLE[who],board:[0xec4899,0x4ade80,0xf59e0b][i%3]};
+    const look=NPC_LOOKS[who]||PEOPLE[who];
     const faceTargetNpc=mode==='talk'?(speakerWho===who?1:0.68):0.9;
     faceNpc[i]+=((faceTargetNpc)-faceNpc[i])*Math.min(1,dt*6);
     talkPositions[who]={x:nx,y:ny,s:ns,dir:-1};
     const npcSpeaking=mode==='talk'&&speakerWho===who&&performance.now()<speechAnimUntil;
     npcGs[i].zIndex=ny;
+    if(!npcGs[i]._drawn||npcSpeaking||((i+frameNo)&1)===0){npcGs[i].clear();npcGs[i]._drawn=true;
     drawCharSide(npcGs[i],look,nx,ny,ns,{
       bob:npcSpeaking?Math.sin(timeSec*5.4+i)*2.4:Math.sin(timeSec*3.4+i*2)*1.9,
       lean:npcSpeaking?Math.sin(timeSec*2.7+i)*4.5:mode==='talk'?Math.sin(timeSec*1.6+i*2)*1.5:0,
       dir:-1,run:0,wave:mode==='result',
-      talk:npcSpeaking,expr:speakerWho===who?'happy':expression,phase:i*2.1,face:faceNpc[i]});
+      talk:npcSpeaking,expr:speakerWho===who?'happy':expression,phase:i*2.1,face:faceNpc[i]});}
   });
 
   updateSpeechLink();
@@ -2720,20 +2756,26 @@ function update(dt){
         .stroke({width:3,color:col,alpha:.58,cap:'round'});
     }
   }
-  if(mode==='run'&&!paused&&particles.length<180){
-    particles.push({x:px-(facing<0?-1:1)*rnd(24,44),y:py-3,vx:-(facing<0?-1:1)*rnd(55,110),vy:rnd(-8,24),life:.45,max:.45,color:CHAR_LOOK[save.char].board,size:rnd(2.5,5)});
+  const particleCap=quality===0?150:quality===1?100:64;
+  if(mode==='run'&&!paused&&particles.length<particleCap&&(quality<2||(frameNo&1)===0)){
+    const p=particlePool.pop()||{};
+    p.x=px-(facing<0?-1:1)*rnd(24,44);p.y=py-3;p.vx=-(facing<0?-1:1)*rnd(55,110);p.vy=rnd(-8,24);p.life=.45;p.max=.45;p.color=CHAR_LOOK[save.char].board;p.size=rnd(2.5,5);
+    particles.push(p);
   }
-  particles=particles.filter(p=>{
-    p.life-=dt;if(p.life<=0)return false;
+  for(let i=particles.length-1;i>=0;i--){const p=particles[i];
+    p.life-=dt;if(p.life<=0){particles.splice(i,1);if(particlePool.length<220)particlePool.push(p);continue}
     p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=160*dt;
-    fxG.beginPath().circle(p.x,p.y,p.size*clamp(p.life/p.max,0,1)).fill({color:p.color,alpha:clamp(p.life/p.max,0,1)*0.9});
-    return true;
-  });
-  rain.forEach(r=>{
+    const a=clamp(p.life/p.max,0,1);
+    fxG.beginPath().circle(p.x,p.y,p.size*a).fill({color:p.color,alpha:a*0.9});
+  }
+  const rainCount=quality===0?55:quality===1?38:24;
+  fxG.beginPath();
+  for(let i=0;i<Math.min(rainCount,rain.length);i++){const r=rain[i];
     r.y+=r.s*dt;r.x-=r.s*0.16*dt;
     if(r.y>H){r.y=-12;r.x=rnd(0,W+40)}
-    fxG.beginPath().moveTo(r.x,r.y).lineTo(r.x-2.5,r.y+r.l).stroke({width:1.3,color:0xbae6fd,alpha:.34});
-  });
+    fxG.moveTo(r.x,r.y).lineTo(r.x-2.5,r.y+r.l);
+  }
+  fxG.stroke({width:1.3,color:0xbae6fd,alpha:.34});
   /* vignette */
   fxG.beginPath().rect(0,0,W,26).fill({color:0x05071a,alpha:.35});
   fxG.beginPath().rect(0,H-30,W,30).fill({color:0x05071a,alpha:.3});
@@ -2744,23 +2786,41 @@ function update(dt){
 async function init(){
   app=new Application();
   await app.init({resizeTo:stageEl,backgroundAlpha:0,antialias:true,
-    resolution:Math.min(window.devicePixelRatio||1,1.75),autoDensity:true});
+    resolution:Math.min(window.devicePixelRatio||1,1.35),autoDensity:true});
   stageEl.prepend(app.canvas);
-  worldG=new Container();bgG=new Graphics();signLayer=new Container();animG=new Graphics();
+  worldG=new Container();bgG=new Graphics();bgStripA=new Sprite();bgStripB=new Sprite();signLayer=new Container();animG=new Graphics();
   depthLayer=new Container();depthLayer.sortableChildren=true;
   playerG=new Graphics();petG=new Graphics();fxG=new Graphics();
   npcGs=[];pedGs=[];
   depthLayer.addChild(petG,playerG);
-  worldG.addChild(bgG,animG,signLayer,depthLayer,fxG);app.stage.addChild(worldG);
+  worldG.addChild(bgG,bgStripA,bgStripB,animG,signLayer,depthLayer,fxG);app.stage.addChild(worldG);
   const onResize=()=>{
     W=stageEl.clientWidth||393;H=stageEl.clientHeight||560;
-    genCity();refreshSignTexts();
+    speechBubbleRect=null;
+    genCity();refreshSignTexts();rebuildCityStrip();
   };
   onResize();
   window.addEventListener('resize',onResize);
   app.ticker.add(ticker=>{
-    const dt=Math.min(0.05,ticker.deltaMS/1000);
+    const rawMs=ticker.deltaMS,dt=Math.min(0.05,rawMs/1000);
+    frameNo++;
     if(!paused)update(dt);
+    /* Adaptive quality: if the phone cannot hold frame time, trade a
+       little render resolution and weather density before gameplay. */
+    if(rawMs>0&&rawMs<250)frameEma+=(rawMs-frameEma)*0.04;
+    qualityTimer+=dt;
+    if(qualityTimer>1.4){
+      qualityTimer=0;
+      if(frameEma>21&&quality<2){
+        quality++;
+        const res=quality===1?1.15:1.0;
+        if(app.renderer.resolution>res){app.renderer.resolution=res;app.renderer.resize(stageEl.clientWidth,stageEl.clientHeight)}
+      }else if(frameEma<17.5&&quality>0){
+        quality--;
+        const res=quality===0?Math.min(window.devicePixelRatio||1,1.35):1.15;
+        app.renderer.resolution=res;app.renderer.resize(stageEl.clientWidth,stageEl.clientHeight);
+      }
+    }
   });
   refreshMenu();showOverlay('menuOv');updateHUD();
   window.__neon={startMission,goMap,goCafe,goWords,MISSIONS,get mode(){return mode},get score(){return score},get depth(){return playerDepth},get facing(){return facing},get facingTarget(){return facingTarget},get leftIdleT(){return leftIdleT},get jumpT(){return jumpT},get slideT(){return slideT},get slideHeld(){return slideSources.size>0},get slideAmount(){return slideAmount},get objects(){return objects.length},get screenX(){return playerScreenX},get pedestrians(){return pedestrians.map(p=>({x:p.x,lane:p.lane}))},save};
