@@ -79,7 +79,7 @@ h1{font-size:18px;margin:0;font-weight:900;line-height:1.05;white-space:nowrap}
 <div id="wrap">
 <header>
 <div class="gb-icon" aria-hidden="true"><svg viewBox="0 0 100 100" width="44" height="44"><rect width="100" height="100" fill="#0b1026"/><path d="M28 92 L44 42 H56 L72 92 L60 92 L54 62 H46 L40 92Z" fill="#22d3ee"/><path d="M50 8 L59 35 L50 29 L41 35Z" fill="#f8fafc"/><path d="M42 34 L26 50 L43 46 M58 34 L74 50 L57 46" fill="#fb923c"/><circle cx="50" cy="24" r="4.5" fill="#38bdf8"/><circle cx="17" cy="18" r="2" fill="#fff"/><circle cx="84" cy="22" r="2.4" fill="#fde68a"/></svg></div>
-<div><h1>דרך הכוכבים</h1><div class="sub">טסים · קופצים · שורדים 🚀</div><div class="gb-stamp">עודכן 29.12.2026 · 23:39</div></div>
+<div><h1>דרך הכוכבים</h1><div class="sub">טסים · קופצים · שורדים 🚀</div><div class="gb-stamp">עודכן 29.12.2026 · 23:45</div></div>
 <div class="gb-actions"><button class="gb-btn" id="muteBtn" aria-label="צליל">🔊</button><a class="gb-btn" href="../../" aria-label="כל המשחקים">🏠</a></div>
 </header>
 <div id="hud">
@@ -354,8 +354,9 @@ let rows=[],nextRowDist=0;const obstacleDataPool=[],pickupDataPool=[];
    warned, the full pit always has its launch ramp, pink walls are narrow,
    spaced and never near the safe lane, and tunnels/buffers contain no
    pits or obstacles at all. Deck and tunnel are mutually exclusive:
-   if they would be adjacent, a 24-unit flat buffer is inserted between
-   them so the elevation and tunnel arches never merge visually. */
+   a tunnel is floor plus arches only, with no roof deck or ramp geometry,
+   and a 24-unit flat buffer separates deck/tunnel segments and keeps deck
+   away from the finish tunnel so arches never merge with an elevation. */
 let trackSeed=(Math.random()*0xffffffff)>>>0;const planCache=new Map();
 function hashSeed(a,b=0,c=0){let h=(a>>>0)^Math.imul((b+1)>>>0,0x9e3779b1)^Math.imul((c+1)>>>0,0x85ebca6b);h^=h>>>16;h=Math.imul(h,0x7feb352d);h^=h>>>15;h=Math.imul(h,0x846ca68b);h^=h>>>16;return h>>>0}
 function seededRng(seed){let a=seed>>>0;return()=>{a=(a+0x6d2b79f5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
@@ -397,23 +398,34 @@ function stagePlan(stage,seed=trackSeed){
   remaining-=bufferLength;
   bufferBuckets[deckTunnelGap].push({type:'buffer',length:bufferLength});
  }
+ // Reserve flat cruise buffers at both stage ends before distributing the
+ // rest. Together with the fixed 308-316 and 0-12 buffers, this keeps any
+ // deck at least 24 units away from finish-tunnel arches at either boundary.
+ if(remaining<48){
+  let deficit=48-remaining;
+  for(const [type,minLength] of [['tunnel',52],['deck',42]]){
+   const seg=items.find(x=>x.type===type),cut=Math.min(deficit,seg.length-minLength);
+   seg.length-=cut;remaining+=cut;deficit-=cut;if(!deficit)break;
+  }
+ }
+ remaining-=48;
  const cruises=[];
- if(stage===1){const firstLength=Math.min(34,remaining-22);cruises.push({type:'cruise',length:firstLength});remaining-=firstLength}
  while(remaining>0){
   let len=remaining<=44?remaining:24+Math.floor(rng()*11)*2;
   if(remaining-len>0&&remaining-len<22)len=remaining;
   cruises.push({type:'cruise',length:len});remaining-=len;
  }
  const buckets=Array.from({length:items.length+1},()=>[]);
- const gapOrder=shuffle(Array.from({length:items.length+1},(_,i)=>i).filter(g=>!(stage===1&&g===0)&&g!==deckTunnelGap));
- cruises.forEach((seg,i)=>{
-  if(stage===1&&i===0)buckets[0].push(seg);
-  else buckets[gapOrder.length?gapOrder.shift():Math.floor(rng()*buckets.length)].push(seg);
+ buckets[0].push({type:'cruise',length:24});
+ buckets[items.length].push({type:'cruise',length:24});
+ const gapOrder=shuffle(Array.from({length:items.length+1},(_,i)=>i).filter(g=>g>0&&g<items.length&&g!==deckTunnelGap));
+ cruises.forEach(seg=>{
+  buckets[gapOrder.length?gapOrder.shift():1].push(seg);
  });
  items=items.flatMap((seg,i)=>[...buckets[i],...bufferBuckets[i],seg]).concat(buckets[items.length]);
  if(stage>1){
   const prevLast=stagePlan(stage-1,seed).segments.at(-1).type;
-  if(items[0].type===prevLast){
+  if(items[0].type===prevLast&&items[0].type!=='cruise'&&items[0].type!=='buffer'){
    const moved=items.shift();
    const deckTunnelPair=(a,b)=>(a==='deck'&&b==='tunnel')||(a==='tunnel'&&b==='deck');
    let insertAt=-1;
@@ -446,7 +458,7 @@ function stagePlan(stage,seed=trackSeed){
    seg.obstacleAt=seg.length>54&&rng()<.75?18+Math.floor(rng()*Math.max(1,(seg.length-38)/2))*2:-1;
    seg.centerObstacleAt=seg.fullDeck?(seg.length>=56?34+Math.floor(rng()*Math.max(1,(seg.length-52)/2))*2:-1):24+Math.floor(rng()*Math.max(1,(seg.length-42)/2))*2;
   }
-  else if(seg.type==='tunnel'){seg.openLanes=[pick([1,2,3]),pick([2,3,4]),pick([3,4,5])];seg.safeTo=seg.openLanes[2]}
+  else if(seg.type==='tunnel'){seg.safeTo=pick([1,2,3,4,5])}
   else if(seg.type==='buffer'){seg.safeTo=safe}
   else{
    seg.centerWall=!(stage===1&&index===0);
@@ -472,10 +484,9 @@ function stagePlan(stage,seed=trackSeed){
  return plan;
 }
 function safeLaneAt(seg,local){
- if(seg.type==='tunnel'&&local>=14){const third=clamp(Math.floor((local-14)/Math.max(1,(seg.length-26)/3)),0,2);return seg.openLanes[third]}
  const t=clamp(local/Math.min(18,seg.length),0,1);
  let lane=clamp(Math.round(seg.safeFrom+(seg.safeTo-seg.safeFrom)*t),0,6);
- if((seg.type==='deck'||seg.type==='tunnel')&&local<14)lane=seg.side>0?Math.min(lane,4):Math.max(lane,2);
+ if(seg.type==='deck'&&local<14)lane=seg.side>0?Math.min(lane,4):Math.max(lane,2);
  if(seg.type==='lanePit'&&local>=6&&lane===seg.pitLane)lane=seg.safeTo;
  return lane;
 }
@@ -549,15 +560,11 @@ function makeRow(dist,reuse){
      if(local===seg.length-8)addPickup(row,outer[0],'star',2.7);
      if(local===seg.length-4)addPickup(row,row.safe,'star',1.7)}
   }else if(seg.type==='tunnel'){
-   const outer=seg.side>0?[5,6]:[0,1],roofLanes=seg.side>0?[4,5,6]:[0,1,2];
-   if(local<14){row.feature='roofRamp';row.rampH=local/14*3.55;
-     outer.forEach(l=>tiles[l]=0);roofLanes.forEach(l=>kind[l]='deckRamp');
-     if(local===8)addPickup(row,outer[0],'star',row.rampH+1)}
-   else if(local<seg.length-12){row.feature='tunnel';row.tunnel=true;row.upperH=3.55;
-     roofLanes.forEach(l=>upper[l]=1);
-     const third=clamp(Math.floor((local-14)/Math.max(1,(seg.length-26)/3)),0,2);
-     row.open=[seg.openLanes[third],clamp(seg.openLanes[third]+1,0,6)];
-     if(local%10===4)addPickup(row,roofLanes[0],'star',4.5);
+   // Either elevation or tunnel, never both: a tunnel row is flat floor
+   // plus arches only. No roof lanes, ramp, upper deck or deck pickups.
+   if(local<14){row.feature='tunnelBuffer';kind.fill('land');
+     if(local===8)addPickup(row,row.safe,'star',.95)}
+   else if(local<seg.length-12){row.feature='tunnel';row.tunnel=true;
      if(local===Math.floor(seg.length/2))addPickup(row,row.safe,'supply',.95);
      if(local%8===2)addPickup(row,row.safe,local===seg.length-20?'magnet':'star',.95)}
    else{row.feature='tunnelBuffer';kind.fill('land');if(local===seg.length-6)addPickup(row,3,'star',.95)}
@@ -595,8 +602,8 @@ function makeRow(dist,reuse){
  }
  // Absolute tunnel guarantee, including the finish tunnel: solid floor in
  // every lane and no pit/obstacle can be generated inside.
- if(row.tunnel||row.feature==='tunnelBuffer'){tiles.fill(1);row.obstacles.length=0;if(!row.finish)row.gate=null;row.cliff=0;row.warn=false;row.warnLane=-1;row.pitLane=-1;
-   for(let i=0;i<7;i++)if(kind[i]==='pit')kind[i]='normal';}
+ if(row.tunnel||row.feature==='tunnelBuffer'){tiles.fill(1);upper.fill(0);row.upperH=0;row.rampH=null;row.open=null;row.fullDeck=false;row.obstacles.length=0;if(!row.finish)row.gate=null;row.cliff=0;row.warn=false;row.warnLane=-1;row.pitLane=-1;
+   for(let i=0;i<7;i++)if(kind[i]==='pit'||kind[i]==='deckRamp')kind[i]='normal';}
  return row;
 }
 function resetTrack(startDist=0){for(const r of rows){for(const o of r.obstacles)obstacleDataPool.push(o);for(const q of r.pickups)pickupDataPool.push(q)}rows=[];nextRowDist=startDist;colorsDirty=true;
@@ -885,9 +892,10 @@ function updateTrackVisuals(){
      setInst(edgeMesh,ei,x,top+.035,r.z+ROW_D/2-.08,slope);
      if(dirty)edgeMesh.setColorAt(ei,tmpColor.set(r.kind[lane]==='warn'||r.kind[lane]==='launch'||r.kind[lane]==='speed'?0xfacc15:r.zone.edge));
    }else{setInst(tileMesh,ti,x,-40,r.z);setInst(edgeMesh,ei,x,-40,r.z)}
-   if(r.upper[lane]){
+   const showUpper=r.upper[lane]&&r.segment==='deck'&&!r.tunnel&&!r.finish;
+   if(showUpper){
      const uh=r.upperH||DECK_H;setInst(deckMesh,di,x,uh-.28,r.z);
-     if(dirty){tmpColor.set(r.feature==='tunnel'?(lane%2?0x475569:0x64748b):lane%2?0x155e75:0x1e40af);deckMesh.setColorAt(di,tmpColor)}
+     if(dirty){tmpColor.set(lane%2?0x155e75:0x1e40af);deckMesh.setColorAt(di,tmpColor)}
      setInst(edgeMesh,ei+1,x,uh+.035,r.z+ROW_D/2-.08);
      if(dirty)edgeMesh.setColorAt(ei+1,tmpColor.set(0xfacc15));
    }else{setInst(deckMesh,di,x,-40,r.z);setInst(edgeMesh,ei+1,x,-40,r.z)}
@@ -925,10 +933,10 @@ function updateTrackVisuals(){
   if(dirty){warnMesh.setColorAt(wi,tmpColor.set(r.cliff!==0?0x7c2d12:r.pitLane>=0?0xff3860:0xfacc15));
     warnMesh.setColorAt(wi+1,tmpColor.set(r.pitLane>=0?0xfacc15:0xfacc15))}
   r.colorDirty=false;
-  if(r.tunnel&&r.z<2&&Math.round(r.dist/ROW_D)%4===0&&tunI<tunnelPool.length){
+  if(r.tunnel&&!r.upper.some(Boolean)&&r.z<2&&Math.round(r.dist/ROW_D)%4===0&&tunI<tunnelPool.length){
     const g=tunnelPool[tunI++];g.visible=true;g.position.set(0,0,r.z);
   }
-  if(r.finish&&r.gate&&r.z<2&&finI<finishPool.length){const g=finishPool[finI++];g.visible=true;g.position.set(0,0,r.z);g.rotation.z=Math.sin(G.time*1.4)*.025}
+  if(r.finish&&r.gate&&!r.upper.some(Boolean)&&r.z<2&&finI<finishPool.length){const g=finishPool[finI++];g.visible=true;g.position.set(0,0,r.z);g.rotation.z=Math.sin(G.time*1.4)*.025}
   if(r.gate&&!r.finish&&r.z<2&&gateI<gatePool.length){
     const g=gatePool[gateI++];g.visible=true;g.position.set(0,0,r.z);
     for(let idx=0;idx<g.userData.panels.length;idx++){const lane=Math.floor(idx/2);g.userData.panels[idx].visible=!r.gate.includes(lane)}
@@ -1145,7 +1153,7 @@ window.__sky={G,ship,rows:()=>rows,start:startGame,jump,reset:()=>resetGame(true
  debugFeature(name){const plan=stagePlan(1),seg=plan.segments.find(x=>x.type===({pit:'fullPit',deck:'deck',tunnel:'tunnel',deckTop:'deck',pitJump:'fullPit',roof:'tunnel'}[name]));
    const starts={finish:322};const d=starts[name]??(seg?seg.start+(name==='deckTop'?18:name==='roof'?18:name==='pitJump'?4:0):92);
    Object.assign(G,{state:'playing',dist:d,stage:1+Math.floor(d/350),speed:SPEED_START,cruise:SPEED_START,boost:0,spawn:0,camT:1,hearts:3,shield:0,invuln:0,fall:0,crash:0});
-   Object.assign(ship,{x:(name==='deck'||name==='deckTop'||name==='roof')?(seg&&seg.side<0?-2:2):0,y:name==='deckTop'?DECK_H:name==='roof'?3.55:0,z:0,vy:0,vx:0,air:false,ground:name==='deckTop'?DECK_H:name==='roof'?3.55:0});
+   Object.assign(ship,{x:(name==='deck'||name==='deckTop')?(seg&&seg.side<0?-2:2):0,y:name==='deckTop'?DECK_H:0,z:0,vy:0,vx:0,air:false,ground:name==='deckTop'?DECK_H:0});
    lastStage=G.stage;applyZone(zoneForStage(G.stage));resetTrack(d);show(null);updateHUD();return d},
  setShip(x,y,vy=0){ship.x=x;ship.y=y;ship.vy=vy;ship.air=vy!==0||y>0},
  debugAdvance(sec){const steps=Math.round(sec*60);for(let i=0;i<steps;i++)updateGame(1/60);updateTrackVisuals();return {dist:G.dist,stage:G.stage,hearts:G.hearts,x:ship.x,y:ship.y,z:ship.z,ground:ship.ground,state:G.state,speed:G.speed,cruise:G.cruise,boost:G.boost,spawn:G.spawn,shield:G.shield,camT:G.camT}},
@@ -1153,13 +1161,17 @@ window.__sky={G,ship,rows:()=>rows,start:startGame,jump,reset:()=>resetGame(true
  setTrackSeed(seed){trackSeed=seed>>>0;planCache.clear();applyZone(zoneForStage(G.stage));resetTrack(G.dist);updateTrackVisuals();return trackSeed},
  trackPlan:(stage,seed)=>stagePlan(stage,seed),zoneForStage,
  debugRows(start,end){const out=[];for(let d=start;d<end;d+=2){const r=makeRow(d);out.push({dist:d,stage:r.stage,segment:r.segment,feature:r.feature,local:r.local,safe:r.safe,tiles:[...r.tiles],kind:[...r.kind],upper:[...r.upper],fullDeck:r.fullDeck,tunnel:r.tunnel,pitLane:r.pitLane,launchTarget:r.launchTarget,obstacles:r.obstacles.map(o=>({lane:o.lane,type:o.type,baseY:o.baseY})),pickups:r.pickups.map(q=>({lane:q.lane,type:q.type}))})}return out},
- auditTrack(seed=trackSeed,stages=20){const oldSeed=trackSeed;trackSeed=seed>>>0;planCache.clear();const v={seed:trackSeed,stages,rows:0,segments:0,repeatSegments:0,repeatZones:0,tunnelHazards:0,unsafeRows:0,wallViolations:0,centerHazards:0,fullDecks:0,pitRuns:[],launchRows:0,segmentTypes:{},zones:[]};
+ auditTrack(seed=trackSeed,stages=20){const oldSeed=trackSeed;trackSeed=seed>>>0;planCache.clear();const v={seed:trackSeed,stages,rows:0,segments:0,repeatSegments:0,repeatZones:0,tunnelHazards:0,tunnelUpperRows:0,deckTunnelAdjacency:0,finishDeckNear:0,unsafeRows:0,wallViolations:0,centerHazards:0,fullDecks:0,pitRuns:[],launchRows:0,segmentTypes:{},zones:[]};
   let prevSeg=null,prevZone=-1;
   for(let stage=1;stage<=stages;stage++){const plan=stagePlan(stage,trackSeed);v.zones.push(plan.zone);if(plan.zone===prevZone)v.repeatZones++;prevZone=plan.zone;
-   for(const seg of plan.segments){v.segments++;if(seg.fullDeck)v.fullDecks++;v.segmentTypes[seg.type]=(v.segmentTypes[seg.type]||0)+1;if(seg.type===prevSeg)v.repeatSegments++;prevSeg=seg.type}
+   for(const seg of plan.segments){v.segments++;if(seg.fullDeck)v.fullDecks++;v.segmentTypes[seg.type]=(v.segmentTypes[seg.type]||0)+1;if(seg.type===prevSeg&&seg.type!=='cruise'&&seg.type!=='buffer')v.repeatSegments++;if((seg.type==='deck'&&prevSeg==='tunnel')||(seg.type==='tunnel'&&prevSeg==='deck'))v.deckTunnelAdjacency++;prevSeg=seg.type}
+   const firstSeg=plan.segments[0],lastSeg=plan.segments.at(-1);
+   if(firstSeg.type==='deck'&&firstSeg.start<24)v.finishDeckNear++;
+   if(lastSeg.type==='deck'&&308-lastSeg.end+8<24)v.finishDeckNear++;
    let pitRun=0,pitKind=null;
    for(let d=(stage-1)*350;d<stage*350;d+=2){const r=makeRow(d);v.rows++;
     if((r.tunnel||r.feature==='tunnelBuffer')&&(r.obstacles.length||r.tiles.some(t=>!t)))v.tunnelHazards++;
+    if((r.tunnel||r.finish||r.segment==='tunnel')&&(r.upper.some(Boolean)||r.rampH!==null||r.kind.includes('deckRamp')))v.tunnelUpperRows++;
     if(r.segment!=='fullPit'&&!r.tiles[r.safe])v.unsafeRows++;
     for(const o of r.obstacles){if(o.lane===3)v.centerHazards++;if((o.baseY||0)===0&&(Math.abs(o.lane-r.safe)<2||(r.segment!=='cruise'&&!(r.segment==='deck'&&o.lane===3))))v.wallViolations++} if(r.feature==='fullDeckWall'||r.feature==='lanePit'&&r.pitLane===3)v.centerHazards++;
     if(r.feature==='pitLaunch')v.launchRows++;
