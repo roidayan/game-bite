@@ -80,7 +80,7 @@ h1{font-size:18px;margin:0;font-weight:900;line-height:1.05;white-space:nowrap}
 <div id="wrap">
 <header>
 <div class="gb-icon" aria-hidden="true"><svg viewBox="0 0 100 100" width="44" height="44"><rect width="100" height="100" fill="#0b1026"/><path d="M28 92 L44 42 H56 L72 92 L60 92 L54 62 H46 L40 92Z" fill="#22d3ee"/><path d="M50 8 L59 35 L50 29 L41 35Z" fill="#f8fafc"/><path d="M42 34 L26 50 L43 46 M58 34 L74 50 L57 46" fill="#fb923c"/><circle cx="50" cy="24" r="4.5" fill="#38bdf8"/><circle cx="17" cy="18" r="2" fill="#fff"/><circle cx="84" cy="22" r="2.4" fill="#fde68a"/></svg></div>
-<div><h1>דרך הכוכבים</h1><div class="sub">טסים · קופצים · שורדים 🚀</div><div class="gb-stamp">עודכן 29.12.2026 · 22:53</div></div>
+<div><h1>דרך הכוכבים</h1><div class="sub">טסים · קופצים · שורדים 🚀</div><div class="gb-stamp">עודכן 29.12.2026 · 22:57</div></div>
 <div class="gb-actions"><button class="gb-btn" id="muteBtn" aria-label="צליל">🔊</button><a class="gb-btn" href="../../" aria-label="כל המשחקים">🏠</a></div>
 </header>
 <div id="hud">
@@ -145,8 +145,8 @@ let keys={},drag=null,bannerTimer=0,lastStage=1;
 
 /* ---------- audio: our usual Web Audio, no files, no library ---------- */
 let AC=null,master=null,musicGain=null;const noiseBuffers=new Map();
-let toneReady=false,toneVol=null,toneFilter=null,toneVerb=null,arpVol=null,leadVol=null,padVol=null,drumVol=null,bassVol=null,stabVol=null,musicIntensity=.25,musicTunnel=false,lastMusicAt=0,lastMusicKey='';
-function audio(){if(AC){AC.resume();return}try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+let toneReady=false,toneStarting=null,lastToneStartAt=0,toneVol=null,toneFilter=null,toneVerb=null,arpVol=null,leadVol=null,padVol=null,drumVol=null,bassVol=null,stabVol=null,musicIntensity=.25,musicTunnel=false,lastMusicAt=0,lastMusicKey='';
+function audio(){if(AC){try{AC.resume()}catch(e){}initToneMusic();return}try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
 master=AC.createGain();master.gain.value=muted?0:.9;const comp=AC.createDynamicsCompressor();comp.threshold.value=-18;comp.knee.value=18;comp.ratio.value=6;comp.attack.value=.004;comp.release.value=.18;master.connect(comp);comp.connect(AC.destination);
 musicGain=AC.createGain();musicGain.gain.value=.78;musicGain.connect(master);
 /* No constant engine/travel hum: Roi found it annoying, so the score and
@@ -179,8 +179,31 @@ const PROGRESSIONS=[
 ];
 function musicMode(){return G.state==='playing'?'race':G.state==='menu'?'menu':'stop'}
 function stopToneMusic(){try{window.Tone&&window.Tone.getTransport().pause()}catch(e){}if(toneVol)try{toneVol.volume.rampTo(-60,.06)}catch(e){}}
-function startToneMusic(){if(muted||document.hidden||!toneReady)return;try{window.Tone.getDestination().mute=false;window.Tone.getTransport().start();if(toneVol)toneVol.volume.rampTo(musicMode()==='menu'?-11:-5.5,.35)}catch(e){}}
-function duckMusic(sec=.5){if(!toneVol)return;try{toneVol.volume.rampTo(-19,.04);toneVol.volume.rampTo(musicMode()==='menu'?-11:-5.5,sec,.12)}catch(e){}}
+function startToneMusic(){
+ if(muted||document.hidden||!toneReady||musicMode()==='stop')return Promise.resolve(false);
+ if(toneStarting)return toneStarting;
+ const T=window.Tone;if(!T)return Promise.resolve(false);
+ lastToneStartAt=performance.now();
+ toneStarting=(async()=>{
+  try{
+   /* Tone.start() is async. The old code started the transport without
+      waiting for Android/Chrome to actually resume Tone's context, and
+      the adaptive updater then cached its state and never retried. */
+   /* Do not let a never-resolving start promise block the transport:
+      start it now, and let the watchdog retry the context resume. */
+   await Promise.race([T.start(),new Promise(r=>setTimeout(r,300))]);
+   if(T.getContext().state!=='running')T.getContext().resume().catch(()=>{});
+   if(muted||document.hidden||musicMode()==='stop')return false;
+   T.getDestination().mute=false;
+   if(T.getTransport().state!=='started')T.getTransport().start();
+   if(toneVol)toneVol.volume.rampTo(musicMode()==='menu'?-7:-2.5,.3);
+   return T.getContext().state==='running'&&T.getTransport().state==='started';
+  }catch(e){console.warn('Tone music start failed',e);return false}
+  finally{toneStarting=null}
+ })();
+ return toneStarting;
+}
+function duckMusic(sec=.5){if(!toneVol)return;try{toneVol.volume.rampTo(-19,.04);toneVol.volume.rampTo(musicMode()==='menu'?-7:-2.5,sec)}catch(e){}}
 function initToneMusic(){
  if(toneReady){startToneMusic();return}
  const T=window.Tone;if(!T)return;
@@ -188,7 +211,7 @@ function initToneMusic(){
   T.start();T.getDestination().mute=muted;
   /* Master chain: gentle glue compression, a little warmth/presence EQ and
      a limiter, so the phone mix stays clear instead of harsh or muddy. */
-  toneVol=new T.Volume(muted?-60:-9).toDestination();
+  toneVol=new T.Volume(muted?-60:-7).toDestination();
   const limiter=new T.Limiter(-1.2);limiter.connect(toneVol);
   const comp=new T.Compressor(-18,2.4);comp.connect(limiter);
   const eq=new T.EQ3(2.2,-.6,1.1);eq.connect(comp);
@@ -196,12 +219,12 @@ function initToneMusic(){
   toneVerb=new T.Reverb({decay:2.7,wet:.17});toneVerb.connect(toneFilter);
   const chorus=new T.Chorus(1.15,4.5,.22).start();chorus.connect(toneVerb);
   const delay=new T.FeedbackDelay('8n.',.3);delay.wet.value=.18;delay.connect(toneFilter);
-  drumVol=new T.Volume(-7).connect(toneFilter);
-  bassVol=new T.Volume(-6).connect(toneFilter);
-  padVol=new T.Volume(-18).connect(chorus);
-  arpVol=new T.Volume(-20).connect(delay);
-  leadVol=new T.Volume(-17).connect(delay);
-  stabVol=new T.Volume(-19).connect(toneVerb);
+  drumVol=new T.Volume(-4).connect(toneFilter);
+  bassVol=new T.Volume(-3).connect(toneFilter);
+  padVol=new T.Volume(-13).connect(chorus);
+  arpVol=new T.Volume(-14).connect(delay);
+  leadVol=new T.Volume(-11).connect(delay);
+  stabVol=new T.Volume(-15).connect(toneVerb);
   /* Bass sits an octave above the written root so it is audible on a phone
      speaker; the sine sub only adds weight on headphones. */
   const bass=new T.MonoSynth({oscillator:{type:'triangle'},filter:{Q:1.4,type:'lowpass',rolloff:-24},envelope:{attack:.006,decay:.14,sustain:.5,release:.13},filterEnvelope:{attack:.004,decay:.11,sustain:.38,baseFrequency:150,octaves:2.2}}).connect(bassVol);bass.volume.value=-4;
@@ -279,16 +302,22 @@ function updateMusicAdaptive(){
  const row=typeof rowAtShip==='function'?rowAtShip():null;
  musicTunnel=!!(row&&(row.tunnel||row.feature==='tunnel'||row.feature==='finish'));
  const key=mode+'|'+Math.round(musicIntensity*10)+'|'+(musicTunnel?1:0)+'|'+G.stage;
- if(key===lastMusicKey)return;lastMusicKey=key;
+ if(key===lastMusicKey){
+  /* Watchdog: a suspended context or paused transport must not stay
+     silent just because speed/stage did not change. */
+  try{const T=window.Tone;if(T&&(T.getContext().state!=='running'||T.getTransport().state!=='started')&&performance.now()-lastToneStartAt>900)startToneMusic()}catch(e){}
+  return;
+ }
+ lastMusicKey=key;
  try{
   const T=window.Tone;T.getTransport().bpm.rampTo(mode==='menu'?104:118+musicIntensity*22,1.1);
-  if(toneVol)toneVol.volume.rampTo(mode==='menu'?-11:-5.5,.5);
-  if(arpVol)arpVol.volume.rampTo(-23+musicIntensity*5,.7);
-  if(leadVol)leadVol.volume.rampTo(-20+musicIntensity*5,.7);
-  if(padVol)padVol.volume.rampTo(mode==='menu'?-16:-19+musicIntensity*2,.8);
-  if(drumVol)drumVol.volume.rampTo(mode==='menu'?-23:-8+musicIntensity*2,.6);
-  if(bassVol)bassVol.volume.rampTo(mode==='menu'?-11:-6+musicIntensity*1.5,.6);
-  if(stabVol)stabVol.volume.rampTo(-22+musicIntensity*4,.7);
+  if(toneVol)toneVol.volume.rampTo(mode==='menu'?-7:-2.5,.5);
+  if(arpVol)arpVol.volume.rampTo(-17+musicIntensity*5,.7);
+  if(leadVol)leadVol.volume.rampTo(-14+musicIntensity*5,.7);
+  if(padVol)padVol.volume.rampTo(mode==='menu'?-12:-15+musicIntensity*2,.8);
+  if(drumVol)drumVol.volume.rampTo(mode==='menu'?-16:-5+musicIntensity*2,.6);
+  if(bassVol)bassVol.volume.rampTo(mode==='menu'?-8:-4+musicIntensity*1.5,.6);
+  if(stabVol)stabVol.volume.rampTo(-18+musicIntensity*4,.7);
   if(toneFilter)toneFilter.frequency.rampTo(musicTunnel?1500:5600+musicIntensity*2200,.55);
   if(toneVerb)toneVerb.wet.rampTo(musicTunnel?.38:.17,.7);
   startToneMusic();
@@ -734,6 +763,10 @@ $('muteBtn').onclick=()=>{muted=!muted;localStorage.setItem('game-bite-sky-roads
 function autoPause(){stopToneMusic();if(G.state==='playing'){G.state='paused';show('pauseOv')}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)autoPause()});
 addEventListener('blur',autoPause);addEventListener('pagehide',autoPause);addEventListener('focus',()=>{if(G.state==='menu')startToneMusic()});
+/* Any real tap/key is a fresh audio gesture: menu music can start before
+   pressing play, and a context Android left suspended gets retried. */
+addEventListener('pointerdown',()=>{audio()},{capture:true,passive:true});
+addEventListener('keydown',()=>{audio()},{capture:true});
 
 function resize(){const w=stageEl.clientWidth,h=stageEl.clientHeight;if(!w||!h)return;
  const pr=[1.4,1.18,1][G.quality];renderer.setPixelRatio(Math.min(devicePixelRatio||1,pr));renderer.setSize(w,h,false);
@@ -1001,7 +1034,7 @@ window.__sky={G,ship,rows:()=>rows,start:startGame,jump,reset:()=>resetGame(true
    lastStage=G.stage;applyZone((G.stage-1)%6);resetTrack(d);show(null);updateHUD();return d},
  setShip(x,y,vy=0){ship.x=x;ship.y=y;ship.vy=vy;ship.air=vy!==0||y>0},
  debugAdvance(sec){const steps=Math.round(sec*60);for(let i=0;i<steps;i++)updateGame(1/60);updateTrackVisuals();return {dist:G.dist,stage:G.stage,hearts:G.hearts,x:ship.x,y:ship.y,z:ship.z,ground:ship.ground,state:G.state,speed:G.speed,cruise:G.cruise,boost:G.boost,spawn:G.spawn,shield:G.shield,camT:G.camT}},
- groundAt,featureCycle,musicState:()=>({toneReady,transport:window.Tone?window.Tone.getTransport().state:null,bpm:window.Tone?window.Tone.getTransport().bpm.value:null,intensity:musicIntensity,tunnel:musicTunnel,muted,mode:musicMode()}),perf:()=>({quality:G.quality,frameMsEma,longFrameScore,qualityCooldown})};
+ groundAt,featureCycle,musicState:()=>({toneReady,context:window.Tone?window.Tone.getContext().state:null,transport:window.Tone?window.Tone.getTransport().state:null,destinationMute:window.Tone?window.Tone.getDestination().mute:null,volume:toneVol?toneVol.volume.value:null,bpm:window.Tone?window.Tone.getTransport().bpm.value:null,intensity:musicIntensity,tunnel:musicTunnel,muted,mode:musicMode()}),perf:()=>({quality:G.quality,frameMsEma,longFrameScore,qualityCooldown})};
 </script>
 </body>
 </html>
