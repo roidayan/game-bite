@@ -39,7 +39,13 @@ body.running #scoreFloat,body[data-mode="talk"] #scoreFloat{top:118px}
 .skillLine{display:block;direction:ltr;margin-top:7px;font-size:13.5px;line-height:1.55;font-weight:700;color:#bae6fd}
 #msg{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);background:rgba(2,6,23,.9);border:1.5px solid #facc15;color:#fef08a;font-weight:800;font-size:16px;line-height:1.4;padding:7px 16px;border-radius:999px;opacity:0;transition:opacity .18s;pointer-events:none;text-align:center;z-index:7}
 #prompt{position:absolute;top:8px;left:10px;right:10px;z-index:6;background:rgba(8,10,36,.88);border:1.5px solid rgba(34,211,238,.6);border-radius:16px;padding:8px 12px;text-align:center;display:none}
-#prompt.on{display:block}
+#prompt.on{display:block;animation:promptPulse 1s ease-in-out infinite}
+@keyframes promptPulse{0%,100%{border-color:rgba(34,211,238,.65);box-shadow:0 0 0 0 rgba(250,204,21,0)}50%{border-color:#facc15;box-shadow:0 0 0 4px rgba(250,204,21,.35),0 0 24px rgba(250,204,21,.35)}}
+#promptInstruction{margin-top:5px;font-size:14.5px;font-weight:800;color:#fde68a;line-height:1.35}
+#promptChoose{display:none;background:linear-gradient(145deg,#facc15,#f59e0b);color:#451a03;border-color:#fde68a}
+#prompt.decision #promptChoose{display:inline-block;animation:choosePulse .8s ease-in-out infinite}
+@keyframes choosePulse{50%{box-shadow:0 0 0 5px rgba(250,204,21,.45)}}
+@media (prefers-reduced-motion:reduce){#prompt.on,#prompt.decision #promptChoose{animation:none}}
 #prompt .en{direction:ltr;font-size:20px;font-weight:800;line-height:1.3;color:#fff}
 #prompt .en b{color:#fde68a}
 #promptBtns{display:flex;gap:8px;justify-content:center;margin-top:6px}
@@ -79,6 +85,10 @@ body.running #scoreFloat,body[data-mode="talk"] #scoreFloat{top:118px}
 .mapitem .st{font-size:14px;white-space:nowrap}
 .mapitem.locked{opacity:.45;filter:grayscale(.7)}
 .mapitem.next{border-color:#facc15;box-shadow:0 0 0 3px rgba(250,204,21,.25)}
+.districtTabs{display:flex;gap:8px;width:100%;margin-bottom:9px}
+.districtTabs button{flex:1;border:1.5px solid rgba(255,255,255,.32);background:rgba(255,255,255,.1);color:#e0e7ff;border-radius:14px;padding:9px 6px;font-weight:800;font-size:15.5px;line-height:1.25}
+.districtTabs button[aria-pressed="true"]{background:linear-gradient(145deg,#ec4899,#f59e0b);color:#fff;border-color:#fde68a;box-shadow:0 5px 18px rgba(236,72,153,.35)}
+.districtTabs button:disabled{opacity:.48;filter:grayscale(.6)}
 #bubble{position:absolute;top:8px;left:10px;right:10px;z-index:6;background:rgba(255,255,255,.96);color:#141936;border-radius:18px;padding:10px 14px;display:none;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 #bubble.on{display:block}
 #bubble{--speaker:#db2777;border-top:4px solid var(--speaker)}
@@ -209,7 +219,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 18:50</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 18:56</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -239,11 +249,11 @@ body.running #touchControls{display:flex}
   </div>
   <div id="msg"></div>
   <div id="prompt">
-    <div class="en" id="promptText"></div>
+    <div class="en" id="promptText"></div><div id="promptInstruction">👀 שאלה לפניכם — בחרו את הדלת עם התשובה הנכונה</div>
     <div id="promptBtns">
       <button class="smallbtn" id="promptReplay" type="button">🔊 שוב</button>
       <button class="smallbtn" id="promptSlow" type="button">🐢 לאט</button>
-      <button class="smallbtn" id="promptHint" type="button">💡 רמז</button>
+      <button class="smallbtn" id="promptHint" type="button">💡 רמז</button><button class="smallbtn" id="promptChoose" type="button">✓ בחרתי</button>
     </div>
     <div id="hintText"></div>
   </div>
@@ -295,9 +305,13 @@ body.running #touchControls{display:flex}
   <div class="overlay" id="mapOv">
     <div class="spacer"></div>
     <div class="panel">
-      <h2>🎮 Gaming Zone</h2>
+      <h2 id="mapTitle">🎮 Gaming Zone</h2>
       <p id="mapSub">אזור הגיימינג מחכה לכם</p>
       <div style="height:9px"></div>
+      <div class="districtTabs" role="group" aria-label="בחירת אזור">
+        <button type="button" id="districtGaming" aria-pressed="true">🎮 Gaming Zone</button>
+        <button type="button" id="districtFood" aria-pressed="false">🍔 Food Street</button>
+      </div>
       <div class="maplist" id="mapList"></div>
       <div style="height:10px"></div>
       <div class="row">
@@ -384,6 +398,12 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 const SAVE_KEY='neon-courier-save-v1';
 let save={char:'girl',diff:'courier',unlocked:1,stars:{},best:0,coins:0,drink:null,words:{},muted:false};
 try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));if(s&&typeof s==='object')save={...save,...s}}catch(e){}
+/* Migration: players who finished the old Gaming Zone finale before Food
+   Street existed had unlocked capped at 5. Their saved stars prove mission
+   5 is complete, so open mission 6 without touching any other progress. */
+if(save.stars&&save.stars[5])save.unlocked=Math.max(save.unlocked||1,6);
+save.unlocked=Math.min(10,Math.max(1,save.unlocked||1));
+if(!save.district)save.district=save.unlocked>=6?'food':'gaming';
 function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
 function learnWord(w,he,missed){
   if(!w)return;
@@ -523,8 +543,156 @@ const MISSIONS=[
        gate('We are ___ there.',['almost','already','always'],0,'almost there = כמעט שם','almost','כמעט'),
        item(-1,'🏅','medal','מדליה'),obstacle(1,'jump'),coinsRow(0),item(0,'🏆','trophy','גביע')],
  outro:'You made it! Champions — and the clip is going viral!',
- words:[['hurry','למהר'],['must','חייבים'],['almost','כמעט'],['arena','אולם'],['champion','אלוף']]}
+ words:[['hurry','למהר'],['must','חייבים'],['almost','כמעט'],['arena','אולם'],['champion','אלוף']]},
+{id:6,district:'food',icon:'🍕',title:'Pizza Panic',he:'בהלת הפיצה',goal:'אספו מרכיבים לפיצה לפני שהתנור מתקרר',
+ intro:[
+  {who:'maya',text:'The pizza oven is hot, but we are out of cheese!',he:'תנור הפיצה חם, אבל נגמרה לנו הגבינה!'},
+  {who:'leo',text:'I ordered a large pizza, not a spicy one.',he:'הזמנתי פיצה גדולה, לא חריפה.'},
+  {who:'nova',text:'Courier, can you bring cheese, tomatoes and basil?',he:'שליח, תוכל להביא גבינה, עגבניות ובזיליקום?'}],
+ choice:{q:'What do you say?',hint:'בחרו תשובה שמציעה להביא מרכיבים',replyWho:'maya',options:[
+   {t:'Sure, I’ll bring the ingredients.',ok:true,reply:'Great! Start with the cheese.'},
+   {t:'Sure, I’ll eat the pizza first.',ok:false,reply:'We cannot make it without ingredients!'},
+   {t:'Maybe we can order tomorrow.',ok:false,reply:'The oven is already hot tonight.'}]},
+ runA:[item(0,'🧀','cheese','גבינה'),item(-1,'🌶️','chili','צ׳ילי חריף',false),coinsRow(1),
+       item(1,'🍅','tomatoes','עגבניות'),obstacle(0,'jump'),
+       gate('We need ___ cheese for the pizza.',['some','any','many'],0,'במשפט חיובי משתמשים ב־some','some','קצת / כמה'),
+       item(-1,'🌿','basil','בזיליקום'),coinsRow(0)],
+ mid:[
+  {who:'leo',text:'The sauce smells amazing. Do we have a menu?',he:'הרוטב מריח מדהים. יש לנו תפריט?'},
+  {who:'maya',text:'Bring the menu, and please keep the chili away.',he:'הביאו את התפריט, ובבקשה הרחיקו את הצ׳ילי.'}],
+ runB:[listen('Bring me the menu.',[{icon:'📋',label:'menu',he:'תפריט'},{icon:'🧦',label:'socks',he:'גרביים'},{icon:'🎮',label:'controller',he:'שלט'}],0,'חפשו את התפריט','menu','תפריט'),
+       item(1,'🍕','pizza','פיצה'),obstacle(-1,'slide'),coinsRow(-1),
+       gate('This pizza is ___ than that one.',['bigger','big','biggest'],0,'בהשוואה בין שניים מוסיפים er','bigger','גדול יותר'),
+       item(0,'🧾','receipt','קבלה')],
+ outro:'Hot, cheesy and not spicy — perfect pizza!',
+ words:[['ingredients','מרכיבים'],['cheese','גבינה'],['spicy','חריף'],['menu','תפריט'],['bigger','גדול יותר']]},
+{id:7,district:'food',icon:'🧋',title:'Bubble Tea Trouble',he:'צרות בתה בועות',goal:'מצאו טעמים וקשיות למשקאות של החברים',
+ intro:[
+  {who:'nova',text:'My bubble tea is too sweet today.',he:'תה הבועות שלי מתוק מדי היום.'},
+  {who:'maya',text:'Ask for less sugar next time.',he:'בקשי פחות סוכר בפעם הבאה.'},
+  {who:'leo',text:'Courier, can you bring strawberries and a straw?',he:'שליח, תוכל להביא תותים וקשית?'}],
+ choice:{q:'What does “less sugar” mean?',hint:'less = פחות',replyWho:'nova',options:[
+   {t:'Not as much sugar.',ok:true,reply:'Exactly. I like it less sweet.'},
+   {t:'Much more sugar.',ok:false,reply:'No, that would be even sweeter.'},
+   {t:'No cup at all.',ok:false,reply:'I still need a cup for the drink.'}]},
+ runA:[item(-1,'🍓','strawberries','תותים'),item(1,'🍬','candy','ממתק',false),coinsRow(0),
+       item(0,'🥤','straw','קשית'),obstacle(1,'slide'),
+       gate('This drink is ___ than mine.',['sweeter','sweet','sweetest'],0,'בהשוואה: sweeter than','sweeter','מתוק יותר'),
+       item(1,'🫐','blueberries','אוכמניות'),coinsRow(-1)],
+ mid:[
+  {who:'maya',text:'The mango flavour is sold out.',he:'טעם המנגו אזל.'},
+  {who:'nova',text:'Strawberry is fine. Please bring another straw.',he:'תות זה בסדר. בבקשה הביאו עוד קשית.'}],
+ runB:[listen('Bring me the straw.',[{icon:'🥤',label:'straw',he:'קשית'},{icon:'🥄',label:'spoon',he:'כף'},{icon:'🧢',label:'cap',he:'כובע'}],0,'חפשו את הקשית','straw','קשית'),
+       coinsRow(1),obstacle(0,'jump'),item(-1,'🥭','mango','מנגו'),
+       gate('I would like ___ sugar, please.',['less','fewer','many'],0,'sugar הוא שם עצם לא ספיר, אז less','less','פחות')],
+ outro:'Less sugar, great flavour — bubble tea saved!',
+ words:[['flavour','טעם'],['less sugar','פחות סוכר'],['sweeter','מתוק יותר'],['straw','קשית'],['sold out','אזל']]},
+{id:8,district:'food',icon:'🍔',title:'Burger Builder',he:'בונים המבורגר',goal:'אספו תוספות בלי בצל לליאו',
+ intro:[
+  {who:'leo',text:'I would like a burger without onions, please.',he:'אשמח להמבורגר בלי בצל, בבקשה.'},
+  {who:'maya',text:'Extra cheese and fresh lettuce for me.',he:'לי גבינה נוספת וחסה טרייה.'},
+  {who:'nova',text:'Courier, can you collect the toppings?',he:'שליח, תוכל לאסוף את התוספות?'}],
+ choice:{q:'What does “without onions” mean?',hint:'without = בלי',replyWho:'leo',options:[
+   {t:'No onions on the burger.',ok:true,reply:'Exactly. Thank you!'},
+   {t:'Only onions on the burger.',ok:false,reply:'That is the opposite of my order.'},
+   {t:'Onions under the table.',ok:false,reply:'Please keep them off my burger.'}]},
+ runA:[item(0,'🧀','cheese','גבינה'),item(1,'🧅','onion','בצל',false),coinsRow(-1),
+       gate('Leo ___ like onions.',['doesn’t','don’t','isn’t'],0,'עם Leo אומרים doesn’t','doesn’t','לא (בגוף שלישי)'),
+       item(-1,'🥬','lettuce','חסה'),obstacle(0,'slide'),
+       item(1,'🍅','tomato','עגבנייה'),coinsRow(0)],
+ mid:[
+  {who:'maya',text:'The burgers are almost ready. Where is the receipt?',he:'ההמבורגרים כמעט מוכנים. איפה הקבלה?'},
+  {who:'leo',text:'Bring the receipt, but still no onions for me.',he:'הביאו את הקבלה, אבל עדיין בלי בצל בשבילי.'}],
+ runB:[listen('Bring me the receipt.',[{icon:'🧾',label:'receipt',he:'קבלה'},{icon:'🎫',label:'ticket',he:'כרטיס'},{icon:'🧸',label:'squishy',he:'סקווישי'}],0,'חפשו את הקבלה','receipt','קבלה'),
+       obstacle(1,'jump'),item(0,'🍔','burger','המבורגר'),coinsRow(1),
+       gate('Would you like ___ fries?',['some','any','a'],0,'בהצעה מנומסת משתמשים ב־some','some','קצת / כמה')],
+ outro:'Two perfect burgers — and no onions for Leo!',
+ words:[['toppings','תוספות'],['without','בלי'],['lettuce','חסה'],['receipt','קבלה'],['extra','נוסף']]},
+{id:9,district:'food',icon:'🍜',title:'Noodle Night',he:'ליל הנודלס',goal:'הביאו נודלס, מקלות אכילה ורוטב לא חריף',
+ intro:[
+  {who:'nova',text:'Noodle night! Is this for here or takeaway?',he:'ליל נודלס! זה לאכול כאן או לקחת?'}, 
+  {who:'leo',text:'Takeaway, please. And not too spicy.',he:'לקחת, בבקשה. ולא חריף מדי.'},
+  {who:'maya',text:'Courier, can you bring noodles and chopsticks?',he:'שליח, תוכל להביא נודלס ומקלות אכילה?'}],
+ choice:{q:'What does “takeaway” mean?',hint:'takeaway = לקחת ולאכול במקום אחר',replyWho:'leo',options:[
+   {t:'Food you take and eat somewhere else.',ok:true,reply:'Exactly. We will eat at home.'},
+   {t:'Food you throw away.',ok:false,reply:'No, we want to eat it!'},
+   {t:'A table inside the restaurant.',ok:false,reply:'That would be “for here”.'}]},
+ runA:[item(1,'🍜','noodles','נודלס'),item(-1,'🌶️','chili','צ׳ילי חריף',false),coinsRow(0),
+       gate('How ___ is the noodle soup?',['much','many','old'],0,'למחיר שואלים How much','how much','כמה עולה'),
+       item(0,'🥢','chopsticks','מקלות אכילה'),obstacle(-1,'jump'),
+       item(-1,'🥦','broccoli','ברוקולי'),coinsRow(1)],
+ mid:[
+  {who:'maya',text:'The sauce is ready, but we need more chopsticks.',he:'הרוטב מוכן, אבל צריך עוד מקלות אכילה.'},
+  {who:'nova',text:'Listen carefully and bring the right pair.',he:'הקשיבו היטב והביאו את הזוג הנכון.'}],
+ runB:[listen('Bring me the chopsticks.',[{icon:'🥢',label:'chopsticks',he:'מקלות אכילה'},{icon:'🥄',label:'spoon',he:'כף'},{icon:'✏️',label:'pencil',he:'עיפרון'}],0,'חפשו את מקלות האכילה','chopsticks','מקלות אכילה'),
+       item(1,'🍤','shrimp','שרימפס'),obstacle(0,'slide'),coinsRow(-1),
+       gate('These noodles ___ delicious.',['are','is','am'],0,'noodles הוא רבים, אז are','delicious','טעים מאוד')],
+ outro:'Noodles packed, chopsticks ready — dinner at home!',
+ words:[['takeaway','לקחת'],['for here','לאכול כאן'],['chopsticks','מקלות אכילה'],['how much','כמה עולה'],['delicious','טעים מאוד']]},
+{id:10,district:'food',icon:'🎪',title:'Food Festival Finale',he:'גמר פסטיבל האוכל',goal:'משימת סיום: הביאו את הסעודה לפסטיבל בזמן',
+ intro:[
+  {who:'maya',text:'The food festival starts in ten minutes!',he:'פסטיבל האוכל מתחיל בעוד עשר דקות!'},
+  {who:'leo',text:'We will bring pizza, burgers and bubble tea.',he:'נביא פיצה, המבורגרים ותה בועות.'},
+  {who:'nova',text:'Courier, will you help us deliver the feast?',he:'שליח, תעזור לנו להביא את הסעודה?'}],
+ choice:{q:'What do you say?',hint:'בחרו תשובה עם will לעתיד',replyWho:'nova',options:[
+   {t:'Yes, I will help you deliver it.',ok:true,reply:'Great! The festival table is waiting.'},
+   {t:'No, I helped yesterday.',ok:false,reply:'The festival is tonight, not yesterday.'},
+   {t:'Maybe I will come next month.',ok:false,reply:'The feast is needed in ten minutes!'}]},
+ runA:[item(0,'🍕','pizza','פיצה'),coinsRow(1),obstacle(-1,'jump'),
+       gate('We ___ arrive on time.',['will','wills','will to'],0,'אחרי will בא פועל רגיל','will','עתיד: י־ / נ־'),
+       item(1,'🧁','cupcake','קאפקייק'),item(-1,'🧅','onion','בצל',false),
+       obstacle(0,'slide'),coinsRow(-1)],
+ mid:[
+  {who:'leo',text:'I can smell the festival food already!',he:'אני כבר מריח את אוכל הפסטיבל!'},
+  {who:'maya',text:'Almost there. Bring the cupcake for dessert.',he:'כמעט שם. הביאו את הקאפקייק לקינוח.'}],
+ runB:[listen('Bring me the cupcake.',[{icon:'🧁',label:'cupcake',he:'קאפקייק'},{icon:'🍔',label:'burger',he:'המבורגר'},{icon:'🧦',label:'socks',he:'גרביים'}],0,'חפשו את הקאפקייק','cupcake','קאפקייק'),
+       gate('The feast ___ be ready soon.',['will','is will','wills'],0,'will + פועל רגיל','feast','סעודה'),
+       item(-1,'🏆','trophy','גביע'),obstacle(1,'jump'),coinsRow(0),item(0,'🎂','cake','עוגה')],
+ outro:'The feast arrived on time — Food Street champions!',
+ words:[['festival','פסטיבל'],['deliver','להביא / למסור'],['feast','סעודה'],['dessert','קינוח'],['on time','בזמן']]}
+
 ];
+/* Longer runs + more completion questions for every mission. These are
+   interleaved into both run halves, so a mission is a fuller ride with
+   four question doors instead of two, without making any single stretch
+   a wall of quizzes. */
+const EXTRA_RUN_EVENTS={
+1:{a:[gate('The controller ___ on the table yesterday.',['was','were','are'],0,'עם controller יחיד בעבר: was','was','היה'),item(1,'🎧','headphones','אוזניות')],b:[gate('Maya and Leo ___ ready now.',['are','is','am'],0,'עם שני אנשים: are','ready','מוכן'),coinsRow(0,5)]},
+2:{a:[gate('Please ___ the cable in.',['plug','plugs','plugged'],0,'plug in = לחבר לחשמל','plug in','לחבר לחשמל'),item(-1,'⌨️','keyboard','מקלדת')],b:[gate('The PC ___ working now.',['is','are','am'],0,'עם PC יחיד: is','working','עובד'),obstacle(1,'jump')]},
+3:{a:[gate('We have known each other ___ 2020.',['since','for','at'],0,'לפני שנה: since','since','מאז'),item(0,'👕','team jersey','חולצת קבוצה')],b:[gate('We practiced ___ two hours.',['for','since','from'],0,'לפני משך זמן: for','for','במשך'),coinsRow(-1,5)]},
+4:{a:[gate('Turn ___ at the café.',['left','right','straight'],0,'הקיצור פונה שמאלה','left','שמאלה'),item(1,'🧭','compass','מצפן')],b:[gate('Do not ___ up now.',['give','gives','gave'],0,'give up = לוותר','give up','לוותר'),item(-1,'🔑','key','מפתח')]},
+5:{a:[gate('We ___ hurry to the arena.',['must','musts','musted'],0,'אחרי must פועל רגיל','must','חייבים'),item(0,'🎫','ticket','כרטיס')],b:[gate('We are ___ there.',['almost','already','always'],0,'almost there = כמעט שם','almost','כמעט'),coinsRow(1,5)]},
+6:{a:[gate('I would like ___ basil, please.',['some','any','many'],0,'בבקשה מנומסת: some','some','קצת'),item(-1,'🍅','tomatoes','עגבניות')],b:[gate('This pizza is ___ than that one.',['bigger','big','biggest'],0,'השוואה: bigger than','bigger','גדול יותר'),item(1,'🧀','cheese','גבינה')]},
+7:{a:[gate('This tea is ___ than mine.',['sweeter','sweet','sweetest'],0,'השוואה: sweeter than','sweeter','מתוק יותר'),item(0,'🍓','strawberries','תותים')],b:[gate('I would like ___ sugar.',['less','fewer','many'],0,'sugar לא ספיר: less','less','פחות'),coinsRow(1,5)]},
+8:{a:[gate('Leo ___ like onions.',['doesn’t','don’t','isn’t'],0,'עם Leo: doesn’t','doesn’t','לא'),item(1,'🥬','lettuce','חסה')],b:[gate('Would you like ___ fries?',['some','any','a'],0,'בהצעה: some','some','קצת'),item(-1,'🍅','tomato','עגבנייה')]},
+9:{a:[gate('How ___ is the soup?',['much','many','old'],0,'למחיר: How much','how much','כמה עולה'),item(0,'🥦','broccoli','ברוקולי')],b:[gate('These noodles ___ delicious.',['are','is','am'],0,'noodles רבים: are','delicious','טעים מאוד'),coinsRow(-1,5)]},
+10:{a:[gate('We ___ arrive on time.',['will','wills','will to'],0,'will + פועל רגיל','will','עתיד'),item(1,'🍕','pizza','פיצה')],b:[gate('The feast ___ be ready soon.',['will','is will','wills'],0,'will + פועל רגיל','feast','סעודה'),item(0,'🧁','cupcake','קאפקייק')]}
+};
+
+/* Third question door in every run segment: at least three completion /
+   listening questions per half-mission, spaced through the ride. */
+const EXTRA_GATES={
+1:{a:gate('We ___ ready to go live.',['are','is','am'],0,'עם We: are','ready','מוכן'),b:gate('Maya ___ her controller yesterday.',['lost','lose','loses'],0,'עבר: lost','lost','איבד/ה')},
+2:{a:gate('Please ___ for a charger.',['look','looks','looking'],0,'look for = לחפש','look for','לחפש'),b:gate('The computer ___ working now.',['is','are','am'],0,'עם computer: is','working','עובד')},
+3:{a:gate('I have played here ___ 2020.',['since','for','at'],0,'לפני שנה: since','since','מאז'),b:gate('We practiced ___ two hours.',['for','since','from'],0,'לפני משך זמן: for','for','במשך')},
+4:{a:gate('Follow the ___ to the arena.',['signs','sign','signing'],0,'signs = שלטים','signs','שלטים'),b:gate('The shop is ___ today.',['closed','close','closing'],0,'closed = סגור','closed','סגור')},
+5:{a:gate('We must ___ now.',['hurry','hurries','hurried'],0,'אחרי must פועל רגיל','hurry','למהר'),b:gate('We are ___ there.',['almost','already','always'],0,'almost there = כמעט שם','almost','כמעט')},
+6:{a:gate('We need ___ tomatoes.',['some','any','many'],0,'במשפט חיובי: some','some','קצת'),b:gate('This pizza is not ___ spicy.',['too','to','two'],0,'too spicy = חריף מדי','too','מדי')},
+7:{a:gate('I would like ___ sugar, please.',['less','fewer','many'],0,'sugar לא ספיר: less','less','פחות'),b:gate('Mango is sold ___ today.',['out','off','up'],0,'sold out = אזל','sold out','אזל')},
+8:{a:gate('A burger ___ onions, please.',['without','with only','under'],0,'without = בלי','without','בלי'),b:gate('Would you like ___ cheese?',['extra','extras','extraly'],0,'extra cheese = גבינה נוספת','extra','נוסף')},
+9:{a:gate('Is it for here or ___?',['takeaway','takeaways','taking'],0,'takeaway = לקחת','takeaway','לקחת'),b:gate('These noodles ___ delicious.',['are','is','am'],0,'noodles רבים: are','delicious','טעים מאוד')},
+10:{a:gate('We ___ deliver the feast.',['will','wills','will to'],0,'will + פועל רגיל','will','עתיד'),b:gate('The festival starts ___ ten minutes.',['in','on','at'],0,'in ten minutes = בעוד עשר דקות','in','בעוד')}
+};
+function expandedRun(m,part){
+  const base=[...(part==='a'?m.runA:m.runB)],extra=(EXTRA_RUN_EVENTS[m.id]||{})[part]||[];
+  const out=[],third=(EXTRA_GATES[m.id]||{})[part];
+  base.forEach((ev,i)=>{out.push(ev);if(i===1&&extra[0])out.push(extra[0]);if(i===4&&third)out.push(third);if(i===6&&extra[1])out.push(extra[1])});
+  if(extra[0]&&!out.includes(extra[0]))out.push(extra[0]);
+  if(third&&!out.includes(third))out.push(third);
+  if(extra[1]&&!out.includes(extra[1]))out.push(extra[1]);
+  return out;
+}
+
 /* Dialogue variants: each entry is a complete, coherent script for the same
    mission goal and learning targets. startMission picks one at random and
    avoids repeating the variant used last time on that mission. */
@@ -847,7 +1015,133 @@ const EXTRA_DIALOGUE_VARIANTS={
   mid:[
    {who:'nova',text:'Ticket scanned. Now bring the trophy to the team.',he:'הכרטיס נסרק. עכשיו הביאו את הגביע לקבוצה.'},
    {who:'maya',text:'Almost there — one last ride!',he:'כמעט שם — נסיעה אחרונה אחת!'}],
-  outro:'Scanned, inside, and champions!'}]
+  outro:'Scanned, inside, and champions!'}],
+6:[
+ {intro:[
+   {who:'leo',text:'The pizza is too spicy. Who added chili?',he:'הפיצה חריפה מדי. מי הוסיף צ׳ילי?'},
+   {who:'maya',text:'Not me. I asked for cheese and basil.',he:'לא אני. ביקשתי גבינה ובזיליקום.'},
+   {who:'nova',text:'Courier, can you bring fresh ingredients?',he:'שליח, תוכל להביא מרכיבים טריים?'}],
+  choice:{q:'What should you bring?',hint:'בחרו מרכיבים לפיצה לא חריפה',replyWho:'nova',options:[
+   {t:'Cheese, tomatoes and basil.',ok:true,reply:'Perfect. No chili this time.'},
+   {t:'Only chili and hot sauce.',ok:false,reply:'That would make it even spicier.'},
+   {t:'A controller and a headset.',ok:false,reply:'Those belong in Gaming Zone.'}]},
+  mid:[
+   {who:'maya',text:'Fresh ingredients are here. Now bring the menu.',he:'המרכיבים הטריים כאן. עכשיו הביאו את התפריט.'},
+   {who:'leo',text:'I want the bigger pizza, please.',he:'אני רוצה את הפיצה הגדולה יותר, בבקשה.'}],
+  outro:'Fresh, cheesy and just right!'},
+ {intro:[
+   {who:'nova',text:'We need some cheese before the oven cools down.',he:'אנחנו צריכים קצת גבינה לפני שהתנור מתקרר.'},
+   {who:'maya',text:'And tomatoes. The basil is already here.',he:'ועגבניות. הבזיליקום כבר כאן.'},
+   {who:'leo',text:'Courier, could you hurry, please?',he:'שליח, תוכל למהר, בבקשה?'}],
+  choice:{q:'Which sentence is correct?',hint:'במשפט חיובי: some',replyWho:'nova',options:[
+   {t:'We need some cheese.',ok:true,reply:'Exactly. Please bring it quickly.'},
+   {t:'We need any cheese in a positive sentence.',ok:false,reply:'Use some in this positive sentence.'},
+   {t:'We need many cheese.',ok:false,reply:'Cheese is uncountable here, so use some.'}]},
+  mid:[
+   {who:'leo',text:'Cheese is here. Bring the menu for the next order.',he:'הגבינה כאן. הביאו את התפריט להזמנה הבאה.'},
+   {who:'maya',text:'This pizza is bigger than the last one.',he:'הפיצה הזאת גדולה יותר מהקודמת.'}],
+  outro:'The oven stayed hot and the pizza is ready!'}],
+7:[
+ {intro:[
+   {who:'maya',text:'This strawberry tea is sweeter than mine.',he:'תה התות הזה מתוק יותר משלי.'},
+   {who:'nova',text:'I asked for less sugar, but they forgot.',he:'ביקשתי פחות סוכר, אבל הם שכחו.'},
+   {who:'leo',text:'Courier, can you bring a new drink and a straw?',he:'שליח, תוכל להביא משקה חדש וקשית?'}],
+  choice:{q:'Which drink does Nova want?',hint:'less sweet = פחות מתוק',replyWho:'nova',options:[
+   {t:'A drink with less sugar.',ok:true,reply:'Yes, less sweet is perfect.'},
+   {t:'The sweetest drink on the menu.',ok:false,reply:'No, mine is already too sweet.'},
+   {t:'A drink without a straw.',ok:false,reply:'I still need a straw for the bubbles.'}]},
+  mid:[
+   {who:'leo',text:'Mango is sold out, so strawberry is our flavour.',he:'המנגו אזל, אז תות הוא הטעם שלנו.'},
+   {who:'maya',text:'Bring another straw for Nova.',he:'הביאו עוד קשית לנובה.'}],
+  outro:'Less sweet and full of flavour!'},
+ {intro:[
+   {who:'leo',text:'The blueberry flavour is sold out today.',he:'טעם האוכמניות אזל היום.'},
+   {who:'nova',text:'Strawberry with less sugar sounds good.',he:'תות עם פחות סוכר נשמע טוב.'},
+   {who:'maya',text:'Courier, what should we order?',he:'שליח, מה כדאי להזמין?'}],
+  choice:{q:'What should you order?',hint:'sold out = אזל',replyWho:'maya',options:[
+   {t:'Strawberry tea with less sugar.',ok:true,reply:'Great choice. Bring a straw too.'},
+   {t:'Blueberry tea, even though it is sold out.',ok:false,reply:'We cannot order a sold-out flavour.'},
+   {t:'Candy with extra sugar.',ok:false,reply:'Nova wants less sugar, not more.'}]},
+  mid:[
+   {who:'nova',text:'The drink is ready. I just need the straw.',he:'המשקה מוכן. אני רק צריכה את הקשית.'},
+   {who:'leo',text:'Listen carefully — straw, not spoon.',he:'הקשיבו היטב — קשית, לא כף.'}],
+  outro:'Strawberry, less sugar, perfect bubbles!'}],
+8:[
+ {intro:[
+   {who:'maya',text:'Leo doesn’t like onions, remember?',he:'ליאו לא אוהב בצל, זוכרים?'},
+   {who:'leo',text:'Extra lettuce and tomato for me, please.',he:'לי חסה ועגבנייה נוספות, בבקשה.'},
+   {who:'nova',text:'Courier, can you collect the toppings?',he:'שליח, תוכל לאסוף את התוספות?'}],
+  choice:{q:'Which toppings should you bring?',hint:'בלי בצל לליאו',replyWho:'nova',options:[
+   {t:'Cheese, lettuce and tomato.',ok:true,reply:'Perfect. Leave the onion behind.'},
+   {t:'Onion, onion and more onion.',ok:false,reply:'Leo would not enjoy that burger.'},
+   {t:'Only a receipt and no food.',ok:false,reply:'We need toppings before the receipt.'}]},
+  mid:[
+   {who:'leo',text:'The burger looks great. Bring the receipt, please.',he:'ההמבורגר נראה מעולה. הביאו את הקבלה, בבקשה.'},
+   {who:'maya',text:'And maybe some fries for the table.',he:'ואולי קצת צ׳יפס לשולחן.'}],
+  outro:'Fresh toppings and a happy Leo!'},
+ {intro:[
+   {who:'nova',text:'Two burgers, one without onions.',he:'שני המבורגרים, אחד בלי בצל.'},
+   {who:'maya',text:'Mine can have extra cheese.',he:'שלי יכול להיות עם גבינה נוספת.'},
+   {who:'leo',text:'Courier, could you check the order, please?',he:'שליח, תוכל לבדוק את ההזמנה, בבקשה?'}],
+  choice:{q:'What is Leo’s order?',hint:'without = בלי',replyWho:'leo',options:[
+   {t:'A burger without onions.',ok:true,reply:'Exactly. Lettuce and tomato are fine.'},
+   {t:'A burger with only onions.',ok:false,reply:'That is not my order at all.'},
+   {t:'No burger, only fries.',ok:false,reply:'I still want a burger, just no onions.'}]},
+  mid:[
+   {who:'maya',text:'Burgers are ready. We need the receipt.',he:'ההמבורגרים מוכנים. אנחנו צריכים את הקבלה.'},
+   {who:'nova',text:'Listen for receipt, not ticket.',he:'הקשיבו לקבלה, לא לכרטיס.'}],
+  outro:'Order checked — burgers delivered!'}],
+9:[
+ {intro:[
+   {who:'leo',text:'How much is the spicy noodle soup?',he:'כמה עולה מרק הנודלס החריף?'},
+   {who:'maya',text:'Too spicy for me. I want the mild one.',he:'חריף מדי בשבילי. אני רוצה את העדין.'},
+   {who:'nova',text:'Courier, can you bring noodles and chopsticks?',he:'שליח, תוכל להביא נודלס ומקלות אכילה?'}],
+  choice:{q:'Which soup does Maya want?',hint:'mild = עדין, לא חריף',replyWho:'maya',options:[
+   {t:'The mild noodle soup.',ok:true,reply:'Yes, delicious and not too spicy.'},
+   {t:'The spiciest soup on the menu.',ok:false,reply:'No, that is too spicy for me.'},
+   {t:'No soup, only chopsticks.',ok:false,reply:'Chopsticks need noodles to pick up.'}]},
+  mid:[
+   {who:'nova',text:'The noodles are packed for takeaway.',he:'הנודלס ארוזים לקחת.'},
+   {who:'leo',text:'Bring more chopsticks for everyone.',he:'הביאו עוד מקלות אכילה לכולם.'}],
+  outro:'Mild, warm and delicious!'},
+ {intro:[
+   {who:'maya',text:'These noodles are delicious, but we have no chopsticks.',he:'הנודלס האלה טעימים מאוד, אבל אין לנו מקלות אכילה.'},
+   {who:'nova',text:'For here or takeaway tonight?',he:'לאכול כאן או לקחת הערב?'},
+   {who:'leo',text:'Takeaway. Courier, can you help?',he:'לקחת. שליח, תוכל לעזור?'}],
+  choice:{q:'What do you say?',hint:'בחרו תשובה שמציעה להביא מקלות אכילה',replyWho:'leo',options:[
+   {t:'Sure, I’ll bring chopsticks.',ok:true,reply:'Thanks! Pack the noodles too.'},
+   {t:'Sure, I’ll throw the noodles away.',ok:false,reply:'No, takeaway means we eat them at home.'},
+   {t:'Sure, I’ll bring a pencil instead.',ok:false,reply:'A pencil is not for eating noodles.'}]},
+  mid:[
+   {who:'nova',text:'Sauce is ready. Listen for chopsticks.',he:'הרוטב מוכן. הקשיבו למקלות האכילה.'},
+   {who:'maya',text:'These noodles are delicious.',he:'הנודלס האלה טעימים מאוד.'}],
+  outro:'Takeaway packed — noodle night saved!'}],
+10:[
+ {intro:[
+   {who:'leo',text:'The festival table is empty and guests are coming.',he:'שולחן הפסטיבל ריק והאורחים מגיעים.'},
+   {who:'maya',text:'We will deliver pizza and cake on time.',he:'נביא פיצה ועוגה בזמן.'},
+   {who:'nova',text:'Courier, will you bring the cupcake too?',he:'שליח, תביא גם את הקאפקייק?'}],
+  choice:{q:'What do you say?',hint:'will לעתיד',replyWho:'nova',options:[
+   {t:'Yes, I will bring it now.',ok:true,reply:'Great. Dessert is saved.'},
+   {t:'Yes, I brought it yesterday.',ok:false,reply:'The festival is tonight.'},
+   {t:'No, I will stay home.',ok:false,reply:'Then the festival table stays empty.'}]},
+  mid:[
+   {who:'maya',text:'Almost there. The feast will be ready soon.',he:'כמעט שם. הסעודה תהיה מוכנה בקרוב.'},
+   {who:'leo',text:'Bring the cupcake for dessert.',he:'הביאו את הקאפקייק לקינוח.'}],
+  outro:'Guests fed, dessert served — festival complete!'},
+ {intro:[
+   {who:'nova',text:'Ten minutes left. The feast must arrive on time.',he:'נשארו עשר דקות. הסעודה חייבת להגיע בזמן.'},
+   {who:'leo',text:'I will carry the burgers if you bring the pizza.',he:'אני אשא את ההמבורגרים אם תביאו את הפיצה.'},
+   {who:'maya',text:'And someone must bring the cupcake.',he:'ומישהו חייב להביא את הקאפקייק.'}],
+  choice:{q:'What will you bring?',hint:'בחרו את הקינוח',replyWho:'maya',options:[
+   {t:'I will bring the cupcake.',ok:true,reply:'Perfect. See you at the festival table.'},
+   {t:'I will bring an onion for dessert.',ok:false,reply:'Onion is not a dessert.'},
+   {t:'I will bring nothing tonight.',ok:false,reply:'Then dessert will be missing.'}]},
+  mid:[
+   {who:'leo',text:'Festival lights ahead. We are almost there.',he:'אורות הפסטיבל לפנינו. אנחנו כמעט שם.'},
+   {who:'nova',text:'Listen for cupcake and hurry.',he:'הקשיבו לקאפקייק ומהרו.'}],
+  outro:'On time with dessert — Food Street wins!'}]
+
 };
 let missionDialogue=null;
 function pickDialogue(m){
@@ -1064,6 +1358,108 @@ Object.assign(TALK_HE,{
  'Great. We are almost there.':'מעולה. אנחנו כמעט שם.',
  'The final starts in ten minutes!':'הגמר מתחיל בעוד עשר דקות!',
  'Tomorrow is too late for tonight’s final.':'מחר יהיה מאוחר מדי לגמר של הערב.'
+});
+Object.assign(TALK_HE,{
+ "A burger with only onions.": "המבורגר עם בצל בלבד.",
+ "A burger without onions.": "המבורגר בלי בצל.",
+ "A controller and a headset.": "שלט ואוזניות עם מיקרופון.",
+ "A drink with less sugar.": "משקה עם פחות סוכר.",
+ "A drink without a straw.": "משקה בלי קשית.",
+ "A pencil is not for eating noodles.": "עיפרון לא מיועד לאכילת נודלס.",
+ "A table inside the restaurant.": "שולחן בתוך המסעדה.",
+ "Blueberry tea, even though it is sold out.": "תה אוכמניות, למרות שהוא אזל.",
+ "Candy with extra sugar.": "ממתק עם סוכר נוסף.",
+ "Cheese is uncountable here, so use some.": "cheese כאן לא ספיר, אז משתמשים ב־some.",
+ "Cheese, lettuce and tomato.": "גבינה, חסה ועגבנייה.",
+ "Cheese, tomatoes and basil.": "גבינה, עגבניות ובזיליקום.",
+ "Chopsticks need noodles to pick up.": "מקלות אכילה צריכים נודלס להרים.",
+ "Exactly. I like it less sweet.": "בדיוק. אני אוהבת את זה פחות מתוק.",
+ "Exactly. Lettuce and tomato are fine.": "בדיוק. חסה ועגבנייה זה בסדר.",
+ "Exactly. Please bring it quickly.": "בדיוק. בבקשה הביאו אותה מהר.",
+ "Exactly. Thank you!": "בדיוק. תודה!",
+ "Exactly. We will eat at home.": "בדיוק. נאכל בבית.",
+ "Food you take and eat somewhere else.": "אוכל שלוקחים ואוכלים במקום אחר.",
+ "Food you throw away.": "אוכל שזורקים.",
+ "Great choice. Bring a straw too.": "בחירה מעולה. הביאו גם קשית.",
+ "Great! Start with the cheese.": "מעולה! התחילו מהגבינה.",
+ "Great! The festival table is waiting.": "מעולה! שולחן הפסטיבל מחכה.",
+ "Great. Dessert is saved.": "מעולה. הקינוח ניצל.",
+ "I still need a cup for the drink.": "אני עדיין צריכה כוס למשקה.",
+ "I still need a straw for the bubbles.": "אני עדיין צריכה קשית לבועות.",
+ "I still want a burger, just no onions.": "אני עדיין רוצה המבורגר, רק בלי בצל.",
+ "I will bring an onion for dessert.": "אביא בצל לקינוח.",
+ "I will bring nothing tonight.": "לא אביא כלום הערב.",
+ "I will bring the cupcake.": "אביא את הקאפקייק.",
+ "Leo would not enjoy that burger.": "ליאו לא ייהנה מההמבורגר הזה.",
+ "Maybe I will come next month.": "אולי אבוא בחודש הבא.",
+ "Maybe we can order tomorrow.": "אולי נוכל להזמין מחר.",
+ "Much more sugar.": "הרבה יותר סוכר.",
+ "No burger, only fries.": "בלי המבורגר, רק צ׳יפס.",
+ "No cup at all.": "בלי כוס בכלל.",
+ "No onions on the burger.": "בלי בצל על ההמבורגר.",
+ "No soup, only chopsticks.": "בלי מרק, רק מקלות אכילה.",
+ "No, I helped yesterday.": "לא, עזרתי אתמול.",
+ "No, I will stay home.": "לא, אשאר בבית.",
+ "No, mine is already too sweet.": "לא, שלי כבר מתוק מדי.",
+ "No, takeaway means we eat them at home.": "לא, takeaway פירושו שאוכלים אותם בבית.",
+ "No, that is too spicy for me.": "לא, זה חריף מדי בשבילי.",
+ "No, that would be even sweeter.": "לא, זה יהיה אפילו מתוק יותר.",
+ "No, we want to eat it!": "לא, אנחנו רוצים לאכול את זה!",
+ "Not as much sugar.": "לא כל כך הרבה סוכר.",
+ "Nova wants less sugar, not more.": "נובה רוצה פחות סוכר, לא יותר.",
+ "Onion is not a dessert.": "בצל הוא לא קינוח.",
+ "Onion, onion and more onion.": "בצל, בצל ועוד בצל.",
+ "Onions under the table.": "בצל מתחת לשולחן.",
+ "Only a receipt and no food.": "רק קבלה ובלי אוכל.",
+ "Only chili and hot sauce.": "רק צ׳ילי ורוטב חריף.",
+ "Only onions on the burger.": "רק בצל על ההמבורגר.",
+ "Perfect. Leave the onion behind.": "מושלם. השאירו את הבצל מאחור.",
+ "Perfect. No chili this time.": "מושלם. בלי צ׳ילי הפעם.",
+ "Perfect. See you at the festival table.": "מושלם. נתראה ליד שולחן הפסטיבל.",
+ "Please keep them off my burger.": "בבקשה הרחיקו אותם מההמבורגר שלי.",
+ "Strawberry tea with less sugar.": "תה תות עם פחות סוכר.",
+ "Sure, I’ll bring a pencil instead.": "בטח, אביא עיפרון במקום.",
+ "Sure, I’ll bring chopsticks.": "בטח, אביא מקלות אכילה.",
+ "Sure, I’ll bring the ingredients.": "בטח, אביא את המרכיבים.",
+ "Sure, I’ll eat the pizza first.": "בטח, אוכל את הפיצה קודם.",
+ "Sure, I’ll throw the noodles away.": "בטח, אזרוק את הנודלס.",
+ "Thanks! Pack the noodles too.": "תודה! ארזו גם את הנודלס.",
+ "That is not my order at all.": "זו בכלל לא ההזמנה שלי.",
+ "That is the opposite of my order.": "זה ההפך מההזמנה שלי.",
+ "That would be “for here”.": "זה יהיה “לאכול כאן”.",
+ "That would make it even spicier.": "זה יהפוך את זה לחריף אפילו יותר.",
+ "The feast is needed in ten minutes!": "הסעודה נחוצה בעוד עשר דקות!",
+ "The festival is tonight, not yesterday.": "הפסטיבל הוא הערב, לא אתמול.",
+ "The festival is tonight.": "הפסטיבל הוא הערב.",
+ "The mild noodle soup.": "מרק הנודלס העדין.",
+ "The oven is already hot tonight.": "התנור כבר חם הערב.",
+ "The spiciest soup on the menu.": "המרק החריף ביותר בתפריט.",
+ "The sweetest drink on the menu.": "המשקה המתוק ביותר בתפריט.",
+ "Then dessert will be missing.": "אז הקינוח יחסר.",
+ "Then the festival table stays empty.": "אז שולחן הפסטיבל יישאר ריק.",
+ "Those belong in Gaming Zone.": "אלה שייכים לאזור הגיימינג.",
+ "Use some in this positive sentence.": "השתמשו ב־some במשפט החיובי הזה.",
+ "We cannot make it without ingredients!": "אי אפשר להכין את זה בלי מרכיבים!",
+ "We cannot order a sold-out flavour.": "אי אפשר להזמין טעם שאזל.",
+ "We need any cheese in a positive sentence.": "אנחנו צריכים any cheese במשפט חיובי.",
+ "We need many cheese.": "אנחנו צריכים many cheese.",
+ "We need some cheese.": "אנחנו צריכים קצת גבינה.",
+ "We need toppings before the receipt.": "אנחנו צריכים תוספות לפני הקבלה.",
+ "What does “less sugar” mean?": "מה פירוש “less sugar”?",
+ "What does “takeaway” mean?": "מה פירוש “takeaway”?",
+ "What does “without onions” mean?": "מה פירוש “without onions”?",
+ "What is Leo’s order?": "מה ההזמנה של ליאו?",
+ "What should you bring?": "מה כדאי להביא?",
+ "What should you order?": "מה כדאי להזמין?",
+ "What will you bring?": "מה תביאו?",
+ "Which drink does Nova want?": "איזה משקה נובה רוצה?",
+ "Which soup does Maya want?": "איזה מרק מאיה רוצה?",
+ "Which toppings should you bring?": "אילו תוספות כדאי להביא?",
+ "Yes, I brought it yesterday.": "כן, הבאתי אותו אתמול.",
+ "Yes, I will bring it now.": "כן, אביא אותו עכשיו.",
+ "Yes, I will help you deliver it.": "כן, אעזור לכם להביא אותה.",
+ "Yes, delicious and not too spicy.": "כן, טעים ולא חריף מדי.",
+ "Yes, less sweet is perfect.": "כן, פחות מתוק זה מושלם."
 });
 function talkHe(text){return TALK_HE[text]||''}
 
@@ -1294,6 +1690,7 @@ let mode='menu'; // menu map talk run cafe words result
 let paused=false, hudExpanded=false;
 let mission=null, phase=0, talkQueue=[], talkIdx=0, talkChoice=null, talkDone=null, talkWrong=0, nextUrgeTracker=null;
 let runQueue=[], objects=[], collectFx=[], spawnTimer=0, runTotal=1, runDone=0;
+let decisionGroup=null,decisionStopped=false,speedFactor=1;
 let score=0, combo=1, coinsRun=0, decisions=0, correct=0, shield=false, hintFree=false, comboDouble=false, calm=false;
 const SKILLS={vocabulary:{icon:'📚',label:'Vocabulary',tip:'new words in context'},listening:{icon:'🎧',label:'Listening',tip:'listen slowly and match the word'},grammar:{icon:'🧩',label:'Grammar',tip:'verb forms and little words like since / for'},expressions:{icon:'💡',label:'Expressions',tip:'phrasal verbs like look for and give up'},conversation:{icon:'💬',label:'Conversation',tip:'natural replies in everyday chats'}};
 let skillStats={};
@@ -1427,6 +1824,17 @@ function refreshMenu(){
 document.querySelectorAll('#charChoices button').forEach(b=>b.onclick=()=>{ensureAudio();save.char=b.dataset.char;persist();sfx('click');refreshMenu();burst(playerPos.x,playerPos.y-60,0x22d3ee,14)});
 document.querySelectorAll('#diffChoices button').forEach(b=>b.onclick=()=>{ensureAudio();save.diff=b.dataset.diff;persist();sfx('click');refreshMenu()});
 $('startBtn').onclick=()=>{ensureAudio();sfx('good');goMap()};
+const DISTRICTS={
+ gaming:{id:'gaming',icon:'🎮',title:'Gaming Zone',he:'אזור הגיימינג',objective:'בחרו משימה באזור הגיימינג 🎮'},
+ food:{id:'food',icon:'🍔',title:'Food Street',he:'רחוב האוכל',objective:'בחרו משימה ברחוב האוכל 🍔'}
+};
+let mapDistrict=save.district==='food'&&save.unlocked>=6?'food':'gaming';
+function missionDistrict(m){return (m&&m.district)||'gaming'}
+function currentDistrict(){return mission?missionDistrict(mission):mapDistrict}
+function setMapDistrict(id){
+  if(id==='food'&&save.unlocked<6){showMsg('🔒 סיימו את Race to the Arena כדי לפתוח את Food Street');sfx('bad');return}
+  mapDistrict=id;save.district=id;persist();sfx('click');goMap();
+}
 function abandonMission(){
   objects.forEach(o=>o.node.destroy());objects=[];clearCollectFx();runQueue=[];coinsRun=0;score=0;combo=1;
   if(missionStartWords){save.words=missionStartWords;missionStartWords=null}
@@ -1435,9 +1843,18 @@ function abandonMission(){
 function goMap(){
   abandonMission();
   mode='map';mission=null;stopSpeech();hideTalk();hidePrompt();
-  setIntensity(.35);setObjective('בחרו משימה באזור הגיימינג 🎮');
+  if(save.unlocked<6)mapDistrict='gaming';
+  const district=DISTRICTS[mapDistrict];
+  setIntensity(.35);setObjective(district.objective);
+  $('mapTitle').textContent=district.icon+' '+district.title;
+  $('districtGaming').setAttribute('aria-pressed',mapDistrict==='gaming'?'true':'false');
+  const foodBtn=$('districtFood');
+  foodBtn.disabled=save.unlocked<6;
+  foodBtn.textContent=save.unlocked<6?'🔒 Food Street':'🍔 Food Street';
+  foodBtn.setAttribute('aria-pressed',mapDistrict==='food'?'true':'false');
+  if(typeof refreshDistrictTheme==='function')refreshDistrictTheme();
   const list=$('mapList');list.innerHTML='';
-  MISSIONS.forEach(m=>{
+  MISSIONS.filter(m=>missionDistrict(m)===mapDistrict).forEach(m=>{
     const locked=m.id>save.unlocked;
     const btn=document.createElement('button');
     btn.className='mapitem'+(locked?' locked':'')+(m.id===save.unlocked?' next':'');
@@ -1445,10 +1862,12 @@ function goMap(){
     btn.onclick=()=>{if(locked){showMsg('🔒 סיימו את המשימה הקודמת');sfx('bad');return}ensureAudio();startMission(m)};
     list.appendChild(btn);
   });
-  $('mapSub').textContent='🪙 '+save.coins+' מטבעות · 📖 '+Object.keys(save.words).length+' מילים נלמדו';
+  $('mapSub').textContent=district.he+' · 🪙 '+save.coins+' מטבעות · 📖 '+Object.keys(save.words).length+' מילים נלמדו';
   showOverlay('mapOv');
 }
 $('mapBtn').onclick=()=>{stopSpeech();setDetails(false);paused=false;$('pauseOv').classList.remove('on');goMap()};
+$('districtGaming').onclick=()=>{ensureAudio();setMapDistrict('gaming')};
+$('districtFood').onclick=()=>{ensureAudio();setMapDistrict('food')};
 $('cafeBtn').onclick=()=>{ensureAudio();goCafe()};
 $('wordsBtn').onclick=()=>{ensureAudio();goWords()};
 $('cafeBack').onclick=()=>goMap();
@@ -1513,7 +1932,7 @@ function setTalkPrompt(en,he,spoken,who){
   resetBubbleTranslation();
 }
 function hideTalk(){talkToken++;clearTimeout(replyTimer);$('bubble').classList.remove('on');$('speechLink').classList.remove('on');$('talkChoices').classList.remove('on');speakerWho=null;clearStreetEncounter()}
-function hidePrompt(){$('prompt').classList.remove('on');currentPrompt=null}
+function hidePrompt(){$('prompt').classList.remove('on','decision');currentPrompt=null;decisionGroup=null;decisionStopped=false}
 function finishTalk(token=talkToken){
   if(token!==talkToken||mode!=='talk')return false;
   const done=talkDone;talkDone=null;talkChoice=null;
@@ -1698,6 +2117,14 @@ $('bubbleHintBtn').onclick=()=>{ensureAudio();toggleBubbleTranslation()};
 $('promptReplay').onclick=()=>{ensureAudio();if(currentPrompt)speak(currentPrompt.spoken,false,currentPrompt.who)};
 $('promptSlow').onclick=()=>{ensureAudio();if(currentPrompt)speak(currentPrompt.spoken,true,currentPrompt.who)};
 $('promptHint').onclick=()=>showHint();
+function chooseDecision(lane){
+  if(!decisionGroup||decisionGroup.resolved||!decisionStopped)return;
+  if(typeof lane==='number')playerDepth=clamp(lane,-1,1);
+  playerLane=Math.round(playerDepth);
+  const part=objects.find(o=>o.group===decisionGroup);
+  if(part)resolveGate(part);
+}
+$('promptChoose').onclick=()=>{ensureAudio();sfx('click');chooseDecision()};
 function showHint(){
   if(mode==='talk'){toggleBubbleTranslation();return}
   if(!currentPrompt||!currentPrompt.he){showMsg('אין רמז כרגע 💡');return}
@@ -1712,20 +2139,20 @@ function showHint(){
 
 /* ---------- mission / run ---------- */
 function startMission(m){
-  mission=m;resetSkills();missionStartWords=JSON.parse(JSON.stringify(save.words));phase=0;score=0;combo=1;coinsRun=0;decisions=0;correct=0;hintUsed=false;
+  mission=m;mapDistrict=missionDistrict(m);save.district=mapDistrict;persist();if(typeof refreshDistrictTheme==='function')refreshDistrictTheme();resetSkills();missionStartWords=JSON.parse(JSON.stringify(save.words));phase=0;score=0;combo=1;coinsRun=0;decisions=0;correct=0;hintUsed=false;
   shield=save.drink==='cocoa';comboDouble=save.drink==='coffee';hintFree=save.drink==='shake';calm=save.drink==='bubble';
   playerLane=0;playerX=0;playerDepth=0;playerScreenX=0;joyX=0;joyY=0;facing=1;facingTarget=1;leftIdleT=999;jumpT=0;slideT=0;slideAge=0;slideAmount=0;slideSuppressed=false;slideSources.clear();objects.forEach(o=>o.node.destroy());objects=[];clearCollectFx();
   setObjective(m.goal+' 🎯');
   updateHUD();
   missionDialogue=pickDialogue(m);
-  startTalk(missionDialogue.intro,missionDialogue.choice,()=>startRun(m.runA,()=>{
-    startTalk(missionDialogue.mid,null,()=>startRun(m.runB,finishMission));
+  startTalk(missionDialogue.intro,missionDialogue.choice,()=>startRun(expandedRun(m,'a'),()=>{
+    startTalk(missionDialogue.mid,null,()=>startRun(expandedRun(m,'b'),finishMission));
   }));
 }
 function startRun(queue,done){
   mode='run';initCompanions();runQueue=[...queue];runTotal=queue.length;runDone=0;spawnTimer=0.7;
-  hideTalk();showOverlay(null);setIntensity(mission&&mission.id===5?.85:.6);
-  setObjective('זוזו מהמדרכה לכביש · בחרו דלתות ושלטים 🏃');
+  hideTalk();showOverlay(null);setIntensity(mission&&(mission.id===5||mission.id===10)?.85:.6);
+  setObjective('זוזו מהמדרכה לכביש · בשאלה הדלתות עוצרות — בחרו תשובה 🏃');
   window.__runDone=done;
   updateHUD();
 }
@@ -1743,7 +2170,7 @@ function spawnEvent(ev){
     const group={kind:ev.type,ev,correctLane,resolved:false};
     order.forEach((oi,idx)=>{
       const o=opts[oi];
-      addObject({kind:'gatePart',lane:idx-1,x:W+175,icon:o.icon||'',label:o.label,he:o.he||'',group,shop:['ARCADE','CAFÉ','QUEST'][idx]});
+      addObject({kind:'gatePart',lane:idx-1,x:W+330,icon:o.icon||'',label:o.label,he:o.he||'',group,shop:(missionDistrict(mission)==='food'?['PIZZA','RAMEN','SWEETS']:['ARCADE','CAFÉ','QUEST'])[idx]});
     });
     if(ev.type==='gate'){
       currentPrompt={en:ev.sentence,he:ev.hint,spoken:ev.sentence.replace('___','blank'),who:null};
@@ -1755,8 +2182,9 @@ function spawnEvent(ev){
     }
     $('hintText').classList.remove('on');
     $('promptHint').innerHTML=hintFree?'💡 רמז חינם':'💡 רמז <bdi class="ltrNum" dir="ltr">−15</bdi>';
-    $('prompt').classList.add('on');
-    group.prompt=currentPrompt;
+    $('promptInstruction').textContent=ev.type==='listen'?'🎧 הקשיבו — הדלתות יעצרו, בחרו שורה ולחצו בחרתי':'👀 שאלה לפניכם — הדלתות יעצרו, בחרו שורה ולחצו בחרתי';
+    $('prompt').classList.add('on');$('prompt').classList.remove('decision');
+    group.prompt=currentPrompt;decisionGroup=group;
   }
 }
 function addObject(o){
@@ -1904,6 +2332,11 @@ stageEl.addEventListener('pointerup',e=>{
   if(!touchStart)return;
   const dx=e.clientX-touchStart.x,dy=e.clientY-touchStart.y;touchStart=null;
   if(mode!=='run'||paused)return;
+  if(decisionStopped&&Math.abs(dx)<24&&Math.abs(dy)<24){
+    const r=stageEl.getBoundingClientRect(),y=e.clientY-r.top;
+    let bestLane=0,bestDist=1e9;[-1,0,1].forEach(lane=>{const d=Math.abs(depthY(lane)-y);if(d<bestDist){bestDist=d;bestLane=lane}});
+    chooseDecision(bestLane);return;
+  }
   if(Math.abs(dx)<24&&Math.abs(dy)<24)return;
   if(Math.abs(dx)>Math.abs(dy)){facingTarget=dx>0?1:-1;leftIdleT=dx>0?999:0;playerScreenX=clampPlayerScreenX(playerScreenX+(dx>0?52:-52))}
   else if(dy<-42)doJump();else if(dy>42)doSlide();else moveLane(dy>0?1:-1);
@@ -1912,7 +2345,8 @@ stageEl.addEventListener('touchmove',e=>{if(e.target.closest('#wordsList'))retur
 const keysDown=new Set();
 window.addEventListener('keydown',e=>{
   keysDown.add(e.key.toLowerCase());
-  if(e.key==='ArrowUp'||e.key===' '){e.preventDefault();if(!e.repeat)doJump()}
+  if((e.key==='Enter'||e.key===' ')&&decisionStopped){e.preventDefault();if(!e.repeat)chooseDecision()}
+  else if(e.key==='ArrowUp'||e.key===' '){e.preventDefault();if(!e.repeat)doJump()}
   else if(e.key==='ArrowDown'){e.preventDefault();if(!e.repeat)startSlide('key:arrowdown')}
 });
 window.addEventListener('keyup',e=>{keysDown.delete(e.key.toLowerCase());if(e.key==='ArrowDown')endSlide('key:arrowdown')});
@@ -1955,7 +2389,7 @@ function doReset(){
   mode='menu';mission=null;score=0;combo=1;coinsRun=0;
   hideTalk();hidePrompt();setIntensity(.35);
   setObjective('ג׳ויסטיק שמאלי לתנועה ועומק · כפתורים לקפיצה והחלקה 🏃');
-  refreshMenu();showOverlay('menuOv');updateHUD();
+  refreshDistrictTheme();refreshMenu();showOverlay('menuOv');updateHUD();
 }
 $('resetBtn').onclick=()=>{ensureAudio();sfx('click');openResetConfirm()};
 $('resetCancelBtn').onclick=()=>{sfx('click');closeResetConfirm()};
@@ -1998,7 +2432,7 @@ function burst(x,y,color,n=14){
     p.x=x;p.y=y;p.vx=Math.cos(a)*s;p.vy=Math.sin(a)*s-70;p.life=rnd(.45,.95);p.max=.95;p.color=color;p.size=rnd(2,5);particles.push(p)}
 }
 function buildPlayerRig(){/* player drawn every frame from save.char */}
-const SHOPS=[
+const SHOP_SETS={gaming:[
  {name:'ARCADE',sub:'PLAY • WIN',c:0xec4899,wall:0x35205e,awning:0xdb2777},
  {name:'NEON CAFÉ',sub:'COFFEE • SHAKES',c:0xfacc15,wall:0x3a2a4d,awning:0xd97706},
  {name:'GAME SHOP',sub:'GEAR • QUESTS',c:0x22d3ee,wall:0x17365e,awning:0x0891b2},
@@ -2007,7 +2441,26 @@ const SHOPS=[
  {name:'COMICS',sub:'HEROES',c:0xa78bfa,wall:0x2e245e,awning:0x7c3aed},
  {name:'SNEAKERS',sub:'RUN FAST',c:0xf97316,wall:0x3d2b45,awning:0xea580c},
  {name:'MUSIC',sub:'BEATS',c:0x38bdf8,wall:0x1d3358,awning:0x2563eb}
-];
+],food:[
+ {name:'PIZZA',sub:'HOT • CHEESY',c:0xfb7185,wall:0x4a2030,awning:0xe11d48},
+ {name:'RAMEN BAR',sub:'NOODLES • SOUP',c:0xfacc15,wall:0x46331a,awning:0xd97706},
+ {name:'BURGER',sub:'FRESH • FAST',c:0x4ade80,wall:0x1d4030,awning:0x16a34a},
+ {name:'BUBBLE TEA',sub:'SWEET • COLD',c:0xf472b6,wall:0x472047,awning:0xdb2777},
+ {name:'BAKERY',sub:'CAKES • BREAD',c:0xfbbf24,wall:0x4a321e,awning:0xb45309},
+ {name:'SUSHI',sub:'FRESH • ROLLS',c:0x22d3ee,wall:0x173a4a,awning:0x0891b2},
+ {name:'TACOS',sub:'SPICY • FRESH',c:0xfb923c,wall:0x4a2a1a,awning:0xea580c},
+ {name:'ICE CREAM',sub:'SCOOPS',c:0xa78bfa,wall:0x35265e,awning:0x7c3aed}
+]};
+let activeDistrict='gaming';
+const signTexts=[];
+let SHOPS=SHOP_SETS.gaming;
+function refreshDistrictTheme(){
+  const id=currentDistrict();
+  if(id===activeDistrict&&bgStripTex)return;
+  activeDistrict=id;SHOPS=SHOP_SETS[id]||SHOP_SETS.gaming;
+  signTexts.forEach(t=>{t._shopIdx=null});
+  if(app)rebuildCityStrip();
+}
 function hash(n){let x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)}
 function genCity(){
   stars=[];drones=[];buildingsFar=[];buildingsNear=[];
@@ -2364,7 +2817,6 @@ function drawSignsAndTrain(){
     g.beginPath().circle(x+11,y-3,3).stroke({width:1.4,color:0x94a3b8,alpha:.8});
   });
 }
-const signTexts=[];
 function refreshSignTexts(){
   signTexts.forEach(t=>t.destroy());signTexts.length=0;
   for(let i=0;i<5;i++){
@@ -3408,7 +3860,24 @@ function updateSpeechLink(){
 function update(dt){
   timeSec+=dt;
   const running=mode==='run'&&!paused;
-  if(running)worldSpeedNow=(138+combo*4)*DIFF[save.diff].speed*(calm?0.85:1)*(mission&&mission.id===5?1.14:1)*encounterSlow;
+  if(running){
+    /* Question doors: slow on approach, then a full stop at the decision
+       point. The world waits until the player aligns with an answer row
+       and confirms (בחרתי button, tap a door, or Enter), so a question
+       can never be skipped by speed. Resume ramps back smoothly. */
+    let targetFactor=1;
+    if(decisionGroup&&!decisionGroup.resolved){
+      const part=objects.find(o=>o.group===decisionGroup);
+      if(part){
+        const stopX=W*0.43+playerScreenX+120,dist=part.x-stopX;
+        if(dist<=0){targetFactor=0;if(!decisionStopped){decisionStopped=true;$('prompt').classList.add('decision');$('promptInstruction').textContent='🛑 עצרנו — זוזו לשורת התשובה ולחצו בחרתי ✓';sfx('lane')}}
+        else if(dist<300)targetFactor=clamp(dist/300,0.18,1);
+      }
+    }
+    speedFactor+=(targetFactor-speedFactor)*Math.min(1,dt*(targetFactor<speedFactor?9:2.2));
+    if(targetFactor===0&&speedFactor<0.06)speedFactor=0;
+    worldSpeedNow=(138+combo*4)*DIFF[save.diff].speed*(calm?0.85:1)*(mission&&(mission.id===5||mission.id===10)?1.14:1)*encounterSlow*speedFactor;
+  }
   if(running||mode==='menu'||mode==='map'||mode==='talk')scroll+=dt*(running?worldSpeedNow/142:0.16);
   updateStreetEncounter(dt);
   updatePedestrians(dt,running?worldSpeedNow:(mode==='talk'||mode==='menu'||mode==='map')?4:0);
@@ -3440,15 +3909,18 @@ function update(dt){
     if(Math.abs(my)<0.08)playerDepth+=(Math.round(playerDepth)-playerDepth)*Math.min(1,dt*5);
     playerLane=Math.round(playerDepth);
     const worldSpeed=worldSpeedNow;
-    if(!(streetEncounter&&streetEncounter.phase==='mumble'))spawnTimer-=dt;
+    if(!(streetEncounter&&streetEncounter.phase==='mumble')&&!decisionGroup)spawnTimer-=dt;
     if(runQueue.length&&spawnTimer<=0){
       const ev=runQueue.shift();spawnEvent(ev);runDone++;
-      spawnTimer=(ev.type==='gate'||ev.type==='listen')?2.65:1.28/DIFF[save.diff].speed;
+      spawnTimer=(ev.type==='gate'||ev.type==='listen')?3.4:1.55/DIFF[save.diff].speed;
       updateHUD();
     }
     const pxNow=W*0.43+playerScreenX;
     objects.forEach(o=>{
       o.x-=dt*worldSpeed;
+      if(o.kind==='gatePart'&&decisionGroup&&o.group===decisionGroup&&!o.group.resolved){
+        const stopX=pxNow+120;if(o.x<stopX)o.x=stopX;
+      }
       if(!o.passed&&o.x<=pxNow+8){
         if(o.kind==='gatePart'){if(!o.group.resolved)resolveGate(o);o.passed=true}
         else{
@@ -3470,7 +3942,7 @@ function update(dt){
       if(slideT<=0){slideT=0;slideAge=0}
     }
     slideAmount=clamp(slideAmount+(slideT>0?dt/0.13:-dt/0.16),0,1);
-    setIntensity(mission&&mission.id===5?0.85:0.55+combo*0.035);
+    setIntensity(mission&&(mission.id===5||mission.id===10)?0.85:0.55+combo*0.035);
   }
   playerX=playerDepth;
 
@@ -3500,9 +3972,9 @@ function update(dt){
   });
 
   objects.forEach(o=>{
-    o.node.x=o.x+(o.kind==='gatePart'?-o.lane*84:0)+shakeX;
+    o.node.x=o.x+(o.kind==='gatePart'?-o.lane*34:0)+shakeX;
     o.node.y=depthY(o.lane)+14+shakeY;
-    const oz=Math.round(o.node.y);if(o.node.zIndex!==oz)o.node.zIndex=oz;
+    const oz=Math.round(o.node.y)+(o.kind==='gatePart'?400:0);if(o.node.zIndex!==oz)o.node.zIndex=oz; // answer doors stay readable above pedestrians
     if(o._scaleLane!==o.lane){o._scaleLane=o.lane;o.node.scale.set(o.kind==='gatePart'?0.68+o.lane*0.04:(o.kind==='obstacle'&&o.ob==='slide')?0.92+o.lane*0.06:0.74+o.lane*0.06)}
     o.node.alpha=(o.x>W+40||o.x<-70)?clamp((W+110-o.x)/70,0,1)*(o.x<-70?clamp(1-(-70-o.x)/55,0,1):1):1;
     o.node.rotation=o.kind==='coin'?Math.sin(timeSec*6+o.x*0.05)*0.16:0;
@@ -3681,14 +4153,14 @@ async function init(){
     }
   });
   refreshMenu();showOverlay('menuOv');updateHUD();
-  window.__neon={startMission,goMap,goCafe,goWords,MISSIONS,DIALOGUE_VARIANTS,pickDialogue,get dialogue(){return missionDialogue},get mode(){return mode},get score(){return score},get depth(){return playerDepth},get facing(){return facing},get facingTarget(){return facingTarget},get leftIdleT(){return leftIdleT},get jumpT(){return jumpT},get slideT(){return slideT},get slideHeld(){return slideSources.size>0},get slideAmount(){return slideAmount},get objects(){return objects.length},get screenX(){return playerScreenX},get playerX(){return W*0.43+playerScreenX},get playerBounds(){return playerScreenBounds()},get companions(){return companions.map(c=>({who:c.who,x:Math.round(c.x),depth:+c.depth.toFixed(2),state:c.state,vx:Math.round(c.vx)}))},get pedestrians(){return pedestrians.map(p=>({x:p.x,lane:p.lane,dir:p.dir,speed:p.speed,vx:p.vx}))},get worldSpeed(){return worldSpeedNow},get pet(){return pet?{x:pet.x,state:pet.state,mouseX:pet.mouse?pet.mouse.x:null}:null},save};
+  window.__neon={startMission,goMap,goCafe,goWords,MISSIONS,DIALOGUE_VARIANTS,EXTRA_DIALOGUE_VARIANTS,DISTRICTS,pickDialogue,get dialogue(){return missionDialogue},get mode(){return mode},get score(){return score},get depth(){return playerDepth},get facing(){return facing},get facingTarget(){return facingTarget},get leftIdleT(){return leftIdleT},get jumpT(){return jumpT},get slideT(){return slideT},get slideHeld(){return slideSources.size>0},get slideAmount(){return slideAmount},get objects(){return objects.length},get screenX(){return playerScreenX},get playerX(){return W*0.43+playerScreenX},get playerBounds(){return playerScreenBounds()},get companions(){return companions.map(c=>({who:c.who,x:Math.round(c.x),depth:+c.depth.toFixed(2),state:c.state,vx:Math.round(c.vx)}))},get pedestrians(){return pedestrians.map(p=>({x:p.x,lane:p.lane,dir:p.dir,speed:p.speed,vx:p.vx}))},get worldSpeed(){return worldSpeedNow},get decisionStopped(){return decisionStopped},get speedFactor(){return speedFactor},chooseDecision,expandedRun,get pet(){return pet?{x:pet.x,state:pet.state,mouseX:pet.mouse?pet.mouse.x:null}:null},save};
   /* screenshot / test hooks: ?shot=menu|map|talk|run|cafe|finale|words */
   const shot=new URLSearchParams(location.search).get('shot');
   const shotChar=new URLSearchParams(location.search).get('char');
   if(shotChar&&CHAR_LOOK[shotChar]){save.char=shotChar;refreshMenu();updateHUD()}
   if(shot){
-    save.unlocked=5;save.coins=Math.max(save.coins,140);
-    if(shot==='map')goMap();
+    save.unlocked=10;save.coins=Math.max(save.coins,140);
+    if(shot==='map')goMap();else if(shot==='foodmap'){mapDistrict='food';goMap()}else if(shot==='foodtalk'){startMission(MISSIONS[5])}else if(shot==='foodrun'){mission=MISSIONS[9];mapDistrict='food';refreshDistrictTheme();score=900;combo=3;startRun(expandedRun(MISSIONS[9],'a'),()=>{});updateHUD()}
     else if(shot==='cafe')goCafe();
     else if(shot==='words'){MISSIONS[0].words.forEach(([w,he])=>learnWord(w,he,w==='lost'));goWords()}
     else if(shot==='talk'||shot==='talk2'||shot==='talkyou'){startMission(MISSIONS[0]);const clicks=shot==='talk2'?1:shot==='talkyou'?3:0;for(let i=0;i<clicks;i++)document.querySelector('#talkChoices button')?.click()}
