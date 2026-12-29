@@ -166,7 +166,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 18:06</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 18:16</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -372,8 +372,8 @@ const MISSIONS=[
   {who:'maya',text:'Can you grab my gaming gear?',he:'תוכלו להביא לי את ציוד הגיימינג שלי?'}],
  choice:{q:'What do you say?',hint:'בחרו תשובה טבעית שמציעה עזרה',options:[
    {t:'Sure, I’ve got you.',ok:true,reply:'Yes! You’re a lifesaver.'},
-   {t:'You are a controller.',ok:false,reply:'Ha! I need a controller, I’m not one.'},
-   {t:'Yesterday I help you.',ok:false,reply:'Close — say: I can help you.'}]},
+   {t:'I’ll watch you play instead.',ok:false,reply:'I can’t play without my gear.'},
+   {t:'I helped you yesterday.',ok:false,reply:'Thanks, but I need help right now.'}]},
  runA:[item(0,'🎮','controller','שלט לקונסולה'),item(-1,'🧸','squishy','סקווישי',false),coinsRow(1),
        item(1,'🔋','batteries','סוללות'),item(0,'🍟','fries','צ׳יפס',false),
        gate('Maya ___ her controller.',['lost','lose','loses'],0,'היא איבדה אותו בעבר','lost','איבד/ה'),
@@ -394,8 +394,8 @@ const MISSIONS=[
   {who:'leo',text:'Maybe. Can you look for spare parts?',he:'אולי. תוכלו לחפש חלקי חילוף?'}],
  choice:{q:'What does “look for” mean?',hint:'look for = לחפש',options:[
    {t:'To search for something.',ok:true,reply:'Exactly. Please check the shops.'},
-   {t:'To watch a video.',ok:false,reply:'Not quite — it means to search.'},
-   {t:'To close your eyes.',ok:false,reply:'Nope, eyes open for this one!'}]},
+   {t:'To look at something you found.',ok:false,reply:'Close — look for means to search.'},
+   {t:'To wait for something.',ok:false,reply:'No, we need to search for parts.'}]},
  runA:[item(-1,'🔌','cable','כבל'),item(1,'🥄','spoon','כף',false),coinsRow(0),
        item(0,'🔋','charger','מטען'),obstacle(1,'jump'),
        gate('Please ___ for a cable.',['look','looks','looking'],0,'אחרי Please בא פועל רגיל','look for','לחפש'),
@@ -416,8 +416,8 @@ const MISSIONS=[
   {who:'nova',text:'The boss level unlocks tonight!',he:'שלב הבוס נפתח הערב!'}],
  choice:{q:'Choose the best answer.',hint:'חפשו תשובה שמציעה להצטרף',options:[
    {t:'I can join your team.',ok:true,reply:'Really? That would be awesome!'},
-   {t:'I am a team yesterday.',ok:false,reply:'Hmm, that sounds a bit strange.'},
-   {t:'Teams are purple.',ok:false,reply:'Maybe, but we still need a player!'}]},
+   {t:'I joined a team yesterday.',ok:false,reply:'We need you on this team tonight.'},
+   {t:'I’ll cheer for your team.',ok:false,reply:'Cheering helps, but we need a player.'}]},
  runA:[item(0,'🎫','ticket','כרטיס'),item(1,'🍔','burger','המבורגר',false),coinsRow(-1),
        gate('I have lived here ___ 2020.',['since','for','from'],0,'לפני שנה מסוימת אומרים since','since','מאז'),
        item(-1,'🎤','microphone','מיקרופון'),obstacle(0,'slide'),
@@ -437,8 +437,8 @@ const MISSIONS=[
   {who:'maya',text:'Follow the neon signs — and grab snacks!',he:'עקבו אחרי שלטי הניאון — וקחו חטיפים!'}],
  choice:{q:'What is a shortcut?',hint:'shortcut = קיצור דרך',options:[
    {t:'A faster way to get there.',ok:true,reply:'Exactly! It’ll save us time.'},
-   {t:'A very short shirt.',ok:false,reply:'Ha! No, it’s a faster way.'},
-   {t:'A loud phone sound.',ok:false,reply:'Nope — follow the signs!'}]},
+   {t:'A short break before the match.',ok:false,reply:'No, a shortcut is a faster way.'},
+   {t:'The longest road to the arena.',ok:false,reply:'No, that would make us late.'}]},
  runA:[item(1,'🗺️','map','מפה'),item(-1,'🍦','ice cream','גלידה',false),coinsRow(0),
        gate('Turn ___ at the café.',['left','lift','leaf'],0,'שמאלה באנגלית: left','left','שמאלה'),
        item(0,'🔑','key','מפתח'),obstacle(-1,'jump'),item(-1,'📱','phone','טלפון'),
@@ -459,8 +459,8 @@ const MISSIONS=[
   {who:'nova',text:'Take the shortcut — and don’t drop the snacks!',he:'קחו את קיצור הדרך — ואל תפילו את החטיפים!'}],
  choice:{q:'What do you say?',hint:'בחרו תשובה שמראה ביטחון',options:[
    {t:'Hold on tight. Let’s go!',ok:true,reply:'That’s the spirit!'},
-   {t:'I am a tournament.',ok:false,reply:'No time for jokes... okay, maybe one.'},
-   {t:'We went tomorrow.',ok:false,reply:'Tomorrow is way too late!'}]},
+   {t:'Let’s wait for tomorrow.',ok:false,reply:'The final match is tonight!'},
+   {t:'We can walk there slowly.',ok:false,reply:'Slowly means missing the match.'}]},
  runA:[item(0,'🎮','controller','שלט לקונסולה'),coinsRow(1),obstacle(-1,'jump'),
        gate('We ___ hurry now.',['must','musts','musted'],0,'אחרי must בא פועל רגיל','must','חייבים'),
        item(1,'🎫','ticket','כרטיס'),item(-1,'🧋','bubble tea','תה בועות',false),
@@ -474,6 +474,149 @@ const MISSIONS=[
  outro:'You made it! Champions — and the clip is going viral!',
  words:[['hurry','למהר'],['must','חייבים'],['almost','כמעט'],['arena','אולם'],['champion','אלוף']]}
 ];
+/* Dialogue variants: each entry is a complete, coherent script for the same
+   mission goal and learning targets. startMission picks one at random and
+   avoids repeating the variant used last time on that mission. */
+const DIALOGUE_VARIANTS={
+1:[
+ {intro:[
+   {who:'maya',text:'My controller stopped working right before the stream!',he:'השלט שלי הפסיק לעבוד רגע לפני הסטרים!'},
+   {who:'leo',text:'The chat is already waiting. We need spare gear, fast.',he:'הצ׳אט כבר מחכה. אנחנו צריכים ציוד חלופי, מהר.'},
+   {who:'maya',text:'Can you pick up a controller and batteries from the game shop?',he:'תוכלו להביא שלט וסוללות מחנות המשחקים?'}],
+  choice:{q:'What do you say?',hint:'בחרו תשובה שמציעה להביא את הציוד',replyWho:'maya',options:[
+   {t:'Sure, I’ll grab them now.',ok:true,reply:'Thank you! The stream can still happen.'},
+   {t:'I’ll watch the stream from home.',ok:false,reply:'But without a controller, there is no stream.'},
+   {t:'Maybe cancel the stream tonight.',ok:false,reply:'No way — everyone is already waiting!'}]},
+  mid:[
+   {who:'leo',text:'The spare controller works. Now Maya needs her headset.',he:'השלט החלופי עובד. עכשיו מאיה צריכה את האוזניות שלה.'},
+   {who:'maya',text:'Please bring the headset, not my squishy.',he:'בבקשה תביאו את האוזניות, לא את הסקווישי שלי.'}],
+  outro:'We are live, and the chat is cheering!'},
+ {intro:[
+   {who:'leo',text:'Maya, the stream starts soon. Where is your controller?',he:'מאיה, הסטרים מתחיל בקרוב. איפה השלט שלך?'},
+   {who:'maya',text:'I lost it somewhere on this street!',he:'איבדתי אותו איפשהו ברחוב הזה!'},
+   {who:'nova',text:'Then our courier can check the shops for gaming gear.',he:'אז השליח שלנו יכול לבדוק בחנויות ציוד גיימינג.'}],
+  choice:{q:'What do you say?',hint:'בחרו תשובה שמציעה לחפש את הציוד',replyWho:'maya',options:[
+   {t:'I’ll look for your gear.',ok:true,reply:'You’re the best. Start with the game shop!'},
+   {t:'I’ll look at the stream later.',ok:false,reply:'Later is too late — we start soon.'},
+   {t:'I’ll ask the chat to wait tomorrow.',ok:false,reply:'The stream is tonight, not tomorrow.'}]},
+  mid:[
+   {who:'maya',text:'You found gear! I still need my headset to talk to the chat.',he:'מצאתם ציוד! אני עדיין צריכה אוזניות כדי לדבר עם הצ׳אט.'},
+   {who:'leo',text:'And leave the squishy at home this time.',he:'ותשאירו את הסקווישי בבית הפעם.'}],
+  outro:'Controller ready, headset on — we’re live!'}],
+2:[
+ {intro:[
+   {who:'leo',text:'My PC screen is black, and the game will not start.',he:'מסך המחשב שלי שחור, והמשחק לא מתחיל.'},
+   {who:'maya',text:'Maybe the cable is loose, or the charger is missing.',he:'אולי הכבל רופף, או שהמטען חסר.'},
+   {who:'leo',text:'Can you look for a cable and a charger?',he:'תוכלו לחפש כבל ומטען?'}],
+  choice:{q:'What does “look for” mean here?',hint:'look for = לחפש',replyWho:'leo',options:[
+   {t:'To search for them.',ok:true,reply:'Exactly. Please check the tech shops.'},
+   {t:'To look at them later.',ok:false,reply:'I need them now, not later.'},
+   {t:'To hide them somewhere.',ok:false,reply:'No, I need to find them!'}]},
+  mid:[
+   {who:'nova',text:'The cable is in. Did you press the power button, Leo?',he:'הכבל מחובר. לחצת על כפתור ההפעלה, ליאו?'},
+   {who:'leo',text:'I did, but we still need the charger.',he:'לחצתי, אבל עדיין צריך את המטען.'},
+   {who:'maya',text:'And check the AI chatbot’s answer before you trust it.',he:'ובדוק את תשובת הצ׳אטבוט לפני שאתה סומך עליה.'}],
+  outro:'The PC is working again. Great teamwork!'},
+ {intro:[
+   {who:'nova',text:'Leo, your cat is sleeping on the keyboard again.',he:'ליאו, החתול שלך שוב ישן על המקלדת.'},
+   {who:'leo',text:'That explains the strange messages. But my PC still won’t turn on!',he:'זה מסביר את ההודעות המוזרות. אבל המחשב עדיין לא נדלק!'},
+   {who:'maya',text:'You need spare parts. Courier, can you help?',he:'אתה צריך חלקי חילוף. שליח, תוכל לעזור?'}],
+  choice:{q:'What do you say?',hint:'בחרו תשובה שמציעה לחפש חלקים',replyWho:'leo',options:[
+   {t:'Sure, I’ll look for spare parts.',ok:true,reply:'Thanks! A cable and charger would help.'},
+   {t:'Sure, I’ll sleep on the keyboard.',ok:false,reply:'Please leave that job to my cat.'},
+   {t:'Sure, I’ll turn off the Wi-Fi.',ok:false,reply:'That would make the problem worse.'}]},
+  mid:[
+   {who:'leo',text:'The keyboard is free, but the charger is still missing.',he:'המקלדת פנויה, אבל המטען עדיין חסר.'},
+   {who:'nova',text:'Bring the charger, and Leo can finally start the game.',he:'תביאו את המטען, וליאו סוף סוף יוכל להתחיל את המשחק.'}],
+  outro:'It’s working! The cat is officially off the keyboard.'}],
+3:[
+ {intro:[
+   {who:'leo',text:'Our match starts soon, but we are one player short.',he:'המשחק שלנו מתחיל בקרוב, אבל חסר לנו שחקן אחד.'},
+   {who:'maya',text:'I have played with this team since 2020.',he:'אני משחקת עם הקבוצה הזאת מאז 2020.'},
+   {who:'nova',text:'We need one more player for the boss level tonight.',he:'אנחנו צריכים עוד שחקן לשלב הבוס הערב.'}],
+  choice:{q:'Choose the best answer.',hint:'חפשו תשובה שמציעה להצטרף לקבוצה',replyWho:'maya',options:[
+   {t:'I can join your team.',ok:true,reply:'Perfect! Now we have a full team.'},
+   {t:'I can watch your match.',ok:false,reply:'Watching is nice, but we need a player.'},
+   {t:'I can leave the team.',ok:false,reply:'That would leave us with even fewer players.'}]},
+  mid:[
+   {who:'maya',text:'We practiced for two hours, so we know the plan.',he:'התאמנו במשך שעתיים, אז אנחנו מכירים את התוכנית.'},
+   {who:'leo',text:'Grab the ticket and your team jersey.',he:'קחו את הכרטיס ואת חולצת הקבוצה.'}],
+  outro:'Full team, full energy — let’s beat the boss!'},
+ {intro:[
+   {who:'nova',text:'The lobby is open, but our team is missing a player.',he:'הלובי פתוח, אבל חסר שחקן בקבוצה שלנו.'},
+   {who:'leo',text:'I’ve known Maya since 2020, and she never misses a match.',he:'אני מכיר את מאיה מאז 2020, והיא אף פעם לא מפספסת משחק.'},
+   {who:'maya',text:'Tonight we finally try the boss level. Who wants in?',he:'הערב סוף סוף ננסה את שלב הבוס. מי רוצה להצטרף?'}],
+  choice:{q:'What do you say?',hint:'בחרו תשובה שמציעה להצטרף',replyWho:'nova',options:[
+   {t:'Count me in. I’ll join.',ok:true,reply:'Yes! Welcome to the team.'},
+   {t:'Count me out. I’ll go home.',ok:false,reply:'But then we still cannot start.'},
+   {t:'I’ll join after the match.',ok:false,reply:'We need you before the match starts.'}]},
+  mid:[
+   {who:'leo',text:'We trained for two hours yesterday. We are ready.',he:'התאמנו במשך שעתיים אתמול. אנחנו מוכנים.'},
+   {who:'maya',text:'I’ll save the best clip for TikTok after we win.',he:'אשמור את הקליפ הכי טוב לטיקטוק אחרי שננצח.'}],
+  outro:'That’s a full team. Boss level, here we come!'}],
+4:[
+ {intro:[
+   {who:'maya',text:'The arena is far, and the main road is crowded.',he:'האולם רחוק, והכביש הראשי עמוס.'},
+   {who:'nova',text:'There is a shortcut behind the bubble tea shop.',he:'יש קיצור דרך מאחורי חנות התה בועות.'},
+   {who:'leo',text:'Follow the neon signs, and turn left at the café.',he:'עקבו אחרי שלטי הניאון, ופנו שמאלה ליד בית הקפה.'}],
+  choice:{q:'What is a shortcut?',hint:'shortcut = קיצור דרך',replyWho:'nova',options:[
+   {t:'A faster way to get there.',ok:true,reply:'Exactly. It saves time.'},
+   {t:'A longer way around the city.',ok:false,reply:'No, that would take even longer.'},
+   {t:'A sign that says “closed”.',ok:false,reply:'That sign is a problem, not a shortcut.'}]},
+  mid:[
+   {who:'leo',text:'That gate is closed, so we need another way around.',he:'השער הזה סגור, אז צריך דרך אחרת לעקוף.'},
+   {who:'maya',text:'Don’t give up. The map shows a side street.',he:'אל תוותרו. המפה מראה רחוב צדדי.'},
+   {who:'nova',text:'My phone battery is low, so follow the signs carefully.',he:'סוללת הטלפון שלי חלשה, אז עקבו אחרי השלטים בזהירות.'}],
+  outro:'Shortcut found! We saved so much time.'},
+ {intro:[
+   {who:'leo',text:'We will be late if we take the main road.',he:'נאחר אם נלך בכביש הראשי.'},
+   {who:'maya',text:'My dog knows a shortcut by the snacks shop.',he:'הכלב שלי מכיר קיצור דרך ליד חנות החטיפים.'},
+   {who:'nova',text:'Great. Follow the signs and bring the map.',he:'מעולה. עקבו אחרי השלטים והביאו את המפה.'}],
+  choice:{q:'What do you say?',hint:'בחרו תשובה שמראה שאתם עוקבים אחרי הדרך',replyWho:'maya',options:[
+   {t:'Okay, I’ll follow the signs.',ok:true,reply:'Perfect. Turn left at the café.'},
+   {t:'Okay, I’ll take the long road.',ok:false,reply:'That is the slow way, not the shortcut.'},
+   {t:'Okay, I’ll close the shop.',ok:false,reply:'We need the shop open for snacks!'}]},
+  mid:[
+   {who:'nova',text:'Wait — this sign says “closed”.',he:'רגע — השלט הזה אומר “סגור”.'},
+   {who:'leo',text:'We’ll go around. Don’t give up now.',he:'נעקוף. אל תוותרו עכשיו.'},
+   {who:'maya',text:'The compass points to the side street.',he:'המצפן מצביע לרחוב הצדדי.'}],
+  outro:'You found the shortcut. Smooth riding!'}],
+5:[
+ {intro:[
+   {who:'nova',text:'The final match starts in ten minutes at the arena.',he:'המשחק האחרון מתחיל בעוד עשר דקות באולם.'},
+   {who:'maya',text:'We must hurry, but don’t drop the snacks!',he:'אנחנו חייבים למהר, אבל אל תפילו את החטיפים!'},
+   {who:'leo',text:'My phone notifications will not stop. Everyone is watching.',he:'ההתראות בטלפון שלי לא מפסיקות. כולם צופים.'}],
+  choice:{q:'What do you say?',hint:'בחרו תשובה שמראה ביטחון ומהירות',replyWho:'maya',options:[
+   {t:'Hold on tight. Let’s go!',ok:true,reply:'That’s the spirit! Shortcut, here we come.'},
+   {t:'Let’s wait here for a while.',ok:false,reply:'We only have ten minutes!'},
+   {t:'Let’s go home and watch online.',ok:false,reply:'We are playing in the arena, not at home.'}]},
+  mid:[
+   {who:'leo',text:'I can see the arena lights. We are almost there!',he:'אני רואה את אורות האולם. אנחנו כמעט שם!'},
+   {who:'maya',text:'Keep going. Someone save this clip!',he:'תמשיכו. שמישהו ישמור את הקליפ הזה!'}],
+  outro:'You made it in time. Champions!'},
+ {intro:[
+   {who:'maya',text:'Ten minutes to the final. We must take the shortcut.',he:'עשר דקות לגמר. אנחנו חייבים לקחת את קיצור הדרך.'},
+   {who:'leo',text:'I have the ticket. You bring the controller.',he:'הכרטיס אצלי. אתם תביאו את השלט.'},
+   {who:'nova',text:'And hurry — the arena lights are already on.',he:'ומהר — אורות האולם כבר דולקים.'}],
+  choice:{q:'What do you say?',hint:'בחרו תשובה שמראה שאתם מוכנים למהר',replyWho:'nova',options:[
+   {t:'I’m ready. Let’s hurry!',ok:true,reply:'Great. Stay on the shortcut.'},
+   {t:'I’m tired. Let’s slow down.',ok:false,reply:'Slowing down means missing the final.'},
+   {t:'I’m lost. Let’s start again tomorrow.',ok:false,reply:'The final is tonight, not tomorrow.'}]},
+  mid:[
+   {who:'nova',text:'Almost there. The trophy is waiting at the arena.',he:'כמעט שם. הגביע מחכה באולם.'},
+   {who:'leo',text:'One more street and we made it!',he:'עוד רחוב אחד והגענו!'}],
+  outro:'Right on time — and the clip is going viral!'}]
+};
+let missionDialogue=null;
+function pickDialogue(m){
+  const variants=[{intro:m.intro,choice:m.choice,mid:m.mid,outro:m.outro},...(DIALOGUE_VARIANTS[m.id]||[])];
+  const last=save.dialogueVariant&&save.dialogueVariant[m.id];
+  const pool=variants.map((v,i)=>i).filter(i=>i!==last);
+  const idx=pool[Math.floor(Math.random()*pool.length)];
+  save.dialogueVariant={...(save.dialogueVariant||{}),[m.id]:idx};persist();
+  return variants[idx];
+}
+
 /* ---------- audio: Tone.js music + Web Audio SFX + TTS ---------- */
 let audioOn=false, musicVol=null, arpVol=null, hatVol=null, intensity=0.35, ducked=false, lastIntensitySent=-1,lastIntensityAt=0;
 let actx=null;
@@ -837,7 +980,7 @@ function showTalkLine(){
       btn.onclick=async()=>{
         ensureAudio();
         const token=talkToken;
-        const replyWho=(talkQueue.find(l=>l.who!=='you')||{}).who||'maya';
+        const replyWho=talkChoice.replyWho||(talkQueue.find(l=>l.who!=='you')||{}).who||'maya';
         // Lock the choices while the player says the full chosen answer and
         // the other character reacts, so taps cannot overlap the dialogue.
         box.querySelectorAll('button').forEach(b=>b.disabled=true);
@@ -916,8 +1059,9 @@ function startMission(m){
   playerLane=0;playerX=0;playerDepth=0;playerScreenX=0;joyX=0;joyY=0;facing=1;facingTarget=1;leftIdleT=999;jumpT=0;slideT=0;slideAge=0;slideAmount=0;slideSuppressed=false;slideSources.clear();objects.forEach(o=>o.node.destroy());objects=[];clearCollectFx();
   setObjective(m.goal+' 🎯');
   updateHUD();
-  startTalk(m.intro,m.choice,()=>startRun(m.runA,()=>{
-    startTalk(m.mid,null,()=>startRun(m.runB,finishMission));
+  missionDialogue=pickDialogue(m);
+  startTalk(missionDialogue.intro,missionDialogue.choice,()=>startRun(m.runA,()=>{
+    startTalk(missionDialogue.mid,null,()=>startRun(m.runB,finishMission));
   }));
 }
 function startRun(queue,done){
@@ -1032,7 +1176,7 @@ function finishMission(){
   save.unlocked=Math.max(save.unlocked,Math.min(MISSIONS.length,mission.id+1));
   save.coins+=coinsRun;save.best=Math.max(save.best,score);
   if(save.drink)save.drink=null;
-  persist();sfx('win');speak(mission.outro,false,'maya');
+  persist();sfx('win');speak((missionDialogue&&missionDialogue.outro)||mission.outro,false,'maya');
   $('resultTitle').textContent='🎉 '+mission.title;
   $('resultStars').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
   const practiced=Object.entries(skillStats).filter(([,v])=>v.total>0);
@@ -1041,7 +1185,7 @@ function finishMission(){
   const skillAdvice=weak.length
     ? '💪 Nice work! Practice a little more: <b>'+weak.slice(0,2).map(([k])=>SKILLS[k].label.toLowerCase()+' — '+SKILLS[k].tip).join('; ')+'</b>. You are getting closer!'
     : '🌟 Great English! Every skill you practiced was strong. Keep going!';
-  $('resultText').innerHTML=mission.outro+'<br>⭐ ניקוד: <b>'+score.toLocaleString('en-US')+'</b> · 🪙 +'+coinsRun+' מטבעות<br>📖 מילים: '+mission.words.map(w=>w[0]).join(' · ')
+  $('resultText').innerHTML=((missionDialogue&&missionDialogue.outro)||mission.outro)+'<br>⭐ ניקוד: <b>'+score.toLocaleString('en-US')+'</b> · 🪙 +'+coinsRun+' מטבעות<br>📖 מילים: '+mission.words.map(w=>w[0]).join(' · ')
     +'<span class="skillLine">'+skillSummary+'<br>'+skillAdvice+'</span>';
   const next=MISSIONS.find(m=>m.id===mission.id+1);
   $('resultNext').textContent=next?'המשימה הבאה ▶':'🗺️ חזרה למפה';
@@ -2823,7 +2967,7 @@ async function init(){
     }
   });
   refreshMenu();showOverlay('menuOv');updateHUD();
-  window.__neon={startMission,goMap,goCafe,goWords,MISSIONS,get mode(){return mode},get score(){return score},get depth(){return playerDepth},get facing(){return facing},get facingTarget(){return facingTarget},get leftIdleT(){return leftIdleT},get jumpT(){return jumpT},get slideT(){return slideT},get slideHeld(){return slideSources.size>0},get slideAmount(){return slideAmount},get objects(){return objects.length},get screenX(){return playerScreenX},get pedestrians(){return pedestrians.map(p=>({x:p.x,lane:p.lane}))},save};
+  window.__neon={startMission,goMap,goCafe,goWords,MISSIONS,DIALOGUE_VARIANTS,pickDialogue,get dialogue(){return missionDialogue},get mode(){return mode},get score(){return score},get depth(){return playerDepth},get facing(){return facing},get facingTarget(){return facingTarget},get leftIdleT(){return leftIdleT},get jumpT(){return jumpT},get slideT(){return slideT},get slideHeld(){return slideSources.size>0},get slideAmount(){return slideAmount},get objects(){return objects.length},get screenX(){return playerScreenX},get pedestrians(){return pedestrians.map(p=>({x:p.x,lane:p.lane}))},save};
   /* screenshot / test hooks: ?shot=menu|map|talk|run|cafe|finale|words */
   const shot=new URLSearchParams(location.search).get('shot');
   const shotChar=new URLSearchParams(location.search).get('char');
