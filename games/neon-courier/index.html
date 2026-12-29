@@ -191,7 +191,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 18:31</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 18:36</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -853,17 +853,23 @@ function pickVoice(kind){
   return [...vs].sort((a,b)=>score(b)-score(a))[0];
 }
 function speak(text,slow=false,who=null){
+  const previous=activeSpeech;
   const id=++speechSeq;
   lastSpoken=text; lastSpeaker=who;
   const estMs=Math.min(8500,Math.max(900,text.length*(slow?118:72)));
   speechAnimUntil=performance.now()+estMs;
-  let resolveSpeech;
+  let resolveSpeech,finished=false;
   const promise=new Promise(resolve=>{resolveSpeech=resolve});
-  activeSpeech={id,promise,text,who,speaking:true};
   const finish=()=>{
+    if(finished)return;finished=true;
     if(activeSpeech&&activeSpeech.id===id)activeSpeech.speaking=false;
     resolveSpeech({id,interrupted:id!==speechSeq});
   };
+  activeSpeech={id,promise,text,who,speaking:true,finish,timeoutMs:Math.min(9500,estMs+2200)};
+  // A replaced utterance may never receive onend/onerror after cancel()
+  // (notably when Android pauses the browser). Resolve it immediately so
+  // conversation code waiting on it can never be stranded.
+  if(previous&&previous.speaking&&previous.finish)previous.finish();
   if(save.muted||!('speechSynthesis' in window)){
     // Keep the bubble, mouth and gesture readable even when sound is muted.
     setTimeout(finish,Math.min(2600,Math.max(850,text.length*46)));
@@ -882,21 +888,74 @@ function speak(text,slow=false,who=null){
     let done=false;
     const complete=()=>{if(done)return;done=true;clearTimeout(duckTimer);if(id===speechSeq){duck(false);speechAnimUntil=Math.min(speechAnimUntil,performance.now()+180)}finish()};
     u.onend=complete; u.onerror=complete;
-    setTimeout(complete,Math.min(10000,2600+text.length*(slow?150:105)));
+    setTimeout(complete,activeSpeech.timeoutMs);
     speechSynthesis.speak(u);
+    // Android can lose the completion event after cancel()/browser pause,
+    // leaving an utterance that is neither speaking nor pending. Two quiet
+    // checks mean the line is over (or never started), so release the flow.
+    let quietChecks=0;
+    const quietTimer=setInterval(()=>{
+      if(done||id!==speechSeq){clearInterval(quietTimer);return}
+      if(!speechSynthesis.speaking&&!speechSynthesis.pending){
+        if(++quietChecks>=2){clearInterval(quietTimer);complete()}
+      }else quietChecks=0;
+    },450);
   }catch(e){duck(false);setTimeout(finish,650)}
   return promise;
 }
-async function waitForSpeechSettled(firstPromise){
-  let result=await firstPromise;
+async function waitForSpeechSettled(firstPromise,maxMs=null){
+  const cap=maxMs||((activeSpeech&&activeSpeech.timeoutMs)||6000)+2500;
+  let deadline=performance.now()+cap;
+  const awaitCapped=promise=>{
+    const left=Math.max(0,deadline-performance.now());
+    return Promise.race([
+      promise,
+      new Promise(resolve=>setTimeout(()=>resolve({id:-1,interrupted:true,timeout:true}),left))
+    ]);
+  };
+  let result=await awaitCapped(firstPromise);
   // Again/Slow replaces the active utterance; wait for that replay too so
-  // the reaction never talks over the player's chosen answer.
-  while(activeSpeech&&activeSpeech.id!==result.id){
-    result=await activeSpeech.promise;
+  // the reaction never talks over the player's chosen answer. The cap is a
+  // final fallback if a browser TTS engine never reports completion.
+  while(!result.timeout&&activeSpeech&&activeSpeech.id!==result.id&&performance.now()<deadline){
+    deadline=Math.max(deadline,performance.now()+((activeSpeech.timeoutMs)||6000)+1500);
+    result=await awaitCapped(activeSpeech.promise);
   }
   return result;
 }
-function stopSpeech(){speechSeq++;if(activeSpeech)activeSpeech.speaking=false;try{speechSynthesis.cancel()}catch(e){} clearTimeout(duckTimer);duck(false);speechAnimUntil=0}
+function stopSpeech(){
+  const current=activeSpeech;
+  speechSeq++;
+  if(current){current.speaking=false;if(current.finish)current.finish()}
+  try{speechSynthesis.cancel()}catch(e){}
+  clearTimeout(duckTimer);duck(false);speechAnimUntil=0;
+}
+const delayMs=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function waitForTalkResume(token){
+  while(paused&&token===talkToken&&mode==='talk')await delayMs(100);
+  return token===talkToken&&mode==='talk';
+}
+async function talkDelay(ms,token){
+  let left=ms;
+  while(left>0){
+    if(!(await waitForTalkResume(token)))return false;
+    const step=Math.min(50,left),before=performance.now();
+    await delayMs(step);
+    if(!paused)left-=Math.max(step,performance.now()-before);
+  }
+  return waitForTalkResume(token);
+}
+async function settleTalkSpeech(promise,token){
+  let result=await waitForSpeechSettled(promise);
+  // Leaving the browser cancels TTS and pauses the game. Do not advance
+  // behind the pause screen, but reconstruct the flow after Resume instead
+  // of dropping the pending transition.
+  while(await waitForTalkResume(token)){
+    if(!activeSpeech||!activeSpeech.speaking)break;
+    result=await waitForSpeechSettled(activeSpeech.promise);
+  }
+  return result;
+}
 
 /* ---------- game state ---------- */
 const DIFF={rookie:{speed:.78,score:1,label:'Rookie'},courier:{speed:1,score:1.25,label:'Courier'},legend:{speed:1.24,score:1.6,label:'Legend'}};
@@ -1116,8 +1175,16 @@ function setTalkPrompt(en,he,spoken,who){
 }
 function hideTalk(){talkToken++;clearTimeout(replyTimer);$('bubble').classList.remove('on');$('speechLink').classList.remove('on');$('talkChoices').classList.remove('on');speakerWho=null;clearStreetEncounter()}
 function hidePrompt(){$('prompt').classList.remove('on');currentPrompt=null}
+function finishTalk(token=talkToken){
+  if(token!==talkToken||mode!=='talk')return false;
+  const done=talkDone;talkDone=null;talkChoice=null;
+  hideTalk();
+  if(done)done();
+  return true;
+}
 function startTalk(lines,choice,done){
   facing=1;facingTarget=1;leftIdleT=999;
+  talkToken++;clearTimeout(replyTimer);nextUrgeTracker=null;
   mode='talk';talkQueue=lines;talkIdx=0;talkChoice=choice;talkDone=done;talkWrong=0;
   hidePrompt();showOverlay(null);setIntensity(.22);
   setObjective('הקשיבו לשיחה ובחרו תשובה 💬');
@@ -1142,14 +1209,14 @@ function showTalkLine(){
     const urge=()=>{if(token===talkToken&&btn.isConnected&&mode==='talk')btn.classList.add('next-urgent')};
     const urgeAfterSpeech=async speechPromise=>{
       clearTimeout(urgeTimer);btn.classList.remove('next-urgent');
-      await waitForSpeechSettled(speechPromise);
+      await settleTalkSpeech(speechPromise,token);
       if(token!==talkToken||!btn.isConnected||mode!=='talk')return;
       // Again/Slow can start during the quiet half-second. If so, wait for
       // that replay too, then give the player another calm half-second.
-      urgeTimer=setTimeout(()=>{
-        if(activeSpeech&&activeSpeech.speaking)urgeAfterSpeech(activeSpeech.promise);
-        else urge();
-      },500);
+      // talkDelay also reconstructs this timer after a browser pause.
+      if(!(await talkDelay(500,token)))return;
+      if(activeSpeech&&activeSpeech.speaking)urgeAfterSpeech(activeSpeech.promise);
+      else urge();
     };
     // Muted/no-TTS speech resolves after its equivalent readable-line delay,
     // so the same half-second rule applies without sound.
@@ -1170,6 +1237,7 @@ function showTalkLine(){
     const strip=document.createElement('div');strip.id='answerTranslation';
     strip.setAttribute('aria-live','polite');strip.setAttribute('aria-hidden','true');
     box.appendChild(strip);
+    let answering=false;
     shuffle(talkChoice.options).forEach((opt,optIndex)=>{
       const row=document.createElement('div');row.className='answerRow';
       const btn=document.createElement('button');btn.className='answerBtn';btn.type='button';
@@ -1184,6 +1252,7 @@ function showTalkLine(){
         sfx('click');
       };
       btn.onclick=async()=>{
+        if(answering)return;answering=true;
         ensureAudio();
         const token=talkToken;
         const replyWho=talkChoice.replyWho||(talkQueue.find(l=>l.who!=='you')||{}).who||'maya';
@@ -1196,13 +1265,11 @@ function showTalkLine(){
         setSpeaker('you');$('bubbleWho').textContent='You';$('bubbleTxt').textContent=opt.t;
         setTalkPrompt(opt.t,talkHe(opt.t),opt.t,'you');
         const answerSpeech=speak(opt.t,false,'you');
-        await waitForSpeechSettled(answerSpeech);
-        if(token!==talkToken||mode!=='talk')return;
-        await new Promise(resolve=>setTimeout(resolve,260));
-        if(token!==talkToken||mode!=='talk')return;
+        await settleTalkSpeech(answerSpeech,token);
+        if(!(await talkDelay(260,token)))return;
         // If Again/Slow was pressed during the short grace period, let that
         // replay finish before the reaction begins.
-        if(activeSpeech&&activeSpeech.speaking)await waitForSpeechSettled(activeSpeech.promise);
+        if(activeSpeech&&activeSpeech.speaking)await settleTalkSpeech(activeSpeech.promise,token);
         if(token!==talkToken||mode!=='talk')return;
 
         if(opt.ok){
@@ -1214,10 +1281,18 @@ function showTalkLine(){
           showMsg('✅ '+praise()+' '+opt.reply,2200);
           const replySpeech=speak(opt.reply,false,replyWho);
           updateHUD();
-          await waitForSpeechSettled(replySpeech);
-          if(token!==talkToken||mode!=='talk')return;
-          await new Promise(resolve=>setTimeout(resolve,420));
-          if(token===talkToken&&mode==='talk'&&!paused){hideTalk();talkDone&&talkDone()}
+          let progressed=false;
+          const progress=async()=>{
+            if(progressed)return;progressed=true;clearTimeout(replyTimer);
+            if(await waitForTalkResume(token))finishTalk(token);
+          };
+          // Last-resort watchdog: even if TTS completion is lost entirely,
+          // Resume reconstructs the transition into the run.
+          clearTimeout(replyTimer);replyTimer=setTimeout(progress,15000);
+          await settleTalkSpeech(replySpeech,token);
+          if(!(await talkDelay(420,token)))return;
+          if(activeSpeech&&activeSpeech.speaking)await settleTalkSpeech(activeSpeech.promise,token);
+          await progress();
         }else{
           sfx('bad');
           decisions++;talkWrong++;recordSkill(talkSkill(),false);const hadCombo=combo>1;combo=1;expression='surprised';expressionT=1.4;
@@ -1227,18 +1302,25 @@ function showTalkLine(){
           setTalkPrompt(opt.reply,talkHe(opt.reply),opt.reply,replyWho);
           const replySpeech=speak(opt.reply,false,replyWho);
           updateHUD();
-          await waitForSpeechSettled(replySpeech);
-          if(token!==talkToken||mode!=='talk'||!talkChoice)return;
-          await new Promise(resolve=>setTimeout(resolve,420));
-          if(token!==talkToken||mode!=='talk'||!talkChoice)return;
-          setSpeaker('you');$('bubbleWho').textContent='You';$('bubbleTxt').textContent=talkChoice.q;
-          setTalkPrompt(talkChoice.q,talkHe(talkChoice.q),talkChoice.q,'you');
-          box.querySelectorAll('.answerRow').forEach(answerRow=>{if(answerRow.querySelector('.answerBtn')!==btn)answerRow.querySelectorAll('button').forEach(b=>b.disabled=false)});
+          let restored=false;
+          const restore=async()=>{
+            if(restored||token!==talkToken||mode!=='talk'||!talkChoice)return;
+            if(!(await waitForTalkResume(token))||!talkChoice)return;
+            restored=true;clearTimeout(replyTimer);answering=false;
+            setSpeaker('you');$('bubbleWho').textContent='You';$('bubbleTxt').textContent=talkChoice.q;
+            setTalkPrompt(talkChoice.q,talkHe(talkChoice.q),talkChoice.q,'you');
+            box.querySelectorAll('.answerRow').forEach(answerRow=>{if(answerRow.querySelector('.answerBtn')!==btn)answerRow.querySelectorAll('button').forEach(b=>b.disabled=false)});
+          };
+          clearTimeout(replyTimer);replyTimer=setTimeout(restore,15000);
+          await settleTalkSpeech(replySpeech,token);
+          if(!(await talkDelay(420,token)))return;
+          if(activeSpeech&&activeSpeech.speaking)await settleTalkSpeech(activeSpeech.promise,token);
+          await restore();
         }
       };
       row.append(btn,translateBtn);box.appendChild(row);
     });
-  }else{hideTalk();talkDone&&talkDone()}
+  }else{finishTalk()}
 }
 $('bubbleReplay').onclick=()=>{ensureAudio();if(currentPrompt){const p=speak(currentPrompt.spoken,false,currentPrompt.who);if(nextUrgeTracker)nextUrgeTracker(p)}};
 $('bubbleSlow').onclick=()=>{ensureAudio();if(currentPrompt){const p=speak(currentPrompt.spoken,true,currentPrompt.who);if(nextUrgeTracker)nextUrgeTracker(p)}};
@@ -1755,7 +1837,7 @@ function drawPedestrian(g,p){
        ~74 units tall vs ~137 for couriers, so scale by 137/74 against the
        shared human depth scale (0.58 + lane*0.04). p.scale adds only
        realistic individual variation of about +-6%. */
-    const s=p.scale*(0.58+p.lane*0.04)*(137/74), alpha=Math.min(0.96,0.68+(p.lane+0.92)*0.18);
+    const s=p.scale*(0.58+p.lane*0.04)*(137/74), alpha=clamp(0.91+p.lane*0.09,0.82,1);
     const groundY=depthY(p.lane)+16;
     const bob=Math.abs(Math.sin(p.phase*p.bobFreq))*p.bobAmp*p.move;
     const x=p.x, y=groundY-bob, dir=p.dir;
@@ -1774,7 +1856,7 @@ function drawPedestrian(g,p){
     /* far arm, swinging opposite its leg */
     const farHandX=x+(-9+dir*swing*p.armAmp)*s, farHandY=y-(34+Math.abs(swing)*3)*s;
     g.beginPath().moveTo(x-7*s,y-50*s).lineTo(farHandX,farHandY)
-      .stroke({width:5*s,color:p.coat,alpha:alpha*0.72,cap:'round'});
+      .stroke({width:5*s,color:p.coat,alpha:alpha*0.88,cap:'round'});
     /* coat/body with a slight personal lean */
     g.beginPath().poly([x+(-10+lean)*s,y-54*s,x+(10+lean)*s,y-54*s,x+13*s,y-27*s,x-13*s,y-27*s])
       .fill({color:p.coat,alpha});
