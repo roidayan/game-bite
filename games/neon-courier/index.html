@@ -216,7 +216,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 20:45</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 21:02</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -1689,6 +1689,9 @@ let paused=false, hudExpanded=false;
 let mission=null, phase=0, talkQueue=[], talkIdx=0, talkChoice=null, talkDone=null, talkWrong=0, nextUrgeTracker=null;
 let runQueue=[], objects=[], collectFx=[], spawnTimer=0, runTotal=1, runDone=0;
 let decisionGroup=null,decisionStopped=false,speedFactor=1,decisionDoorX=null,decisionParkX=null,gateAnim=null;
+/* Gate pacing: glideClock only counts free riding (not time spent stopped
+   answering), so every question gets a real glide before it. */
+let glideClock=0,nextGateStopAt=13,fillerLane=0;
 let score=0, combo=1, coinsRun=0, decisions=0, correct=0, shield=false, hintFree=false, comboDouble=false, calm=false;
 const SKILLS={vocabulary:{icon:'📚',label:'Vocabulary',tip:'new words in context'},listening:{icon:'🎧',label:'Listening',tip:'listen slowly and match the word'},grammar:{icon:'🧩',label:'Grammar',tip:'verb forms and little words like since / for'},expressions:{icon:'💡',label:'Expressions',tip:'phrasal verbs like look for and give up'},conversation:{icon:'💬',label:'Conversation',tip:'natural replies in everyday chats'}};
 let skillStats={};
@@ -2142,6 +2145,7 @@ function startGateGlide(part,phase,dur){
   gateAnim.fromX=playerScreenX;gateAnim.fromDepth=playerDepth;gateAnim.target=part;
 }
 function finishGateAnim(){
+  nextGateStopAt=glideClock+13;spawnTimer=Math.min(spawnTimer,1.1);
   const g=gateAnim.group;
   [...objects.filter(x=>x.group===g)].forEach(x=>{x.passed=true;objects=objects.filter(y=>y!==x);try{x.node.destroy()}catch(e){}});
   hidePrompt();
@@ -2225,7 +2229,7 @@ function startMission(m){
   }));
 }
 function startRun(queue,done){
-  mode='run';initCompanions();runQueue=[...queue];runTotal=queue.length;runDone=0;spawnTimer=0.7;
+  mode='run';initCompanions();runQueue=[...queue];runTotal=queue.length;runDone=0;spawnTimer=0.7;glideClock=0;nextGateStopAt=13;speedFactor=1;
   hideTalk();showOverlay(null);setIntensity(mission&&(mission.id===5||mission.id===10)?.85:.6);
   setObjective('זוזו מהמדרכה לכביש · בשאלה לחצו על דלת התשובה 🏃');
   window.__runDone=done;
@@ -2259,9 +2263,11 @@ function spawnEvent(ev){
     const order=shuffle(opts.map((o,i)=>i));
     const correctLane=order.indexOf(ev.correct)-1;
     const group={kind:ev.type,ev,correctLane,resolved:false};
+    const baseSpeed=(138+combo*4)*DIFF[save.diff].speed*(calm?0.85:1)*(mission&&(mission.id===5||mission.id===10)?1.14:1);
+    const gateSpawnX=W*0.56+baseSpeed*2.55; // question appears ~2.5s before the stop
     order.forEach((oi,idx)=>{
       const o=opts[oi];
-      addObject({kind:'gatePart',lane:idx-1,x:W+330,icon:o.icon||'',label:o.label,he:o.he||'',group,shop:(missionDistrict(mission)==='food'?['PIZZA','RAMEN','SWEETS']:['ARCADE','CAFÉ','QUEST'])[idx]});
+      addObject({kind:'gatePart',lane:idx-1,x:gateSpawnX,icon:o.icon||'',label:o.label,he:o.he||'',group,shop:(missionDistrict(mission)==='food'?['PIZZA','RAMEN','SWEETS']:['ARCADE','CAFÉ','QUEST'])[idx]});
     });
     if(ev.type==='gate'){
       currentPrompt={en:ev.sentence,he:ev.hint,spoken:ev.sentence.replace('___','blank'),who:null};
@@ -2269,12 +2275,14 @@ function spawnEvent(ev){
     }else{
       currentPrompt={en:'🎧 Listen!',he:ev.hint,spoken:ev.spoken,who:'maya'};
       $('promptText').textContent='🎧 Listen and choose!';
-      speak(ev.spoken,false,'maya');
     }
     $('hintText').classList.remove('on');
     $('promptHint').innerHTML=hintFree?'💡 רמז חינם':'💡 רמז <bdi class="ltrNum" dir="ltr">−15</bdi>';
-    $('promptInstruction').textContent=ev.type==='listen'?'🎧 הקשיבו — נעצור לפני התשובות, ואז לחצו על אחת מהן':'👀 שאלה לפניכם — נעצור לפני התשובות, ואז לחצו על אחת מהן';
-    $('prompt').classList.add('on');$('prompt').classList.remove('decision');
+    $('promptInstruction').textContent='🛑 עצרנו — לחצו על דלת התשובה 👆';
+    /* The question itself is revealed only at the full stop, together
+       with the doors: choosing happens there, so there is no need to
+       read it while still riding. */
+    $('prompt').classList.remove('on','decision');
     group.prompt=currentPrompt;decisionGroup=group;
   }
 }
@@ -3990,13 +3998,13 @@ function update(dt){
       const part=objects.find(o=>o.group===decisionGroup);
       if(part){
         const stopX=W*0.56,dist=part.x-stopX;
-        if(dist<=0){targetFactor=0;if(!decisionStopped){decisionStopped=true;decisionDoorX=stopX;decisionParkX=-W*0.17;speedFactor=0;worldSpeedNow=0;$('prompt').classList.add('decision');$('promptInstruction').textContent='🛑 עצרנו — לחצו על דלת התשובה 👆';sfx('lane')}}
-        else if(dist<140)targetFactor=clamp(dist/140,0.14,1);
+        if(dist<=3){targetFactor=0;if(!decisionStopped){decisionStopped=true;decisionDoorX=stopX;decisionParkX=-W*0.17;speedFactor=0;worldSpeedNow=0;$('prompt').classList.add('on','decision');if(decisionGroup.ev.type==='listen')speak(decisionGroup.ev.spoken,false,'maya');$('promptInstruction').textContent='🛑 עצרנו — לחצו על דלת התשובה 👆';sfx('lane')}}
+        else if(dist<78)targetFactor=clamp(dist/78,0.22,1); // brake only in the final ~0.7s
       }
     }
-    if(decisionStopped){speedFactor=0;worldSpeedNow=0}else speedFactor+=(targetFactor-speedFactor)*Math.min(1,dt*(targetFactor<speedFactor?9:2.2));
+    if(decisionStopped){speedFactor=0;worldSpeedNow=0}else speedFactor+=(targetFactor-speedFactor)*Math.min(1,dt*(targetFactor<speedFactor?14:2.2));
     if(targetFactor===0&&speedFactor<0.06)speedFactor=0;
-    worldSpeedNow=(138+combo*4)*DIFF[save.diff].speed*(calm?0.85:1)*(mission&&(mission.id===5||mission.id===10)?1.14:1)*encounterSlow*speedFactor;
+    worldSpeedNow=(138+combo*4)*DIFF[save.diff].speed*(calm?0.85:1)*(mission&&(mission.id===5||mission.id===10)?1.14:1)*(decisionGroup?1:encounterSlow)*speedFactor;
   }
   if(running||mode==='menu'||mode==='map'||mode==='talk')scroll+=dt*(running?worldSpeedNow/142:0.16);
   const worldDt=decisionStopped?0:dt;
@@ -4033,11 +4041,22 @@ function update(dt){
     if(!gateAnim&&Math.abs(my)<0.08)playerDepth+=(Math.round(playerDepth)-playerDepth)*Math.min(1,dt*5);
     playerLane=Math.round(playerDepth);
     const worldSpeed=worldSpeedNow;
+    if(!decisionGroup)glideClock+=dt;
     if(!(streetEncounter&&streetEncounter.phase==='mumble')&&!decisionGroup)spawnTimer-=dt;
     if(runQueue.length&&spawnTimer<=0){
-      const ev=runQueue.shift();spawnEvent(ev);runDone++;
-      spawnTimer=(ev.type==='gate'||ev.type==='listen')?3.4:(ev.type==='obstacle'&&ev.kind==='jump')?3.35:1.55/DIFF[save.diff].speed;
-      updateHUD();
+      const nextEv=runQueue[0];
+      if((nextEv.type==='gate'||nextEv.type==='listen')&&glideClock<nextGateStopAt-2.6){
+        /* Not yet: keep gliding. Fill the ride with coin rows instead of
+           rushing the next question; stop filling near the question so
+           coins never pile onto the answer doors. */
+        const wait=(nextGateStopAt-2.6)-glideClock;
+        if(wait>5.2){fillerLane=(fillerLane+1)%3;spawnEvent({type:'coins',lane:fillerLane-1,n:5});spawnTimer=3.1}
+        else spawnTimer=Math.max(0.05,wait);
+      }else{
+        const ev=runQueue.shift();spawnEvent(ev);runDone++;
+        spawnTimer=(ev.type==='gate'||ev.type==='listen')?3.4:(ev.type==='obstacle'&&ev.kind==='jump')?3.4:2.7/DIFF[save.diff].speed;
+        updateHUD();
+      }
     }
     const pxNow=W*0.43+playerScreenX;
     objects.forEach(o=>{
@@ -4298,7 +4317,7 @@ async function init(){
     }
   });
   refreshMenu();showOverlay('menuOv');updateHUD();
-  window.__neon={startMission,goMap,goCafe,goWords,MISSIONS,DIALOGUE_VARIANTS,EXTRA_DIALOGUE_VARIANTS,DISTRICTS,pickDialogue,get dialogue(){return missionDialogue},get mode(){return mode},get score(){return score},get coinsRun(){return coinsRun},get combo(){return combo},startSlide,get score(){return score},get depth(){return playerDepth},get facing(){return facing},get facingTarget(){return facingTarget},get leftIdleT(){return leftIdleT},get jumpT(){return jumpT},get grind(){return grind?{t:grind.t,railX:grind.rail.x,railEnd:grind.rail.x+grind.rail.len,lane:grind.rail.lane}:null},get rails(){return objects.filter(o=>o.kind==='rail').map(o=>({x:o.x,end:o.x+o.len,lane:o.lane,used:o.used}))},doJump,get slideT(){return slideT},get slideHeld(){return slideSources.size>0},get slideAmount(){return slideAmount},get objects(){return objects.length},get screenX(){return playerScreenX},get playerX(){return W*0.43+playerScreenX},get playerBounds(){return playerScreenBounds()},get companions(){return companions.map(c=>({who:c.who,x:Math.round(c.x),depth:+c.depth.toFixed(2),state:c.state,vx:Math.round(c.vx)}))},get pedestrians(){return pedestrians.map(p=>({x:p.x,lane:p.lane,dir:p.dir,speed:p.speed,vx:p.vx}))},get worldSpeed(){return worldSpeedNow},get decisionStopped(){return decisionStopped},get gateLock(){return !!(decisionGroup&&!decisionGroup.resolved)},get decisionDoorX(){return decisionDoorX},get decisionParkX(){return decisionParkX},get gateAnim(){return gateAnim?{phase:gateAnim.phase,ok:gateAnim.ok}:null},get lastSpoken(){return lastSpoken},get scroll(){return scroll},get speedFactor(){return speedFactor},chooseDecision,expandedRun,get pet(){return pet?{x:pet.x,state:pet.state,mouseX:pet.mouse?pet.mouse.x:null}:null},save};
+  window.__neon={startMission,goMap,goCafe,goWords,MISSIONS,DIALOGUE_VARIANTS,EXTRA_DIALOGUE_VARIANTS,DISTRICTS,pickDialogue,get dialogue(){return missionDialogue},get mode(){return mode},get score(){return score},get coinsRun(){return coinsRun},get combo(){return combo},startSlide,get score(){return score},get depth(){return playerDepth},get facing(){return facing},get facingTarget(){return facingTarget},get leftIdleT(){return leftIdleT},get jumpT(){return jumpT},get grind(){return grind?{t:grind.t,railX:grind.rail.x,railEnd:grind.rail.x+grind.rail.len,lane:grind.rail.lane}:null},get rails(){return objects.filter(o=>o.kind==='rail').map(o=>({x:o.x,end:o.x+o.len,lane:o.lane,used:o.used}))},doJump,get slideT(){return slideT},get slideHeld(){return slideSources.size>0},get slideAmount(){return slideAmount},get objects(){return objects.length},get screenX(){return playerScreenX},get playerX(){return W*0.43+playerScreenX},get playerBounds(){return playerScreenBounds()},get companions(){return companions.map(c=>({who:c.who,x:Math.round(c.x),depth:+c.depth.toFixed(2),state:c.state,vx:Math.round(c.vx)}))},get pedestrians(){return pedestrians.map(p=>({x:p.x,lane:p.lane,dir:p.dir,speed:p.speed,vx:p.vx}))},get worldSpeed(){return worldSpeedNow},get decisionStopped(){return decisionStopped},get gateLock(){return !!(decisionGroup&&!decisionGroup.resolved)},get decisionDoorX(){return decisionDoorX},get decisionParkX(){return decisionParkX},get gateAnim(){return gateAnim?{phase:gateAnim.phase,ok:gateAnim.ok}:null},get lastSpoken(){return lastSpoken},get scroll(){return scroll},get speedFactor(){return speedFactor},get glideClock(){return glideClock},get nextGateStopAt(){return nextGateStopAt},get queueTypes(){return runQueue.map(e=>e.type)},chooseDecision,expandedRun,get pet(){return pet?{x:pet.x,state:pet.state,mouseX:pet.mouse?pet.mouse.x:null}:null},save};
   /* screenshot / test hooks: ?shot=menu|map|talk|run|cafe|finale|words */
   const shot=new URLSearchParams(location.search).get('shot');
   const shotChar=new URLSearchParams(location.search).get('char');
