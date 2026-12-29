@@ -161,6 +161,7 @@ body.running #scoreFloat,body[data-mode="talk"] #scoreFloat{top:118px}
 #detailsPanel .drow b{font-weight:800;color:#fff;white-space:nowrap;text-align:left}
 #detailsPanel .smallbtn{font-weight:800;font-size:14.5px;line-height:1.35}
 #detailsPanel .dbtns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+#detailsPanel .dbtns .smallbtn{flex:1}
 #detailsPanel a.smallbtn{text-decoration:none;display:inline-flex;align-items:center}
 body.running #msg{top:158px}
 body[data-mode="talk"] #msg{top:158px}
@@ -190,7 +191,7 @@ body.running #touchControls{display:flex}
 <div id="wrap">
 <header>
   <svg class="gb-icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#0a0e27"/><rect x="12" y="34" width="11" height="42" fill="#1e2a5a"/><rect x="77" y="24" width="11" height="52" fill="#1e2a5a"/><rect x="16" y="42" width="3" height="4" fill="#fde68a"/><rect x="81" y="34" width="3" height="4" fill="#67e8f9"/><circle cx="50" cy="36" r="11" fill="#fbbf24"/><path d="M37 50 L63 50 L57 68 L43 68 Z" fill="#ec4899"/><rect x="29" y="72" width="42" height="7" rx="3.5" fill="#22d3ee"/></svg>
-  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 18:27</div></div>
+  <div><h1>Neon Courier <span class="sub">| שליח הניאון</span></h1><div class="gb-stamp">עודכן 29.12.2026 · 18:29</div></div>
   <div class="gb-actions">
     <button class="gb-btn" id="soundBtn" type="button" aria-label="צליל">🔊</button>
     <a class="gb-btn" id="homeTopBtn" href="../../" aria-label="בית, חזרה לדף המשחקים">🏠</a>
@@ -216,10 +217,6 @@ body.running #touchControls{display:flex}
     <div class="drow"><span>💡 רמז בריצה</span><b><bdi class="ltrNum" dir="ltr">−15</bdi> נקודות</b></div>
     <div class="dbtns">
       <button class="smallbtn" id="dHint" type="button">💡 רמז</button>
-      <button class="smallbtn" id="dSound" type="button">🔊 צליל</button>
-      <button class="smallbtn" id="dClose" type="button">✕ סגירה</button>
-    </div>
-    <div class="dbtns">
       <button class="smallbtn" id="resetBtn" type="button" aria-label="מחדש, חזרה למסך הפתיחה">↻ מחדש</button>
     </div>
   </div>
@@ -950,7 +947,6 @@ function updateHUD(){
   const d=DRINKS.find(x=>x.id===save.drink);
   $('dDrink').textContent=d?(d.icon+' '+d.he):'אין';
   $('soundBtn').textContent=save.muted?'🔇':'🔊';
-  $('dSound').textContent=save.muted?'🔇 צליל':'🔊 צליל';
 }
 function showOverlay(id){
   ['menuOv','mapOv','cafeOv','wordsOv','resultOv'].forEach(o=>$(o).classList.toggle('on',o===id));
@@ -969,9 +965,7 @@ function setDetails(on){
   if(on)updateHUD();
 }
 $('hudToggle').onclick=()=>{ensureAudio();sfx('click');setDetails(!hudExpanded)};
-$('dClose').onclick=()=>setDetails(false);
 $('dHint').onclick=()=>{showHint();setDetails(false)};
-$('dSound').onclick=()=>toggleMute();
 function toggleMute(){
   save.muted=!save.muted;
   if(missionStartWords){const cur=save.words;save.words=missionStartWords;persist();save.words=cur}else persist();
